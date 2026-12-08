@@ -12,8 +12,10 @@ import {
   LIBELLES_PAIEMENTS,
   LIBELLES_STATUTS,
   type StatutCommande,
+  type StatutPaiement,
 } from "@/modules/commandes/requetes";
 import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
+import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Commande" };
@@ -24,6 +26,14 @@ function libelleEvenement(evenement: string, ancien: string | null, nouveau: str
   if (evenement === "creation") return `Commande créée (${statut(nouveau)})`;
   if (evenement === "statut") return `${statut(ancien)} → ${statut(nouveau)}`;
   if (evenement === "annulation") return `Annulée : ${nouveau ?? ""}`;
+  if (evenement === "paiement") {
+    const paiement = (valeur: string | null) =>
+      valeur ? (LIBELLES_PAIEMENTS[valeur as StatutPaiement] ?? valeur) : "";
+    return `Paiement : ${paiement(ancien)} → ${paiement(nouveau)}`;
+  }
+  if (evenement === "annulation_encaissement") return `Encaissement annulé : ${nouveau ?? ""}`;
+  if (evenement === "remboursement") return `Remboursement : ${nouveau ?? ""}`;
+  if (evenement === "remise") return `Remise : ${nouveau ?? ""}`;
   return evenement;
 }
 
@@ -43,7 +53,8 @@ export default async function PageCommande({
   const devise = restaurant.devise;
   const fuseau = restaurant.fuseauHoraire;
   const actions = actionsStatut(commande.statut, commande.mode);
-  const reste = Math.max(commande.total - commande.montantPaye, 0);
+  const dejaPaye = commande.montantPaye - commande.montantRembourse;
+  const reste = commande.total - commande.remise - dejaPaye;
   const client = [commande.client.prenom, commande.client.nom].filter(Boolean).join(" ");
   const minutes = Math.round(
     ((commande.termineeLe ? new Date(commande.termineeLe) : new Date()).getTime() -
@@ -63,6 +74,7 @@ export default async function PageCommande({
         <h1 className="text-2xl font-bold">Commande n° {commande.numero}</h1>
         <Badge ton={TONS_STATUTS[commande.statut]}>{LIBELLES_STATUTS[commande.statut]}</Badge>
         <Badge>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Badge>
+        {commande.corrigee ? <Badge ton="alerte">Corrigé</Badge> : null}
       </div>
 
       <Carte>
@@ -148,16 +160,21 @@ export default async function PageCommande({
             <dt>Dont TVA</dt>
             <dd>{formaterMontant(commande.totalTva, devise)}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt>Déjà payé</dt>
-            <dd>{formaterMontant(commande.montantPaye, devise)}</dd>
-          </div>
-          <div className="flex justify-between font-semibold">
-            <dt>Reste à payer</dt>
-            <dd>{formaterMontant(reste, devise)}</dd>
-          </div>
         </dl>
       </Carte>
+
+      <SectionCaisse
+        restaurantId={restaurant.id}
+        commandeId={commande.id}
+        devise={devise}
+        fuseau={fuseau}
+        annulee={commande.statut === "annulee"}
+        total={commande.total}
+        remise={commande.remise}
+        reste={reste}
+        dejaPaye={dejaPaye}
+        permissions={permissions}
+      />
 
       {actions.length > 0 ? (
         <Carte className="flex flex-wrap items-center gap-2">

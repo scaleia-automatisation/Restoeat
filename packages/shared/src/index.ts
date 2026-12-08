@@ -11,3 +11,4 @@ export * from "./composition";
 export * from "./schemas/horaires";
 export * from "./schemas/salle";
 export * from "./schemas/commande";
+export * from "./schemas/caisse";

@@ -32,8 +32,8 @@ test.describe("restaurants", () => {
 
     // 2. Le menu complet est visible ; les modules à venir sont clairement marqués.
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
-    await menu.getByRole("link", { name: /Caisse/ }).click();
-    await expect(page.getByText("Ce module arrive à l'étape B11")).toBeVisible();
+    await menu.getByRole("link", { name: /Écrans/ }).click();
+    await expect(page.getByText("Ce module arrive à l'étape B13")).toBeVisible();
 
     // 3. Les informations du restaurant se modifient et sont conservées.
     await menu.getByRole("link", { name: "Paramètres" }).click();

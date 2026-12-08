@@ -440,6 +440,10 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 **tickets** : `id`, `restaurant_id`, `commande_id`, `numero` (séquence continue), `type` enum `ticket`, `duplicata`, `contenu jsonb` (figé), `empreinte`, `empreinte_precedente`.
 
+**compteurs_caisse** : une ligne par restaurant, verrouillée à chaque écriture de caisse : dernier numéro de ticket, numéro d'ordre et dernière empreinte de chaque chaîne (encaissements, remboursements, tickets). Les tables de caisse refusent toute modification ou suppression (déclencheur), et `public.verifier_chaine_encaissements(restaurant)` recalcule la chaîne.
+
+**commandes** (ajouts B11) : `montant_rembourse`, `motif_remise`, `corrigee` (badge « Corrigé » après une annulation d'encaissement, un remboursement ou une remise). Reste à payer = `total − remise − (montant_paye − montant_rembourse)`.
+
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 
 ### 4.9 Impression

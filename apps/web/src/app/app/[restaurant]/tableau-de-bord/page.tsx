@@ -65,8 +65,8 @@ export default async function PageTableauDeBord({
             </p>
           ) : null}
           <p className="mt-2 text-xs text-texte-doux">
-            Chiffre d&apos;affaires des commandes validées (encaissements déclarés à partir de
-            l&apos;étape B11).
+            Chiffre d&apos;affaires des commandes validées (le détail des encaissements est dans la
+            Caisse).
           </p>
         </Carte>
       ) : null}

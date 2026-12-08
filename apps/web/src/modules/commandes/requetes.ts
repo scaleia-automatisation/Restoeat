@@ -245,7 +245,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("commandes")
       .select(
-        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, total, total_tva, remise, montant_paye, temps_estime_minutes, instructions, programmee_pour, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, total, total_tva, remise, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
       )
       .eq("restaurant_id", restaurantId)
       .eq("id", commandeId)
@@ -279,6 +279,9 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     total: commande.total as number,
     totalTva: commande.total_tva as number,
     montantPaye: commande.montant_paye as number,
+    montantRembourse: commande.montant_rembourse as number,
+    remise: commande.remise as number,
+    corrigee: commande.corrigee as boolean,
     tempsEstime: commande.temps_estime_minutes as number | null,
     instructions: commande.instructions as string | null,
     programmeePour: commande.programmee_pour as string | null,

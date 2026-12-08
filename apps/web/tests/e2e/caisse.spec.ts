@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+import {
+  clientAdmin,
+  creerCompteConfirme,
+  creerRestaurantPour,
+  seConnecter,
+  supabaseDisponible,
+} from "./outils";
+
+test.describe("caisse", () => {
+  test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
+
+  test("encaissements partagés, rendu monnaie, annulation, remise et ticket", async ({
+    page,
+  }, infos) => {
+    test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
+    test.setTimeout(120_000);
+
+    const proprietaire = await creerCompteConfirme("encaisse", "Khady");
+    const restaurant = await creerRestaurantPour(proprietaire, `Grill ${Date.now()}`);
+    await clientAdmin()
+      .from("produits")
+      .insert({
+        restaurant_id: restaurant.id,
+        nom: "Brochette",
+        prix: 3000,
+        tva_sur_place_pdm: 1800,
+      });
+
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    for (let fois = 0; fois < 3; fois += 1) {
+      await page.getByRole("button", { name: "Ajouter Brochette" }).click();
+    }
+    const panier = page.getByRole("region", { name: "Panier" });
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+
+    // 1. La commande attend son encaissement dans la Caisse.
+    await page
+      .getByRole("navigation", { name: "Menu du restaurant" })
+      .getByRole("link", { name: "Caisse" })
+      .click();
+    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    const reste = page.getByTestId("reste-a-payer");
+    await expect(reste).toHaveText(/9\s000\sFCFA/);
+
+    // 2. Personne 1 paie 4 000 par Wave, personne 2 donne 10 000 en espèces.
+    const formulaire = page.getByRole("form", { name: "Nouvel encaissement" });
+    await formulaire.getByLabel("Moyen").selectOption({ label: "Wave" });
+    await formulaire.getByLabel("Montant reçu").fill("4000");
+    await formulaire.getByLabel("Payeur (facultatif)").fill("Personne 1");
+    await formulaire.getByRole("button", { name: "Encaisser" }).click();
+    await expect(reste).toHaveText(/5\s000\sFCFA/);
+    await expect(page.getByText("Partiellement payée").first()).toBeVisible();
+
+    const suivant = page.getByRole("form", { name: "Nouvel encaissement" });
+    await suivant.getByLabel("Moyen").selectOption({ label: "Espèces" });
+    await suivant.getByLabel("Montant reçu").fill("10000");
+    await suivant.getByRole("button", { name: "Encaisser" }).click();
+    await expect(reste).toHaveText(/^0\sFCFA$/);
+    await expect(page.getByText(/reçu 10\s000\sFCFA, rendu 5\s000\sFCFA/)).toBeVisible();
+    await expect(page.getByText("Payée", { exact: true }).first()).toBeVisible();
+
+    // 3. Annulation de l'encaissement en espèces par contre-passation.
+    const annulation = page.getByRole("form", { name: "Annuler l'encaissement Espèces" });
+    await annulation.getByLabel("Motif").fill("Erreur de moyen");
+    await annulation.getByRole("button", { name: "Annuler cet encaissement" }).click();
+    await expect(reste).toHaveText(/5\s000\sFCFA/);
+    await expect(page.getByText("Corrigé", { exact: true })).toBeVisible();
+    await expect(page.getByText("Annulation : Erreur de moyen")).toBeVisible();
+
+    // 4. Remise de 10 % : le reste passe à 4 100.
+    const remise = page.getByRole("form", { name: "Remise" });
+    await remise.getByLabel("Remise (500 ou 10 %)").fill("10 %");
+    await remise.getByLabel("Motif de la remise").fill("Client fidèle");
+    await remise.getByRole("button", { name: "Appliquer la remise" }).click();
+    await expect(reste).toHaveText(/4\s100\sFCFA/);
+
+    // 5. Ticket puis duplicata.
+    await page.getByRole("button", { name: "Imprimer le ticket" }).click();
+    const ticket = page.getByRole("article", { name: "Ticket n° 1" });
+    await expect(ticket).toContainText("3 × Brochette");
+    await expect(ticket).toContainText("TVA 18 %");
+    await expect(ticket).not.toContainText("DUPLICATA");
+    await page.getByRole("link", { name: "← Commande" }).click();
+    await page.getByRole("button", { name: "Réimprimer le ticket (duplicata)" }).click();
+    await expect(page.getByRole("article", { name: "Ticket n° 1" })).toContainText("DUPLICATA");
+
+    // 6. Totaux du jour par moyen.
+    await page.goto(`/app/${restaurant.slug}/caisse`);
+    const totaux = page.getByRole("definition").last();
+    await expect(totaux).toHaveText(/4\s000\sFCFA/);
+  });
+});

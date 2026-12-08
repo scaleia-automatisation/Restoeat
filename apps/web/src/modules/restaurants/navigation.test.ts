@@ -32,14 +32,12 @@ describe("navigation de l'espace restaurant", () => {
 
   it("la page d'arrivée privilégie un module disponible", () => {
     expect(premiereEntree(PERMISSIONS)?.segment).toBe("tableau-de-bord");
-    expect(premiereEntree(["encaissements.enregistrer", "parametres.modifier"])?.segment).toBe(
-      "tables",
-    );
+    expect(premiereEntree(["materiel.gerer", "parametres.modifier"])?.segment).toBe("tables");
     expect(premiereEntree(["commandes.creer"])?.segment).toBe("nouvelle-commande");
   });
 
   it("retrouve une entrée par son segment", () => {
-    expect(entreeParSegment("caisse")?.blocAVenir).toBe("B11");
+    expect(entreeParSegment("ecrans")?.blocAVenir).toBe("B13");
     expect(entreeParSegment("inconnu")).toBeUndefined();
   });
 });
