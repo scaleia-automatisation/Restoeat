@@ -41,7 +41,15 @@ export function FormulaireProduit({
   const coche = (champ: keyof ValeursProduit) =>
     saisies ? saisies[champ] === "on" : (initial[champ] as boolean);
   return (
-    <form action={action} className="flex flex-col gap-5" noValidate aria-label="Produit">
+    <form
+      action={action}
+      className="flex flex-col gap-5"
+      noValidate
+      aria-label="Produit"
+      // Après chaque envoi, le formulaire est recréé avec les valeurs saisies : React remet
+      // sinon les listes déroulantes à leur valeur d'origine.
+      key={saisies ? JSON.stringify(saisies) : "initial"}
+    >
       <RetourFormulaire etat={etat} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ
