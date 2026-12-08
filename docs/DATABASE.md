@@ -446,6 +446,10 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 
+**regroupements_commandes** (B12, Premium) : `id`, `restaurant_id`, `statut` (`ouvert`, `solde`, `annule`), `total`, `montant_paye`, `cree_par`. Liaison `regroupements_commandes_commandes` (une commande dans un seul regroupement ouvert). `encaissements.regroupement_id` : un paiement groupé est réparti de la commande la plus ancienne à la plus récente et chaîné une seule fois.
+
+Clôtures (B12) : chaîne d'empreintes propre (`compteurs_caisse.sequence_clotures`, `empreinte_clotures`), une seule clôture par jour, jours passés seulement ; la clôture du dernier jour du mois produit la clôture mensuelle, celle de décembre la clôture annuelle. Fonctions `public.creer_regroupement`, `public.encaisser_regroupement`, `public.cloturer_journee`.
+
 ### 4.9 Impression
 
 **imprimantes**

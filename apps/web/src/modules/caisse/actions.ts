@@ -157,3 +157,84 @@ export async function imprimerTicket(restaurantId: string, commandeId: string): 
   rafraichir(restaurant.slug);
   redirect(`/app/${restaurant.slug}/commandes/${commandeId}/ticket/${data as string}`);
 }
+
+/** Regroupe les commandes cochées puis ouvre l'écran de paiement groupé (Premium). */
+export async function regrouperCommandes(restaurantId: string, formData: FormData): Promise<void> {
+  const restaurant = await restaurantOuNull(restaurantId);
+  if (!restaurant) return;
+  const commandes = formData
+    .getAll("commandes")
+    .map(String)
+    .filter((valeur) => /^[0-9a-f-]{36}$/.test(valeur));
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("creer_regroupement", {
+    restaurant: restaurantId,
+    commandes,
+  });
+  if (error || !data) {
+    redirect(
+      `/app/${restaurant.slug}/caisse?erreur=${encodeURIComponent(messageBase(error ?? { message: "" }, "Regroupement impossible."))}`,
+    );
+  }
+  redirect(`/app/${restaurant.slug}/caisse/regroupements/${data as string}`);
+}
+
+export async function encaisserRegroupement(
+  restaurantId: string,
+  regroupementId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["moyen", "montant", "payeur", "reference"]);
+  const restaurant = await restaurantOuNull(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Session expirée.", valeurs);
+  const analyse = schemaEncaissement(restaurant.devise).safeParse({
+    moyen: formData.get("moyen") ?? "",
+    montant: formData.get("montant") ?? "",
+    payeur: formData.get("payeur") ?? "",
+    reference: formData.get("reference") ?? "",
+  });
+  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("encaisser_regroupement", {
+    regroupement: regroupementId,
+    moyen: analyse.data.moyen,
+    montant: analyse.data.montant,
+    cle: String(formData.get("cle") ?? ""),
+    payeur: analyse.data.payeur || null,
+    reference: analyse.data.reference || null,
+  });
+  if (error) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      messageBase(error, "Encaissement non enregistré. Vérifiez la connexion puis réessayez."),
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Paiement groupé enregistré et réparti." };
+}
+
+export async function cloturerJournee(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["jour"]);
+  const jour = String(formData.get("jour") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) {
+    return erreurValidation(
+      { issues: [{ path: ["jour"], message: "Choisissez une journée." }] } as never,
+      valeurs,
+    );
+  }
+  const restaurant = await restaurantOuNull(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Session expirée.", valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("cloturer_journee", { restaurant: restaurantId, jour });
+  if (error) {
+    return erreurSimple("ACCES_REFUSE", messageBase(error, "Clôture impossible."), valeurs);
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Journée clôturée. Les totaux sont figés." };
+}

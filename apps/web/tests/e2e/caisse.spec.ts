@@ -18,14 +18,12 @@ test.describe("caisse", () => {
 
     const proprietaire = await creerCompteConfirme("encaisse", "Khady");
     const restaurant = await creerRestaurantPour(proprietaire, `Grill ${Date.now()}`);
-    await clientAdmin()
-      .from("produits")
-      .insert({
-        restaurant_id: restaurant.id,
-        nom: "Brochette",
-        prix: 3000,
-        tva_sur_place_pdm: 1800,
-      });
+    await clientAdmin().from("produits").insert({
+      restaurant_id: restaurant.id,
+      nom: "Brochette",
+      prix: 3000,
+      tva_sur_place_pdm: 1800,
+    });
 
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));

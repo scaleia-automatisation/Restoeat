@@ -74,3 +74,27 @@ export function dureeRestante(finIso: string, maintenant = Date.now()): string {
   }
   return `${Math.round(minutes / 1440)} j`;
 }
+
+/** Bornes (instants ISO) d'une journée de service « AAAA-MM-JJ » qui commence à « HH:MM ». */
+export function bornesJournee(
+  jour: string,
+  heureDebut: string,
+  fuseau: string,
+): { debut: string; fin: string } | null {
+  const debut = versInstant(`${jour}T${heureDebut.slice(0, 5)}`, fuseau);
+  if (!debut) return null;
+  const suivant = new Date(`${jour}T00:00:00Z`);
+  suivant.setUTCDate(suivant.getUTCDate() + 1);
+  const fin = versInstant(
+    `${suivant.toISOString().slice(0, 10)}T${heureDebut.slice(0, 5)}`,
+    fuseau,
+  );
+  return fin ? { debut, fin } : null;
+}
+
+/** Ajoute des jours à une date « AAAA-MM-JJ ». */
+export function decalerJour(jour: string, jours: number): string {
+  const date = new Date(`${jour}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + jours);
+  return date.toISOString().slice(0, 10);
+}

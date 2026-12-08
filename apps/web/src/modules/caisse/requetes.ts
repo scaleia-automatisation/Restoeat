@@ -173,3 +173,182 @@ export interface ContenuTicket {
   paiements: { moyen: string; montant: number; recu: number | null; rendu: number | null }[];
   paye: number;
 }
+
+export async function regroupementParId(restaurantId: string, regroupementId: string) {
+  const supabase = await creerClientServeur();
+  const { data: groupe } = await supabase
+    .from("regroupements_commandes")
+    .select("id, total, statut, cree_le")
+    .eq("restaurant_id", restaurantId)
+    .eq("id", regroupementId)
+    .maybeSingle();
+  if (!groupe) return null;
+  const [{ data: liens }, { data: encaissements }] = await Promise.all([
+    supabase
+      .from("regroupements_commandes_commandes")
+      .select(
+        "commandes(id, numero, total, remise, montant_paye, montant_rembourse, statut_paiement, cree_le)",
+      )
+      .eq("regroupement_id", regroupementId),
+    supabase
+      .from("encaissements")
+      .select("id, montant, rendu, montant_recu, enregistre_le, moyens_paiement(libelle)")
+      .eq("regroupement_id", regroupementId)
+      .order("sequence"),
+  ]);
+  type CommandeBrute = {
+    id: string;
+    numero: number;
+    total: number;
+    remise: number;
+    montant_paye: number;
+    montant_rembourse: number;
+    statut_paiement: string;
+    cree_le: string;
+  };
+  const commandes = (liens ?? [])
+    .map((lien) => lien.commandes as unknown as CommandeBrute | null)
+    .filter((commande): commande is CommandeBrute => commande !== null)
+    .sort((a, b) => a.cree_le.localeCompare(b.cree_le))
+    .map((commande) => ({
+      id: commande.id,
+      numero: commande.numero,
+      total: commande.total,
+      statutPaiement: commande.statut_paiement,
+      reste: Math.max(
+        commande.total - commande.remise - (commande.montant_paye - commande.montant_rembourse),
+        0,
+      ),
+    }));
+  return {
+    id: groupe.id as string,
+    total: groupe.total as number,
+    statut: groupe.statut as "ouvert" | "solde" | "annule",
+    commandes,
+    reste: commandes.reduce((somme, commande) => somme + commande.reste, 0),
+    encaissements: (encaissements ?? []).map((ligne) => ({
+      id: ligne.id as string,
+      montant: ligne.montant as number,
+      rendu: ligne.rendu as number | null,
+      le: ligne.enregistre_le as string,
+      moyen: (ligne.moyens_paiement as unknown as { libelle: string } | null)?.libelle ?? "",
+    })),
+  };
+}
+
+export interface Cloture {
+  id: string;
+  type: "journaliere" | "mensuelle" | "annuelle";
+  periodeDebut: string;
+  periodeFin: string;
+  totaux: {
+    commandes: number;
+    annulees: number;
+    chiffre_affaires: number;
+    remises: number;
+    encaisse: number;
+    rembourse: number;
+    par_moyen: { moyen: string; total: number; nombre: number }[];
+    remboursements: { moyen: string; total: number }[];
+    par_tva: { taux_pdm: number; base_ttc: number; tva: number }[];
+  };
+  creeLe: string;
+  empreinte: string;
+}
+
+export async function cloturesRestaurant(restaurantId: string): Promise<Cloture[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("clotures_caisse")
+    .select("id, type, periode_debut, periode_fin, totaux, cree_le, empreinte")
+    .eq("restaurant_id", restaurantId)
+    .order("sequence", { ascending: false })
+    .limit(120);
+  return (data ?? []).map((ligne) => ({
+    id: ligne.id,
+    type: ligne.type,
+    periodeDebut: ligne.periode_debut,
+    periodeFin: ligne.periode_fin,
+    totaux: ligne.totaux,
+    creeLe: ligne.cree_le,
+    empreinte: ligne.empreinte,
+  }));
+}
+
+export interface Operation {
+  type: "encaissement" | "annulation" | "remboursement" | "ticket";
+  le: string;
+  libelle: string;
+  montant: number | null;
+  commande: number | null;
+  par: string | null;
+  motif: string | null;
+}
+
+/** Journal des opérations de caisse entre deux instants. */
+export async function operationsCaisse(
+  restaurantId: string,
+  debut: string,
+  fin: string,
+): Promise<Operation[]> {
+  const supabase = await creerClientServeur();
+  const [{ data: encaissements }, { data: remboursements }, { data: tickets }] = await Promise.all([
+    supabase
+      .from("encaissements")
+      .select(
+        "montant, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(numero))",
+      )
+      .eq("restaurant_id", restaurantId)
+      .gte("enregistre_le", debut)
+      .lt("enregistre_le", fin),
+    supabase
+      .from("remboursements")
+      .select(
+        "montant, motif, le, moyens_paiement(libelle), utilisateurs(prenom), commandes(numero)",
+      )
+      .eq("restaurant_id", restaurantId)
+      .gte("le", debut)
+      .lt("le", fin),
+    supabase
+      .from("tickets")
+      .select("numero, type, emis_le, utilisateurs(prenom), commandes(numero)")
+      .eq("restaurant_id", restaurantId)
+      .gte("emis_le", debut)
+      .lt("emis_le", fin),
+  ]);
+  const prenom = (valeur: unknown) => (valeur as { prenom: string } | null)?.prenom ?? null;
+  const numero = (valeur: unknown) => (valeur as { numero: number } | null)?.numero ?? null;
+  const operations: Operation[] = [
+    ...(encaissements ?? []).map((ligne) => {
+      const commandes = (ligne.paiements_commandes as unknown as { commandes: unknown }[]) ?? [];
+      return {
+        type: (ligne.annule_encaissement_id ? "annulation" : "encaissement") as Operation["type"],
+        le: ligne.enregistre_le as string,
+        libelle: (ligne.moyens_paiement as unknown as { libelle: string } | null)?.libelle ?? "",
+        montant: ligne.montant as number,
+        commande: commandes.length === 1 ? numero(commandes[0]!.commandes) : null,
+        par: prenom(ligne.utilisateurs),
+        motif: ligne.motif as string | null,
+      };
+    }),
+    ...(remboursements ?? []).map((ligne) => ({
+      type: "remboursement" as const,
+      le: ligne.le as string,
+      libelle: (ligne.moyens_paiement as unknown as { libelle: string } | null)?.libelle ?? "",
+      montant: -(ligne.montant as number),
+      commande: numero(ligne.commandes),
+      par: prenom(ligne.utilisateurs),
+      motif: ligne.motif as string,
+    })),
+    ...(tickets ?? []).map((ligne) => ({
+      type: "ticket" as const,
+      le: ligne.emis_le as string,
+      libelle: `${ligne.type === "duplicata" ? "Duplicata" : "Ticket"} n° ${ligne.numero}`,
+      montant: null,
+      commande: numero(ligne.commandes),
+      par: prenom(ligne.utilisateurs),
+      motif: null,
+    })),
+  ];
+  return operations.sort((a, b) => b.le.localeCompare(a.le));
+}

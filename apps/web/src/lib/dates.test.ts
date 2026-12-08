@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dureeRestante, formaterDateHeure, formaterHeure, versInstant } from "./dates";
+import {
+  bornesJournee,
+  decalerJour,
+  dureeRestante,
+  formaterDateHeure,
+  formaterHeure,
+  versInstant,
+} from "./dates";
 
 describe("dates", () => {
   it("affiche l'heure dans le fuseau du restaurant", () => {
@@ -23,5 +30,18 @@ describe("saisie dans le fuseau du restaurant", () => {
     expect(dureeRestante("2026-12-08T10:45:00Z", maintenant)).toBe("45 min");
     expect(dureeRestante("2026-12-08T12:10:00Z", maintenant)).toBe("2 h 10");
     expect(dureeRestante("2026-12-11T10:00:00Z", maintenant)).toBe("3 j");
+  });
+});
+
+describe("journées de service", () => {
+  it("bornes d'une journée qui commence à 4 h à Dakar", () => {
+    expect(bornesJournee("2026-12-08", "04:00:00", "Africa/Dakar")).toEqual({
+      debut: "2026-12-08T04:00:00.000Z",
+      fin: "2026-12-09T04:00:00.000Z",
+    });
+  });
+
+  it("décale une date", () => {
+    expect(decalerJour("2026-03-01", -1)).toBe("2026-02-28");
   });
 });

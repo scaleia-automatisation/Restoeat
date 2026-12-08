@@ -1,38 +1,77 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formaterMontant } from "@restoeat/shared";
-import { Carte, Cellule, DescriptionCarte, EnTete, Tableau, TitreCarte } from "@/components/ui";
+import {
+  Alerte,
+  BadgePremium,
+  Bouton,
+  Carte,
+  Cellule,
+  DescriptionCarte,
+  EnTete,
+  Tableau,
+  TitreCarte,
+} from "@/components/ui";
+import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { regrouperCommandes } from "@/modules/caisse/actions";
 import { commandesAEncaisser, totauxCaisseJour } from "@/modules/caisse/requetes";
 import { LIBELLES_MODES, type ModeCommande } from "@/modules/commandes/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Caisse" };
 
-export default async function PageCaisse({ params }: { params: Promise<{ restaurant: string }> }) {
+export default async function PageCaisse({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ restaurant: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+}) {
   const { restaurant: slug } = await params;
+  const { erreur } = await searchParams;
   const contexte = await exigerContexte(slug, "encaissements.enregistrer");
   if (!contexte) return null;
-  const { restaurant } = contexte;
-  const [aEncaisser, totaux] = await Promise.all([
+  const { restaurant, permissions } = contexte;
+  const [aEncaisser, totaux, fonctionnalites] = await Promise.all([
     commandesAEncaisser(restaurant.id),
     totauxCaisseJour(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
   ]);
+  const regroupement =
+    (fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "regroupement_commandes")
+      ?.active ??
+      false) &&
+    permissions.includes("commandes.regrouper");
   const devise = restaurant.devise;
   const totalJour = totaux.reduce((somme, ligne) => somme + ligne.total, 0);
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Caisse</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Caisse</h1>
+        <nav aria-label="Outils de caisse" className="flex gap-4 text-sm font-medium">
+          <Link href={`/app/${slug}/caisse/historique`} className="text-marque hover:underline">
+            Historique des opérations
+          </Link>
+          {permissions.includes("caisse.cloturer") ? (
+            <Link href={`/app/${slug}/caisse/clotures`} className="text-marque hover:underline">
+              Clôtures
+            </Link>
+          ) : null}
+        </nav>
+      </div>
+      {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
       <Carte>
         <TitreCarte>À encaisser</TitreCarte>
         <DescriptionCarte>Commandes du jour avec un reste à payer.</DescriptionCarte>
         {aEncaisser.length === 0 ? (
           <p className="mt-3 text-texte-doux">Tout est encaissé.</p>
         ) : (
-          <div className="mt-4">
+          <form action={regrouperCommandes.bind(null, restaurant.id)} className="mt-4">
             <Tableau aria-label="Commandes à encaisser">
               <thead>
                 <tr>
+                  {regroupement ? <EnTete>Regrouper</EnTete> : null}
                   <EnTete>N°</EnTete>
                   <EnTete>Mode</EnTete>
                   <EnTete>Client</EnTete>
@@ -43,6 +82,17 @@ export default async function PageCaisse({ params }: { params: Promise<{ restaur
               <tbody>
                 {aEncaisser.map((commande) => (
                   <tr key={commande.id}>
+                    {regroupement ? (
+                      <Cellule>
+                        <input
+                          type="checkbox"
+                          name="commandes"
+                          value={commande.id}
+                          className="size-5"
+                          aria-label={`Regrouper la commande ${commande.numero}`}
+                        />
+                      </Cellule>
+                    ) : null}
                     <Cellule>
                       <Link
                         href={`/app/${slug}/commandes/${commande.id}`}
@@ -65,7 +115,22 @@ export default async function PageCaisse({ params }: { params: Promise<{ restaur
                 ))}
               </tbody>
             </Tableau>
-          </div>
+            {regroupement ? (
+              <div className="mt-3 flex items-center gap-3">
+                <Bouton type="submit" variante="secondaire">
+                  Regrouper et payer ensemble
+                </Bouton>
+                <span className="text-sm text-texte-doux">
+                  Les commandes gardent leur numéro ; le paiement est réparti de la plus ancienne à
+                  la plus récente.
+                </span>
+              </div>
+            ) : (
+              <p className="mt-3 flex items-center gap-2 text-sm text-texte-doux">
+                <BadgePremium /> Regrouper plusieurs commandes et les payer ensemble.
+              </p>
+            )}
+          </form>
         )}
       </Carte>
       <Carte>

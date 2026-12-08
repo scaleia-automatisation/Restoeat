@@ -38,7 +38,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
 | **B11 Encaissements** | Encaissement simple, plusieurs moyens, plusieurs personnes, rendu monnaie en espèces, interdiction du dépassement, solde en temps réel, annulation et correction par contre-passation, remboursements, politique d'envoi en préparation, tickets numérotés, chaînage d'empreintes, remises. | B10 | ✅ |
-| **B12 Regroupement, historique et clôtures** | Regroupement de commandes et paiement groupé avec répartition (Premium), historique des opérations, clôtures journalière, mensuelle et annuelle, export d'archives. | B11 | ⬜ |
+| **B12 Regroupement, historique et clôtures** | Regroupement de commandes et paiement groupé avec répartition (Premium), historique des opérations, clôtures journalière, mensuelle et annuelle, export d'archives. | B11 | ✅ |
 
 ## Phase 4 — Cuisine et matériel
 
