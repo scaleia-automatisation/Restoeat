@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { carteQr, COOKIE_QR } from "@/modules/marketplace/requetes";
 
+function redirectionRelative(chemin: string) {
+  return new NextResponse(null, { status: 307, headers: { Location: chemin } });
+}
+
 /**
  * QR code d'une table ou d'un chevalet (R13.5) : retient l'emplacement le temps du repas
  * (quatre heures) puis ouvre la carte du restaurant.
@@ -11,10 +15,10 @@ export async function GET(
 ) {
   const { jeton } = await params;
   const carte = await carteQr(jeton);
-  if (!carte) {
-    return NextResponse.redirect(new URL("/restaurants?qr=invalide", requete.url));
-  }
-  const reponse = NextResponse.redirect(new URL(`/restaurants/${carte.slug}`, requete.url));
+  // Redirection relative : l'adresse vue par le serveur (requete.url) peut différer de celle
+  // du navigateur (localhost, proxy), et le cookie serait alors posé sur un autre domaine.
+  if (!carte) return redirectionRelative("/restaurants?qr=invalide");
+  const reponse = redirectionRelative(`/restaurants/${carte.slug}`);
   reponse.cookies.set(COOKIE_QR, jeton, {
     httpOnly: true,
     sameSite: "lax",

@@ -273,7 +273,11 @@ export function PanierEnLigne({
           </Alerte>
         ) : (
           <form
-            action={valider}
+            onSubmit={(evenement) => {
+              // Pas d'action de formulaire : React viderait les champs après une erreur.
+              evenement.preventDefault();
+              valider(new FormData(evenement.currentTarget));
+            }}
             className="mt-3 flex flex-col gap-3"
             aria-label="Valider la commande"
             noValidate
