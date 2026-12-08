@@ -106,8 +106,9 @@ test.describe("équipe", () => {
     await expect(page.getByRole("row", { name: /Fatou/ }).getByText("Défini")).toBeVisible();
     page.once("dialog", (dialogue) => void dialogue.accept());
     await page.getByRole("row", { name: /Bruno/ }).getByRole("button", { name: "Retirer" }).click();
-    await expect(page.getByText("La personne a été retirée de l'équipe.")).toBeVisible();
+    // La ligne disparaît et la personne passe dans les anciens membres.
     await expect(page.getByRole("row")).toHaveCount(4);
+    await expect(page.getByText(/Anciens membres : Bruno/)).toBeVisible();
 
     await pageBruno.goto(`/app/${slug}`);
     await expect(pageBruno.getByRole("navigation", { name: "Menu du restaurant" })).toHaveCount(0);

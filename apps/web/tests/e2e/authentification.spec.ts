@@ -145,7 +145,7 @@ test.describe("authentification", () => {
     await expect(page.getByText("Code incorrect.")).toBeVisible();
     await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
     await page.getByRole("button", { name: "Confirmer l'activation" }).click();
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
 
     // Reconnexion : le code est demandé avant d'entrer.
@@ -158,7 +158,7 @@ test.describe("authentification", () => {
     await page.waitForTimeout(31_000);
     await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
     await page.getByRole("button", { name: "Valider" }).click();
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
 
     // La connexion Super Admin est inscrite au journal.
     const { data: journal } = await admin

@@ -137,6 +137,7 @@ export async function connecterSuperAdmin(page: Page): Promise<{ id: string; ema
   const secret = (await page.getByTestId("cle-totp").textContent())!.trim();
   await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
   await page.getByRole("button", { name: "Confirmer l'activation" }).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  // Le chemin seul : l'adresse de la page d'activation se termine aussi par « suivant=/admin ».
+  await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
   return { id: data.user!.id, email };
 }

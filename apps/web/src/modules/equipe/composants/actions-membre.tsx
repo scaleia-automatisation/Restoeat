@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { Bouton } from "@/components/ui";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
@@ -22,6 +22,7 @@ export function ActionsMembre({
   changerRole: Action;
   retirer: Action;
 }) {
+  const idSelection = useId();
   const [etatRole, actionRole, enCoursRole] = useActionState(changerRole, null);
   const [etatRetrait, actionRetrait, enCoursRetrait] = useActionState(retirer, null);
   return (
@@ -30,11 +31,11 @@ export function ActionsMembre({
       <RetourFormulaire etat={etatRetrait} />
       <div className="flex flex-wrap items-center gap-2">
         <form action={actionRole} className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`role-${roleId}-${nom}`}>
+          <label className="sr-only" htmlFor={idSelection}>
             Rôle de {nom}
           </label>
           <select
-            id={`role-${roleId}-${nom}`}
+            id={idSelection}
             name="roleId"
             defaultValue={roleId}
             className="h-9 rounded-lg border border-bordure bg-surface px-2 text-sm"
