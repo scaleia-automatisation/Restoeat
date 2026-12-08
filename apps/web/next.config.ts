@@ -13,6 +13,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@restoeat/shared"],
+  // Les images de la carte (2 Mo au plus) passent par des actions serveur.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   async headers() {
     return [{ source: "/:path*", headers: entetesSecurite }];
   },

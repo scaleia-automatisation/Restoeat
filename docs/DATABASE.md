@@ -11,7 +11,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 - Colonnes standard : `cree_le timestamptz default now()` et `maj_le timestamptz` (mise à jour par un déclencheur).
 - Toute donnée d'un restaurant porte `restaurant_id uuid not null`, indexé. Les données d'organisation portent `organisation_id`.
 - **Montants en unités minimales entières** (`integer` ou `bigint`) : des centimes pour l'euro, des francs pour le franc CFA, qui n'a pas de décimales. La devise est celle du restaurant (`restaurants.devise`). Pas de nombres à virgule pour l'argent.
-- Taux de TVA en **pour mille** (`integer`) : 55 = 5,5 %, 100 = 10 %, 180 = 18 %, 200 = 20 %.
+- Taux de TVA en **pour dix mille** (`integer`, suffixe `_pdm`) : 550 = 5,5 %, 1000 = 10 %, 1800 = 18 %, 1925 = 19,25 % (Cameroun). Le pour mille ne suffisait pas pour les taux à deux décimales de la zone CFA.
 - Les valeurs fixes (statuts, modes) sont des types `enum` PostgreSQL aux noms français.
 - Pas de suppression physique des données métier. Le catalogue est archivé (`archive_le`) et les commandes sont annulées (statut). Les encaissements ne sont **jamais** modifiés ni supprimés.
 - Schéma `public` : les tables exposées à l'API, toutes avec RLS. Schéma `prive` : les fonctions d'aide à la sécurité, non exposé.
@@ -251,7 +251,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | categorie_id | uuid **null** | catégorie facultative |
 | nom, description | text | |
 | prix | integer ≥ 0 | 0 autorisé |
-| tva_sur_place_pm, tva_emporter_pm | integer | |
+| tva_sur_place_pdm, tva_emporter_pdm | integer | pour dix mille |
 | image_chemin | text | |
 | temps_preparation_minutes | integer null | |
 | visible_marketplace | boolean | |

@@ -53,7 +53,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "catalogue",
     libelle: "Catalogue",
     permission: "catalogue.modifier",
-    blocAVenir: "B6",
+    blocAVenir: null,
     groupe: "carte",
   },
   {

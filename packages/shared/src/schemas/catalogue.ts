@@ -1,0 +1,132 @@
+import { z } from "zod";
+import { analyserMontant, type Devise } from "../argent";
+
+/**
+ * Taux de TVA en pour dix mille (1800 = 18 %, 1925 = 19,25 %).
+ * Les valeurs proposées par pays sont un point de départ : le taux applicable aux restaurants
+ * doit être confirmé par le comptable du restaurant (R5.4).
+ */
+export const TVA_PROPOSEE_PAR_PAYS: Record<string, number> = {
+  SN: 1800,
+  CI: 1800,
+  ML: 1800,
+  BF: 1800,
+  BJ: 1800,
+  TG: 1800,
+  NE: 1900,
+  GW: 1900,
+  CM: 1925,
+  GA: 1800,
+  CG: 1890,
+  TD: 1800,
+  CF: 1900,
+  GQ: 1500,
+  MA: 1000,
+};
+
+export function tvaProposee(pays: string): number {
+  return TVA_PROPOSEE_PAR_PAYS[pays.toUpperCase()] ?? 0;
+}
+
+/** « 18 », « 19,25 » ou « 5.5 » en pour dix mille ; null si la saisie n'est pas un taux valide. */
+export function analyserTaux(saisie: string): number | null {
+  const nettoyee = saisie.replace(/[\s%]/g, "").replace(",", ".");
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(nettoyee)) return null;
+  const [entiere = "0", fraction = ""] = nettoyee.split(".");
+  const valeur = Number(entiere) * 100 + Number(fraction.padEnd(2, "0"));
+  return valeur <= 10000 ? valeur : null;
+}
+
+/** 1925 → « 19,25 » ; 1800 → « 18 ». */
+export function formaterTaux(pdm: number): string {
+  const entiere = Math.floor(pdm / 100);
+  const fraction = pdm % 100;
+  if (fraction === 0) return String(entiere);
+  return `${entiere},${String(fraction).padStart(2, "0").replace(/0$/, "")}`;
+}
+
+const texteFacultatif = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${max} caractères au maximum.`)
+    .transform((valeur) => (valeur === "" ? null : valeur));
+
+const minutesFacultatives = z
+  .string()
+  .trim()
+  .regex(/^\d{0,3}$/, "Indiquez un nombre de minutes.")
+  .transform((valeur) => (valeur === "" ? null : Number(valeur)))
+  .refine((valeur) => valeur === null || valeur <= 600, "600 minutes au maximum.");
+
+const caseCochee = z
+  .union([z.literal("on"), z.literal("true"), z.literal("")])
+  .optional()
+  .transform((valeur) => valeur === "on" || valeur === "true");
+
+export const schemaCategorie = z.object({
+  nom: z.string().trim().min(1, "Le nom est obligatoire.").max(80, "80 caractères au maximum."),
+  description: texteFacultatif(500),
+  tempsPreparation: minutesFacultatives,
+  actif: caseCochee,
+});
+
+/** Formulaire produit : le prix est saisi comme un humain l'écrit, dans la devise du restaurant. */
+export function schemaProduit(devise: Devise) {
+  return z.object({
+    nom: z.string().trim().min(1, "Le nom est obligatoire.").max(120, "120 caractères au maximum."),
+    description: texteFacultatif(1000),
+    categorieId: z
+      .string()
+      .trim()
+      .transform((valeur) => (valeur === "" ? null : valeur))
+      .pipe(z.uuid("Catégorie inconnue.").nullable()),
+    prix: z
+      .string()
+      .trim()
+      .min(1, "Indiquez le prix (0 si gratuit).")
+      .transform((valeur, contexte) => {
+        const montant = analyserMontant(valeur, devise);
+        if (montant === null || montant < 0) {
+          contexte.addIssue({ code: "custom", message: "Prix invalide." });
+          return z.NEVER;
+        }
+        return montant;
+      }),
+    tvaSurPlace: z.string().transform((valeur, contexte) => {
+      const taux = analyserTaux(valeur);
+      if (taux === null) {
+        contexte.addIssue({ code: "custom", message: "Taux invalide (ex. 18 ou 19,25)." });
+        return z.NEVER;
+      }
+      return taux;
+    }),
+    tvaEmporter: z.string().transform((valeur, contexte) => {
+      const taux = analyserTaux(valeur);
+      if (taux === null) {
+        contexte.addIssue({ code: "custom", message: "Taux invalide (ex. 18 ou 19,25)." });
+        return z.NEVER;
+      }
+      return taux;
+    }),
+    tempsPreparation: minutesFacultatives,
+    allergenes: z
+      .string()
+      .trim()
+      .max(400, "400 caractères au maximum.")
+      .transform((valeur) =>
+        valeur
+          .split(",")
+          .map((allergene) => allergene.trim())
+          .filter(Boolean)
+          .slice(0, 20),
+      ),
+    visibleMarketplace: caseCochee,
+    actif: caseCochee,
+    imprimeEtiquette: caseCochee,
+  });
+}
+
+/** Images acceptées pour les produits et catégories. */
+export const IMAGES_ACCEPTEES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;

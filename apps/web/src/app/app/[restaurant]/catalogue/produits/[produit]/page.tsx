@@ -1,0 +1,95 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DEVISES, formaterTaux, montantPourSaisie } from "@restoeat/shared";
+import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
+import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
+import { categoriesRestaurant, produitParId, urlImage } from "@/modules/catalogue/requetes";
+import { exigerContexte } from "@/modules/restaurants/requetes";
+
+export const metadata: Metadata = { title: "Produit" };
+
+export default async function PageProduit({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ restaurant: string; produit: string }>;
+  searchParams: Promise<{ copie?: string }>;
+}) {
+  const { restaurant: slug, produit: produitId } = await params;
+  const contexte = await exigerContexte(slug, "catalogue.modifier");
+  if (!contexte) return null;
+  const { restaurant } = contexte;
+  const [produit, categories, { copie }] = await Promise.all([
+    produitParId(restaurant.id, produitId),
+    categoriesRestaurant(restaurant.id),
+    searchParams,
+  ]);
+  if (!produit) notFound();
+
+  return (
+    <>
+      <Link
+        href={`/app/${slug}/catalogue`}
+        className="text-sm font-medium text-marque hover:underline"
+      >
+        ← Catalogue
+      </Link>
+      <h1 className="text-2xl font-bold">{produit.nom}</h1>
+      {copie ? (
+        <Alerte ton="info">
+          Copie créée et désactivée. Vérifiez-la puis cochez « Disponible à la vente ».
+        </Alerte>
+      ) : null}
+      <Carte>
+        <FormulaireProduit
+          key={produit.id}
+          action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
+          nouveau={false}
+          imageActuelle={urlImage(produit.imageChemin)}
+          symboleDevise={DEVISES[restaurant.devise].symbole}
+          categories={categories.map((categorie) => ({
+            valeur: categorie.id,
+            libelle: categorie.nom,
+          }))}
+          initial={{
+            nom: produit.nom,
+            description: produit.description ?? "",
+            categorieId: produit.categorieId ?? "",
+            prix: montantPourSaisie(produit.prix, restaurant.devise),
+            tvaSurPlace: formaterTaux(produit.tvaSurPlace),
+            tvaEmporter: formaterTaux(produit.tvaEmporter),
+            tempsPreparation:
+              produit.tempsPreparation === null ? "" : String(produit.tempsPreparation),
+            allergenes: produit.allergenes.join(", "),
+            visibleMarketplace: produit.visibleMarketplace,
+            actif: produit.actif,
+            imprimeEtiquette: produit.imprimeEtiquette,
+          }}
+        />
+      </Carte>
+      <Carte className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <TitreCarte>Dupliquer ou archiver</TitreCarte>
+          <DescriptionCarte>
+            La copie est indépendante de l&apos;original. Un produit archivé disparaît de la carte
+            mais reste dans l&apos;historique des commandes.
+          </DescriptionCarte>
+        </div>
+        <div className="flex gap-2">
+          <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
+            <Bouton type="submit" variante="secondaire">
+              Dupliquer
+            </Bouton>
+          </form>
+          <form action={archiverProduit.bind(null, restaurant.id, produit.id)}>
+            <Bouton type="submit" variante="danger">
+              Archiver
+            </Bouton>
+          </form>
+        </div>
+      </Carte>
+    </>
+  );
+}
