@@ -1,0 +1,117 @@
+-- Tests du bloc B4 : formules, fonctionnalités, essai, paiements manuels, échéances et suspensions.
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = extensions, public;
+
+select plan(35);
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'bruno@test.local', '{"prenom":"Bruno"}'),
+  ('eeeeeeee-0000-0000-0000-000000000005', 'admin@test.local', '{"prenom":"Admin"}');
+insert into public.utilisateurs_roles (utilisateur_id, role)
+values ('eeeeeeee-0000-0000-0000-000000000005', 'super_admin');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
+select * from public.creer_restaurant('Chez Awa', 'Dakar', 'SN', 'XOF', 'Africa/Dakar');
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1"}';
+select * from public.creer_restaurant('Le Bistrot', 'Douala', 'CM', 'XAF', 'Africa/Douala');
+reset role;
+create temporary table ids as
+  select (select id from public.restaurants where slug = 'chez-awa') as awa,
+         (select id from public.restaurants where slug = 'le-bistrot') as bruno;
+grant select on ids to authenticated, anon;
+
+-- ---------------------------------------------------------------------------
+-- Formules et essai
+-- ---------------------------------------------------------------------------
+set local role anon;
+select is((select count(*)::int from public.plans_tarifaires), 2, 'Les formules sont publiques');
+select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
+  where p.code = 'essentielle' and devise = 'XOF'), 32732, 'Prix Essentielle en franc CFA');
+select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
+  where p.code = 'premium' and devise = 'EUR'), 9990, 'Prix Premium en euros (centimes)');
+select throws_ok($$ select * from public.abonnements $$, '42501', null, 'Un visiteur ne lit aucun abonnement');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
+select is((select statut::text from public.abonnements), 'essai', 'Un restaurant créé démarre en essai');
+select is((select p.code from public.abonnements a join public.plans_tarifaires p on p.id = a.plan_id), 'premium',
+  'L''essai est en Premium');
+select ok((select periode_fin between now() + interval '13 days' and now() + interval '15 days' from public.abonnements),
+  'L''essai dure 14 jours');
+select is((select count(*)::int from public.abonnements), 1, 'Awa ne voit que son abonnement');
+select ok(prive.fonctionnalite_active((select awa from ids), 'postes_preparation'),
+  'En Premium, les postes de préparation sont actifs');
+select is(prive.limite_fonctionnalite((select awa from ids), 'ecrans'), null::integer, 'En Premium, écrans illimités');
+select is((select count(*)::int from public.mes_fonctionnalites((select awa from ids))), 16,
+  'Le restaurant lit ses fonctionnalités');
+select is((select count(*)::int from public.mes_fonctionnalites((select bruno from ids))), 0,
+  'Mais pas celles d''un autre restaurant');
+select throws_ok($$ select public.admin_enregistrer_paiement((select awa from ids), 32732, 'XOF', 'wave', 'W1', 1) $$,
+  '42501', null, 'Un restaurateur ne peut pas enregistrer un paiement');
+select throws_ok($$ update public.abonnements set statut = 'actif' $$, '42501', null,
+  'Un restaurateur ne peut pas modifier son abonnement');
+
+-- ---------------------------------------------------------------------------
+-- Super Admin : formule, dérogation, paiement manuel
+-- ---------------------------------------------------------------------------
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1"}';
+select throws_ok($$ select public.admin_changer_formule((select awa from ids), 'essentielle') $$,
+  '42501', null, 'Sans double authentification, le Super Admin ne change rien');
+
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+select lives_ok($$ select public.admin_changer_formule((select awa from ids), 'essentielle') $$,
+  'Le Super Admin passe le restaurant en Essentielle');
+select ok(not prive.fonctionnalite_active((select awa from ids), 'postes_preparation'),
+  'En Essentielle, les postes de préparation sont verrouillés');
+select is(prive.limite_fonctionnalite((select awa from ids), 'ecrans'), 1, 'En Essentielle, 1 écran');
+select lives_ok($$ select public.admin_definir_fonctionnalite((select awa from ids), 'postes_preparation', true) $$,
+  'Dérogation : activer une fonctionnalité Premium');
+select ok(prive.fonctionnalite_active((select awa from ids), 'postes_preparation'), 'La dérogation est appliquée');
+select lives_ok($$ select public.admin_definir_fonctionnalite((select awa from ids), 'postes_preparation', null) $$,
+  'La dérogation est retirée');
+select ok(not prive.fonctionnalite_active((select awa from ids), 'postes_preparation'), 'Retour à la formule');
+select throws_ok($$ select public.admin_changer_formule((select awa from ids), 'or') $$, '22023', null,
+  'Une formule inconnue est refusée');
+
+select throws_ok($$ select public.admin_enregistrer_paiement((select awa from ids), 32732, 'XOF', 'carte_stripe', null, 1) $$,
+  '22023', null, 'Un paiement par carte ne se saisit pas à la main');
+select lives_ok($$ select public.admin_enregistrer_paiement((select awa from ids), 65464, 'XOF', 'orange_money', 'OM-123', 2) $$,
+  'Le Super Admin enregistre un paiement Orange Money de 2 mois');
+select ok((select periode_fin > now() + interval '2 months' from public.abonnements where restaurant_id = (select awa from ids)),
+  'La période payée suit la fin de l''essai');
+select is((select statut::text from public.abonnements where restaurant_id = (select awa from ids)), 'actif',
+  'L''abonnement est actif');
+select throws_ok($$ update public.paiements_abonnements set montant = 1 $$, null, null,
+  'Un paiement enregistré ne se modifie pas');
+
+-- ---------------------------------------------------------------------------
+-- Échéances automatiques : retard, puis suspension après le délai de grâce
+-- ---------------------------------------------------------------------------
+reset role;
+update public.abonnements set periode_fin = now() - interval '2 days', statut = 'actif'
+  where restaurant_id = (select bruno from ids);
+select is(prive.appliquer_echeances(), 1, 'Une échéance dépassée est traitée');
+select is((select statut::text from public.restaurants where id = (select bruno from ids)), 'paiement_en_retard',
+  'Pendant le délai de grâce : paiement en retard');
+update public.abonnements set periode_fin = now() - interval '10 days' where restaurant_id = (select bruno from ids);
+select prive.appliquer_echeances();
+select is((select statut::text from public.restaurants where id = (select bruno from ids)), 'suspendu',
+  'Après le délai de grâce : suspension automatique');
+select is((select count(*)::int from public.historique_suspensions where restaurant_id = (select bruno from ids)), 2,
+  'Chaque changement de statut est historisé');
+
+-- Seul un paiement confirmé réactive (R2.6).
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+select throws_ok($$ select public.admin_changer_statut_restaurant((select bruno from ids), 'suspendu', '') $$,
+  '22023', null, 'Suspendre exige un motif');
+select lives_ok($$ select public.admin_enregistrer_paiement((select bruno from ids), 32732, 'XAF', 'wave', 'W-9', 1) $$,
+  'Le paiement Wave est enregistré');
+select is((select statut::text from public.restaurants where id = (select bruno from ids)), 'actif',
+  'Le paiement réactive le restaurant suspendu');
+
+select * from finish();
+rollback;
