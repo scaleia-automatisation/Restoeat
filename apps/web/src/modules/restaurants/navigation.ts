@@ -81,7 +81,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "equipe",
     libelle: "Équipe",
     permission: "employes.gerer",
-    blocAVenir: "B5",
+    blocAVenir: null,
     groupe: "equipe",
   },
   {

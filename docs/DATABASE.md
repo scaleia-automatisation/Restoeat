@@ -199,7 +199,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 
 **permissions_employes** : ajustements individuels (Premium) : `employe_id`, `permission_code`, `accordee boolean`.
 
-**invitations** : `id`, `restaurant_id`, `email`, `role_id`, `jeton_hash`, `expire_le`, `acceptee_le`, `invite_par`.
+**invitations** : `id`, `restaurant_id`, `email`, `role_id`, `jeton_empreinte` (SHA-256 du jeton, jamais le jeton en clair), `expire_le` (7 jours), `acceptee_le`, `annulee_le`, `invite_par`. Les comptes sans e-mail ont une adresse technique `<identifiant>@employes.restoeat.local`, jamais affichée.
 
 **appareils** : écrans et Print Bridge
 | colonne | type | note |

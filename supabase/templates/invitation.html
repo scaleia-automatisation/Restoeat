@@ -1,0 +1,11 @@
+<h2>Vous êtes invité sur Restoeat</h2>
+<p>Un restaurant vous invite à rejoindre son équipe sur Restoeat.</p>
+<p>Choisissez votre mot de passe pour activer votre compte, puis acceptez l'invitation :</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirmation?token_hash={{ .TokenHash }}&type=invite&suivant=/nouveau-mot-de-passe%3Fsuivant%3D/app"
+  >
+    Activer mon compte
+  </a>
+</p>
+<p>Si vous ne connaissez pas ce restaurant, ignorez simplement cet e-mail.</p>

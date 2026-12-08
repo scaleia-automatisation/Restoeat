@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(44);
+select plan(45);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -120,6 +120,7 @@ select throws_ok($$ select public.definir_mon_code_pin(pg_temp.id('restaurant'),
 select lives_ok($$ select public.definir_mon_code_pin(pg_temp.id('restaurant'), '4821') $$, 'Bruno choisit son code PIN');
 select ok((select pin_defini from public.equipe_restaurant(pg_temp.id('restaurant')) where employe_id = pg_temp.id('employe_bruno')),
   'L''équipe indique que le code PIN est défini');
+select is((select pin_defini from public.mes_codes_pin()), true, 'Bruno voit que son code PIN est défini');
 select ok(public.verifier_code_pin(pg_temp.id('restaurant'), pg_temp.id('employe_bruno'), '4821'), 'Le bon code est accepté');
 select ok(not public.verifier_code_pin(pg_temp.id('restaurant'), pg_temp.id('employe_bruno'), '0000'), 'Un mauvais code est refusé');
 select public.verifier_code_pin(pg_temp.id('restaurant'), pg_temp.id('employe_bruno'), '0000') from generate_series(1, 4);

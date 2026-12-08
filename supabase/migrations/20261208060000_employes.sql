@@ -386,6 +386,21 @@ begin
 end;
 $$;
 
+-- Restaurants où l'utilisateur connecté travaille, avec l'état de son code PIN.
+create or replace function public.mes_codes_pin()
+returns table (restaurant_id uuid, restaurant_nom text, pin_defini boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select r.id, r.nom, e.code_pin_hash is not null
+  from public.employes e
+  join public.restaurants r on r.id = e.restaurant_id
+  where e.utilisateur_id = (select auth.uid()) and e.actif and r.statut in ('actif', 'paiement_en_retard')
+  order by r.nom;
+$$;
+
 -- Vérifie le code PIN d'un employé du restaurant. 5 erreurs en 15 minutes bloquent ce code.
 create or replace function public.verifier_code_pin(restaurant uuid, employe uuid, code_pin text)
 returns boolean
@@ -544,6 +559,7 @@ revoke execute on function public.changer_role_employe(uuid, uuid) from public, 
 revoke execute on function public.retirer_employe(uuid) from public, anon;
 revoke execute on function public.definir_mon_code_pin(uuid, text) from public, anon;
 revoke execute on function public.verifier_code_pin(uuid, uuid, text) from public, anon;
+revoke execute on function public.mes_codes_pin() from public, anon;
 revoke execute on function public.enregistrer_role(uuid, text, text[], uuid) from public, anon;
 revoke execute on function public.supprimer_role(uuid) from public, anon;
 revoke execute on function public.definir_permission_employe(uuid, text, boolean) from public, anon;
@@ -557,6 +573,7 @@ grant execute on function public.changer_role_employe(uuid, uuid) to authenticat
 grant execute on function public.retirer_employe(uuid) to authenticated;
 grant execute on function public.definir_mon_code_pin(uuid, text) to authenticated;
 grant execute on function public.verifier_code_pin(uuid, uuid, text) to authenticated;
+grant execute on function public.mes_codes_pin() to authenticated;
 grant execute on function public.enregistrer_role(uuid, text, text[], uuid) to authenticated;
 grant execute on function public.supprimer_role(uuid) to authenticated;
 grant execute on function public.definir_permission_employe(uuid, text, boolean) to authenticated;

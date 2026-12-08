@@ -6,13 +6,17 @@ import { FormulaireNouveauMotDePasse } from "@/modules/auth/composants/formulair
 
 export const metadata: Metadata = { title: "Nouveau mot de passe" };
 
-export default async function PageNouveauMotDePasse() {
-  const utilisateur = await obtenirUtilisateur();
+export default async function PageNouveauMotDePasse({
+  searchParams,
+}: {
+  searchParams: Promise<{ suivant?: string }>;
+}) {
+  const [utilisateur, { suivant }] = await Promise.all([obtenirUtilisateur(), searchParams]);
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Nouveau mot de passe</h1>
       {utilisateur ? (
-        <FormulaireNouveauMotDePasse />
+        <FormulaireNouveauMotDePasse suivant={suivant} />
       ) : (
         <>
           <Alerte ton="danger">

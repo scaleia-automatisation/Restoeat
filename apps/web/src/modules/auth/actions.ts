@@ -259,7 +259,8 @@ export async function definirNouveauMotDePasse(
   });
   // Les autres sessions sont fermées : seul cet appareil reste connecté.
   await supabase.auth.signOut({ scope: "others" });
-  redirect("/compte?message=mot-de-passe-modifie");
+  // Après une invitation, la personne continue vers ses invitations (/app).
+  redirect(cheminRedirectionSur(formData.get("suivant"), "/compte?message=mot-de-passe-modifie"));
 }
 
 // -----------------------------------------------------------------------------

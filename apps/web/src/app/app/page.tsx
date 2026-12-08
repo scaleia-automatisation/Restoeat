@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Plus } from "lucide-react";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { accepterInvitation } from "@/modules/equipe/actions";
+import { BoutonAccepterInvitation } from "@/modules/equipe/composants/accepter-invitation";
+import { mesInvitations } from "@/modules/equipe/requetes";
 import { FormulaireCreationRestaurant } from "@/modules/restaurants/composants/formulaire-creation-restaurant";
 import { mesRestaurants, type StatutRestaurant } from "@/modules/restaurants/requetes";
 
@@ -21,15 +24,44 @@ export default async function PageMesRestaurants({
 }: {
   searchParams: Promise<{ nouveau?: string }>;
 }) {
-  const [restaurants, { nouveau }] = await Promise.all([mesRestaurants(), searchParams]);
+  const [restaurants, invitations, { nouveau }] = await Promise.all([
+    mesRestaurants(),
+    mesInvitations(),
+    searchParams,
+  ]);
   const creation = restaurants.length === 0 || nouveau === "1";
 
   // Un seul restaurant : on y entre directement (s'il est suspendu, la fenêtre de suspension s'affiche).
   const unique = restaurants.length === 1 ? restaurants[0] : undefined;
-  if (!creation && unique) redirect(`/app/${unique.slug}`);
+  if (!creation && unique && invitations.length === 0) redirect(`/app/${unique.slug}`);
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+      {invitations.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="titre-invitations">
+          <h2 id="titre-invitations" className="text-lg font-semibold">
+            Invitations reçues
+          </h2>
+          {invitations.map((invitation) => (
+            <Carte
+              key={invitation.id}
+              className="flex flex-wrap items-center justify-between gap-4"
+            >
+              <div>
+                <TitreCarte>{invitation.restaurantNom}</TitreCarte>
+                <DescriptionCarte>Rôle proposé : {invitation.roleNom}</DescriptionCarte>
+              </div>
+              <BoutonAccepterInvitation action={accepterInvitation.bind(null, invitation.id)} />
+            </Carte>
+          ))}
+          {restaurants.length === 0 ? (
+            <p className="text-sm text-texte-doux">
+              Vous venez rejoindre une équipe ? Acceptez l&apos;invitation ci-dessus. Pour ouvrir
+              votre propre restaurant, remplissez le formulaire ci-dessous.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
       {creation ? (
         <>
           <div>

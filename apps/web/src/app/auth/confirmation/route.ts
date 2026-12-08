@@ -4,10 +4,10 @@ import type { NextRequest } from "next/server";
 import { cheminRedirectionSur } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
-const TYPES_ACCEPTES: EmailOtpType[] = ["email", "signup", "recovery", "email_change"];
+const TYPES_ACCEPTES: EmailOtpType[] = ["email", "signup", "recovery", "email_change", "invite"];
 
 /**
- * Lien reçu par e-mail : confirmation d'adresse ou réinitialisation du mot de passe.
+ * Lien reçu par e-mail : confirmation d'adresse, réinitialisation du mot de passe ou invitation.
  * Les redirections sont relatives pour rester sur le même domaine que les cookies de session.
  */
 export async function GET(requete: NextRequest) {

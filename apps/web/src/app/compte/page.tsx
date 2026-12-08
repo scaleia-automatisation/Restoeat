@@ -6,6 +6,9 @@ import { exigerUtilisateur } from "@/lib/auth/utilisateur";
 import { seDeconnecterPartout } from "@/modules/auth/actions";
 import { FormulaireChangementMotDePasse } from "@/modules/auth/composants/formulaire-changement-mot-de-passe";
 import { FormulaireProfil } from "@/modules/auth/composants/formulaire-profil";
+import { definirMonCodePin } from "@/modules/equipe/actions";
+import { FormulaireCodePin } from "@/modules/equipe/composants/formulaire-code-pin";
+import { mesCodesPin } from "@/modules/equipe/requetes";
 
 export const metadata: Metadata = { title: "Mon compte" };
 
@@ -15,7 +18,7 @@ export default async function PageCompte({
   searchParams: Promise<{ message?: string }>;
 }) {
   const utilisateur = await exigerUtilisateur("/compte");
-  const { message } = await searchParams;
+  const [{ message }, codesPin] = await Promise.all([searchParams, mesCodesPin()]);
 
   return (
     <>
@@ -62,6 +65,26 @@ export default async function PageCompte({
           Gérer la double authentification
         </Link>
       </Carte>
+
+      {codesPin.length > 0 ? (
+        <Carte>
+          <TitreCarte>Code PIN</TitreCarte>
+          <DescriptionCarte>
+            Sert à changer rapidement d&apos;utilisateur sur une tablette partagée du restaurant. Ne
+            le communiquez à personne.
+          </DescriptionCarte>
+          <div className="mt-4 flex flex-col gap-4">
+            {codesPin.map((code) => (
+              <FormulaireCodePin
+                key={code.restaurantId}
+                action={definirMonCodePin.bind(null, code.restaurantId)}
+                restaurantNom={code.restaurantNom}
+                defini={code.pinDefini}
+              />
+            ))}
+          </div>
+        </Carte>
+      ) : null}
 
       <Carte>
         <TitreCarte>Mot de passe</TitreCarte>

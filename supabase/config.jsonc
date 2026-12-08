@@ -292,6 +292,10 @@
           "subject": "Réinitialisation de votre mot de passe Restoeat",
           "content_path": "./supabase/templates/reinitialisation.html",
         },
+        "invite": {
+          "subject": "Invitation à rejoindre une équipe sur Restoeat",
+          "content_path": "./supabase/templates/invitation.html",
+        },
       },
 
       // Uncomment to customize notification email template

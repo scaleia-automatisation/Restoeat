@@ -5,3 +5,4 @@ export * from "./schemas/restaurant";
 export * from "./permissions";
 export * from "./schemas/admin";
 export * from "./schemas/abonnement";
+export * from "./schemas/equipe";

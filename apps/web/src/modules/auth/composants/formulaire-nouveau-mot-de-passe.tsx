@@ -5,11 +5,12 @@ import { Bouton, Champ } from "@/components/ui";
 import { definirNouveauMotDePasse } from "../actions";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
-export function FormulaireNouveauMotDePasse() {
+export function FormulaireNouveauMotDePasse({ suivant }: { suivant?: string }) {
   const [etat, action, enCours] = useActionState(definirNouveauMotDePasse, null);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <RetourFormulaire etat={etat} />
+      {suivant ? <input type="hidden" name="suivant" value={suivant} /> : null}
       <Champ
         libelle="Nouveau mot de passe"
         name="motDePasse"
