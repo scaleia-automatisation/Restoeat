@@ -1,0 +1,106 @@
+import "server-only";
+import type { CodeMoyenPaiement } from "@restoeat/shared";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+
+export interface MoyenPaiement {
+  id: string;
+  code: CodeMoyenPaiement;
+  libelle: string;
+  actif: boolean;
+  renduMonnaie: boolean;
+  disponibleMarketplace: boolean;
+}
+
+export async function moyensPaiement(restaurantId: string): Promise<MoyenPaiement[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("moyens_paiement")
+    .select("id, code, libelle, actif, rendu_monnaie, disponible_marketplace")
+    .eq("restaurant_id", restaurantId)
+    .order("position")
+    .order("libelle");
+  return (data ?? []).map((ligne) => ({
+    id: ligne.id,
+    code: ligne.code,
+    libelle: ligne.libelle,
+    actif: ligne.actif,
+    renduMonnaie: ligne.rendu_monnaie,
+    disponibleMarketplace: ligne.disponible_marketplace,
+  }));
+}
+
+export type ModeCommande = "sur_place" | "emporter" | "click_collect" | "livraison";
+
+export interface ReglageModeCommande {
+  mode: ModeCommande;
+  actif: boolean;
+  delaiMinimum: number;
+  fraisLivraison: number;
+  minimumCommande: number;
+  zoneLivraison: string;
+}
+
+const ORDRE_MODES: ModeCommande[] = ["sur_place", "emporter", "click_collect", "livraison"];
+
+export async function modesCommande(restaurantId: string): Promise<ReglageModeCommande[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("modes_commande")
+    .select("mode, actif, delai_minimum_minutes, frais_livraison, minimum_commande, zone_livraison")
+    .eq("restaurant_id", restaurantId);
+  return (data ?? [])
+    .map((ligne) => ({
+      mode: ligne.mode as ModeCommande,
+      actif: ligne.actif,
+      delaiMinimum: ligne.delai_minimum_minutes,
+      fraisLivraison: ligne.frais_livraison,
+      minimumCommande: ligne.minimum_commande,
+      zoneLivraison: ligne.zone_livraison ?? "",
+    }))
+    .sort((a, b) => ORDRE_MODES.indexOf(a.mode) - ORDRE_MODES.indexOf(b.mode));
+}
+
+export interface TableRestaurant {
+  id: string;
+  nom: string;
+  places: number;
+  zone: string | null;
+  actif: boolean;
+}
+
+export async function salleRestaurant(restaurantId: string) {
+  const supabase = await creerClientServeur();
+  const [{ data: tables }, { data: chevalets }, { data: etat }, { data: parametres }] =
+    await Promise.all([
+      supabase
+        .from("tables_restaurant")
+        .select("id, nom, places, zone, actif")
+        .eq("restaurant_id", restaurantId)
+        .order("zone", { nullsFirst: true })
+        .order("nom"),
+      supabase
+        .from("chevalets")
+        .select("id, numero, actif")
+        .eq("restaurant_id", restaurantId)
+        .order("numero"),
+      supabase.rpc("etat_tables", { restaurant: restaurantId }),
+      supabase
+        .from("parametres_restaurants")
+        .select("tables_actives, chevalets_actifs")
+        .eq("restaurant_id", restaurantId)
+        .maybeSingle(),
+    ]);
+  return {
+    tables: (tables ?? []) as TableRestaurant[],
+    chevalets: (chevalets ?? []) as { id: string; numero: number; actif: boolean }[],
+    plan: (etat ?? []) as {
+      id: string;
+      nom: string;
+      places: number;
+      zone: string | null;
+      occupee: boolean;
+    }[],
+    tablesActives: parametres?.tables_actives ?? false,
+    chevaletsActifs: parametres?.chevalets_actifs ?? false,
+  };
+}

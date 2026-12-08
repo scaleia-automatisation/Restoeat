@@ -304,7 +304,7 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 ### 4.5 Salle
 
-**tables_restaurant** : `id`, `restaurant_id`, `nom`, `places`, `zone`, `actif`, `qr_jeton`.
+**tables_restaurant** : `id`, `restaurant_id`, `nom` (unique sans tenir compte de la casse), `places`, `zone`, `actif`, `qr_jeton` (aléatoire, 32 caractères). Création réservée à la formule Premium. `public.etat_tables(restaurant)` donne le plan libre ou occupé.
 
 **chevalets** : `id`, `restaurant_id`, `numero`, `actif`, `qr_jeton`.
 
@@ -335,9 +335,9 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 **clients** : propres à chaque restaurant : `id`, `restaurant_id`, `utilisateur_id` null (compte marketplace), `prenom`, `nom`, `telephone`, `email`, `preferences`, `consentement_marketing`, `consentement_le`. Les totaux (nombre de commandes, montant dépensé, dernière commande) sont calculés, pas stockés.
 
-**modes_commande** : `restaurant_id`, `mode` enum `sur_place`, `emporter`, `click_collect`, `livraison`, `actif`, `delai_minimum_minutes`. Pour la livraison : `zone` jsonb (rayon ou codes postaux), `frais`, `minimum_commande`.
+**modes_commande** : `restaurant_id`, `mode` enum `mode_commande` (`sur_place`, `emporter`, `click_collect`, `livraison`, partagé avec les horaires), `actif`, `delai_minimum_minutes`. Pour la livraison : `zone_livraison` text (quartiers ou distance, affichés au client), `frais_livraison`, `minimum_commande`. Activer la livraison demande la formule Premium.
 
-**compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté dans une transaction verrouillée.
+**compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté sous verrou de ligne par `prive.prochain_numero_commande` ; la journée de service est donnée par `public.jour_service(restaurant, instant)`.
 
 **commandes**
 | colonne | type | note |

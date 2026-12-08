@@ -1,11 +1,34 @@
 import type { Metadata } from "next";
-import { monnaieDeDevise, nomDevise, paysParCode } from "@restoeat/shared";
-import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import {
+  DEVISES,
+  monnaieDeDevise,
+  montantPourSaisie,
+  nomDevise,
+  paysParCode,
+} from "@restoeat/shared";
+import { Badge, BadgePremium, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import {
+  ajouterMoyenPaiement,
+  deplacerMoyenPaiement,
+  enregistrerModeCommande,
+  enregistrerMoyenPaiement,
+  supprimerMoyenPaiement,
+} from "@/modules/salle/actions";
+import { modesCommande, moyensPaiement } from "@/modules/salle/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Paramètres" };
+
+const LIBELLES_MODES = {
+  sur_place: "Sur place",
+  emporter: "À emporter",
+  click_collect: "Click & collect",
+  livraison: "Livraison",
+} as const;
 
 export default async function PageParametres({
   params,
@@ -17,6 +40,16 @@ export default async function PageParametres({
   if (!contexte) return null;
   const { restaurant } = contexte;
   const pays = paysParCode(restaurant.pays);
+  const [moyens, modes, fonctionnalites] = await Promise.all([
+    moyensPaiement(restaurant.id),
+    modesCommande(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
+  ]);
+  const livraisonPremium =
+    fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "livraison")?.active ?? false;
+  const symbole = DEVISES[restaurant.devise].symbole;
+  const saisieMontant = (montant: number) =>
+    montant === 0 ? "" : montantPourSaisie(montant, restaurant.devise);
 
   return (
     <>
@@ -51,6 +84,151 @@ export default async function PageParametres({
           {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)} · fuseau{" "}
           {restaurant.fuseauHoraire}. Pour changer de pays, contactez le support.
         </DescriptionCarte>
+      </Carte>
+
+      <Carte>
+        <TitreCarte>Moyens de paiement</TitreCarte>
+        <DescriptionCarte>
+          Les moyens actifs sont proposés à la caisse, dans cet ordre. « Accepté en ligne » : le
+          client peut payer ainsi au retrait ou à la livraison. Un encaissement reste une
+          déclaration du vendeur, pas une confirmation bancaire.
+        </DescriptionCarte>
+        <ul className="mt-4 flex flex-col divide-y divide-bordure" aria-label="Moyens de paiement">
+          {moyens.map((moyen, index) => (
+            <li key={moyen.id} className="flex flex-wrap items-end justify-between gap-3 py-3">
+              <div className="flex-1">
+                <FormulaireSimple
+                  action={enregistrerMoyenPaiement.bind(null, restaurant.id, moyen.id)}
+                  nom={`Moyen ${moyen.libelle}`}
+                  libelleBouton="Enregistrer"
+                  champs={[
+                    { type: "texte", name: "libelle", libelle: "Nom", defaut: moyen.libelle },
+                    { type: "case", name: "actif", libelle: "Actif", defaut: moyen.actif },
+                    {
+                      type: "case",
+                      name: "enLigne",
+                      libelle: "Accepté en ligne",
+                      defaut: moyen.disponibleMarketplace,
+                    },
+                  ]}
+                />
+              </div>
+              <div className="flex items-center gap-1 pb-0.5">
+                {moyen.renduMonnaie ? <Badge ton="info">Rendu monnaie</Badge> : null}
+                <form action={deplacerMoyenPaiement.bind(null, restaurant.id, moyen.id, "haut")}>
+                  <button
+                    type="submit"
+                    disabled={index === 0}
+                    className="rounded-lg px-2 py-1 text-texte-doux hover:bg-surface-relief disabled:opacity-30"
+                    aria-label={`Monter ${moyen.libelle}`}
+                  >
+                    ↑
+                  </button>
+                </form>
+                <form action={deplacerMoyenPaiement.bind(null, restaurant.id, moyen.id, "bas")}>
+                  <button
+                    type="submit"
+                    disabled={index === moyens.length - 1}
+                    className="rounded-lg px-2 py-1 text-texte-doux hover:bg-surface-relief disabled:opacity-30"
+                    aria-label={`Descendre ${moyen.libelle}`}
+                  >
+                    ↓
+                  </button>
+                </form>
+                {moyen.code === "autre" ? (
+                  <form action={supprimerMoyenPaiement.bind(null, restaurant.id, moyen.id)}>
+                    <button
+                      type="submit"
+                      className="rounded-lg px-2 py-1 text-texte-doux hover:text-danger"
+                      aria-label={`Supprimer ${moyen.libelle}`}
+                    >
+                      ×
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 border-t border-bordure pt-4">
+          <FormulaireSimple
+            action={ajouterMoyenPaiement.bind(null, restaurant.id)}
+            nom="Nouveau moyen de paiement"
+            libelleBouton="Ajouter le moyen"
+            champs={[{ type: "texte", name: "libelle", libelle: "Autre moyen (ex. Free Money)" }]}
+          />
+        </div>
+      </Carte>
+
+      <Carte>
+        <TitreCarte>Modes de commande</TitreCarte>
+        <DescriptionCarte>
+          Les modes actifs sont proposés à la prise de commande. Le délai minimum s&apos;applique
+          aux commandes en ligne : le client ne peut pas demander son retrait plus tôt.
+        </DescriptionCarte>
+        <div className="mt-4 flex flex-col gap-5">
+          {modes.map((reglage) => {
+            const verrouille = reglage.mode === "livraison" && !livraisonPremium;
+            return (
+              <section
+                key={reglage.mode}
+                aria-label={`Mode ${LIBELLES_MODES[reglage.mode]}`}
+                className="rounded-xl border border-bordure p-4"
+              >
+                <h3 className="mb-2 flex items-center gap-2 font-semibold">
+                  {LIBELLES_MODES[reglage.mode]}
+                  {verrouille ? <BadgePremium /> : null}
+                </h3>
+                {verrouille ? (
+                  <p className="text-sm text-texte-doux">
+                    La livraison est incluse dans la formule Premium.
+                  </p>
+                ) : (
+                  <FormulaireSimple
+                    action={enregistrerModeCommande.bind(null, restaurant.id, reglage.mode)}
+                    nom={`Réglages ${LIBELLES_MODES[reglage.mode]}`}
+                    libelleBouton="Enregistrer"
+                    champs={[
+                      { type: "case", name: "actif", libelle: "Actif", defaut: reglage.actif },
+                      {
+                        type: "texte",
+                        name: "delaiMinimum",
+                        libelle: "Délai minimum (min)",
+                        inputMode: "numeric",
+                        defaut: String(reglage.delaiMinimum),
+                      },
+                      ...(reglage.mode === "livraison"
+                        ? ([
+                            {
+                              type: "texte",
+                              name: "fraisLivraison",
+                              libelle: `Frais (${symbole})`,
+                              inputMode: "decimal",
+                              defaut: saisieMontant(reglage.fraisLivraison),
+                            },
+                            {
+                              type: "texte",
+                              name: "minimumCommande",
+                              libelle: `Minimum (${symbole})`,
+                              inputMode: "decimal",
+                              defaut: saisieMontant(reglage.minimumCommande),
+                            },
+                            {
+                              type: "texte",
+                              name: "zoneLivraison",
+                              libelle: "Zone de livraison",
+                              aide: "Quartiers ou distance, affichés au client.",
+                              defaut: reglage.zoneLivraison,
+                            },
+                          ] as const)
+                        : []),
+                    ]}
+                  />
+                )}
+              </section>
+            );
+          })}
+        </div>
       </Carte>
     </>
   );

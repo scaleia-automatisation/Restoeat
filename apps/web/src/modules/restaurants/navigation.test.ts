@@ -32,7 +32,7 @@ describe("navigation de l'espace restaurant", () => {
 
   it("la page d'arrivée privilégie un module disponible", () => {
     expect(premiereEntree(PERMISSIONS)?.segment).toBe("tableau-de-bord");
-    expect(premiereEntree(["commandes.creer", "parametres.modifier"])?.segment).toBe("parametres");
+    expect(premiereEntree(["commandes.creer", "parametres.modifier"])?.segment).toBe("tables");
     expect(premiereEntree(["commandes.creer"])?.segment).toBe("nouvelle-commande");
   });
 
