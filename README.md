@@ -62,14 +62,14 @@ pnpm dev                              # http://localhost:3000
 
 ### Vérifier
 
-| Commande | Rôle |
-|---|---|
-| `pnpm lint` | Règles de code |
-| `pnpm typecheck` | Vérification des types TypeScript |
-| `pnpm test` | Tests unitaires (Vitest) |
-| `pnpm test:e2e` | Parcours dans le navigateur (Playwright : ordinateur, tablette, mobile) |
-| `pnpm test:db` | Tests de la base (pgTAP), base locale démarrée |
-| `scripts/test-db-sans-docker.sh` | Même chose sur un PostgreSQL simple, quand Docker n'est pas disponible |
+| Commande                         | Rôle                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm lint`                      | Règles de code                                                          |
+| `pnpm typecheck`                 | Vérification des types TypeScript                                       |
+| `pnpm test`                      | Tests unitaires (Vitest)                                                |
+| `pnpm test:e2e`                  | Parcours dans le navigateur (Playwright : ordinateur, tablette, mobile) |
+| `pnpm test:db`                   | Tests de la base (pgTAP), base locale démarrée                          |
+| `scripts/test-db-sans-docker.sh` | Même chose sur un PostgreSQL simple, quand Docker n'est pas disponible  |
 
 La page interne `/systeme-design` présente les composants de l'interface. Elle est désactivée en production.
 
