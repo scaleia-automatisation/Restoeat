@@ -77,12 +77,12 @@ insert into public.utilisateurs_roles (utilisateur_id, role) values (pg_temp.id(
 set role authenticated;
 select pg_temp.agir_en_tant_que('proprietaire');
 insert into pg_temp.ids select 'bistrot', id_restaurant
-from public.creer_restaurant('[TEST] Le Bistrot Démo', 'Paris', 'FR', 'EUR', 'Europe/Paris');
+from public.creer_restaurant('[TEST] Le Bistrot Démo', 'Dakar', 'SN', 'XOF', 'Africa/Dakar');
 
 update public.restaurants set
-  adresse = '1 rue de l''Exemple', code_postal = '75001', telephone = '+33 1 00 00 00 00',
+  adresse = 'Rue de l''Exemple, Plateau', code_postal = null, telephone = '+221 00 000 00 00',
   email_contact = 'proprietaire@test.restoeat.local', raison_sociale = 'Bistrot Démo (TEST)',
-  latitude = 48.8606, longitude = 2.3376
+  latitude = 14.6928, longitude = -17.4467
 where id = pg_temp.id('bistrot');
 
 update public.parametres_restaurants set
@@ -92,8 +92,8 @@ where restaurant_id = pg_temp.id('bistrot');
 
 -- Modes de commande : tous actifs pour pouvoir tout tester.
 update public.modes_commande set actif = true where restaurant_id = pg_temp.id('bistrot');
-update public.modes_commande set frais_livraison = 250, minimum_commande = 1500, rayon_livraison_km = 5,
-  zone_livraison = 'Paris centre (TEST)'
+update public.modes_commande set frais_livraison = 1000, minimum_commande = 5000, rayon_livraison_km = 5,
+  zone_livraison = 'Dakar Plateau (TEST)'
 where restaurant_id = pg_temp.id('bistrot') and mode = 'livraison';
 
 -- Horaires : ouvert tous les jours, toute la journée, pour chaque mode (tests à toute heure).
@@ -110,20 +110,20 @@ with cree as (
 insert into pg_temp.ids select 'cat_' || lower(left(nom, 4)), id from cree;
 
 with p (cle, categorie, nom, description, prix, allergenes, etiquette, position) as (values
-  ('p_salade', 'cat_entr', 'Salade César', 'Poulet, parmesan, croûtons', 850, array['gluten', 'lait', 'œufs'], false, 1),
-  ('p_soupe', 'cat_entr', 'Soupe du jour', null, 600, '{}'::text[], false, 2),
-  ('p_burger', 'cat_plat', 'Burger maison', 'Bœuf, cheddar, frites', 1450, array['gluten', 'lait'], true, 1),
-  ('p_poulet', 'cat_plat', 'Poulet rôti', 'Avec légumes de saison', 1350, '{}', true, 2),
-  ('p_pates', 'cat_plat', 'Pâtes au pesto', 'Plat végétarien', 1150, array['gluten', 'fruits à coque'], true, 3),
-  ('p_tiramisu', 'cat_dess', 'Tiramisu', null, 650, array['lait', 'œufs'], false, 1),
-  ('p_fondant', 'cat_dess', 'Fondant au chocolat', null, 700, array['lait', 'œufs', 'gluten'], false, 2),
-  ('p_soda', 'cat_bois', 'Soda', null, 300, '{}', false, 1),
-  ('p_eau', 'cat_bois', 'Eau minérale', null, 250, '{}', false, 2),
-  ('p_cafe', 'cat_bois', 'Café', null, 200, '{}', false, 3)),
+  ('p_salade', 'cat_entr', 'Salade César', 'Poulet, parmesan, croûtons', 3000, array['gluten', 'lait', 'œufs'], false, 1),
+  ('p_soupe', 'cat_entr', 'Soupe du jour', null, 2000, '{}'::text[], false, 2),
+  ('p_burger', 'cat_plat', 'Burger maison', 'Bœuf, cheddar, frites', 4500, array['gluten', 'lait'], true, 1),
+  ('p_poulet', 'cat_plat', 'Poulet rôti', 'Avec légumes de saison', 4000, '{}', true, 2),
+  ('p_pates', 'cat_plat', 'Pâtes au pesto', 'Plat végétarien', 3500, array['gluten', 'fruits à coque'], true, 3),
+  ('p_tiramisu', 'cat_dess', 'Tiramisu', null, 2000, array['lait', 'œufs'], false, 1),
+  ('p_fondant', 'cat_dess', 'Fondant au chocolat', null, 2500, array['lait', 'œufs', 'gluten'], false, 2),
+  ('p_soda', 'cat_bois', 'Soda', null, 1000, '{}', false, 1),
+  ('p_eau', 'cat_bois', 'Eau minérale', null, 500, '{}', false, 2),
+  ('p_cafe', 'cat_bois', 'Café', null, 500, '{}', false, 3)),
 cree as (
   insert into public.produits (restaurant_id, categorie_id, nom, description, prix,
     tva_sur_place_pdm, tva_emporter_pdm, allergenes, imprime_etiquette, position)
-  select pg_temp.id('bistrot'), pg_temp.id(categorie), nom, description, prix, 1000, 550, allergenes,
+  select pg_temp.id('bistrot'), pg_temp.id(categorie), nom, description, prix, 1800, 1800, allergenes,
     etiquette, position
   from p
   returning id, nom)
@@ -131,10 +131,10 @@ insert into pg_temp.ids select p.cle, cree.id from cree join p using (nom);
 
 -- Variantes (tailles) et étapes de composition.
 insert into public.variantes_produits (restaurant_id, produit_id, nom, prix, position) values
-  (pg_temp.id('bistrot'), pg_temp.id('p_soda'), '33 cl', 300, 1),
-  (pg_temp.id('bistrot'), pg_temp.id('p_soda'), '50 cl', 400, 2),
-  (pg_temp.id('bistrot'), pg_temp.id('p_eau'), '50 cl', 250, 1),
-  (pg_temp.id('bistrot'), pg_temp.id('p_eau'), '1 L', 400, 2);
+  (pg_temp.id('bistrot'), pg_temp.id('p_soda'), '33 cl', 1000, 1),
+  (pg_temp.id('bistrot'), pg_temp.id('p_soda'), '50 cl', 1500, 2),
+  (pg_temp.id('bistrot'), pg_temp.id('p_eau'), '50 cl', 500, 1),
+  (pg_temp.id('bistrot'), pg_temp.id('p_eau'), '1,5 L', 1000, 2);
 
 insert into pg_temp.ids values ('etape_cuisson', gen_random_uuid()), ('etape_supplements', gen_random_uuid());
 insert into public.etapes_composition (id, restaurant_id, produit_id, type, titre, obligatoire,
@@ -147,9 +147,9 @@ insert into public.choix_composition (restaurant_id, etape_id, nom, prix_supplem
   (pg_temp.id('bistrot'), pg_temp.id('etape_cuisson'), 'Saignant', 0, 1),
   (pg_temp.id('bistrot'), pg_temp.id('etape_cuisson'), 'À point', 0, 2),
   (pg_temp.id('bistrot'), pg_temp.id('etape_cuisson'), 'Bien cuit', 0, 3),
-  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Bacon', 150, 1),
-  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Œuf', 100, 2),
-  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Double cheddar', 120, 3);
+  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Bacon', 500, 1),
+  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Œuf', 300, 2),
+  (pg_temp.id('bistrot'), pg_temp.id('etape_supplements'), 'Double cheddar', 500, 3);
 
 -- Postes de préparation et écrans.
 with cree as (
@@ -185,7 +185,7 @@ from generate_series(1, 8) n;
 insert into public.chevalets (restaurant_id, numero)
 select pg_temp.id('bistrot'), n from generate_series(1, 10) n;
 insert into public.caisses (restaurant_id, nom, fond_defaut)
-values (pg_temp.id('bistrot'), 'Caisse principale', 15000);
+values (pg_temp.id('bistrot'), 'Caisse principale', 20000);
 
 -- Imprimantes (adresses fictives : les impressions resteront « en erreur » sans vraie imprimante).
 with cree as (
@@ -261,24 +261,24 @@ select public.creer_commande(pg_temp.id('bistrot'), jsonb_build_object(
 -- =============================================================================
 select pg_temp.agir_en_tant_que('proprietaire2');
 insert into pg_temp.ids select 'pizzeria', id_restaurant
-from public.creer_restaurant('[TEST] Pizzeria Essai', 'Lyon', 'FR', 'EUR', 'Europe/Paris');
+from public.creer_restaurant('[TEST] Pizzeria Essai', 'Abidjan', 'CI', 'XOF', 'Africa/Abidjan');
 with cree as (
   insert into public.categories (restaurant_id, nom, position) values (pg_temp.id('pizzeria'), 'Pizzas', 1)
   returning id)
 insert into pg_temp.ids select 'cat_pizzas', id from cree;
 insert into public.produits (restaurant_id, categorie_id, nom, prix, tva_sur_place_pdm, tva_emporter_pdm, position)
-values (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Margherita', 1000, 1000, 550, 1),
-       (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Reine', 1200, 1000, 550, 2),
-       (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Quatre fromages', 1300, 1000, 550, 3);
+values (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Margherita', 5000, 1800, 1800, 1),
+       (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Reine', 6000, 1800, 1800, 2),
+       (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Quatre fromages', 6500, 1800, 1800, 3);
 
 -- Le Super Admin (double authentification validée) passe la Pizzeria en Essentielle.
 select pg_temp.agir_en_tant_que('admin', 'aal2');
 select public.admin_changer_formule(pg_temp.id('pizzeria'), 'essentielle');
 -- Paiements fictifs de 3 mois (virement « TEST ») : les abonnements passent « actifs » et la page
 -- des revenus du Super Admin a des chiffres. Ils disparaissent avec effacer.sql.
-select public.admin_enregistrer_paiement(pg_temp.id('bistrot'), 3 * 9990, 'EUR', 'virement',
+select public.admin_enregistrer_paiement(pg_temp.id('bistrot'), 3 * 65530, 'XOF', 'virement',
   'TEST - paiement fictif', 3);
-select public.admin_enregistrer_paiement(pg_temp.id('pizzeria'), 3 * 4990, 'EUR', 'virement',
+select public.admin_enregistrer_paiement(pg_temp.id('pizzeria'), 3 * 32732, 'XOF', 'virement',
   'TEST - paiement fictif', 3);
 
 reset role;
