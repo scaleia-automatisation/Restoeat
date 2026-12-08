@@ -542,6 +542,8 @@ Suivi, QR codes et compte client (B20) : `commandes.email_client` (confirmation)
 
 Clients et statistiques (B21) : `clients.anonymise_le`. Fonctions `fichier_clients`, `fiche_client`, `modifier_client`, `anonymiser_client` (permission « clients.gerer »), `statistiques_restaurant` et `export_commandes` (« statistiques.voir », indicateurs avancés et export si `statistiques_avancees`), `admin_statistiques_periode` (Super Admin en double authentification).
 
+Organisations (B22) : table `produits_organisation` (carte commune) ; `produits.produit_organisation_id` et `prix_specifique`. Fonctions `mon_organisation`, `regler_organisation`, `rattacher_restaurant`, `enregistrer_produit_organisation`, `deployer_produit_organisation`, `definir_prix_restaurant`, `comparaison_organisation` (responsable de l'organisation, formule Premium). Le déclencheur `produits_proteger_commun` refuse les modifications locales quand l'organisation ne les autorise pas.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

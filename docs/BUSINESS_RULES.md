@@ -222,6 +222,7 @@ Dès la suspension, automatique ou manuelle :
 - R18.2 Prix communs ou spécifiques par restaurant. Une surcharge locale n'est permise que si l'organisation l'autorise.
 - R18.3 Chaque restaurant garde ses propres commandes, encaissements, clients, employés, horaires, ruptures, équipements et statistiques.
 - R18.4 Le responsable du groupe compare les résultats et consulte les statistiques globales.
+- R18.5 Regroupement : le propriétaire rattache ses autres restaurants (même monnaie) à son organisation depuis la page « Organisation » ; l'ancienne organisation vide disparaît. Un produit commun déployé est créé dans chaque restaurant choisi (catégorie créée au besoin) ; retiré, il est archivé. Sans autorisation des surcharges locales, nom, description et prix d'un produit commun ne se modifient qu'au niveau du groupe.
 
 ## 19. Statistiques
 
