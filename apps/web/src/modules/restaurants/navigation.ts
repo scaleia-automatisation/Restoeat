@@ -46,7 +46,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "ruptures",
     libelle: "Ruptures",
     permission: "catalogue.rupture",
-    blocAVenir: "B8",
+    blocAVenir: null,
     groupe: "service",
   },
   {
@@ -60,7 +60,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "horaires",
     libelle: "Horaires",
     permission: "horaires.modifier",
-    blocAVenir: "B8",
+    blocAVenir: null,
     groupe: "carte",
   },
   {

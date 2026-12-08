@@ -29,7 +29,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 |---|---|---|---|
 | **B6 Catalogue** | Catégories (proposées par défaut, facultatives), produits, images, TVA, temps de préparation, visibilité marketplace, ordre, activation, duplication de produit. | B5 | ✅ |
 | **B7 Suppléments et compositions** | Suppléments simples (Essentielle) ; jusqu'à 15 étapes de composition, quantités, menus avec produits liés, variantes, ingrédients, modèles de configuration appliqués par copie (Premium). Calcul du prix partagé (`packages/shared`). | B6 | ✅ |
-| **B8 Ruptures, disponibilités et horaires** | Ruptures avec motif et durées (produit, variante, choix, ingrédient), réactivation automatique, plages de disponibilité, horaires par mode avec plusieurs plages, fermetures, jours fériés et vacances, fuseau horaire, fermeture immédiate des commandes en ligne. | B7 | ⬜ |
+| **B8 Ruptures, disponibilités et horaires** | Ruptures avec motif et durées (produit, variante, choix, ingrédient), réactivation automatique, plages de disponibilité, horaires par mode avec plusieurs plages, fermetures, jours fériés et vacances, fuseau horaire, fermeture immédiate des commandes en ligne. | B7 | ✅ |
 | **B9 Moyens de paiement, modes de commande, tables et chevalets** | Moyens de paiement (activation, ordre), modes de commande, compteur de numéros par journée de service, tables, chevalets, plan des tables libres et occupées (Premium). | B6 | ⬜ |
 | **B10 Prise de commande** | Interface tablette rapide, panier, compositions, instructions, mode, table ou chevalet, commandes programmées, client, validation protégée contre les doublons, liste et fiche complète des commandes, statuts, annulation, tableau de bord du jour. | B8, B9 | ⬜ |
 

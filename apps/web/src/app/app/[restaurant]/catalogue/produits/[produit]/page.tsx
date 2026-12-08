@@ -15,6 +15,8 @@ import {
   urlImage,
 } from "@/modules/catalogue/requetes";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { SectionPlagesVente } from "@/modules/disponibilites/composants/section-plages-vente";
+import { plagesVenteProduit } from "@/modules/disponibilites/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Produit" };
@@ -36,11 +38,12 @@ export default async function PageProduit({
     searchParams,
   ]);
   if (!produit) notFound();
-  const [composition, produits, modeles, fonctionnalites] = await Promise.all([
+  const [composition, produits, modeles, fonctionnalites, plagesVente] = await Promise.all([
     compositionProduit(produit.id),
     produitsRestaurant(restaurant.id),
     modelesConfiguration(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
+    plagesVenteProduit(produit.id),
   ]);
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
@@ -98,6 +101,11 @@ export default async function PageProduit({
         avance={active("compositions_avancees")}
         variantesIngredients={active("variantes_ingredients")}
         modelesActifs={active("duplication_avancee")}
+      />
+      <SectionPlagesVente
+        restaurantId={restaurant.id}
+        produitId={produit.id}
+        plages={plagesVente}
       />
       <Carte className="flex flex-wrap items-center justify-between gap-4">
         <div>
