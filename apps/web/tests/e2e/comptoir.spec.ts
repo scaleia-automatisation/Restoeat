@@ -78,7 +78,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await page.getByRole("button", { name: "Ajouter Burger" }).click();
     await panier.getByText("Client et instructions").click();
     await panier.getByLabel("Prénom du client").fill("Moussa");
-    await panier.getByLabel("Nom du client").fill("Diop");
+    await panier.getByLabel("Nom du client", { exact: true }).fill("Diop");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
     const lienCommande = await panier
