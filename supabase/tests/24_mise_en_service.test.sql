@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -39,9 +39,19 @@ select is(public.etat_mise_en_service(pg_temp.id('awa')) -> 'passees', '[]'::jso
 
 -- Commande de test : enregistrée, non encaissable, hors statistiques.
 reset role;
-insert into public.produits (restaurant_id, nom, prix) values (pg_temp.id('awa'), 'Thiéboudienne', 3500);
+-- Un produit avec un choix obligatoire ne peut pas servir de commande de test.
+insert into public.produits (restaurant_id, nom, prix, position) values (pg_temp.id('awa'), 'Brochettes', 4000, 0);
+insert into public.etapes_composition (restaurant_id, produit_id, titre, obligatoire, choix_min, choix_max, position)
+select pg_temp.id('awa'), id, 'Cuisson', true, 1, 1, 1 from public.produits where nom = 'Brochettes';
+set local role authenticated;
+select throws_ok($$ select public.creer_commande_test(pg_temp.id('awa')) $$, '22023', null,
+  'Sans produit simple, la commande de test l''explique');
+reset role;
+insert into public.produits (restaurant_id, nom, prix, position) values (pg_temp.id('awa'), 'Thiéboudienne', 3500, 1);
 set local role authenticated;
 insert into ids select 'test', (public.creer_commande_test(pg_temp.id('awa')) ->> 'id')::uuid;
+select is((select nom_produit from public.lignes_commande where commande_id = pg_temp.id('test')), 'Thiéboudienne',
+  'La commande de test prend le premier produit sans choix obligatoire');
 select is((select test from public.commandes where id = pg_temp.id('test')), true, 'Commande marquée test');
 select throws_ok($$ select public.enregistrer_encaissement(pg_temp.id('test'), pg_temp.id('especes'), 3500,
   'encaisse-test-1') $$, '22023', 'Commande de test : elle ne s''encaisse pas', 'Pas d''encaissement');
