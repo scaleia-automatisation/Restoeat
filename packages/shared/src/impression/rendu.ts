@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { estDevise, formaterMontant, type Devise } from "../argent";
+import { lignesEtiquette, type ContenuEtiquette } from "./etiquettes";
 
 /**
  * Rendu des documents d'impression (B15, R15.3).
@@ -17,6 +18,12 @@ export const CONNEXIONS_IMPRIMANTE = [
   { valeur: "reseau", libelle: "Réseau (Ethernet ou Wi-Fi, port 9100)" },
   { valeur: "usb", libelle: "USB (imprimante partagée sous Windows)" },
   { valeur: "epos", libelle: "Epson ePOS (réseau, via HTTP)" },
+] as const;
+
+export const LANGAGES_IMPRIMANTE = [
+  { valeur: "escpos", libelle: "ESC/POS (tickets, la plupart des modèles)" },
+  { valeur: "tspl", libelle: "TSPL (étiquettes TSC, Xprinter…)" },
+  { valeur: "zpl", libelle: "ZPL (étiquettes Zebra)" },
 ] as const;
 
 export const DOCUMENTS_IMPRESSION = {
@@ -84,6 +91,19 @@ export const schemaImprimante = z
       .number()
       .pipe(z.union([z.literal(58), z.literal(80)]))
       .default(80),
+    langage: z.enum(["escpos", "tspl", "zpl"]).default("escpos"),
+    etiquetteLargeurMm: z.coerce
+      .number()
+      .int()
+      .min(20, "Largeur d'étiquette : 20 à 120 mm.")
+      .max(120, "Largeur d'étiquette : 20 à 120 mm.")
+      .default(50),
+    etiquetteHauteurMm: z.coerce
+      .number()
+      .int()
+      .min(15, "Hauteur d'étiquette : 15 à 200 mm.")
+      .max(200, "Hauteur d'étiquette : 15 à 200 mm.")
+      .default(30),
     impressionAuto: z.boolean().default(true),
   })
   .superRefine((v, ctx) => {
@@ -92,6 +112,20 @@ export const schemaImprimante = z
         code: "custom",
         path: ["nomSysteme"],
         message: "Indiquez le nom de l'imprimante partagée.",
+      });
+    }
+    if (v.usage === "ticket" && v.langage !== "escpos") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["langage"],
+        message: "Les tickets s'impriment en ESC/POS.",
+      });
+    }
+    if (v.connexion === "epos" && v.langage !== "escpos") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["langage"],
+        message: "ePOS n'existe que pour les imprimantes Epson ESC/POS.",
       });
     }
     if (v.connexion !== "usb" && v.adresseIp === "") {
@@ -106,7 +140,10 @@ export const schemaImprimante = z
 export const schemaRegleImpression = z
   .object({
     imprimanteId: z.uuid("Choisissez une imprimante."),
-    document: z.enum(["ticket_client", "ticket_preparation"], "Choisissez le document."),
+    document: z.enum(
+      ["ticket_client", "ticket_preparation", "etiquette"],
+      "Choisissez le document.",
+    ),
     declencheur: z.enum(["commande_validee", "commande_payee"]).default("commande_validee"),
     destination: z.string().default(""),
     copies: z.coerce
@@ -193,7 +230,7 @@ export interface ContenuTicketCaisse {
   };
 }
 
-export type ContenuImpression = ContenuBon | ContenuTest | ContenuTicketCaisse;
+export type ContenuImpression = ContenuBon | ContenuTest | ContenuTicketCaisse | ContenuEtiquette;
 
 // ---------------------------------------------------------------------------
 // Blocs de rendu
@@ -424,6 +461,12 @@ export function rendreDocument(
       break;
     case "test":
       blocs = rendreTest(contenu, largeur);
+      break;
+    case "etiquette":
+      // Aperçu, ou imprimante d'étiquettes qui parle ESC/POS.
+      blocs = lignesEtiquette(contenu, duplicata).map((l) =>
+        texte(l.texte, { gras: l.grand ?? false }),
+      );
       break;
     default:
       blocs = [texte("Document inconnu")];

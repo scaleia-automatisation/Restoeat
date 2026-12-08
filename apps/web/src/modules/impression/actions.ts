@@ -35,6 +35,9 @@ const CHAMPS_IMPRIMANTE = [
   "port",
   "nomSysteme",
   "largeurMm",
+  "langage",
+  "etiquetteLargeurMm",
+  "etiquetteHauteurMm",
 ] as const;
 
 function lireImprimante(formData: FormData) {
@@ -46,6 +49,9 @@ function lireImprimante(formData: FormData) {
     port: formData.get("port") || undefined,
     nomSysteme: formData.get("nomSysteme") ?? undefined,
     largeurMm: formData.get("largeurMm") || undefined,
+    langage: formData.get("langage") || undefined,
+    etiquetteLargeurMm: formData.get("etiquetteLargeurMm") || undefined,
+    etiquetteHauteurMm: formData.get("etiquetteHauteurMm") || undefined,
     impressionAuto: formData.get("impressionAuto") === "on",
   });
 }
@@ -60,6 +66,9 @@ function colonnesImprimante(donnees: ReturnType<typeof schemaImprimante.parse>) 
     port: donnees.port,
     nom_systeme: usb ? donnees.nomSysteme : null,
     largeur_mm: donnees.largeurMm,
+    langage: donnees.langage,
+    etiquette_largeur_mm: donnees.etiquetteLargeurMm,
+    etiquette_hauteur_mm: donnees.etiquetteHauteurMm,
     impression_auto: donnees.impressionAuto,
   };
 }
@@ -230,7 +239,7 @@ export async function imprimerTest(
   );
 }
 
-/** Bon client ou ticket de préparation, choisis dans un formulaire de la fiche commande. */
+/** Bon client, ticket de préparation ou étiquettes, choisis dans la fiche commande. */
 export async function imprimerDocument(
   restaurantId: string,
   commandeId: string,
@@ -242,9 +251,17 @@ export async function imprimerDocument(
   if (
     typeof imprimante !== "string" ||
     typeof document !== "string" ||
-    !["ticket_client", "ticket_preparation"].includes(document)
+    !["ticket_client", "ticket_preparation", "etiquette"].includes(document)
   ) {
     return erreurSimple("DONNEES_INVALIDES", "Choisissez l'imprimante et le document.");
+  }
+  if (document === "etiquette") {
+    return appel(
+      restaurantId,
+      "imprimer_etiquettes",
+      { commande: commandeId, imprimante },
+      "Étiquettes envoyées à l'imprimante.",
+    );
   }
   return appel(
     restaurantId,

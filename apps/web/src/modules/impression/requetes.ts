@@ -15,6 +15,9 @@ export interface Imprimante {
   port: number;
   nom_systeme: string | null;
   largeur_mm: number;
+  langage: "escpos" | "tspl" | "zpl";
+  etiquette_largeur_mm: number;
+  etiquette_hauteur_mm: number;
   pont_id: string | null;
   impression_auto: boolean;
   actif: boolean;
@@ -60,7 +63,7 @@ export async function imprimantesRestaurant(restaurantId: string): Promise<Impri
   const { data } = await supabase
     .from("imprimantes")
     .select(
-      "id, nom, usage, connexion, adresse_ip, port, nom_systeme, largeur_mm, pont_id, impression_auto, actif, derniere_erreur, derniere_erreur_le",
+      "id, nom, usage, connexion, adresse_ip, port, nom_systeme, largeur_mm, langage, etiquette_largeur_mm, etiquette_hauteur_mm, pont_id, impression_auto, actif, derniere_erreur, derniere_erreur_le",
     )
     .eq("restaurant_id", restaurantId)
     .order("cree_le");

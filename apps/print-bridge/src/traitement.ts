@@ -1,7 +1,10 @@
 import {
   encoderEpos,
   encoderEscPos,
+  encoderTspl,
+  encoderZpl,
   rendreDocument,
+  type ContenuEtiquette,
   type ContenuImpression,
 } from "@restoeat/shared";
 import { envoyerEpos, envoyerPartageWindows, envoyerTcp, type ImprimantePont } from "./transports";
@@ -29,7 +32,9 @@ export async function imprimer(
   transports: Transports = TRANSPORTS,
 ): Promise<void> {
   if (imprimante.langage !== "escpos") {
-    throw new Error("Langage d'imprimante pas encore pris en charge (étiquettes : bloc B16)");
+    if (imprimante.connexion === "epos") throw new Error("ePOS n'imprime qu'en ESC/POS");
+    await envoyerOctets(imprimante, octetsEtiquette(travail, imprimante), transports);
+    return;
   }
   const blocs = rendreDocument(travail.contenu, {
     largeurMm: imprimante.largeur_mm,
@@ -40,7 +45,14 @@ export async function imprimer(
     await transports.epos(imprimante.adresse_ip, encoderEpos(blocs, imprimante.largeur_mm));
     return;
   }
-  const octets = encoderEscPos(blocs, imprimante.largeur_mm);
+  await envoyerOctets(imprimante, encoderEscPos(blocs, imprimante.largeur_mm), transports);
+}
+
+async function envoyerOctets(
+  imprimante: ImprimantePont,
+  octets: Uint8Array,
+  transports: Transports,
+) {
   if (imprimante.connexion === "usb") {
     if (!imprimante.nom_systeme) throw new Error("Nom de partage de l'imprimante manquant");
     await transports.usb(imprimante.nom_systeme, octets);
@@ -48,6 +60,29 @@ export async function imprimer(
   }
   if (!imprimante.adresse_ip) throw new Error("Adresse de l'imprimante manquante");
   await transports.tcp(imprimante.adresse_ip, imprimante.port, octets);
+}
+
+/** Étiquette en TSPL ou ZPL ; un test devient une petite étiquette d'essai. */
+function octetsEtiquette(travail: TravailReserve, imprimante: ImprimantePont): Uint8Array {
+  let contenu: ContenuEtiquette;
+  if (travail.contenu.document === "etiquette") contenu = travail.contenu;
+  else if (travail.contenu.document === "test") {
+    contenu = {
+      document: "etiquette",
+      numero: 0,
+      prenom: "Test",
+      nom: travail.contenu.imprimante ?? "Imprimante d'étiquettes",
+      instructions: "Accents : é è à ç €",
+      rang: 1,
+      total: 1,
+    };
+  } else throw new Error("Une imprimante d'étiquettes n'imprime que des étiquettes");
+  const format = {
+    largeurMm: imprimante.etiquette_largeur_mm ?? 50,
+    hauteurMm: imprimante.etiquette_hauteur_mm ?? 30,
+    duplicata: travail.duplicata,
+  };
+  return imprimante.langage === "zpl" ? encoderZpl(contenu, format) : encoderTspl(contenu, format);
 }
 
 /** Accès à la base dont le pont a besoin (remplaçable dans les tests). */

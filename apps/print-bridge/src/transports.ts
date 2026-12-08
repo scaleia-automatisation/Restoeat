@@ -16,6 +16,8 @@ export interface ImprimantePont {
   nom_systeme: string | null;
   largeur_mm: number;
   langage: "escpos" | "tspl" | "zpl";
+  etiquette_largeur_mm?: number;
+  etiquette_hauteur_mm?: number;
 }
 
 const DELAI_MS = 10_000;

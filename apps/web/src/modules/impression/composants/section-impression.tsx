@@ -19,7 +19,8 @@ export async function SectionImpression({
     imprimantesRestaurant(restaurantId),
     travauxImpression(restaurantId, { commandeId, limite: 20 }),
   ]);
-  const disponibles = imprimantes.filter((i) => i.actif && i.usage === "ticket");
+  const disponibles = imprimantes.filter((i) => i.actif);
+  const etiquettes = disponibles.some((i) => i.usage === "etiquette");
   if (disponibles.length === 0 && travaux.length === 0) return null;
   return (
     <Carte>
@@ -67,13 +68,17 @@ export async function SectionImpression({
                     valeur: "ticket_preparation",
                     libelle: DOCUMENTS_IMPRESSION.ticket_preparation,
                   },
+                  ...(etiquettes ? [{ valeur: "etiquette", libelle: "Étiquettes" }] : []),
                 ],
               },
               {
                 type: "liste",
                 name: "imprimanteId",
                 libelle: "Imprimante",
-                options: disponibles.map((i) => ({ valeur: i.id, libelle: i.nom })),
+                options: disponibles.map((i) => ({
+                  valeur: i.id,
+                  libelle: `${i.nom}${i.usage === "etiquette" ? " (étiquettes)" : ""}`,
+                })),
               },
             ]}
           />

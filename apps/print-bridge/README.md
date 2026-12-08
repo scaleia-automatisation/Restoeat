@@ -44,4 +44,10 @@ La configuration est dans `%APPDATA%\Restoeat\pont.json` (lisible par l'utilisat
 L'encodage suit la documentation Epson (ESC/POS, ePOS-Print), mais **il n'a pas encore été essayé sur
 une vraie imprimante**. Les tests automatiques vérifient le contenu, les octets envoyés sur le port 9100
 et le traitement des erreurs. À valider sur le matériel du restaurant pilote avant la mise en production
-(bloc B26, guide des imprimantes). Les étiquettes (TSPL, ZPL) arrivent au bloc B16.
+(bloc B26, guide des imprimantes).
+
+## Étiquettes
+
+Imprimantes d'étiquettes en TSPL (TSC, Xprinter et la plupart des modèles économiques) ou ZPL (Zebra),
+à 203 points par pouce. Le format (largeur × hauteur en mm) se règle dans Restoeat. Ce qui ne tient pas
+sur l'étiquette est coupé plutôt que de déborder sur la suivante.

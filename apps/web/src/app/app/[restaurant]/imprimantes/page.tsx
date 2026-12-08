@@ -5,6 +5,7 @@ import {
   CONNEXIONS_IMPRIMANTE,
   DECLENCHEURS_IMPRESSION,
   DOCUMENTS_IMPRESSION,
+  LANGAGES_IMPRIMANTE,
   rendreDocument,
   STATUTS_IMPRESSION,
   type ContenuImpression,
@@ -112,6 +113,27 @@ function champsImprimante(imprimante?: Imprimante) {
       defaut: imprimante?.usage ?? "ticket",
     },
     {
+      type: "liste" as const,
+      name: "langage",
+      libelle: "Langage",
+      options: LANGAGES_IMPRIMANTE.map((l) => ({ valeur: l.valeur, libelle: l.libelle })),
+      defaut: imprimante?.langage ?? "escpos",
+    },
+    {
+      type: "texte" as const,
+      name: "etiquetteLargeurMm",
+      libelle: "Largeur d'étiquette (mm)",
+      inputMode: "numeric" as const,
+      defaut: String(imprimante?.etiquette_largeur_mm ?? 50),
+    },
+    {
+      type: "texte" as const,
+      name: "etiquetteHauteurMm",
+      libelle: "Hauteur d'étiquette (mm)",
+      inputMode: "numeric" as const,
+      defaut: String(imprimante?.etiquette_hauteur_mm ?? 30),
+    },
+    {
       type: "case" as const,
       name: "impressionAuto",
       libelle: "Impression automatique",
@@ -191,7 +213,10 @@ export default async function PageImprimantes({
                       {imprimante.connexion === "usb"
                         ? `USB · ${imprimante.nom_systeme}`
                         : `${imprimante.connexion === "epos" ? "ePOS" : "Réseau"} · ${imprimante.adresse_ip}:${imprimante.port}`}{" "}
-                      · {imprimante.largeur_mm} mm
+                      ·{" "}
+                      {imprimante.usage === "etiquette"
+                        ? `étiquettes ${imprimante.etiquette_largeur_mm} × ${imprimante.etiquette_hauteur_mm} mm (${imprimante.langage.toUpperCase()})`
+                        : `${imprimante.largeur_mm} mm`}
                       {imprimante.impression_auto ? "" : " · impression automatique coupée"}
                     </span>
                   </span>
@@ -345,15 +370,17 @@ export default async function PageImprimantes({
                       libelle: DOCUMENTS_IMPRESSION.ticket_preparation,
                     },
                     { valeur: "ticket_client", libelle: DOCUMENTS_IMPRESSION.ticket_client },
+                    { valeur: "etiquette", libelle: "Étiquettes (une par produit)" },
                   ],
                 },
                 {
                   type: "liste",
                   name: "imprimanteId",
                   libelle: "Imprimante",
-                  options: imprimantes
-                    .filter((i) => i.usage === "ticket")
-                    .map((i) => ({ valeur: i.id, libelle: i.nom })),
+                  options: imprimantes.map((i) => ({
+                    valeur: i.id,
+                    libelle: `${i.nom}${i.usage === "etiquette" ? " (étiquettes)" : ""}`,
+                  })),
                 },
                 {
                   type: "liste",
@@ -371,7 +398,10 @@ export default async function PageImprimantes({
                     ? "Produits concernés"
                     : "Produits concernés (Premium pour filtrer)",
                   options: [
-                    { valeur: "", libelle: "Toute la commande" },
+                    {
+                      valeur: "",
+                      libelle: "Toute la commande (étiquettes : produits marqués « étiquette »)",
+                    },
                     ...(premium
                       ? [
                           ...postes.map((p) => ({
@@ -441,8 +471,11 @@ export default async function PageImprimantes({
         {travaux.length > 0 ? (
           <ul className="mt-4 divide-y divide-bordure" aria-label="Historique des impressions">
             {travaux.map((travail) => {
+              const imprimanteTravail = imprimantes.find((i) => i.id === travail.imprimante_id);
               const largeur =
-                imprimantes.find((i) => i.id === travail.imprimante_id)?.largeur_mm ?? 80;
+                imprimanteTravail?.usage === "etiquette"
+                  ? 58
+                  : (imprimanteTravail?.largeur_mm ?? 80);
               const libelle = `${DOCUMENTS_IMPRESSION[travail.document]}${travail.numero ? ` n° ${travail.numero}` : ""}`;
               return (
                 <li key={travail.id} className="flex flex-col gap-2 py-3">

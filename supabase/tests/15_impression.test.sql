@@ -224,6 +224,8 @@ select is(jsonb_array_length(public.pont_travaux() -> 'imprimantes'), 1,
   'Une imprimante rattachée à un autre Bridge n''est pas pilotée ici');
 reset role;
 update public.imprimantes set pont_id = null where id = pg_temp.id('imp_grill');
+-- Même transaction, même heure de création : on remet l'ordre réel des ajouts.
+update public.imprimantes set cree_le = now() + interval '1 minute' where id = pg_temp.id('imp_grill');
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'essentielle')
 where restaurant_id = pg_temp.id('awa');
 set local role authenticated;

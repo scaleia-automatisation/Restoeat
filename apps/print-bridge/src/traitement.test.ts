@@ -89,9 +89,23 @@ describe("traitement de la file", () => {
       transports,
     );
     expect(transports.usb).toHaveBeenCalledWith("EPSON", expect.any(Uint8Array));
+    await imprimer(
+      travail("t1"),
+      { ...imprimante, usage: "etiquette", langage: "zpl" },
+      transports,
+    );
+    const zpl = Buffer.from(transports.tcp.mock.calls.at(-1)![2] as Uint8Array).toString("utf8");
+    expect(zpl).toContain("^XA");
     await expect(
-      imprimer(travail("t1"), { ...imprimante, langage: "zpl" }, transports),
-    ).rejects.toThrow(/B16/);
+      imprimer(
+        {
+          ...travail("t2"),
+          contenu: { document: "ticket_preparation", restaurant: "", numero: 1, lignes: [] },
+        },
+        { ...imprimante, langage: "tspl" },
+        transports,
+      ),
+    ).rejects.toThrow(/étiquettes/);
   });
 });
 

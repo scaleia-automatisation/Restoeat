@@ -510,6 +510,12 @@ Livré au bloc B15 (migration `20261208160000_impression.sql`) :
 - À la demande : `imprimer_test`, `imprimer_document` (DUPLICATA si déjà imprimé), `imprimer_ticket_caisse` (une seule fois par ticket figé), `reimprimer_travail` (toujours DUPLICATA), `resoudre_travail`.
 - Appairage : `codes_appairage.type` et `ecran_id` facultatif ; `creer_code_appairage_pont` ; `utiliser_code_appairage(code, origine, type_attendu)`.
 
+Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
+- `imprimantes.etiquette_largeur_mm` (20 à 120) et `etiquette_hauteur_mm` (15 à 200) ; `langage` `tspl` ou `zpl` pour les imprimantes d'étiquettes.
+- Règle `etiquette` : seulement sur une imprimante d'étiquettes (et les tickets seulement sur une imprimante de tickets, vérifié aussi à chaque travail). Sans destination : une étiquette par unité de produit marqué `imprime_etiquette` ; avec un poste ou une catégorie (Premium) : tous les produits concernés (R15.6).
+- `prive.contenu_etiquettes` : une entrée par unité (numéro, prénom, produit, variante, options, instructions, rang / total) ; clé de travail `auto:{commande}:{regle}:{ligne}:{unité}:{exemplaire}`.
+- `public.imprimer_etiquettes(commande, imprimante)` : toutes les unités de la commande, DUPLICATA si déjà imprimées. `pont_travaux` transmet le format des étiquettes.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

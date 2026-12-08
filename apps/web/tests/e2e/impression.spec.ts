@@ -40,6 +40,16 @@ test.describe("imprimantes et Print Bridge", () => {
     await expect(page.getByRole("list", { name: "Imprimantes" })).toContainText("Caisse");
     await expect(page.getByText("Aucun Print Bridge connecté")).toBeVisible();
 
+    // 1 bis. Une imprimante d'étiquettes (B16) : TSPL, format 50 × 30 mm.
+    await nouvelle.getByLabel("Nom", { exact: true }).fill("Étiquettes");
+    await nouvelle.getByLabel("Adresse IP (réseau ou ePOS)").fill("192.168.1.60");
+    await nouvelle.getByLabel("Usage").selectOption("etiquette");
+    await nouvelle.getByLabel("Langage").selectOption("tspl");
+    await nouvelle.getByRole("button", { name: "Ajouter l'imprimante" }).click();
+    await expect(page.getByRole("list", { name: "Imprimantes" })).toContainText(
+      "étiquettes 50 × 30 mm (TSPL)",
+    );
+
     // 2. Sortie « impression et affichage » et bon client automatique.
     const sortie = page.getByRole("form", { name: "Sortie des commandes" });
     await sortie.getByLabel("Sortie des commandes").selectOption("impression_et_affichage");
