@@ -13,3 +13,5 @@ export * from "./schemas/salle";
 export * from "./schemas/commande";
 export * from "./schemas/caisse";
 export * from "./schemas/preparation";
+export * from "./impression/rendu";
+export * from "./impression/escpos";

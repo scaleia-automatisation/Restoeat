@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { formaterMontant, formaterTaux } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
 import { BoutonImprimer } from "@/modules/caisse/composants/bouton-imprimer";
+import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import { imprimerTicketCaisse } from "@/modules/impression/actions";
+import { imprimantesRestaurant } from "@/modules/impression/requetes";
 import { ticketParId } from "@/modules/caisse/requetes";
 import { LIBELLES_MODES, type ModeCommande } from "@/modules/commandes/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -27,6 +30,9 @@ export default async function PageTicket({
   const devise = restaurant.devise;
   const fuseau = contenu.restaurant.fuseau_horaire;
   const montant = (valeur: number) => formaterMontant(valeur, devise);
+  const imprimantes = (await imprimantesRestaurant(restaurant.id)).filter(
+    (imprimante) => imprimante.actif && imprimante.usage === "ticket",
+  );
 
   return (
     <>
@@ -39,6 +45,26 @@ export default async function PageTicket({
         </Link>
         <BoutonImprimer />
       </div>
+      {imprimantes.length > 0 ? (
+        <div className="mx-auto w-full max-w-sm print:hidden">
+          <FormulaireSimple
+            action={imprimerTicketCaisse.bind(null, restaurant.id, ticket.id)}
+            nom="Envoyer à l'imprimante"
+            libelleBouton="Envoyer à l'imprimante"
+            champs={[
+              {
+                type: "liste",
+                name: "imprimanteId",
+                libelle: "Imprimante",
+                options: imprimantes.map((imprimante) => ({
+                  valeur: imprimante.id,
+                  libelle: imprimante.nom,
+                })),
+              },
+            ]}
+          />
+        </div>
+      ) : null}
       <article
         aria-label={`Ticket n° ${ticket.numero}`}
         className="mx-auto w-full max-w-sm rounded-xl border border-bordure bg-white p-5 font-mono text-sm text-black"

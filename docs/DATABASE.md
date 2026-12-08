@@ -501,6 +501,15 @@ Clôtures (B12) : chaîne d'empreintes propre (`compteurs_caisse.sequence_clotur
 
 **historique_impressions** : chaque tentative : `id`, `file_id`, `restaurant_id`, `resultat`, `message`, `le`.
 
+Livré au bloc B15 (migration `20261208160000_impression.sql`) :
+- `imprimantes` : limite de la formule (Essentielle : 1 active), `derniere_erreur` et `derniere_erreur_le` pour l'alerte ; au-delà de la limite après un passage en formule inférieure, l'imprimante est mise de côté (`prive.imprimante_utilisable`).
+- `regles_impression` : `document` `ticket_client` ou `ticket_preparation` (les étiquettes arrivent au B16), déclencheur `commande_validee` ou `commande_payee`, destination par poste ou catégorie réservée à Premium, 1 à 5 exemplaires. Pas de `produit_id` pour l'instant.
+- `files_impression` : `cle_unicite` = `auto:{commande}:{regle}:{exemplaire}` pour les travaux automatiques (jamais deux fois le même), `regle_id`, `derniere_erreur`, `cree_par`, `maj_le`. Les tentatives sont comptées sur la ligne (`tentatives`, `derniere_erreur`) : la table `historique_impressions` n'est pas créée.
+- Travaux automatiques : déclencheur `historique_commandes_suite_impression` (après celui de la préparation), rien quand `mode_sortie_commandes` = `affichage`, rien pour un poste sans produit dans la commande. Contenu figé par `prive.contenu_bon`, rendu en texte par `packages/shared/src/impression`.
+- Print Bridge (appareil `pont_impression`) : `pont_demarrage` (travaux réservés non confirmés → `a_verifier`), `pont_travaux` (aussi signe de vie ; erreurs réessayées 5 fois, 30 s d'écart), `reserver_travail` (atomique), `terminer_travail`.
+- À la demande : `imprimer_test`, `imprimer_document` (DUPLICATA si déjà imprimé), `imprimer_ticket_caisse` (une seule fois par ticket figé), `reimprimer_travail` (toujours DUPLICATA), `resoudre_travail`.
+- Appairage : `codes_appairage.type` et `ecran_id` facultatif ; `creer_code_appairage_pont` ; `utiliser_code_appairage(code, origine, type_attendu)`.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

@@ -16,6 +16,7 @@ import {
 } from "@/modules/commandes/requetes";
 import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
 import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
+import { SectionImpression } from "@/modules/impression/composants/section-impression";
 import { SectionPreparation } from "@/modules/preparation/composants/section-preparation";
 import { postesRestaurant, tachesCommande } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -192,6 +193,12 @@ export default async function PageCommande({
           permissions.includes("preparation.valider")
         }
         terminee={["servie", "recuperee", "annulee"].includes(commande.statut)}
+      />
+
+      <SectionImpression
+        restaurantId={restaurant.id}
+        commandeId={commande.id}
+        fuseau={restaurant.fuseauHoraire}
       />
 
       {actions.length > 0 ? (

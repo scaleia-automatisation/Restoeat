@@ -1,12 +1,12 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { schemaCodeAppairage } from "@restoeat/shared";
 import { erreurSimple, type EtatFormulaire } from "@/lib/formulaire";
 import { adresseIp } from "@/lib/requete";
 import { creerClientAdmin } from "@/lib/supabase/admin";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { creerCompteAppareil } from "./compte-appareil";
 
 /**
  * Appairage d'un écran (SECURITY.md §3.3) : le code à usage unique est vérifié en base,
@@ -25,6 +25,7 @@ export async function appairerAppareil(
   const { data, error } = await admin.rpc("utiliser_code_appairage", {
     code: analyse.data,
     origine: (await adresseIp()) ?? "inconnue",
+    type_attendu: "ecran",
   });
   const resultat = data as
     | { ok: false; message: string }
@@ -35,26 +36,8 @@ export async function appairerAppareil(
   }
   if (!resultat.ok) return erreurSimple("DONNEES_INVALIDES", resultat.message);
 
-  // Compte technique : adresse interne jamais affichée, mot de passe aléatoire jamais conservé.
-  const email = `appareil-${resultat.appareil}@appareils.restoeat.local`;
-  const motDePasse = randomBytes(32).toString("base64url");
-  const { data: compte, error: erreurCompte } = await admin.auth.admin.createUser({
-    email,
-    password: motDePasse,
-    email_confirm: true,
-    user_metadata: { prenom: "Écran" },
-  });
-  if (erreurCompte || !compte.user) {
-    return erreurSimple("SERVICE_INDISPONIBLE", "Appairage impossible. Réessayez.");
-  }
-  const { error: erreurLien } = await admin.rpc("lier_compte_appareil", {
-    appareil: resultat.appareil,
-    utilisateur: compte.user.id,
-  });
-  if (erreurLien) {
-    await admin.auth.admin.deleteUser(compte.user.id);
-    return erreurSimple("SERVICE_INDISPONIBLE", "Appairage impossible. Réessayez.");
-  }
+  const compte = await creerCompteAppareil(admin, resultat.appareil, "Écran");
+  if (!compte) return erreurSimple("SERVICE_INDISPONIBLE", "Appairage impossible. Réessayez.");
   if (resultat.ancien_utilisateur) {
     // L'appareil précédent de cet écran perd immédiatement sa session.
     await admin.auth.admin.deleteUser(resultat.ancien_utilisateur);
@@ -63,8 +46,8 @@ export async function appairerAppareil(
   const supabase = await creerClientServeur();
   await supabase.auth.signOut({ scope: "local" });
   const { error: erreurConnexion } = await supabase.auth.signInWithPassword({
-    email,
-    password: motDePasse,
+    email: compte.email,
+    password: compte.motDePasse,
   });
   if (erreurConnexion) {
     return erreurSimple("SERVICE_INDISPONIBLE", "Appairage impossible. Réessayez.");

@@ -1,0 +1,181 @@
+import { describe, expect, it } from "vitest";
+import { encoderEpos, encoderEscPos, encoderTexte } from "./escpos";
+import {
+  blocsEnTexte,
+  colonnesPapier,
+  couperTexte,
+  ligneDeuxColonnes,
+  rendreDocument,
+  schemaImprimante,
+  schemaRegleImpression,
+  type ContenuBon,
+  type ContenuTicketCaisse,
+} from "./rendu";
+
+const bon: ContenuBon = {
+  document: "ticket_preparation",
+  restaurant: "Chez Awa",
+  fuseau: "Africa/Dakar",
+  devise: "XOF",
+  numero: 42,
+  mode: "sur_place",
+  emplacement: "Table 3",
+  prenom: "Moussa",
+  instructions: "Allergie arachide",
+  cree_le: "2026-12-08T12:30:00Z",
+  poste: "Grill",
+  total: null,
+  lignes: [
+    {
+      quantite: 2,
+      nom: "Burger",
+      variante: "Double",
+      instructions: "Sans oignon",
+      options: [{ nom: "Frites", quantite: 1 }],
+    },
+  ],
+};
+
+describe("mise en page", () => {
+  it("adapte les colonnes au papier", () => {
+    expect(colonnesPapier(58)).toBe(32);
+    expect(colonnesPapier(80)).toBe(48);
+  });
+  it("coupe sans casser les mots", () => {
+    expect(couperTexte("un deux trois quatre", 9)).toEqual(["un deux", "trois", "quatre"]);
+    expect(couperTexte("abcdefghij", 4)).toEqual(["abcd", "efgh", "ij"]);
+  });
+  it("aligne le montant à droite", () => {
+    const [ligne] = ligneDeuxColonnes("1 x Soda", "500 FCFA", 32);
+    expect(ligne).toHaveLength(32);
+    expect(ligne?.endsWith("500 FCFA")).toBe(true);
+  });
+});
+
+describe("rendu des documents", () => {
+  it("bon de préparation : poste, numéro, instructions, sans prix", () => {
+    const t = blocsEnTexte(rendreDocument(bon, { largeurMm: 80 }), 80);
+    expect(t).toContain("GRILL");
+    expect(t).toContain("N° 42");
+    expect(t).toContain("Sur place - Table 3");
+    expect(t).toContain("08/12/2026 12:30");
+    expect(t).toContain("2 x Burger (Double)");
+    expect(t).toContain("+ Frites");
+    expect(t).toContain("! Sans oignon");
+    expect(t).toContain("Note : Allergie arachide");
+    expect(t).not.toContain("FCFA");
+    expect(t).not.toContain("DUPLICATA");
+  });
+  it("marque les duplicatas", () => {
+    expect(blocsEnTexte(rendreDocument(bon, { largeurMm: 58, duplicata: true }), 58)).toContain(
+      "** DUPLICATA **",
+    );
+  });
+  it("bon client : prix et total", () => {
+    const t = blocsEnTexte(
+      rendreDocument(
+        {
+          ...bon,
+          document: "ticket_client",
+          poste: null,
+          total: 6000,
+          lignes: [{ quantite: 2, nom: "Burger", prix: 6000 }],
+        },
+        { largeurMm: 80 },
+      ),
+      80,
+    );
+    expect(t).toMatch(/2 x Burger\s+6 000 FCFA/);
+    expect(t).toMatch(/TOTAL\s+6 000 FCFA/);
+    expect(t).toContain("pas un ticket de caisse");
+  });
+  it("ticket de caisse : TVA, paiements, rendu", () => {
+    const ticket: ContenuTicketCaisse = {
+      document: "ticket_caisse",
+      numero_ticket: 7,
+      devise: "EUR",
+      ticket: {
+        restaurant: { nom: "Chez Awa", numero_tva: "FR123", fuseau_horaire: "Europe/Paris" },
+        commande: { numero: 3, mode: "emporter", cree_le: "2026-12-08T12:00:00Z" },
+        lignes: [
+          {
+            quantite: 1,
+            nom: "Menu",
+            prix_unitaire: 1450,
+            options: [{ nom: "Dessert", quantite: 1, prix_supplement: 250 }],
+          },
+        ],
+        total: 1450,
+        remise: 0,
+        a_payer: 1450,
+        tva: [{ taux_pdm: 1000, base_ttc: 1450, tva: 132 }],
+        paiements: [{ moyen: "Espèces", montant: 1450, recu: 2000, rendu: 550 }],
+      },
+    };
+    const t = blocsEnTexte(rendreDocument(ticket, { largeurMm: 80 }), 80);
+    expect(t).toContain("Ticket n° 7");
+    expect(t).toMatch(/1 x Menu\s+14,50 €/);
+    expect(t).toMatch(/TOTAL TTC\s+14,50 €/);
+    expect(t).toMatch(/dont TVA 10 %\s+1,32 €/);
+    expect(t).toMatch(/Rendu\s+5,50 €/);
+  });
+  it("impression de test", () => {
+    const t = blocsEnTexte(
+      rendreDocument(
+        { document: "test", restaurant: "Chez Awa", imprimante: "Caisse" },
+        { largeurMm: 80 },
+      ),
+      80,
+    );
+    expect(t).toContain("Impression de test");
+    expect(t).toContain("Imprimante : Caisse");
+  });
+});
+
+describe("encodage", () => {
+  it("encode les accents en PC858", () => {
+    expect(encoderTexte("é€ç")).toEqual([0x82, 0xd5, 0x87]);
+    expect(encoderTexte("ő")).toEqual([0x6f]);
+    expect(encoderTexte("😀")).toEqual([0x3f]);
+  });
+  it("ESC/POS : initialise, sélectionne la page de code et coupe", () => {
+    const octets = Array.from(encoderEscPos(rendreDocument(bon, { largeurMm: 80 }), 80));
+    expect(octets.slice(0, 5)).toEqual([0x1b, 0x40, 0x1b, 0x74, 19]);
+    expect(octets.slice(-4)).toEqual([0x1d, 0x56, 66, 0]);
+  });
+  it("ePOS : XML échappé avec coupe", () => {
+    const xml = encoderEpos([{ type: "texte", texte: "A & B <C>" }, { type: "coupe" }], 80);
+    expect(xml).toContain("A &amp; B &lt;C&gt;");
+    expect(xml).toContain('<cut type="feed"/>');
+  });
+});
+
+describe("formulaires", () => {
+  it("imprimante réseau : adresse obligatoire", () => {
+    expect(schemaImprimante.safeParse({ nom: "Caisse", connexion: "reseau" }).success).toBe(false);
+    const ok = schemaImprimante.parse({
+      nom: "Caisse",
+      connexion: "reseau",
+      adresseIp: "192.168.1.50",
+      largeurMm: "58",
+    });
+    expect(ok.largeurMm).toBe(58);
+    expect(ok.port).toBe(9100);
+  });
+  it("imprimante USB : nom partagé obligatoire", () => {
+    expect(schemaImprimante.safeParse({ nom: "USB", connexion: "usb" }).success).toBe(false);
+    expect(
+      schemaImprimante.safeParse({ nom: "USB", connexion: "usb", nomSysteme: "EPSON" }).success,
+    ).toBe(true);
+  });
+  it("règle : destination poste ou catégorie", () => {
+    const id = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+    const r = schemaRegleImpression.parse({
+      imprimanteId: id,
+      document: "ticket_preparation",
+      destination: `poste:${id}`,
+      copies: "2",
+    });
+    expect(r).toMatchObject({ posteId: id, categorieId: null, copies: 2 });
+  });
+});
