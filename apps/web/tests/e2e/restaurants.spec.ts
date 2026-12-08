@@ -30,10 +30,10 @@ test.describe("restaurants", () => {
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
     await expect(page.getByText("franc CFA (Afrique de l'Ouest)")).toBeVisible();
 
-    // 2. Le menu complet est visible ; les modules à venir sont clairement marqués.
+    // 2. Le menu complet est visible et mène aux modules.
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
-    await menu.getByRole("link", { name: /Clients/ }).click();
-    await expect(page.getByText("Ce module arrive à l'étape B21")).toBeVisible();
+    await menu.getByRole("link", { name: "Clients" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Clients" })).toBeVisible();
 
     // 3. Les informations du restaurant se modifient et sont conservées.
     await menu.getByRole("link", { name: "Paramètres" }).click();
