@@ -15,6 +15,7 @@ import { formaterDateHeure } from "@/lib/dates";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import {
   annulerInvitation,
+  attribuerCodeEmploye,
   changerRoleEmploye,
   creerCompteIdentifiant,
   definirPermissionEmploye,
@@ -23,6 +24,7 @@ import {
   retirerEmploye,
   supprimerRolePersonnalise,
 } from "@/modules/equipe/actions";
+import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import { ActionsMembre } from "@/modules/equipe/composants/actions-membre";
 import { FormulaireCompteIdentifiant } from "@/modules/equipe/composants/formulaire-compte-identifiant";
 import { FormulaireInvitation } from "@/modules/equipe/composants/formulaire-invitation";
@@ -81,7 +83,7 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
                 <EnTete>Nom</EnTete>
                 <EnTete>Connexion</EnTete>
                 <EnTete>Rôle</EnTete>
-                <EnTete>Code PIN</EnTete>
+                <EnTete>Code employé</EnTete>
                 <EnTete>Actions</EnTete>
               </tr>
             </thead>
@@ -111,6 +113,21 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
                     </Cellule>
                     <Cellule>
                       {membre.pinDefini ? <Badge ton="succes">Défini</Badge> : <Badge>Aucun</Badge>}
+                      <div className="mt-2">
+                        <FormulaireSimple
+                          action={attribuerCodeEmploye.bind(null, restaurant.id, membre.employeId)}
+                          nom={`Code employé de ${nom}`}
+                          libelleBouton={membre.pinDefini ? "Changer" : "Attribuer"}
+                          champs={[
+                            {
+                              type: "texte",
+                              name: "code",
+                              libelle: "Nouveau code",
+                              inputMode: "numeric",
+                            },
+                          ]}
+                        />
+                      </div>
                     </Cellule>
                     <Cellule>
                       {modifiable ? (

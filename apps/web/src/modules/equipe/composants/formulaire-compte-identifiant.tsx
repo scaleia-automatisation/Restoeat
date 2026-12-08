@@ -53,6 +53,14 @@ export function FormulaireCompteIdentifiant({
           aide="Au moins 10 caractères, avec des lettres et des chiffres."
           erreur={erreurChamp(etat, "motDePasse")}
         />
+        <Champ
+          libelle="Code employé (4 à 6 chiffres)"
+          name="codeEmploye"
+          inputMode="numeric"
+          autoComplete="off"
+          aide="Unique dans le restaurant. Il sert à ouvrir et clôturer la caisse."
+          erreur={erreurChamp(etat, "codeEmploye")}
+        />
         <Selection
           libelle="Rôle"
           name="roleId"

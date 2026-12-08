@@ -16,6 +16,7 @@ import {
 } from "@/modules/commandes/requetes";
 import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
 import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
+import { SectionCommandeImpayee } from "@/modules/caisses/composants/formulaire-impayee";
 import { SectionImpression } from "@/modules/impression/composants/section-impression";
 import { SectionPreparation } from "@/modules/preparation/composants/section-preparation";
 import { postesRestaurant, tachesCommande } from "@/modules/preparation/requetes";
@@ -194,6 +195,13 @@ export default async function PageCommande({
         }
         terminee={["servie", "recuperee", "annulee"].includes(commande.statut)}
       />
+
+      {commande.statut !== "annulee" &&
+      dejaPaye === 0 &&
+      reste > 0 &&
+      permissions.includes("commandes.annuler") ? (
+        <SectionCommandeImpayee restaurantId={restaurant.id} commandeId={commande.id} />
+      ) : null}
 
       <SectionImpression
         restaurantId={restaurant.id}

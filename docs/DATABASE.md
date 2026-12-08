@@ -465,6 +465,14 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 Clôtures (B12) : chaîne d'empreintes propre (`compteurs_caisse.sequence_clotures`, `empreinte_clotures`), une seule clôture par jour, jours passés seulement ; la clôture du dernier jour du mois produit la clôture mensuelle, celle de décembre la clôture annuelle. Fonctions `public.creer_regroupement`, `public.encaisser_regroupement`, `public.cloturer_journee`.
 
+**Caisses et sessions (B16b)** :
+- `employes.code_pin_empreinte` : empreinte du code employé, unique par restaurant (`public.attribuer_code_employe`, `prive.signer` qui renvoie l'employé ou null et compte l'essai).
+- **caisses** : `id`, `restaurant_id`, `nom` (unique), `fond_defaut`, `actif`.
+- **sessions_caisse** : `id`, `restaurant_id`, `caisse_id`, `employe_id`, `jour`, `fond_initial`, `ouverte_le`, `fermee_le`, `fermee_par`, `etat jsonb` (figé à la clôture : attendu, compté, écart par moyen), `ecart_total`, `commentaire`. Une seule session ouverte par caisse et par employé.
+- `encaissements.session_id`, `remboursements.session_id` : posés par le déclencheur `prive.rattacher_session` (refus si une caisse est active et qu'aucune session n'est ouverte).
+- Fonctions : `public.ouvrir_session_caisse`, `public.cloturer_session_caisse`, `public.etat_session_caisse`, `public.caisse_globale(restaurant, jour)`, `public.cloturer_commande_impayee`, `public.chiffre_affaires(restaurant, granularite, debut, fin)`.
+- **responsables** : `prenom`, `nom`, `email`, `whatsapp` (format international `+221…`), au moins un des deux. **envois_rapports** : trace de chaque envoi (canal, destinataire, jour, portée, auteur, date).
+
 ### 4.9 Impression
 
 **imprimantes**

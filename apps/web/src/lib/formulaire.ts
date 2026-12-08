@@ -10,14 +10,22 @@ export type EtatFormulaire = null | {
   valeurs?: Record<string, string>;
 };
 
+/**
+ * Valeurs à réafficher après une erreur. Une case décochée n'est pas envoyée par le
+ * navigateur : les cases listées dans `cases` sont donc notées « on » ou « off ».
+ */
 export function valeursSaisies(
   formData: FormData,
   champs: readonly string[],
+  cases: readonly string[] = [],
 ): Record<string, string> {
   const valeurs: Record<string, string> = {};
   for (const champ of champs) {
     const valeur = formData.get(champ);
     if (typeof valeur === "string") valeurs[champ] = valeur;
+  }
+  for (const caseACocher of cases) {
+    valeurs[caseACocher] = formData.get(caseACocher) === "on" ? "on" : "off";
   }
   return valeurs;
 }

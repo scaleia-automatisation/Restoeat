@@ -14,6 +14,8 @@ export type ChampSimple =
       aide?: string;
       inputMode?: "numeric" | "decimal";
       defaut?: string;
+      /** Saisie masquée (code employé) : jamais réaffichée après une erreur. */
+      secret?: boolean;
     }
   | {
       type: "liste";
@@ -60,7 +62,10 @@ export function FormulaireSimple({
                 <CaseACocher
                   libelle={champ.libelle}
                   name={champ.name}
-                  defaultChecked={saisies ? saisies[champ.name] === "on" : champ.defaut}
+                  defaultChecked={
+                    // Une case non suivie par l'action garde sa valeur par défaut.
+                    saisies && champ.name in saisies ? saisies[champ.name] === "on" : champ.defaut
+                  }
                 />
               </div>
             );
@@ -85,7 +90,8 @@ export function FormulaireSimple({
                 name={champ.name}
                 inputMode={champ.inputMode}
                 aide={champ.aide}
-                defaultValue={saisies?.[champ.name] ?? champ.defaut}
+                {...(champ.secret ? { type: "password", autoComplete: "off" } : {})}
+                defaultValue={champ.secret ? undefined : (saisies?.[champ.name] ?? champ.defaut)}
                 erreur={erreurChamp(etat, champ.name)}
               />
             </div>

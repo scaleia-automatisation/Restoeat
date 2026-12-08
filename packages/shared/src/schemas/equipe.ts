@@ -59,6 +59,13 @@ export const schemaCompteIdentifiant = z.object({
   identifiant: schemaIdentifiant,
   motDePasse: schemaMotDePasse,
   roleId: schemaRoleId,
+  /** Code employé à chiffres, unique dans le restaurant : il signe les actions de caisse (B16b). */
+  codeEmploye: z
+    .string()
+    .trim()
+    .regex(/^(\d{4,6})?$/, "Le code contient 4 à 6 chiffres.")
+    .optional()
+    .default(""),
 });
 
 export const schemaChangementRole = z.object({ roleId: schemaRoleId });

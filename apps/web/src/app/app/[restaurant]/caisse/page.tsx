@@ -15,6 +15,7 @@ import {
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { regrouperCommandes } from "@/modules/caisse/actions";
 import { commandesAEncaisser, totauxCaisseJour } from "@/modules/caisse/requetes";
+import { SectionMaCaisse } from "@/modules/caisses/composants/section-ma-caisse";
 import { LIBELLES_MODES, type ModeCommande } from "@/modules/commandes/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -49,18 +50,32 @@ export default async function PageCaisse({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Caisse</h1>
-        <nav aria-label="Outils de caisse" className="flex gap-4 text-sm font-medium">
+        <nav aria-label="Outils de caisse" className="flex flex-wrap gap-4 text-sm font-medium">
           <Link href={`/app/${slug}/caisse/historique`} className="text-marque hover:underline">
             Historique des opérations
           </Link>
           {permissions.includes("caisse.cloturer") ? (
-            <Link href={`/app/${slug}/caisse/clotures`} className="text-marque hover:underline">
-              Clôtures
-            </Link>
+            <>
+              <Link href={`/app/${slug}/caisse/caisses`} className="text-marque hover:underline">
+                Caisses et caisse globale
+              </Link>
+              <Link href={`/app/${slug}/caisse/ventes`} className="text-marque hover:underline">
+                Ventes et chiffre d&apos;affaires
+              </Link>
+              <Link href={`/app/${slug}/caisse/clotures`} className="text-marque hover:underline">
+                Clôtures
+              </Link>
+            </>
           ) : null}
         </nav>
       </div>
       {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
+      <SectionMaCaisse
+        restaurantId={restaurant.id}
+        slug={slug}
+        devise={devise}
+        fuseau={restaurant.fuseauHoraire}
+      />
       <Carte>
         <TitreCarte>À encaisser</TitreCarte>
         <DescriptionCarte>Commandes du jour avec un reste à payer.</DescriptionCarte>

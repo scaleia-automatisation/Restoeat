@@ -164,7 +164,7 @@ export async function creerCompteIdentifiant(
   const analyse = schemaCompteIdentifiant.safeParse(donneesFormulaire(formData));
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const utilisateur = await exigerConnexion();
-  const { prenom, nom, identifiant, motDePasse, roleId } = analyse.data;
+  const { prenom, nom, identifiant, motDePasse, roleId, codeEmploye } = analyse.data;
 
   const supabase = await creerClientServeur();
   const { error: refus } = await supabase.rpc("verifier_attribution_role", {
@@ -242,11 +242,23 @@ export async function creerCompteIdentifiant(
     details: { identifiant, role: roleId },
     adresseIp: await adresseIp(),
   });
+  let avertissement = "";
+  if (codeEmploye) {
+    const { error: erreurCode } = await supabase.rpc("attribuer_code_employe", {
+      employe: employe.id,
+      code: codeEmploye,
+    });
+    if (erreurCode) {
+      avertissement = ` Le code employé n'a pas été enregistré (${
+        erreurCode.code === "22023" ? erreurCode.message : "erreur"
+      }) : attribuez-le depuis la liste.`;
+    }
+  }
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
   return {
     ok: true,
-    message: `Compte créé. ${prenom} se connecte avec l'identifiant « ${identifiant} » et le mot de passe choisi.`,
+    message: `Compte créé. ${prenom} se connecte avec l'identifiant « ${identifiant} » et le mot de passe choisi.${avertissement}`,
   };
 }
 
@@ -371,7 +383,40 @@ export async function definirMonCodePin(
     restaurant: restaurantId,
     code_pin: analyse.data.codePin,
   });
-  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  if (error) {
+    return erreurSimple(
+      "SERVICE_INDISPONIBLE",
+      error.code === "22023" ? error.message : "Enregistrement impossible. Réessayez.",
+    );
+  }
   revalidatePath("/compte");
   return { ok: true, message: "Code PIN enregistré." };
+}
+
+/** Le responsable attribue (ou change) le code à chiffres d'un employé, unique dans le restaurant. */
+export async function attribuerCodeEmploye(
+  restaurantId: string,
+  employeId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const analyse = schemaCodePin.safeParse({ codePin: formData.get("code") });
+  if (!analyse.success) {
+    return erreurSimple("DONNEES_INVALIDES", "Le code contient 4 à 6 chiffres.");
+  }
+  await exigerConnexion();
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("attribuer_code_employe", {
+    employe: employeId,
+    code: analyse.data.codePin,
+  });
+  if (error) {
+    return erreurSimple(
+      error.code === "42501" ? "ACCES_REFUSE" : "DONNEES_INVALIDES",
+      ["22023", "42501"].includes(error.code ?? "") ? error.message : "Enregistrement impossible.",
+    );
+  }
+  const chemin = await cheminEquipe(restaurantId);
+  if (chemin) revalidatePath(chemin);
+  return { ok: true, message: "Code enregistré." };
 }

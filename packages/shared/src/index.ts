@@ -16,3 +16,4 @@ export * from "./schemas/preparation";
 export * from "./impression/rendu";
 export * from "./impression/escpos";
 export * from "./impression/etiquettes";
+export * from "./rapport";

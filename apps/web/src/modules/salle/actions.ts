@@ -45,7 +45,7 @@ export async function enregistrerMoyenPaiement(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["libelle", "actif", "enLigne"]);
+  const valeurs = valeursSaisies(formData, ["libelle"], ["actif", "enLigne"]);
   const analyse = schemaMoyenPaiement.safeParse({ libelle: formData.get("libelle") });
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const restaurant = await restaurantModifiable(restaurantId);
@@ -133,13 +133,11 @@ export async function enregistrerModeCommande(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, [
-    "actif",
-    "delaiMinimum",
-    "fraisLivraison",
-    "minimumCommande",
-    "zoneLivraison",
-  ]);
+  const valeurs = valeursSaisies(
+    formData,
+    ["delaiMinimum", "fraisLivraison", "minimumCommande", "zoneLivraison"],
+    ["actif"],
+  );
   const restaurant = await restaurantModifiable(restaurantId);
   if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
   const analyse = schemaModeCommande(restaurant.devise).safeParse({

@@ -78,7 +78,7 @@ export async function ajouterImprimante(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, CHAMPS_IMPRIMANTE);
+  const valeurs = valeursSaisies(formData, CHAMPS_IMPRIMANTE, ["impressionAuto"]);
   const analyse = lireImprimante(formData);
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const restaurant = await restaurantParId(restaurantId);
@@ -100,7 +100,7 @@ export async function enregistrerImprimante(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, CHAMPS_IMPRIMANTE);
+  const valeurs = valeursSaisies(formData, CHAMPS_IMPRIMANTE, ["impressionAuto"]);
   const analyse = lireImprimante(formData);
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const restaurant = await restaurantParId(restaurantId);
