@@ -37,12 +37,13 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
 
   return (
     <>
-      <Actualisation secondes={20} active={!terminee} />
+      <Actualisation secondes={10} active={!terminee} />
       <section className="flex flex-col items-center gap-2 text-center">
         <CheckCircle2 className="size-12 text-succes" aria-hidden />
         <h1 className="text-2xl font-bold">Commande n° {suivi.numero}</h1>
         <p className="text-texte-doux">
           {suivi.restaurant.nom} · {LIBELLES_MODES[suivi.mode]}
+          {suivi.emplacement ? ` · ${suivi.emplacement}` : ""}
           {suivi.programmee_pour
             ? ` · ${suivi.mode === "livraison" ? "livraison" : "retrait"} prévu le ${formaterDateHeure(suivi.programmee_pour, fuseau)}`
             : ""}

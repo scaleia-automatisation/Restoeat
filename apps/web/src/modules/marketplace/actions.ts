@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { schemaCommandeEnLigne, type CommandeEnLigne } from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
+import { envoyerEmail } from "@/lib/email";
+import { lireEnvPublic } from "@/lib/env";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
 import { journaliser } from "@/lib/journal";
@@ -308,40 +310,66 @@ export async function retirerMiseEnAvant(id: string): Promise<void> {
 // -----------------------------------------------------------------------------
 // Commande en ligne d'un visiteur (R17.3, R17.7) : la base vérifie et recalcule tout.
 // -----------------------------------------------------------------------------
-export async function passerCommandeEnLigne(
-  slug: string,
-  saisie: CommandeEnLigne,
-): Promise<{ ok: true; code: string } | { ok: false; message: string }> {
-  const analyse = schemaCommandeEnLigne.safeParse(saisie);
-  if (!analyse.success) {
-    return { ok: false, message: analyse.error.issues[0]?.message ?? "Commande invalide." };
-  }
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
-    return { ok: false, message: "Restaurant introuvable." };
-  const commande = analyse.data;
-  const supabase = await creerClientServeur();
-  const { data, error } = await supabase.rpc("commander_en_ligne", {
-    slug_restaurant: slug,
-    contenu: {
-      cle: commande.cle,
-      mode: commande.mode,
-      programmee_pour: commande.programmeePour,
-      client: commande.client,
-      livraison: commande.livraison,
-      instructions: commande.instructions,
-      lignes: commande.lignes.map((ligne) => ({
-        produit_id: ligne.produitId,
-        variante_id: ligne.varianteId,
-        quantite: ligne.quantite,
-        instructions: ligne.instructions,
-        options: ligne.options.map((option) => ({
-          choix_id: option.choixId,
-          quantite: option.quantite,
-        })),
+type ResultatCommande = { ok: true; code: string } | { ok: false; message: string };
+
+/** Contenu envoyé à la base : les prix ne sont jamais envoyés, le serveur les calcule. */
+function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
+  return {
+    cle: commande.cle,
+    mode: commande.mode,
+    programmee_pour: commande.programmeePour,
+    client: commande.client,
+    livraison: commande.livraison,
+    instructions: commande.instructions,
+    lignes: commande.lignes.map((ligne) => ({
+      produit_id: ligne.produitId,
+      variante_id: ligne.varianteId,
+      quantite: ligne.quantite,
+      instructions: ligne.instructions,
+      options: ligne.options.map((option) => ({
+        choix_id: option.choixId,
+        quantite: option.quantite,
       })),
-    },
+    })),
+  };
+}
+
+/** E-mail de confirmation avec le lien de suivi (B20). Un échec n'annule pas la commande. */
+async function confirmerParEmail(resultat: {
+  numero: number;
+  code_suivi: string;
+  restaurant: string;
+  email: string | null;
+}) {
+  if (!resultat.email) return;
+  const lien = `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/suivi/${resultat.code_suivi}`;
+  await envoyerEmail({
+    a: resultat.email,
+    sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant}`,
+    texte: [
+      "Bonjour,",
+      "",
+      `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue.`,
+      `Suivez sa préparation ici : ${lien}`,
+      "",
+      "Merci et à bientôt sur Restoeat.",
+    ].join("\n"),
   });
-  const resultat = data as { numero: number; code_suivi: string } | null;
+}
+
+async function enregistrerEnLigne(
+  appel: "commander_en_ligne" | "commander_par_qr",
+  parametres: Record<string, unknown>,
+  slug: string | null,
+): Promise<ResultatCommande> {
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc(appel, parametres);
+  const resultat = data as {
+    numero: number;
+    code_suivi: string;
+    restaurant: string;
+    email: string | null;
+  } | null;
   if (error || !resultat) {
     return {
       ok: false,
@@ -351,6 +379,42 @@ export async function passerCommandeEnLigne(
           : "Commande non envoyée. Vérifiez la connexion puis réessayez.",
     };
   }
-  revalidatePath(`/app/${slug}`, "layout");
+  await confirmerParEmail(resultat);
+  if (slug) revalidatePath(`/app/${slug}`, "layout");
   return { ok: true, code: resultat.code_suivi };
+}
+
+export async function passerCommandeEnLigne(
+  slug: string,
+  saisie: CommandeEnLigne,
+): Promise<ResultatCommande> {
+  const analyse = schemaCommandeEnLigne.safeParse(saisie);
+  if (!analyse.success) {
+    return { ok: false, message: analyse.error.issues[0]?.message ?? "Commande invalide." };
+  }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+    return { ok: false, message: "Restaurant introuvable." };
+  if (analyse.data.mode === "sur_place") {
+    return { ok: false, message: "Scannez le QR code de votre table pour commander sur place." };
+  }
+  return enregistrerEnLigne(
+    "commander_en_ligne",
+    { slug_restaurant: slug, contenu: contenuCommande(analyse.data) },
+    slug,
+  );
+}
+
+/** Commande depuis le QR code d'une table ou d'un chevalet (R13.5) : sur place, servie à table. */
+export async function passerCommandeParQr(
+  jeton: string,
+  saisie: CommandeEnLigne,
+): Promise<ResultatCommande> {
+  const analyse = schemaCommandeEnLigne.safeParse({ ...saisie, mode: "sur_place" });
+  if (!analyse.success) {
+    return { ok: false, message: analyse.error.issues[0]?.message ?? "Commande invalide." };
+  }
+  if (!/^[0-9a-f]{32}$/.test(jeton))
+    return { ok: false, message: "Ce QR code n'est plus valable." };
+  const contenu = { ...contenuCommande(analyse.data), livraison: null, programmee_pour: null };
+  return enregistrerEnLigne("commander_par_qr", { jeton, contenu }, null);
 }

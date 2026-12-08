@@ -6,7 +6,12 @@ import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutProduit } from "@/modules/marketplace/composants/ajout-produit";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
-import { detailProduit, produitPourComposition, vitrine } from "@/modules/marketplace/requetes";
+import {
+  detailProduit,
+  emplacementScanne,
+  produitPourComposition,
+  vitrine,
+} from "@/modules/marketplace/requetes";
 
 type Parametres = Promise<{ slug: string; produit: string }>;
 
@@ -18,13 +23,18 @@ export async function generateMetadata({ params }: { params: Parametres }): Prom
 
 export default async function PageProduit({ params }: { params: Parametres }) {
   const { slug, produit: produitId } = await params;
-  const [donnees, produit] = await Promise.all([vitrine(slug), detailProduit(slug, produitId)]);
+  const [donnees, produit, qr] = await Promise.all([
+    vitrine(slug),
+    detailProduit(slug, produitId),
+    emplacementScanne(slug),
+  ]);
   if (!donnees || !produit) notFound();
   const montant = (valeur: number) => formaterMontant(valeur, donnees.restaurant.devise);
   const commandeEnLigne =
-    donnees.restaurant.presence === "commande" &&
-    !donnees.restaurant.commandes_fermees_jusqu_au &&
-    donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison");
+    Boolean(qr?.commande_possible) ||
+    (donnees.restaurant.presence === "commande" &&
+      !donnees.restaurant.commandes_fermees_jusqu_au &&
+      donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison"));
 
   return (
     <>

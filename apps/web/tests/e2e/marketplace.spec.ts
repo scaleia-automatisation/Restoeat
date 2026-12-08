@@ -28,23 +28,28 @@ test.describe("marketplace : découverte et vitrines", () => {
       .insert({ restaurant_id: restaurant.id, nom: "Plats" })
       .select("id")
       .single();
-    await admin.from("produits").insert([
-      {
-        restaurant_id: restaurant.id,
-        categorie_id: categorie!.id,
-        nom: "Thiéboudienne",
-        description: "Riz au poisson, légumes",
-        prix: 3500,
-        allergenes: ["poisson"],
-      },
-      {
-        restaurant_id: restaurant.id,
-        categorie_id: categorie!.id,
-        nom: "Repas du personnel",
-        prix: 500,
-        visible_marketplace: false,
-      },
-    ]);
+    const { error: erreurProduits } = await admin.from("produits").insert(
+      [
+        {
+          restaurant_id: restaurant.id,
+          categorie_id: categorie!.id,
+          nom: "Thiéboudienne",
+          description: "Riz au poisson, légumes",
+          prix: 3500,
+          allergenes: ["poisson"],
+        },
+        {
+          restaurant_id: restaurant.id,
+          categorie_id: categorie!.id,
+          nom: "Repas du personnel",
+          prix: 500,
+          visible_marketplace: false,
+        },
+        // Les colonnes absentes d'une ligne prennent leur valeur par défaut, pas NULL.
+      ],
+      { defaultToNull: false },
+    );
+    expect(erreurProduits).toBeNull();
 
     // 1. Invisible tant que le restaurant n'a pas publié sa vitrine.
     const visiteur = await (await browser.newContext()).newPage();

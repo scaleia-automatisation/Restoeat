@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import type { Devise } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
@@ -336,6 +337,7 @@ export interface SuiviCommande {
   instructions: string | null;
   adresse_livraison: string | null;
   frais_livraison: number;
+  emplacement: string | null;
   lignes: {
     quantite: number;
     nom: string;
@@ -351,4 +353,51 @@ export async function suiviCommande(code: string): Promise<SuiviCommande | null>
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("suivi_commande", { code });
   return (data as SuiviCommande | null) ?? null;
+}
+
+/** Ce qu'ouvre le QR code d'une table ou d'un chevalet (R13.5). */
+export interface CarteQr {
+  slug: string;
+  restaurant: string;
+  emplacement: string;
+  commande_possible: boolean;
+}
+
+export async function carteQr(jeton: string | undefined): Promise<CarteQr | null> {
+  if (!jeton || !/^[0-9a-f]{32}$/.test(jeton)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("carte_qr", { jeton });
+  return (data as CarteQr | null) ?? null;
+}
+
+/** Nom du cookie qui garde la table scannée, le temps du repas. */
+export const COOKIE_QR = "restoeat_qr";
+
+/** Table ou chevalet scanné pour ce restaurant, s'il y en a un. */
+export async function emplacementScanne(
+  slug: string,
+): Promise<(CarteQr & { jeton: string }) | null> {
+  const jeton = (await cookies()).get(COOKIE_QR)?.value;
+  const carte = await carteQr(jeton);
+  return carte && jeton && carte.slug === slug ? { ...carte, jeton } : null;
+}
+
+export interface CommandeClient {
+  code: string;
+  numero: number;
+  restaurant: string;
+  slug: string;
+  devise: Devise;
+  mode: ModeEnLigne;
+  statut: string;
+  total: number;
+  cree_le: string;
+  emplacement: string | null;
+}
+
+/** Historique du compte client : commandes passées connecté, en ligne ou par QR code. */
+export async function mesCommandes(): Promise<CommandeClient[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("mes_commandes", { limite: 50 });
+  return (data as CommandeClient[] | null) ?? [];
 }

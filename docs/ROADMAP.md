@@ -57,7 +57,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 | **B17 Découverte et vitrines** | Accueil, liste, recherche par nom, catégorie de cuisine, ville et localisation, filtre « ouvert maintenant », fiche restaurant, carte, détail produit, personnalisation de la vitrine (logo, couverture, photos). Gestion des catégories de cuisine et des contenus mis en avant (Super Admin). | B8 | ✅ |
 | **B18 Panier et click & collect** | Panier, personnalisation, créneau, identification du client, création sécurisée côté serveur, confirmation, arrivée en caisse et en cuisine. | B17, B13 | ✅ |
 | **B19 Livraison** | Zone, frais, minimum, créneaux, adresse, modalités de remise. | B18 | ✅ |
-| **B20 Suivi et QR codes** | Suivi de commande en temps réel, e-mail de confirmation, QR codes de table et de chevalet (Premium), compte client avec historique de ses commandes. | B18, B9 | ⬜ |
+| **B20 Suivi et QR codes** | Suivi de commande en temps réel, e-mail de confirmation, QR codes de table et de chevalet (Premium), compte client avec historique de ses commandes. | B18, B9 | ✅ |
 
 ## Phase 6 — Statistiques, organisations et finalisation
 

@@ -62,8 +62,15 @@ describe("schemaCommandeEnLigne", () => {
     ).toBe(false);
   });
 
-  it("refuse le sur place et accepte un créneau ISO", () => {
-    expect(schemaCommandeEnLigne.safeParse({ ...base, mode: "sur_place" }).success).toBe(false);
+  it("accepte le sur place (QR code) sans téléphone, et un créneau ISO", () => {
+    expect(
+      schemaCommandeEnLigne.safeParse({
+        ...base,
+        mode: "sur_place",
+        client: { prenom: "Moussa", telephone: "" },
+      }).success,
+    ).toBe(true);
+    expect(schemaCommandeEnLigne.safeParse({ ...base, mode: "emporter" }).success).toBe(false);
     expect(
       schemaCommandeEnLigne.safeParse({ ...base, programmeePour: "2026-12-08T12:15:00+00:00" })
         .success,
@@ -83,5 +90,20 @@ describe("schemaCommandeEnLigne", () => {
       latitude: null,
       longitude: null,
     });
+  });
+
+  it("accepte un e-mail facultatif et refuse un e-mail invalide", () => {
+    expect(schemaCommandeEnLigne.parse(base).client.email).toBe("");
+    expect(
+      schemaCommandeEnLigne.safeParse({
+        ...base,
+        client: { ...base.client, email: "moussa@exemple.sn" },
+      }).success,
+    ).toBe(true);
+    const invalide = schemaCommandeEnLigne.safeParse({
+      ...base,
+      client: { ...base.client, email: "moussa" },
+    });
+    expect(invalide.error?.issues[0]?.message).toBe("Adresse e-mail invalide.");
   });
 });

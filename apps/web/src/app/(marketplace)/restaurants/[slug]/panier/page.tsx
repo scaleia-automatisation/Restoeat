@@ -3,15 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alerte } from "@/components/ui";
 import { formaterDateHeure } from "@/lib/dates";
-import { passerCommandeEnLigne } from "@/modules/marketplace/actions";
+import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplace/actions";
 import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
-import { creneauxCommande, vitrine } from "@/modules/marketplace/requetes";
+import { creneauxCommande, emplacementScanne, vitrine } from "@/modules/marketplace/requetes";
 
 export const metadata: Metadata = { title: "Panier" };
 
 export default async function PagePanier({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const donnees = await vitrine(slug);
+  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
   if (!donnees) notFound();
   const { restaurant } = donnees;
   const ouverteEnLigne =
@@ -48,7 +48,26 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         ← {restaurant.nom}
       </Link>
       <h1 className="text-2xl font-bold">Ma commande chez {restaurant.nom}</h1>
-      {possible ? (
+      {qr?.commande_possible ? (
+        <PanierEnLigne
+          slug={slug}
+          devise={restaurant.devise}
+          modes={[
+            {
+              mode: "sur_place",
+              desQuePossible: true,
+              delaiMinutes: 0,
+              creneaux: [],
+              frais: 0,
+              minimum: 0,
+              zone: null,
+              modalites: null,
+            },
+          ]}
+          emplacement={qr.emplacement}
+          passer={passerCommandeParQr.bind(null, qr.jeton)}
+        />
+      ) : possible ? (
         <PanierEnLigne
           slug={slug}
           devise={restaurant.devise}

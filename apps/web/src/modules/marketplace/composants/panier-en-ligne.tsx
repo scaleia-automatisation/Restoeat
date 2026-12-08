@@ -15,7 +15,8 @@ import {
 export type ResultatCommandeEnLigne = { ok: true; code: string } | { ok: false; message: string };
 
 export interface ModeDisponible {
-  mode: "click_collect" | "livraison";
+  /** « sur_place » : commande depuis le QR code d'une table ou d'un chevalet. */
+  mode: "click_collect" | "livraison" | "sur_place";
   desQuePossible: boolean;
   delaiMinutes: number;
   creneaux: { valeur: string; libelle: string }[];
@@ -25,22 +26,26 @@ export interface ModeDisponible {
   modalites: string | null;
 }
 
-/** Panier et validation : retrait ou livraison, créneau, adresse, coordonnées. */
+/** Panier et validation : retrait, livraison ou sur place (QR code), créneau, adresse, coordonnées. */
 export function PanierEnLigne({
   slug,
   devise,
   modes,
+  emplacement = null,
   passer,
 }: {
   slug: string;
   devise: Devise;
   modes: ModeDisponible[];
+  /** Table ou chevalet scanné (QR code). */
+  emplacement?: string | null;
   passer: (saisie: CommandeEnLigne) => Promise<ResultatCommandeEnLigne>;
 }) {
   const router = useRouter();
   const lignes = usePanier(slug);
   const [erreur, setErreur] = useState<string | null>(null);
   const [modeChoisi, setModeChoisi] = useState(modes[0]?.mode ?? "click_collect");
+  const surPlace = modeChoisi === "sur_place";
   const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
   const [messagePosition, setMessagePosition] = useState<string | null>(null);
   const reglage = modes.find((m) => m.mode === modeChoisi) ?? modes[0];
@@ -81,6 +86,7 @@ export function PanierEnLigne({
         prenom: String(formData.get("prenom") ?? ""),
         nom: String(formData.get("nom") ?? ""),
         telephone: String(formData.get("telephone") ?? ""),
+        email: String(formData.get("email") ?? ""),
       },
       instructions: String(formData.get("instructions") ?? ""),
       lignes: lignes.map((ligne) => ({
@@ -205,13 +211,19 @@ export function PanierEnLigne({
         <p className="mt-1 text-sm text-texte-doux">
           {modeChoisi === "livraison"
             ? "Paiement à la livraison. Aucun paiement en ligne."
-            : "Paiement au restaurant, au moment du retrait. Aucun paiement en ligne."}
+            : surPlace
+              ? "Paiement sur place, au comptoir ou à table. Aucun paiement en ligne."
+              : "Paiement au restaurant, au moment du retrait. Aucun paiement en ligne."}
         </p>
       </Carte>
 
       <Carte>
         <TitreCarte>
-          {modeChoisi === "livraison" ? "Livraison" : "Retrait au restaurant"}
+          {modeChoisi === "livraison"
+            ? "Livraison"
+            : surPlace
+              ? `Sur place${emplacement ? ` · ${emplacement}` : ""}`
+              : "Retrait au restaurant"}
         </TitreCarte>
         {modes.length > 1 ? (
           <fieldset className="mt-3 flex gap-2" aria-label="Mode de commande">
@@ -266,12 +278,18 @@ export function PanierEnLigne({
             aria-label="Valider la commande"
             noValidate
           >
-            <Selection
-              key={modeChoisi}
-              libelle={modeChoisi === "livraison" ? "Heure de livraison" : "Heure de retrait"}
-              name="creneau"
-              options={optionsCreneau}
-            />
+            {surPlace ? (
+              <p className="text-sm text-texte-doux">
+                Le restaurant prépare votre commande et vous la sert sur place.
+              </p>
+            ) : (
+              <Selection
+                key={modeChoisi}
+                libelle={modeChoisi === "livraison" ? "Heure de livraison" : "Heure de retrait"}
+                name="creneau"
+                options={optionsCreneau}
+              />
+            )}
             {modeChoisi === "livraison" ? (
               <>
                 <Champ
@@ -311,12 +329,20 @@ export function PanierEnLigne({
               maxLength={60}
             />
             <Champ
-              libelle="Téléphone"
+              libelle={surPlace ? "Téléphone (facultatif)" : "Téléphone"}
               name="telephone"
               type="tel"
               autoComplete="tel"
-              required
+              required={!surPlace}
               aide="Le restaurant vous appelle en cas de besoin."
+            />
+            <Champ
+              libelle="E-mail (facultatif)"
+              name="email"
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              aide="Pour recevoir la confirmation et le lien de suivi."
             />
             <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />
             {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}

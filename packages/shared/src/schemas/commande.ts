@@ -77,7 +77,11 @@ const lignesCommande = schemaNouvelleCommande.shape.lignes;
 export const schemaCommandeEnLigne = z
   .object({
     cle: identifiant,
-    mode: z.enum(["click_collect", "livraison"], "Choisissez le retrait ou la livraison."),
+    /** « sur_place » seulement depuis le QR code d'une table ou d'un chevalet (R13.5). */
+    mode: z.enum(
+      ["click_collect", "livraison", "sur_place"],
+      "Choisissez le retrait ou la livraison.",
+    ),
     /** Créneau choisi parmi ceux proposés (instant ISO), ou null pour « dès que possible ». */
     programmeePour: z.iso
       .datetime({ offset: true, message: "Créneau invalide." })
@@ -93,7 +97,12 @@ export const schemaCommandeEnLigne = z
       telephone: z
         .string()
         .trim()
-        .regex(/^\+?[0-9 ]{6,20}$/, "Indiquez un numéro de téléphone valide."),
+        .regex(/^(\+?[0-9 ]{6,20})?$/, "Indiquez un numéro de téléphone valide."),
+      /** Facultatif : confirmation et lien de suivi par e-mail (B20). */
+      email: z
+        .union([z.literal(""), z.email("Adresse e-mail invalide.").max(254)])
+        .optional()
+        .default(""),
     }),
     instructions: texteFacultatif(500),
     /** Livraison seulement : adresse, indications et position facultative (R17.15). */
@@ -111,6 +120,10 @@ export const schemaCommandeEnLigne = z
   .refine((c) => c.mode !== "livraison" || (c.livraison?.adresse.length ?? 0) >= 5, {
     path: ["livraison", "adresse"],
     message: "Indiquez l'adresse de livraison.",
+  })
+  .refine((c) => c.mode === "sur_place" || c.client.telephone.length > 0, {
+    path: ["client", "telephone"],
+    message: "Indiquez un numéro de téléphone valide.",
   });
 
 export type CommandeEnLigne = z.input<typeof schemaCommandeEnLigne>;

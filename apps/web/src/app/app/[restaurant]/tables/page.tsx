@@ -60,7 +60,15 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Tables et chevalets</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Tables et chevalets</h1>
+        <Link
+          href={`/app/${slug}/tables/qr-codes`}
+          className="rounded-xl border border-bordure px-3 py-2 text-sm font-medium hover:bg-surface-relief"
+        >
+          QR codes à imprimer
+        </Link>
+      </div>
 
       <Carte>
         <TitreCarte>À la prise de commande</TitreCarte>

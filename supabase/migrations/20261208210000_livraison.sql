@@ -8,6 +8,8 @@
 alter table public.modes_commande
   add column rayon_livraison_km numeric(5, 1) check (rayon_livraison_km between 0.5 and 100),
   add column modalites_remise text check (char_length(modalites_remise) <= 300);
+-- Réglables par le restaurant, comme les autres conditions du mode (RLS : parametres.modifier).
+grant update (rayon_livraison_km, modalites_remise) on public.modes_commande to authenticated;
 
 alter table public.commandes
   add column adresse_livraison text check (char_length(adresse_livraison) <= 300),

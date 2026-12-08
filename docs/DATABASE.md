@@ -538,6 +538,8 @@ Commandes en ligne (B18) : `prive.enregistrer_commande(restaurant, contenu, orig
 
 Livraison (B19) : `modes_commande.rayon_livraison_km` et `modalites_remise` ; `commandes.adresse_livraison`, `indications_livraison`, `latitude_livraison`, `longitude_livraison`, `frais_livraison`. `commander_en_ligne` contrôle l'adresse, le rayon (distance à vol d'oiseau) et le minimum, puis ajoute les frais au total.
 
+Suivi, QR codes et compte client (B20) : `commandes.email_client` (confirmation). `public.carte_qr(jeton)` et `public.commander_par_qr(jeton, contenu)` (origine `qr_code`, sur place, table ou chevalet du jeton) s'appuient sur `prive.emplacement_qr`. `public.mes_commandes(limite)` liste les commandes hors caisse dont `cree_par` est l'utilisateur connecté.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

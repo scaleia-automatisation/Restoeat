@@ -110,3 +110,34 @@ export async function salleRestaurant(restaurantId: string) {
     chevaletsActifs: parametres?.chevalets_actifs ?? false,
   };
 }
+
+/** QR codes des tables et chevalets actifs (R13.5), prêts à imprimer. */
+export async function qrCodesSalle(restaurantId: string) {
+  const supabase = await creerClientServeur();
+  const [{ data: tables }, { data: chevalets }] = await Promise.all([
+    supabase
+      .from("tables_restaurant")
+      .select("id, nom, zone, qr_jeton")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .order("zone", { nullsFirst: true })
+      .order("nom"),
+    supabase
+      .from("chevalets")
+      .select("id, numero, qr_jeton")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .order("numero"),
+  ]);
+  return [
+    ...((tables ?? []) as { id: string; nom: string; zone: string | null; qr_jeton: string }[]).map(
+      (t) => ({ id: t.id, libelle: `Table ${t.nom}`, detail: t.zone, jeton: t.qr_jeton }),
+    ),
+    ...((chevalets ?? []) as { id: string; numero: number; qr_jeton: string }[]).map((c) => ({
+      id: c.id,
+      libelle: `Chevalet ${c.numero}`,
+      detail: null,
+      jeton: c.qr_jeton,
+    })),
+  ];
+}

@@ -19,6 +19,9 @@ export function EnTetePublic() {
           <Link href="/restaurants" className="hover:text-marque">
             Restaurants
           </Link>
+          <Link href="/compte/commandes" className="hover:text-marque">
+            Mes commandes
+          </Link>
           <Link
             href="/app"
             className="rounded-xl border border-bordure px-3 py-1.5 hover:bg-surface-relief"

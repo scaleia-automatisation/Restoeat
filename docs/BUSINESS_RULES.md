@@ -168,7 +168,7 @@ Dès la suspension, automatique ou manuelle :
 - R13.2 Le choix du chevalet ou de la table n'est proposé que pour le **sur place**.
 - R13.3 Le numéro apparaît sur la commande, le ticket cuisine, la tablette du serveur et les écrans de préparation.
 - R13.4 Vue des tables libres et occupées : une table est occupée tant qu'elle a une commande non terminée.
-- R13.5 QR code : chaque table ou chevalet a un QR code qui ouvre la carte du restaurant, avec la table déjà choisie. Le client commande et paie au comptoir ou à table selon les moyens activés **(à valider)**.
+- R13.5 QR code : chaque table ou chevalet actif a un QR code (page « QR codes à imprimer »). Le scan ouvre la vitrine du restaurant avec l'emplacement retenu quatre heures ; le client commande en **sur place**, servi à la table, et paie au comptoir ou à table (aucun paiement en ligne). Conditions : formule Premium, restaurant visible sur la marketplace (vitrine seule suffit), sur place activé et ouvert. Prénom obligatoire, téléphone facultatif ; cinq commandes en cours au plus par emplacement en dix minutes. Seuls les produits « visibles sur la marketplace » sont proposés.
 
 ## 14. Temps de préparation et mode rush
 
@@ -212,6 +212,8 @@ Dès la suspension, automatique ou manuelle :
 - R17.14 **Suivi** : après validation, le client reçoit un lien unique (code de 32 caractères) qui montre l'avancement, le détail et le reste à payer, actualisé automatiquement.
 - R17.15 **Livraison** : le client indique son adresse (et peut partager sa position). Si le restaurant a fixé un rayon et que la position est connue, une adresse hors zone est refusée. Les frais de livraison s'ajoutent au total et le minimum de commande (hors frais) doit être atteint.
 - R17.16 **Modalités de remise** : le restaurant décrit comment la commande est remise (paiement à la livraison, appel à l'arrivée…). L'adresse, les indications et le téléphone figurent sur les bons ; les frais seulement sur le ticket client.
+- R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
+- R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
 
 ## 18. Organisations (Premium)
 

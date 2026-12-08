@@ -7,7 +7,7 @@ import { analyserMontant } from "@restoeat/shared";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { restaurantParId } from "@/modules/restaurants/requetes";
-import { envoyerEmail } from "./email";
+import { envoyerEmail } from "@/lib/email";
 import { texteDuJour } from "./rapport";
 import { responsablesRestaurant } from "./requetes";
 

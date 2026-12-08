@@ -31,6 +31,19 @@ export default async function PageCompte({
       ) : null}
 
       <Carte>
+        <TitreCarte>Mes commandes</TitreCarte>
+        <DescriptionCarte>
+          Retrouvez vos commandes passées sur la marketplace ou depuis une table.
+        </DescriptionCarte>
+        <Link
+          href="/compte/commandes"
+          className="mt-3 inline-block text-sm font-medium text-marque hover:underline"
+        >
+          Voir mes commandes
+        </Link>
+      </Carte>
+
+      <Carte>
         <TitreCarte>Profil</TitreCarte>
         <div className="mt-4">
           <FormulaireProfil

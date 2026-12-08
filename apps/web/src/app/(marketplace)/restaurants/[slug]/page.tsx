@@ -3,11 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
-import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
-import { vitrine, type ModeEnLigne, type Vitrine } from "@/modules/marketplace/requetes";
+import {
+  emplacementScanne,
+  vitrine,
+  type ModeEnLigne,
+  type Vitrine,
+} from "@/modules/marketplace/requetes";
 
 const LIBELLES_MODES: Record<ModeEnLigne, string> = {
   sur_place: "Sur place",
@@ -36,7 +41,7 @@ function horairesParJour(horaires: Vitrine["horaires"], mode: ModeEnLigne) {
 
 export default async function PageVitrine({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const donnees = await vitrine(slug);
+  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
   if (!donnees) notFound();
   const { restaurant } = donnees;
   const montant = (valeur: number) => formaterMontant(valeur, restaurant.devise);
@@ -53,10 +58,12 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
         ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(adresse)}`
         : null;
   const enLigne = donnees.modes.filter((m) => m.mode === "click_collect" || m.mode === "livraison");
+  // Depuis le QR code d'une table, on commande sur place même sans commande en ligne (R13.5).
   const commandeEnLigne =
-    restaurant.presence === "commande" &&
-    !restaurant.commandes_fermees_jusqu_au &&
-    enLigne.length > 0;
+    Boolean(qr?.commande_possible) ||
+    (restaurant.presence === "commande" &&
+      !restaurant.commandes_fermees_jusqu_au &&
+      enLigne.length > 0);
   const sansCategorie = donnees.produits.filter(
     (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
   );
@@ -105,6 +112,14 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
           <p className="whitespace-pre-line px-5 pb-5 text-texte-doux">{restaurant.description}</p>
         ) : null}
       </section>
+
+      {qr ? (
+        <Alerte ton={qr.commande_possible ? "info" : "alerte"}>
+          {qr.commande_possible
+            ? `Vous êtes à : ${qr.emplacement}. Commandez ici, le restaurant vous sert sur place.`
+            : `Vous êtes à : ${qr.emplacement}. Les commandes à table sont fermées pour le moment : adressez-vous au comptoir.`}
+        </Alerte>
+      ) : null}
 
       {donnees.photos.length > 0 ? (
         <ul className="flex gap-3 overflow-x-auto pb-2" aria-label="Photos du restaurant">

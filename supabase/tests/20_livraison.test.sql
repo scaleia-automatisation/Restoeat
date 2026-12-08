@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}');
@@ -25,9 +25,13 @@ insert into public.produits (id, restaurant_id, nom, prix) values
   (pg_temp.id('thieb'), pg_temp.id('awa'), 'Thiéboudienne', 3500);
 update public.restaurants set presence_marketplace = 'commande', latitude = 14.6928, longitude = -17.4467
 where id = pg_temp.id('awa');
-update public.modes_commande set actif = true, frais_livraison = 1000, minimum_commande = 5000,
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
+select lives_ok($$ update public.modes_commande set actif = true, frais_livraison = 1000, minimum_commande = 5000,
   rayon_livraison_km = 5, zone_livraison = 'Plateau et Médina', modalites_remise = 'Le livreur vous appelle'
-where restaurant_id = pg_temp.id('awa') and mode = 'livraison';
+where restaurant_id = pg_temp.id('awa') and mode = 'livraison' $$, 'Awa règle sa livraison, rayon et modalités compris');
+reset role;
+set local request.jwt.claims = '{}';
 insert into public.horaires_restaurants (restaurant_id, mode, jour_semaine, heure_ouverture, heure_fermeture)
 select pg_temp.id('awa'), 'livraison', j, '00:00', '23:59' from generate_series(1, 7) j;
 
