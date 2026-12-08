@@ -375,7 +375,7 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 | ligne_parent_id | uuid null | composant d'un menu |
 | nom_produit, nom_variante | text | **copies** |
 | categorie_id | uuid null | copie, pour le filtrage des écrans |
-| prix_unitaire, tva_pm | integer | **copies** |
+| prix_unitaire, tva_pdm | integer | **copies** |
 | quantite | integer > 0 | |
 | instructions | text | « sans oignon » |
 | statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | calculé à partir des tâches |
