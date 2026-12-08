@@ -1,0 +1,32 @@
+# Secrets : ne jamais commiter de fichier de clés
+.env
+.env.*
+!.env.example
+*.env
+restoeat.env
+
+# Dépendances et builds
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Tests
+playwright-report/
+test-results/
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
