@@ -2,13 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import {
-  deviseDuRestaurant,
-  paysParCode,
-  schemaCreationRestaurant,
-  schemaInfosRestaurant,
-} from "@restoeat/shared";
-import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
+import { deviseDuRestaurant, paysParCode, schemaCreationRestaurant } from "@restoeat/shared";
+import { estSuperAdmin, obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
   donneesFormulaire,
   erreurSimple,
@@ -16,10 +11,9 @@ import {
   valeursSaisies,
   type EtatFormulaire,
 } from "@/lib/formulaire";
-import { journaliser } from "@/lib/journal";
-import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
-import { mesPermissions, restaurantParId } from "./requetes";
+import { enregistrerInfosRestaurant } from "./infos";
+import { mesPermissions, monAccesSupport } from "./requetes";
 
 export async function creerRestaurant(
   _etat: EtatFormulaire,
@@ -71,78 +65,23 @@ export async function modifierInfosRestaurant(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const champs = [
-    "nom",
-    "raisonSociale",
-    "numeroEntreprise",
-    "numeroTva",
-    "adresse",
-    "codePostal",
-    "ville",
-    "telephone",
-    "emailContact",
-    "monnaie",
-    "heureDebutJournee",
-  ] as const;
-  const valeurs = valeursSaisies(formData, champs);
-  const analyse = schemaInfosRestaurant.safeParse(donneesFormulaire(formData));
-  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
-
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion?suivant=/app");
 
-  // Contrôle d'interface ; la base applique la même règle (RLS + droits par colonne).
-  const [restaurant, permissions] = await Promise.all([
-    restaurantParId(restaurantId),
-    mesPermissions(restaurantId),
-  ]);
-  if (!restaurant || !permissions.includes("parametres.modifier")) {
-    return erreurSimple("ACCES_REFUSE", "Vous n'avez pas le droit de modifier ce restaurant.");
-  }
-
-  const { monnaie, ...infos } = analyse.data;
-  const devise = deviseDuRestaurant(restaurant.pays, monnaie);
-  const supabase = await creerClientServeur();
-  const { data, error } = await supabase
-    .from("restaurants")
-    .update({
-      nom: infos.nom,
-      raison_sociale: infos.raisonSociale,
-      numero_entreprise: infos.numeroEntreprise,
-      numero_tva: infos.numeroTva,
-      adresse: infos.adresse,
-      code_postal: infos.codePostal,
-      ville: infos.ville,
-      telephone: infos.telephone,
-      email_contact: infos.emailContact,
-      heure_debut_journee: infos.heureDebutJournee,
-      devise,
-    })
-    .eq("id", restaurantId)
-    .select("id");
-  if (error || !data?.length) {
-    return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.", valeurs);
-  }
-
-  await journaliser({
-    action: "restaurant.informations_modifiees",
-    acteurId: utilisateur.id,
-    acteurType: "utilisateur",
+  return enregistrerInfosRestaurant({
     restaurantId,
-    organisationId: restaurant.organisationId,
-    cibleTable: "restaurants",
-    cibleId: restaurantId,
-    details: {
-      champs_modifies: champs.filter((champ) =>
-        champ === "monnaie" ? restaurant.devise !== devise : restaurant[champ] !== infos[champ],
-      ),
-      ...(restaurant.devise !== devise
-        ? { devise: { avant: restaurant.devise, apres: devise } }
-        : {}),
+    formData,
+    autoriser: async () => {
+      const permissions = await mesPermissions(restaurantId);
+      if (!permissions.includes("parametres.modifier")) return null;
+      // Un Super Admin en accès support est journalisé comme tel, avec la référence de l'accès.
+      const support = estSuperAdmin(utilisateur) ? await monAccesSupport(restaurantId) : null;
+      return {
+        acteurId: utilisateur.id,
+        acteurType: support ? "support" : "utilisateur",
+        accesSupportId: support?.id ?? null,
+      };
     },
-    adresseIp: await adresseIp(),
+    cheminsARevalider: (restaurant) => [`/app/${restaurant.slug}`],
   });
-
-  revalidatePath(`/app/${restaurant.slug}`, "layout");
-  return { ok: true, message: "Informations enregistrées.", valeurs };
 }

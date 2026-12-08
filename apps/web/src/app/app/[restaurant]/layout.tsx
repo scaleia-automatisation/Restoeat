@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alerte, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { formaterHeure } from "@/lib/dates";
+import { fermerAccesSupport } from "@/modules/admin/actions";
+import { parametresPlateforme } from "@/modules/admin/requetes";
 import { NavigationRestaurant } from "@/modules/restaurants/composants/navigation-restaurant";
 import { entreesVisibles } from "@/modules/restaurants/navigation";
 import { contexteRestaurant } from "@/modules/restaurants/requetes";
@@ -30,6 +33,7 @@ export default async function MiseEnPageRestaurant({
   if (resultat.etat === "introuvable") notFound();
 
   if (resultat.etat === "suspendu") {
+    const { contact } = await parametresPlateforme();
     return (
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-12 sm:px-6">
         <Carte role="alertdialog" aria-labelledby="titre-suspension">
@@ -42,9 +46,30 @@ export default async function MiseEnPageRestaurant({
               Motif : {resultat.resume.motifSuspension}
             </p>
           ) : null}
-          <p className="mt-4 text-sm text-texte-doux">
-            Pour réactiver le restaurant, contactez le support Restoeat.
-          </p>
+          <div className="mt-4 text-sm">
+            <p className="text-texte-doux">
+              Pour réactiver le restaurant, contactez {contact.nom} :
+            </p>
+            <ul className="mt-1">
+              {contact.email ? (
+                <li>
+                  <a href={`mailto:${contact.email}`} className="text-marque hover:underline">
+                    {contact.email}
+                  </a>
+                </li>
+              ) : null}
+              {contact.telephone ? (
+                <li>
+                  <a
+                    href={`tel:${contact.telephone.replace(/[^+0-9]/g, "")}`}
+                    className="text-marque hover:underline"
+                  >
+                    {contact.telephone}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+          </div>
           <Link
             href="/app"
             className="mt-4 inline-block text-sm font-medium text-marque hover:underline"
@@ -56,7 +81,7 @@ export default async function MiseEnPageRestaurant({
     );
   }
 
-  const { restaurant, resume, permissions } = resultat.contexte;
+  const { restaurant, resume, permissions, support } = resultat.contexte;
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8">
       <aside className="flex flex-col gap-4 lg:w-60 lg:shrink-0">
@@ -67,6 +92,30 @@ export default async function MiseEnPageRestaurant({
         <NavigationRestaurant slug={restaurant.slug} entrees={entreesVisibles(permissions)} />
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6">
+        {support ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-alerte bg-alerte-doux px-4 py-3 text-sm text-texte"
+          >
+            <p>
+              <strong>Accès support</strong> en mode{" "}
+              {support.mode === "intervention" ? "intervention" : "lecture seule"}, jusqu&apos;à{" "}
+              {formaterHeure(support.fin, restaurant.fuseauHoraire)} (heure du restaurant). Motif :{" "}
+              {support.motif}. Chaque action est journalisée.
+            </p>
+            <form
+              action={fermerAccesSupport.bind(
+                null,
+                support.id,
+                `/admin/restaurants/${restaurant.id}`,
+              )}
+            >
+              <Bouton type="submit" variante="secondaire" taille="petite">
+                Mettre fin à l&apos;accès
+              </Bouton>
+            </form>
+          </div>
+        ) : null}
         {restaurant.statut === "paiement_en_retard" ? (
           <Alerte ton="alerte">
             Le paiement de l&apos;abonnement est en retard. Régularisez-le pour éviter la suspension

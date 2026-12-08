@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { estPermission, type Devise, type Permission } from "@restoeat/shared";
+import { estPermission, PERMISSIONS, type Devise, type Permission } from "@restoeat/shared";
+import { estSuperAdmin, obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export type StatutRestaurant = "actif" | "paiement_en_retard" | "suspendu" | "resilie";
@@ -102,10 +103,61 @@ export const mesPermissions = cache(async (restaurantId: string): Promise<Permis
   return ((data ?? []) as string[]).filter(estPermission);
 });
 
+export interface AccesSupport {
+  id: string;
+  mode: "lecture" | "intervention";
+  motif: string;
+  /** Fin de l'accès (ISO 8601). */
+  fin: string;
+}
+
 export interface ContexteRestaurant {
   restaurant: RestaurantDetail;
   resume: RestaurantResume;
   permissions: Permission[];
+  /** Renseigné quand un Super Admin consulte le restaurant par un accès support. */
+  support: AccesSupport | null;
+}
+
+/** Accès support en cours de l'administrateur connecté pour ce restaurant. */
+export const monAccesSupport = cache(async (restaurantId: string): Promise<AccesSupport | null> => {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("mon_acces_support", { restaurant: restaurantId });
+  const ligne = (data as AccesSupport[] | null)?.[0];
+  return ligne ? { id: ligne.id, mode: ligne.mode, motif: ligne.motif, fin: ligne.fin } : null;
+});
+
+/** Contexte d'un restaurant ouvert par un accès support (Super Admin uniquement). */
+async function contexteSupport(slug: string): Promise<ContexteRestaurant | null> {
+  const utilisateur = await obtenirUtilisateur();
+  if (!utilisateur || !estSuperAdmin(utilisateur)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.from("restaurants").select("id").eq("slug", slug).maybeSingle();
+  if (!data) return null;
+  const support = await monAccesSupport(data.id);
+  if (!support) return null;
+  const restaurant = await restaurantParId(data.id);
+  if (!restaurant) return null;
+  // En lecture, tout le menu est visible mais la base refuse toute modification.
+  const permissions =
+    support.mode === "intervention" ? await mesPermissions(data.id) : [...PERMISSIONS];
+  return {
+    restaurant,
+    support,
+    permissions,
+    resume: {
+      id: restaurant.id,
+      nom: restaurant.nom,
+      slug: restaurant.slug,
+      statut: restaurant.statut,
+      motifSuspension: null,
+      roleCode: "support",
+      roleNom:
+        support.mode === "intervention"
+          ? "Accès support (intervention)"
+          : "Accès support (lecture)",
+    },
+  };
 }
 
 /**
@@ -122,14 +174,17 @@ export const contexteRestaurant = cache(
     | { etat: "introuvable" }
   > => {
     const resume = (await mesRestaurants()).find((restaurant) => restaurant.slug === slug);
-    if (!resume) return { etat: "introuvable" };
-    if (resume.statut === "suspendu") return { etat: "suspendu", resume };
+    if (!resume || resume.statut === "suspendu") {
+      const support = await contexteSupport(slug);
+      if (support) return { etat: "ok", contexte: support };
+      return resume ? { etat: "suspendu", resume } : { etat: "introuvable" };
+    }
     const [restaurant, permissions] = await Promise.all([
       restaurantParId(resume.id),
       mesPermissions(resume.id),
     ]);
     if (!restaurant) return { etat: "introuvable" };
-    return { etat: "ok", contexte: { restaurant, resume, permissions } };
+    return { etat: "ok", contexte: { restaurant, resume, permissions, support: null } };
   },
 );
 

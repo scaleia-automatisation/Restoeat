@@ -146,7 +146,7 @@ test.describe("authentification", () => {
     await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
     await page.getByRole("button", { name: "Confirmer l'activation" }).click();
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole("heading", { name: "Administration Restoeat" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
 
     // Reconnexion : le code est demandé avant d'entrer.
     await page.getByRole("button", { name: "Se déconnecter" }).click();

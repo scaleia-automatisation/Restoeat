@@ -6,6 +6,8 @@ export interface EntreeJournal {
   acteurId: string | null;
   acteurType: "utilisateur" | "super_admin" | "support" | "appareil" | "systeme";
   restaurantId?: string | null;
+  /** Accès support en cours quand l'action est faite par un administrateur dans un restaurant. */
+  accesSupportId?: string | null;
   organisationId?: string | null;
   cibleTable?: string;
   cibleId?: string;
@@ -26,6 +28,7 @@ export async function journaliser(entree: EntreeJournal): Promise<void> {
       acteur_type: entree.acteurType,
       restaurant_id: entree.restaurantId ?? null,
       organisation_id: entree.organisationId ?? null,
+      acces_support_id: entree.accesSupportId ?? null,
       cible_table: entree.cibleTable ?? null,
       cible_id: entree.cibleId ?? null,
       details: entree.details ?? {},

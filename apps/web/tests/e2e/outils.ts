@@ -84,3 +84,59 @@ export async function creerCompteConfirme(prefixe: string, prenom = "Awa"): Prom
   expect(error).toBeNull();
   return email;
 }
+
+/** Crée un restaurant pour un compte existant, comme le ferait le formulaire de création. */
+export async function creerRestaurantPour(
+  email: string,
+  nom: string,
+): Promise<{ id: string; slug: string }> {
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { error: erreurConnexion } = await client.auth.signInWithPassword({
+    email,
+    password: MOT_DE_PASSE,
+  });
+  expect(erreurConnexion).toBeNull();
+  const { data, error } = await client.rpc("creer_restaurant", {
+    nom_restaurant: nom,
+    ville_restaurant: "Abidjan",
+    pays_restaurant: "CI",
+    devise_restaurant: "XOF",
+    fuseau_restaurant: "Africa/Abidjan",
+  });
+  expect(error).toBeNull();
+  const ligne = (data as { id_restaurant: string; slug_restaurant: string }[])[0]!;
+  return { id: ligne.id_restaurant, slug: ligne.slug_restaurant };
+}
+
+/**
+ * Crée un Super Admin, le connecte et active sa double authentification par l'interface.
+ * La page se retrouve dans l'administration avec une session vérifiée (aal2).
+ */
+export async function connecterSuperAdmin(page: Page): Promise<{ id: string; email: string }> {
+  const email = emailUnique("superadmin");
+  const admin = clientAdmin();
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: MOT_DE_PASSE,
+    email_confirm: true,
+    user_metadata: { prenom: "Super", nom: "Admin" },
+  });
+  expect(error).toBeNull();
+  const { error: erreurRole } = await admin
+    .from("utilisateurs_roles")
+    .insert({ utilisateur_id: data.user!.id, role: "super_admin" });
+  expect(erreurRole).toBeNull();
+
+  await seConnecter(page, email);
+  await expect(page).toHaveURL(/\/compte\/securite\?obligatoire=1/);
+  await page.getByRole("button", { name: "Activer la double authentification" }).click();
+  const secret = (await page.getByTestId("cle-totp").textContent())!.trim();
+  await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
+  await page.getByRole("button", { name: "Confirmer l'activation" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  return { id: data.user!.id, email };
+}
