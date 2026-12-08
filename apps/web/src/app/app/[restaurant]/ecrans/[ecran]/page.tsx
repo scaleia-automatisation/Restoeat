@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AFFICHAGES_ECRAN, ORIENTATIONS_ECRAN } from "@restoeat/shared";
+import { AFFICHAGES_ECRAN, ORIENTATIONS_ECRAN, TYPES_ECRAN } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { categoriesRestaurant } from "@/modules/catalogue/requetes";
@@ -43,13 +43,16 @@ export default async function PageReglagesEcran({
   ]);
   const ecran = ecrans.find((candidat) => candidat.id === ecranId);
   if (!ecran) notFound();
-  const premium =
-    fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "postes_preparation")
-      ?.active ?? false;
-  const types =
-    premium || ecran.type === "preparation"
-      ? (["toutes_commandes", "preparation"] as const)
-      : (["toutes_commandes"] as const);
+  const active = (code: string) =>
+    fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
+  const types = TYPES_ECRAN.filter(
+    (type) =>
+      type === ecran.type ||
+      type === "toutes_commandes" ||
+      (type === "preparation" && active("postes_preparation")) ||
+      ((type === "comptoir" || type === "statut_client") && active("ecran_comptoir_public")),
+  );
+  const estPublic = ecran.type === "statut_client";
   const p = ecran.parametres;
 
   return (
@@ -117,6 +120,26 @@ export default async function PageReglagesEcran({
                 inputMode: "numeric",
                 defaut: String(p.seuilRetard),
               },
+              ...(estPublic
+                ? ([
+                    {
+                      type: "texte",
+                      name: "dureePrete",
+                      libelle: "Commande prête affichée (min)",
+                      inputMode: "numeric",
+                      defaut: String(p.dureePrete),
+                    },
+                    {
+                      type: "texte",
+                      name: "couleur",
+                      libelle: "Couleur de fond",
+                      defaut: p.couleur,
+                    },
+                  ] as const)
+                : ([
+                    { type: "cache", name: "dureePrete", valeur: String(p.dureePrete) },
+                    { type: "cache", name: "couleur", valeur: p.couleur },
+                  ] as const)),
               {
                 type: "case",
                 name: "confirmation",

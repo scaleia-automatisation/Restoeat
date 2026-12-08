@@ -1,23 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Maximize, Wifi, WifiOff } from "lucide-react";
+import { useState } from "react";
+import { Check } from "lucide-react";
 import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { creerClientNavigateur } from "@/lib/supabase/navigateur";
 import {
   grouperParCommande,
   LIBELLES_MODE_ECRAN,
-  lireFlux,
   minutesEcoulees,
+  minutesRestantes,
   type CommandeEcran,
   type FluxEcran,
   type TacheEcran,
 } from "../flux";
-
-/** Sans signal temps réel, l'écran se recharge quand même régulièrement. */
-const RECHARGEMENT_MS = 15_000;
+import { EnTeteEcran } from "./en-tete-ecran";
+import { useFluxEcran } from "./use-flux-ecran";
 
 const TONS_ATTENTE = {
   normal: "border-bordure",
@@ -30,94 +28,23 @@ interface Confirmation {
   quantite: number | null;
 }
 
-/** Bip court à l'arrivée d'une commande (sans fichier son). */
-function bip() {
-  try {
-    const contexte = new AudioContext();
-    const oscillateur = contexte.createOscillator();
-    const volume = contexte.createGain();
-    oscillateur.frequency.value = 880;
-    volume.gain.value = 0.15;
-    oscillateur.connect(volume).connect(contexte.destination);
-    oscillateur.start();
-    oscillateur.stop(contexte.currentTime + 0.2);
-    oscillateur.onended = () => void contexte.close();
-  } catch {
-    // Son bloqué par le navigateur tant que personne n'a touché l'écran.
-  }
-}
-
 /**
  * Écran de préparation (R11.2 à R11.11) : temps réel, validation par produit ou par quantité,
  * confirmation facultative, code couleur selon l'attente, indicateur de connexion.
  */
 export function EcranPreparation({ initial }: { initial: FluxEcran }) {
-  const [flux, setFlux] = useState(initial);
-  const [enLigne, setEnLigne] = useState(true);
-  const [maintenant, setMaintenant] = useState(() => Date.now());
+  const { flux, enLigne, maintenant, charger, supabase } = useFluxEcran(
+    initial,
+    (ancien, nouveau) => {
+      const connues = new Set(ancien.taches.map((tache) => tache.commande_id));
+      return nouveau.taches.some((tache) => !connues.has(tache.commande_id));
+    },
+  );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
-  const supabase = useMemo(() => creerClientNavigateur(), []);
   const ecranId = initial.ecran.id;
-  const restaurantId = initial.ecran.restaurant_id;
-  const commandesConnues = useRef(new Set(initial.taches.map((tache) => tache.commande_id)));
   const parametres: ParametresEcran = flux.ecran.parametres;
-
-  const charger = useCallback(async () => {
-    const { data, error } = await supabase.rpc("flux_ecran", { ecran: ecranId });
-    if (error || !data) {
-      setEnLigne(false);
-      return;
-    }
-    const nouveau = lireFlux(data);
-    const nouvelles = nouveau.taches.some(
-      (tache) => !commandesConnues.current.has(tache.commande_id),
-    );
-    commandesConnues.current = new Set(nouveau.taches.map((tache) => tache.commande_id));
-    if (nouvelles && nouveau.ecran.parametres.son) bip();
-    setFlux(nouveau);
-    setEnLigne(true);
-  }, [supabase, ecranId]);
-
-  useEffect(() => {
-    let annule = false;
-    const canal = supabase.channel(`ecran-${ecranId}`);
-    void (async () => {
-      // Le temps réel applique les règles d'accès avec le jeton de la session.
-      await supabase.realtime.setAuth();
-      if (annule) return;
-      canal
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "taches_preparation",
-            filter: `restaurant_id=eq.${restaurantId}`,
-          },
-          () => void charger(),
-        )
-        .subscribe((statut) => {
-          if (statut === "SUBSCRIBED") void charger();
-          if (statut === "CHANNEL_ERROR" || statut === "TIMED_OUT") setEnLigne(false);
-        });
-    })();
-    const minuterie = setInterval(() => void charger(), RECHARGEMENT_MS);
-    const horloge = setInterval(() => setMaintenant(Date.now()), 20_000);
-    const horsLigne = () => setEnLigne(false);
-    const retour = () => void charger();
-    window.addEventListener("offline", horsLigne);
-    window.addEventListener("online", retour);
-    return () => {
-      annule = true;
-      clearInterval(minuterie);
-      clearInterval(horloge);
-      window.removeEventListener("offline", horsLigne);
-      window.removeEventListener("online", retour);
-      void supabase.removeChannel(canal);
-    };
-  }, [supabase, ecranId, restaurantId, charger]);
 
   async function valider(tache: TacheEcran, quantite: number | null) {
     setConfirmation(null);
@@ -147,33 +74,7 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         parametres.grandesCartes && "text-lg",
       )}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-bordure bg-surface px-4 py-3">
-        <h1 className="text-xl font-bold">{flux.ecran.nom}</h1>
-        <div className="flex items-center gap-3">
-          <span
-            role="status"
-            className={cn(
-              "flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium",
-              enLigne ? "bg-succes-doux text-succes" : "bg-danger-doux text-danger",
-            )}
-          >
-            {enLigne ? (
-              <Wifi className="size-4" aria-hidden />
-            ) : (
-              <WifiOff className="size-4" aria-hidden />
-            )}
-            {enLigne ? "En ligne" : "Hors ligne"}
-          </span>
-          <Bouton
-            type="button"
-            variante="secondaire"
-            onClick={() => void document.documentElement.requestFullscreen?.()}
-            aria-label="Plein écran"
-          >
-            <Maximize className="size-4" aria-hidden />
-          </Bouton>
-        </div>
-      </header>
+      <EnTeteEcran nom={flux.ecran.nom} enLigne={enLigne} rushJusquAu={flux.rush_jusqu_au} />
 
       {message ? (
         <p role="alert" className="bg-danger-doux px-4 py-2 text-sm text-danger">
@@ -270,6 +171,7 @@ function CarteCommande({
   onValider: (tache: TacheEcran, quantite: number | null) => void;
 }) {
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
+  const restantes = minutesRestantes(commande.taches[0]?.estimee_le ?? null, maintenant);
   const niveau = niveauAttente(minutes, parametres);
   return (
     <li
@@ -287,6 +189,9 @@ function CarteCommande({
             {commande.emplacement ? ` · ${commande.emplacement}` : ""}
             {commande.prenomClient ? ` · ${commande.prenomClient}` : ""}
           </p>
+          {restantes !== null ? (
+            <p className="text-xs text-texte-doux">Prête dans ~{restantes} min</p>
+          ) : null}
         </div>
         {parametres.chronometre ? (
           <span

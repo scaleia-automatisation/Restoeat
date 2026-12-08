@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   lireParametresEcran,
+  schemaRush,
+  schemaTempsFacultatif,
   niveauAttente,
   PARAMETRES_ECRAN_DEFAUT,
   schemaCodeAppairage,
@@ -65,5 +67,35 @@ describe("préparation et écrans", () => {
     expect(niveauAttente(3, seuils)).toBe("normal");
     expect(niveauAttente(10, seuils)).toBe("alerte");
     expect(niveauAttente(25, seuils)).toBe("retard");
+  });
+
+  it("valide un mode rush", () => {
+    expect(schemaRush.safeParse({ duree: "60", type: "minutes", valeur: "10" }).data).toEqual({
+      duree: 60,
+      type: "minutes",
+      valeur: 10,
+      categories: [],
+    });
+    expect(schemaRush.safeParse({ duree: "60", type: "minutes", valeur: "500" }).success).toBe(
+      false,
+    );
+    expect(schemaRush.safeParse({ duree: "60", type: "pourcent", valeur: "150" }).success).toBe(
+      true,
+    );
+    expect(schemaRush.safeParse({ duree: "2", type: "pourcent", valeur: "10" }).success).toBe(
+      false,
+    );
+  });
+
+  it("lit un temps facultatif", () => {
+    expect(schemaTempsFacultatif.safeParse("").data).toBeNull();
+    expect(schemaTempsFacultatif.safeParse("12").data).toBe(12);
+    expect(schemaTempsFacultatif.safeParse("abc").success).toBe(false);
+  });
+
+  it("paramètres de l'écran public", () => {
+    expect(PARAMETRES_ECRAN_DEFAUT).toMatchObject({ dureePrete: 10, couleur: "" });
+    expect(schemaParametresEcran.safeParse({ couleur: "bleu" }).success).toBe(false);
+    expect(schemaParametresEcran.safeParse({ dureePrete: 500 }).success).toBe(false);
   });
 });

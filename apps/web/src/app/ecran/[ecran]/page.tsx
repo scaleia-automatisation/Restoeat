@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { exigerUtilisateur } from "@/lib/auth/utilisateur";
 import { creerClientServeur } from "@/lib/supabase/serveur";
-import { EcranPreparation } from "@/modules/preparation/composants/ecran-preparation";
+import { Ecran } from "@/modules/preparation/composants/ecran";
 import { lireFlux } from "@/modules/preparation/flux";
 
 export const metadata: Metadata = { title: "Écran" };
@@ -15,5 +15,5 @@ export default async function PageEcran({ params }: { params: Promise<{ ecran: s
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("flux_ecran", { ecran });
   if (error || !data) notFound();
-  return <EcranPreparation initial={lireFlux(data)} />;
+  return <Ecran initial={lireFlux(data)} />;
 }

@@ -47,6 +47,7 @@ export default async function PageEcrans({
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
   const premium = active("postes_preparation");
+  const comptoirPublic = active("ecran_comptoir_public");
   const limite = fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "ecrans")?.limite;
   const actifs = ecrans.filter((ecran) => ecran.actif).length;
 
@@ -132,6 +133,12 @@ export default async function PageEcrans({
                     { valeur: "toutes_commandes", libelle: LIBELLES_TYPE_ECRAN.toutes_commandes },
                     ...(premium
                       ? [{ valeur: "preparation", libelle: LIBELLES_TYPE_ECRAN.preparation }]
+                      : []),
+                    ...(comptoirPublic
+                      ? [
+                          { valeur: "comptoir", libelle: LIBELLES_TYPE_ECRAN.comptoir },
+                          { valeur: "statut_client", libelle: LIBELLES_TYPE_ECRAN.statut_client },
+                        ]
                       : []),
                   ],
                 },

@@ -78,6 +78,13 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     groupe: "carte",
   },
   {
+    segment: "temps-preparation",
+    libelle: "Temps de préparation",
+    permission: "parametres.modifier",
+    blocAVenir: null,
+    groupe: "carte",
+  },
+  {
     segment: "marketplace",
     libelle: "Marketplace",
     permission: "parametres.modifier",

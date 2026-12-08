@@ -55,6 +55,14 @@ export const schemaParametresEcran = z
     grandesCartes: z.boolean().default(false),
     seuilAlerte: minutes(10),
     seuilRetard: minutes(20),
+    /** Écran public : minutes pendant lesquelles une commande prête reste affichée (R12.3). */
+    dureePrete: minutes(10).pipe(z.number().max(120, "2 heures au maximum.")),
+    /** Écran public : couleur de fond (vide = couleur du restaurant) (R12.4). */
+    couleur: z
+      .string()
+      .trim()
+      .regex(/^(#[0-9a-fA-F]{6})?$/, "Couleur au format #RRVVBB.")
+      .default(""),
   })
   .refine((parametres) => parametres.seuilRetard > parametres.seuilAlerte, {
     message: "Le seuil de retard doit dépasser le seuil d'alerte.",
@@ -100,3 +108,34 @@ export function niveauAttente(
   if (minutesEcoulees >= parametres.seuilAlerte) return "alerte";
   return "normal";
 }
+
+/** Mode rush (R14.4) : majoration en minutes ou en pourcentage, pendant une durée. */
+export const schemaRush = z
+  .object({
+    duree: z.coerce
+      .number("Durée en minutes.")
+      .int("Nombre entier de minutes.")
+      .min(5, "5 minutes au minimum.")
+      .max(720, "12 heures au maximum."),
+    type: z.enum(["minutes", "pourcent"], "Choisissez minutes ou pourcentage."),
+    valeur: z.coerce.number("Nombre invalide.").int("Nombre entier.").min(1, "1 au minimum."),
+    categories: z.array(z.uuid()).default([]),
+  })
+  .refine((rush) => rush.valeur <= (rush.type === "minutes" ? 120 : 200), {
+    message: "120 minutes ou 200 % au maximum.",
+    path: ["valeur"],
+  });
+
+/** Temps de préparation en minutes ; vide = pas de valeur à ce niveau. */
+export const schemaTempsFacultatif = z
+  .string()
+  .trim()
+  .transform((valeur) => (valeur === "" ? null : Number(valeur)))
+  .pipe(
+    z
+      .number("Nombre de minutes.")
+      .int("Nombre entier de minutes.")
+      .min(0, "0 au minimum.")
+      .max(240, "4 heures au maximum.")
+      .nullable(),
+  );

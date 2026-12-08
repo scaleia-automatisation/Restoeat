@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { grouperParCommande, lireFlux, minutesEcoulees, type TacheEcran } from "./flux";
+import {
+  colonnesPubliques,
+  grouperParCommande,
+  lireFlux,
+  minutesEcoulees,
+  minutesRestantes,
+  type CommandeAffichee,
+  type TacheEcran,
+} from "./flux";
 
 function tache(id: string, commande: string, numero: number): TacheEcran {
   return {
@@ -19,6 +27,20 @@ function tache(id: string, commande: string, numero: number): TacheEcran {
     quantite_prete: 0,
     statut: "en_attente",
     poste: null,
+    estimee_le: null,
+  };
+}
+
+function affichee(numero: number, statut: CommandeAffichee["statut"], preteLe: string | null) {
+  return {
+    id: String(numero),
+    numero,
+    prenom: null,
+    statut,
+    mode: "emporter" as const,
+    emplacement: null,
+    prete_le: preteLe,
+    estimee_le: null,
   };
 }
 
@@ -51,5 +73,23 @@ describe("flux d'un écran", () => {
     });
     expect(flux.ecran.parametres).toMatchObject({ son: false, confirmation: true });
     expect(flux.taches).toEqual([]);
+  });
+
+  it("minutes restantes avant l'heure estimée", () => {
+    const maintenant = Date.parse("2026-12-08T10:00:00Z");
+    expect(minutesRestantes(null, maintenant)).toBeNull();
+    expect(minutesRestantes("2026-12-08T10:07:10Z", maintenant)).toBe(8);
+    expect(minutesRestantes("2026-12-08T09:50:00Z", maintenant)).toBe(0);
+  });
+
+  it("écran public : deux colonnes, les dernières prêtes en premier", () => {
+    const { enPreparation, pretes } = colonnesPubliques([
+      affichee(1, "prete", "2026-12-08T10:00:00Z"),
+      affichee(2, "en_preparation", null),
+      affichee(3, "prete", "2026-12-08T10:05:00Z"),
+      affichee(4, "nouvelle", null),
+    ]);
+    expect(enPreparation.map((c) => c.numero)).toEqual([2, 4]);
+    expect(pretes.map((c) => c.numero)).toEqual([3, 1]);
   });
 });

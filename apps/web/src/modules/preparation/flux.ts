@@ -25,6 +25,19 @@ export interface TacheEcran {
   quantite_prete: number;
   statut: "en_attente" | "en_preparation" | "prete";
   poste: { id: string; nom: string; couleur: string } | null;
+  estimee_le: string | null;
+}
+
+/** Commande vue par l'écran comptoir ou l'écran public (jamais de nom, téléphone ni montant). */
+export interface CommandeAffichee {
+  id: string;
+  numero: number;
+  prenom: string | null;
+  statut: "nouvelle" | "en_preparation" | "prete";
+  mode: ModeCommande;
+  emplacement: string | null;
+  prete_le: string | null;
+  estimee_le: string | null;
 }
 
 export interface FluxEcran {
@@ -37,10 +50,13 @@ export interface FluxEcran {
     orientation: OrientationEcran;
     parametres: ParametresEcran;
   };
+  restaurant: { nom: string; logo_chemin: string | null; couleur: string | null };
+  rush_jusqu_au: string | null;
   appareil: boolean;
   bloque: string | null;
   maintenant: string;
   taches: TacheEcran[];
+  commandes: CommandeAffichee[];
 }
 
 /** Normalise la réponse de la base (paramètres validés, valeurs par défaut). */
@@ -49,7 +65,10 @@ export function lireFlux(brut: unknown): FluxEcran {
   return {
     ...flux,
     ecran: { ...flux.ecran, parametres: lireParametresEcran(flux.ecran.parametres) },
+    restaurant: flux.restaurant ?? { nom: "", logo_chemin: null, couleur: null },
+    rush_jusqu_au: flux.rush_jusqu_au ?? null,
     taches: flux.taches ?? [],
+    commandes: flux.commandes ?? [],
   };
 }
 
@@ -98,3 +117,19 @@ export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
   click_collect: "Click & collect",
   livraison: "Livraison",
 };
+
+/** Minutes restantes avant l'heure estimée (null sans estimation, 0 si dépassée). */
+export function minutesRestantes(estimeeLe: string | null, maintenant: number): number | null {
+  if (!estimeeLe) return null;
+  return Math.max(0, Math.ceil((new Date(estimeeLe).getTime() - maintenant) / 60_000));
+}
+
+/** Sépare l'écran public en deux colonnes (R12.1). */
+export function colonnesPubliques(commandes: CommandeAffichee[]) {
+  return {
+    enPreparation: commandes.filter((commande) => commande.statut !== "prete"),
+    pretes: commandes
+      .filter((commande) => commande.statut === "prete")
+      .sort((a, b) => (b.prete_le ?? "").localeCompare(a.prete_le ?? "")),
+  };
+}

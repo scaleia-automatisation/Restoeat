@@ -339,6 +339,13 @@ Livré au bloc B13 (migration `20261208140000_preparation.sql`) :
 
 **periodes_rush** : `id`, `restaurant_id`, `debut`, `fin`, `majoration_minutes` ou `majoration_pourcent`, `categories uuid[]` null (null = tout).
 
+Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
+- `periodes_rush` : un seul rush actif à la fois (`demarrer_rush` arrête le précédent, `arreter_rush`), permission `preparation.corriger`, formule Premium.
+- `modes_commande.temps_preparation_minutes` ajouté. Temps d'une tâche (`prive.temps_tache`) : produit > catégorie > poste > mode de commande > temps global ; en Essentielle, temps global seulement.
+- `commandes.temps_estime_minutes` (minutes depuis la validation) est recalculé à chaque changement de tâche : produit le plus long + attente due aux tâches déjà en cours sur le même poste + majoration rush.
+- `public.moyennes_preparation` (30 jours, hors commandes test et corrections), `public.remettre_commande` (comptoir : « Servie » sur place, « Récupérée » sinon).
+- `public.flux_ecran` renvoie aussi `commandes` pour les écrans comptoir et public : numéro, prénom, statut, heure estimée (si `afficher_temps_estime_client`), jamais le nom, le téléphone ni le montant. Sur l'écran public, une commande prête disparaît après `parametres.dureePrete` minutes (10 par défaut).
+
 ### 4.7 Clients et commandes
 
 **clients** : propres à chaque restaurant : `id`, `restaurant_id`, `utilisateur_id` null (compte marketplace), `prenom`, `nom`, `telephone`, `email`, `preferences`, `consentement_marketing`, `consentement_le`. Les totaux (nombre de commandes, montant dépensé, dernière commande) sont calculés, pas stockés.

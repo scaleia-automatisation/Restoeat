@@ -172,3 +172,115 @@ export async function tachesCommande(commandeId: string): Promise<TacheCommande[
       poste: tache.postes_preparation,
     }));
 }
+
+export interface ReglagesTemps {
+  global: number;
+  afficherEstime: boolean;
+  modes: { mode: string; actif: boolean; temps: number | null }[];
+}
+
+export async function reglagesTemps(restaurantId: string): Promise<ReglagesTemps> {
+  const supabase = await creerClientServeur();
+  const [{ data: parametres }, { data: modes }] = await Promise.all([
+    supabase
+      .from("parametres_restaurants")
+      .select("temps_preparation_defaut_minutes, afficher_temps_estime_client")
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle(),
+    supabase
+      .from("modes_commande")
+      .select("mode, actif, temps_preparation_minutes")
+      .eq("restaurant_id", restaurantId)
+      .order("mode"),
+  ]);
+  return {
+    global: (parametres?.temps_preparation_defaut_minutes as number | undefined) ?? 15,
+    afficherEstime: (parametres?.afficher_temps_estime_client as boolean | undefined) ?? true,
+    modes: (modes ?? []).map((ligne) => ({
+      mode: ligne.mode as string,
+      actif: ligne.actif as boolean,
+      temps: ligne.temps_preparation_minutes as number | null,
+    })),
+  };
+}
+
+export interface PosteTemps extends Poste {
+  temps: number | null;
+}
+
+export async function postesAvecTemps(restaurantId: string): Promise<PosteTemps[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("postes_preparation")
+    .select("id, nom, couleur, actif, temps_preparation_minutes")
+    .eq("restaurant_id", restaurantId)
+    .order("position")
+    .order("nom");
+  return (data ?? []).map((ligne) => ({
+    id: ligne.id as string,
+    nom: ligne.nom as string,
+    couleur: ligne.couleur as string,
+    actif: ligne.actif as boolean,
+    temps: ligne.temps_preparation_minutes as number | null,
+  }));
+}
+
+export interface MoyennePreparation {
+  produitId: string;
+  nom: string;
+  tempsConfigure: number | null;
+  moyenne: number;
+  nombre: number;
+}
+
+/** Moyennes réelles sur 30 jours (Premium) ; vide sans la formule. */
+export async function moyennesPreparation(restaurantId: string): Promise<MoyennePreparation[]> {
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("moyennes_preparation", {
+    restaurant: restaurantId,
+  });
+  if (error) return [];
+  return (
+    (data ?? []) as {
+      produit_id: string;
+      nom: string;
+      temps_configure: number | null;
+      moyenne_minutes: number;
+      nombre: number;
+    }[]
+  ).map((ligne) => ({
+    produitId: ligne.produit_id,
+    nom: ligne.nom,
+    tempsConfigure: ligne.temps_configure,
+    moyenne: ligne.moyenne_minutes,
+    nombre: ligne.nombre,
+  }));
+}
+
+export interface RushEnCours {
+  fin: string;
+  minutes: number | null;
+  pourcent: number | null;
+  categories: string[] | null;
+}
+
+export async function rushEnCours(restaurantId: string): Promise<RushEnCours | null> {
+  const supabase = await creerClientServeur();
+  const maintenant = new Date().toISOString();
+  const { data } = await supabase
+    .from("periodes_rush")
+    .select("fin, majoration_minutes, majoration_pourcent, categories")
+    .eq("restaurant_id", restaurantId)
+    .lte("debut", maintenant)
+    .gt("fin", maintenant)
+    .order("cree_le", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    fin: data.fin as string,
+    minutes: data.majoration_minutes as number | null,
+    pourcent: data.majoration_pourcent as number | null,
+    categories: data.categories as string[] | null,
+  };
+}

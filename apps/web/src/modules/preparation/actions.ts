@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  MODES_COMMANDE,
   schemaCorrectionTache,
   schemaEcran,
   schemaParametresEcran,
   schemaPoste,
+  schemaRush,
+  schemaTempsFacultatif,
 } from "@restoeat/shared";
 import {
   erreurSimple,
@@ -178,7 +181,16 @@ export async function enregistrerEcran(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const champs = ["nom", "type", "affichage", "orientation", "seuilAlerte", "seuilRetard"];
+  const champs = [
+    "nom",
+    "type",
+    "affichage",
+    "orientation",
+    "seuilAlerte",
+    "seuilRetard",
+    "dureePrete",
+    "couleur",
+  ];
   const valeurs = valeursSaisies(formData, champs);
   const analyse = lireEcran(formData);
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
@@ -189,6 +201,8 @@ export async function enregistrerEcran(
     grandesCartes: formData.get("grandesCartes") === "on",
     seuilAlerte: formData.get("seuilAlerte"),
     seuilRetard: formData.get("seuilRetard"),
+    dureePrete: formData.get("dureePrete") ?? undefined,
+    couleur: formData.get("couleur") ?? undefined,
   });
   if (!parametres.success) return erreurValidation(parametres.error, valeurs);
   const restaurant = await restaurantParId(restaurantId);
@@ -382,4 +396,151 @@ export async function reaffecterTache(
   }
   rafraichir(restaurant.slug);
   return { ok: true, message: "Produit réaffecté." };
+}
+
+// -----------------------------------------------------------------------------
+// Temps de préparation (R14.1, R14.2, R14.5) et mode rush (R14.4)
+// -----------------------------------------------------------------------------
+export async function enregistrerTempsGlobal(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["temps"]);
+  const analyse = schemaTempsFacultatif.safeParse(formData.get("temps") ?? "");
+  if (!analyse.success || analyse.data === null || analyse.data < 1) {
+    return erreurSimple("DONNEES_INVALIDES", "Indiquez un temps entre 1 et 240 minutes.", valeurs);
+  }
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Accès refusé.", valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase
+    .from("parametres_restaurants")
+    .update({
+      temps_preparation_defaut_minutes: analyse.data,
+      afficher_temps_estime_client: formData.get("afficherEstime") === "on",
+    })
+    .eq("restaurant_id", restaurantId);
+  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Temps global enregistré." };
+}
+
+export async function enregistrerTempsModes(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const modes = MODES_COMMANDE.filter((mode) => formData.has(`temps_${mode}`));
+  const valeurs = valeursSaisies(
+    formData,
+    modes.map((mode) => `temps_${mode}`),
+  );
+  const temps: { mode: string; valeur: number | null }[] = [];
+  for (const mode of modes) {
+    const analyse = schemaTempsFacultatif.safeParse(formData.get(`temps_${mode}`));
+    if (!analyse.success) {
+      return erreurSimple("DONNEES_INVALIDES", "Temps invalide : entre 0 et 240 minutes.", valeurs);
+    }
+    temps.push({ mode, valeur: analyse.data });
+  }
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Accès refusé.", valeurs);
+  const supabase = await creerClientServeur();
+  for (const { mode, valeur } of temps) {
+    const { error } = await supabase
+      .from("modes_commande")
+      .update({ temps_preparation_minutes: valeur })
+      .eq("restaurant_id", restaurantId)
+      .eq("mode", mode);
+    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Temps par mode enregistrés." };
+}
+
+export async function enregistrerTempsPoste(
+  restaurantId: string,
+  posteId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["temps"]);
+  const analyse = schemaTempsFacultatif.safeParse(formData.get("temps") ?? "");
+  if (!analyse.success) {
+    return erreurSimple("DONNEES_INVALIDES", "Temps invalide : entre 0 et 240 minutes.", valeurs);
+  }
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Accès refusé.", valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase
+    .from("postes_preparation")
+    .update({ temps_preparation_minutes: analyse.data })
+    .eq("id", posteId)
+    .eq("restaurant_id", restaurantId);
+  if (error) {
+    return erreurSimple(
+      "SERVICE_INDISPONIBLE",
+      messageBase(error, "Enregistrement impossible."),
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Temps du poste enregistré." };
+}
+
+/** Applique la moyenne réelle comme temps du produit (R14.2). */
+export async function appliquerMoyenne(
+  restaurantId: string,
+  produitId: string,
+  minutes: number,
+): Promise<void> {
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant || !Number.isInteger(minutes) || minutes < 0 || minutes > 600) return;
+  const supabase = await creerClientServeur();
+  await supabase
+    .from("produits")
+    .update({ temps_preparation_minutes: minutes })
+    .eq("id", produitId)
+    .eq("restaurant_id", restaurantId);
+  rafraichir(restaurant.slug);
+}
+
+export async function demarrerRush(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["duree", "type", "valeur"]);
+  const analyse = schemaRush.safeParse({
+    duree: formData.get("duree"),
+    type: formData.get("type"),
+    valeur: formData.get("valeur"),
+    categories: formData.getAll("categories"),
+  });
+  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Accès refusé.", valeurs);
+  const { duree, type, valeur, categories } = analyse.data;
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("demarrer_rush", {
+    restaurant: restaurantId,
+    duree_minutes: duree,
+    minutes: type === "minutes" ? valeur : null,
+    pourcent: type === "pourcent" ? valeur : null,
+    categories: categories.length > 0 ? categories : null,
+  });
+  if (error) {
+    return erreurSimple("SERVICE_INDISPONIBLE", messageBase(error, "Rush impossible."), valeurs);
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Mode rush lancé." };
+}
+
+export async function arreterRush(restaurantId: string): Promise<void> {
+  const restaurant = await restaurantParId(restaurantId);
+  if (!restaurant) return;
+  const supabase = await creerClientServeur();
+  await supabase.rpc("arreter_rush", { restaurant: restaurantId });
+  rafraichir(restaurant.slug);
 }

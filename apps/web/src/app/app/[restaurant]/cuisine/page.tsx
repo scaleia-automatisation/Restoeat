@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { ecransRestaurant, LIBELLES_TYPE_ECRAN } from "@/modules/preparation/requetes";
+import { Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { formaterHeure } from "@/lib/dates";
+import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { categoriesRestaurant } from "@/modules/catalogue/requetes";
+import { arreterRush, demarrerRush } from "@/modules/preparation/actions";
+import { FormulaireRush } from "@/modules/preparation/composants/formulaire-rush";
+import { ecransRestaurant, LIBELLES_TYPE_ECRAN, rushEnCours } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Cuisine" };
@@ -11,7 +16,19 @@ export default async function PageCuisine({ params }: { params: Promise<{ restau
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "preparation.valider");
   if (!contexte) return null;
-  const ecrans = (await ecransRestaurant(contexte.restaurant.id)).filter((ecran) => ecran.actif);
+  const { restaurant, permissions } = contexte;
+  const [tousLesEcrans, fonctionnalites, rush, categories] = await Promise.all([
+    ecransRestaurant(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
+    rushEnCours(restaurant.id),
+    categoriesRestaurant(restaurant.id),
+  ]);
+  const ecrans = tousLesEcrans.filter((ecran) => ecran.actif);
+  const rushPossible =
+    (permissions as string[]).includes("preparation.corriger") &&
+    (fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "temps_avances")?.active ??
+      false);
+  const nomsCategories = new Map(categories.map((categorie) => [categorie.id, categorie.nom]));
 
   return (
     <>
@@ -42,6 +59,42 @@ export default async function PageCuisine({ params }: { params: Promise<{ restau
           </ul>
         )}
       </Carte>
+
+      {rushPossible ? (
+        <Carte>
+          <TitreCarte>Mode rush</TitreCarte>
+          <DescriptionCarte>
+            Ajoute du temps aux estimations pendant un coup de feu. Les clients voient un temps plus
+            juste.
+          </DescriptionCarte>
+          {rush ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-alerte-doux p-4">
+              <p className="font-medium">
+                Rush en cours jusqu&apos;à {formaterHeure(rush.fin, restaurant.fuseauHoraire)} :{" "}
+                {rush.minutes !== null ? `+${rush.minutes} min` : `+${rush.pourcent} %`}
+                {rush.categories
+                  ? ` sur ${rush.categories.map((id) => nomsCategories.get(id) ?? "?").join(", ")}`
+                  : " sur tout"}
+              </p>
+              <form action={arreterRush.bind(null, restaurant.id)}>
+                <Bouton type="submit" variante="secondaire">
+                  Arrêter le rush
+                </Bouton>
+              </form>
+            </div>
+          ) : (
+            <div className="mt-4">
+              <FormulaireRush
+                action={demarrerRush.bind(null, restaurant.id)}
+                categories={categories.map((categorie) => ({
+                  valeur: categorie.id,
+                  libelle: categorie.nom,
+                }))}
+              />
+            </div>
+          )}
+        </Carte>
+      ) : null}
     </>
   );
 }

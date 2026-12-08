@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { creerClientServeur } from "@/lib/supabase/serveur";
-import { EcranPreparation } from "@/modules/preparation/composants/ecran-preparation";
+import { Ecran } from "@/modules/preparation/composants/ecran";
 import { lireFlux } from "@/modules/preparation/flux";
 
 export const metadata: Metadata = { title: "Écran" };
@@ -15,5 +15,5 @@ export default async function PageEcranAppareil() {
   if (typeof ecran !== "string") redirect("/appareil?revoque=1");
   const { data, error } = await supabase.rpc("flux_ecran", { ecran });
   if (error || !data) redirect("/appareil?revoque=1");
-  return <EcranPreparation initial={lireFlux(data)} />;
+  return <Ecran initial={lireFlux(data)} />;
 }

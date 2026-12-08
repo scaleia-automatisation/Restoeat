@@ -1,0 +1,112 @@
+import { expect, test } from "@playwright/test";
+import {
+  clientAdmin,
+  creerCompteConfirme,
+  creerRestaurantPour,
+  seConnecter,
+  supabaseDisponible,
+} from "./outils";
+
+test.describe("écran comptoir, écran public et temps de préparation", () => {
+  test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
+
+  test("temps, mode rush, écran public et remise au comptoir", async ({ page }, infos) => {
+    test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
+    test.setTimeout(180_000);
+
+    const proprietaire = await creerCompteConfirme("comptoir", "Ibrahim");
+    const restaurant = await creerRestaurantPour(proprietaire, `Comptoir ${Date.now()}`);
+    await clientAdmin().from("produits").insert({
+      restaurant_id: restaurant.id,
+      nom: "Burger",
+      prix: 3000,
+      temps_preparation_minutes: 12,
+    });
+
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
+
+    // 1. Temps global et choix d'afficher le temps estimé.
+    await menu.getByRole("link", { name: "Temps de préparation" }).click();
+    const global = page.getByRole("form", { name: "Temps global" });
+    await global.getByLabel("Temps global (min)").fill("20");
+    await global.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(global.getByText("Temps global enregistré.")).toBeVisible();
+    await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
+
+    // 2. Mode rush lancé puis arrêté depuis la page Cuisine.
+    await menu.getByRole("link", { name: "Cuisine" }).click();
+    const rush = page.getByRole("form", { name: "Lancer le mode rush" });
+    await rush.getByLabel("Valeur").fill("500");
+    await rush.getByRole("button", { name: "Lancer le mode rush" }).click();
+    await expect(rush.getByText("120 minutes ou 200 % au maximum.")).toBeVisible();
+    await rush.getByLabel("Valeur").fill("5");
+    await rush.getByRole("button", { name: "Lancer le mode rush" }).click();
+    await expect(page.getByText(/Rush en cours jusqu'à .* \+5 min sur tout/)).toBeVisible();
+    await page.getByRole("button", { name: "Arrêter le rush" }).click();
+    await expect(page.getByRole("form", { name: "Lancer le mode rush" })).toBeVisible();
+
+    // 3. Écran comptoir et écran public (Premium).
+    const idsEcrans: string[] = [];
+    for (const [nom, type] of [
+      ["Comptoir", "comptoir"],
+      ["Salle", "statut_client"],
+    ] as const) {
+      await page.goto(`/app/${restaurant.slug}/ecrans`);
+      const nouvelEcran = page.getByRole("form", { name: "Nouvel écran" });
+      await nouvelEcran.getByLabel("Nom de l'écran").fill(nom);
+      await nouvelEcran.getByLabel("Type").selectOption(type);
+      await nouvelEcran.getByRole("button", { name: "Ajouter l'écran" }).click();
+      await expect(page.getByRole("heading", { name: nom, exact: true })).toBeVisible();
+      idsEcrans.push(page.url().split("/").pop()!);
+    }
+    const reglages = page.getByRole("form", { name: "Réglages de l'écran" });
+    await expect(reglages.getByLabel("Commande prête affichée (min)")).toHaveValue("10");
+
+    const comptoir = await page.context().newPage();
+    await comptoir.goto(`/ecran/${idsEcrans[0]}`);
+    await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
+    const salle = await page.context().newPage();
+    await salle.goto(`/ecran/${idsEcrans[1]}`);
+    await expect(salle.getByRole("heading", { name: "En préparation" })).toBeVisible();
+    await expect(salle.getByRole("heading", { name: "Prêtes" })).toBeVisible();
+
+    // 4. Une commande pour Moussa : visible en préparation avec son temps estimé.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    const panier = page.getByRole("region", { name: "Panier" });
+    await page.getByRole("button", { name: "Ajouter Burger" }).click();
+    await panier.getByText("Client et instructions").click();
+    await panier.getByLabel("Prénom du client").fill("Moussa");
+    await panier.getByLabel("Nom du client").fill("Diop");
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    const lienCommande = await panier
+      .getByRole("link", { name: "Voir la commande" })
+      .getAttribute("href");
+
+    const enPreparation = salle.getByRole("list", { name: "Commandes en préparation" });
+    await expect(enPreparation).toContainText("Moussa", { timeout: 20_000 });
+    await expect(enPreparation).toContainText(/~1[0-2] min/);
+    await expect(salle.getByText("Diop")).toHaveCount(0);
+    await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
+      "n° 1",
+      { timeout: 20_000 },
+    );
+
+    // 5. La commande est prête : elle passe à droite sur l'écran public.
+    await page.goto(lienCommande!);
+    await page.getByRole("button", { name: "En préparation" }).click();
+    await page.getByRole("button", { name: "Prête", exact: true }).click();
+    const pretes = salle.getByRole("list", { name: "Commandes prêtes" });
+    await expect(pretes).toContainText("Moussa", { timeout: 20_000 });
+    await expect(pretes).toContainText("À récupérer");
+
+    // 6. Remise au client depuis le comptoir.
+    const aRemettre = comptoir.getByRole("listitem", { name: "Commande 1" });
+    await expect(aRemettre).toBeVisible({ timeout: 20_000 });
+    await aRemettre.getByRole("button").click();
+    await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
+    await expect(pretes).not.toContainText("Moussa", { timeout: 20_000 });
+  });
+});
