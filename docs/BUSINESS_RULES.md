@@ -248,7 +248,7 @@ Assistant en 10 étapes, que l'on peut passer et reprendre : création du restau
 
 ## 22. Alertes et exploitation
 
-- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, bip, et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
+- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, son au choix sur chaque appareil (bip, voix qui annonce « Nouvelle commande numéro 12, par QR code », ou aucun), et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
 - R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.
 
 ## 23. Pages légales et données personnelles

@@ -48,6 +48,10 @@ test.describe("Alertes de nouvelles commandes", () => {
 
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    // Le son se choisit sur chaque appareil et reste en mémoire.
+    await page.getByLabel("Son des nouvelles commandes").selectOption("voix");
+    await page.reload();
+    await expect(page.getByLabel("Son des nouvelles commandes")).toHaveValue("voix");
 
     // Un client anonyme commande à la table 9.
     const visiteur = createClient(
