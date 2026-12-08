@@ -39,6 +39,18 @@ export function formaterMontant(montant: number, devise: Devise): string {
   return `${texte}\u00a0${symbole}`;
 }
 
+/** Montant prêt à être ressaisi dans un champ : « 32 732 », « 49,90 » (sans symbole). */
+export function montantPourSaisie(montant: number, devise: Devise): string {
+  verifierEntier(montant);
+  const { decimales } = DEVISES[devise];
+  return new Intl.NumberFormat("fr-FR", {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  })
+    .format(montant / 10 ** decimales)
+    .replace(/\s/gu, " ");
+}
+
 /**
  * Convertit une saisie (« 12,5 », « 12.50 », « 5 000 ») en unités minimales.
  * Renvoie null si la saisie n'est pas un montant valide pour la devise.

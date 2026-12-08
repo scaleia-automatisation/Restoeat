@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(35);
+select plan(39);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -112,6 +112,19 @@ select lives_ok($$ select public.admin_enregistrer_paiement((select bruno from i
   'Le paiement Wave est enregistré');
 select is((select statut::text from public.restaurants where id = (select bruno from ids)), 'actif',
   'Le paiement réactive le restaurant suspendu');
+
+-- Paiement Stripe : réservé au serveur, compté une seule fois, avec la formule payée.
+select throws_ok($$ select public.stripe_paiement_confirme((select awa from ids), 'in_1', 9990, 'eur', now() + interval '1 month', 'cus_1', 'sub_1', 'premium') $$,
+  '42501', null, 'Un utilisateur connecté ne peut pas déclarer un paiement Stripe');
+reset role;
+select public.stripe_paiement_confirme((select awa from ids), 'in_1', 9990, 'eur', now() + interval '6 months', 'cus_1', 'sub_1', 'premium');
+select public.stripe_paiement_confirme((select awa from ids), 'in_1', 9990, 'eur', now() + interval '6 months', 'cus_1', 'sub_1', 'premium');
+select is((select count(*)::int from public.paiements_abonnements where stripe_invoice_id = 'in_1'), 1,
+  'Une facture Stripe n''est comptée qu''une fois');
+select is((select p.code from public.abonnements a join public.plans_tarifaires p on p.id = a.plan_id
+  where a.restaurant_id = (select awa from ids)), 'premium', 'La formule payée par carte est appliquée');
+select is((select mode_facturation::text from public.abonnements where restaurant_id = (select awa from ids)), 'stripe',
+  'L''abonnement passe en facturation Stripe');
 
 select * from finish();
 rollback;

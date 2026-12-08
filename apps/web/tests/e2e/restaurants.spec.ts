@@ -66,7 +66,10 @@ test.describe("restaurants", () => {
       .eq("slug", slug);
     expect(error).toBeNull();
     await page.goto(`/app/${slug}/tableau-de-bord`);
-    await expect(page.getByRole("heading", { name: "Chez Fatou est suspendu" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Service temporairement suspendu" }),
+    ).toBeVisible();
+    await expect(page.getByText("L'accès à l'espace de Chez Fatou est bloqué.")).toBeVisible();
     await expect(page.getByText("Motif : Abonnement impayé")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Menu du restaurant" })).toHaveCount(0);
   });

@@ -590,7 +590,8 @@ create or replace function public.stripe_paiement_confirme(
   devise_paiement text,
   fin_periode timestamptz,
   client_stripe text,
-  abonnement_stripe text
+  abonnement_stripe text,
+  code_formule text default null
 )
 returns void
 language plpgsql
@@ -616,7 +617,8 @@ begin
   update public.abonnements
   set statut = 'actif', mode_facturation = 'stripe', periode_fin = greatest(fin_periode, periode_fin),
       stripe_customer_id = coalesce(client_stripe, stripe_customer_id),
-      stripe_subscription_id = coalesce(abonnement_stripe, stripe_subscription_id)
+      stripe_subscription_id = coalesce(abonnement_stripe, stripe_subscription_id),
+      plan_id = coalesce((select p.id from public.plans_tarifaires p where p.code = code_formule), plan_id)
   where id = abonnement.id;
   select statut into statut_actuel from public.restaurants where id = restaurant;
   if statut_actuel in ('suspendu', 'paiement_en_retard') then
@@ -625,8 +627,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.stripe_paiement_confirme(uuid, text, integer, text, timestamptz, text, text) from public, anon, authenticated;
-grant execute on function public.stripe_paiement_confirme(uuid, text, integer, text, timestamptz, text, text) to service_role;
+revoke execute on function public.stripe_paiement_confirme(uuid, text, integer, text, timestamptz, text, text, text) from public, anon, authenticated;
+grant execute on function public.stripe_paiement_confirme(uuid, text, integer, text, timestamptz, text, text, text) to service_role;
 
 -- -----------------------------------------------------------------------------
 -- Coordonnées de paiement manuel affichées aux restaurants (numéros Orange Money, Wave, virement)

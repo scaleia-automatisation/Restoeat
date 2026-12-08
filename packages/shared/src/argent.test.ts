@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { analyserMontant, estDevise, formaterMontant, sommeMontants } from "./argent";
+import {
+  analyserMontant,
+  estDevise,
+  formaterMontant,
+  montantPourSaisie,
+  sommeMontants,
+} from "./argent";
 
 const espace = /[\s\u00a0\u202f]/g;
 const normaliser = (texte: string) => texte.replace(espace, " ");
@@ -62,5 +68,11 @@ describe("estDevise", () => {
     expect(estDevise("EUR")).toBe(true);
     expect(estDevise("XOF")).toBe(true);
     expect(estDevise("USD")).toBe(false);
+  });
+
+  it("prépare un montant pour la saisie, relu à l'identique", () => {
+    expect(montantPourSaisie(32732, "XOF")).toBe("32 732");
+    expect(montantPourSaisie(4990, "EUR")).toBe("49,90");
+    expect(analyserMontant(montantPourSaisie(123456, "EUR"), "EUR")).toBe(123456);
   });
 });

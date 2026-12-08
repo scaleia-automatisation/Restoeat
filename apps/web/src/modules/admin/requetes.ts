@@ -201,3 +201,63 @@ export const parametresPlateforme = cache(async (): Promise<ParametresPlateforme
     delaiGraceJours: Number(valeurs.get("delai_grace_jours") ?? 7),
   };
 });
+
+export interface LigneAbonnementAdmin {
+  id: string;
+  statut: "essai" | "actif" | "en_retard" | "annule";
+  mode_facturation: "manuel" | "stripe";
+  periode_fin: string;
+  plans_tarifaires: { nom: string } | null;
+  restaurants: { id: string; nom: string; statut: StatutRestaurant; fuseau_horaire: string } | null;
+}
+
+export async function listeAbonnements(statut?: string): Promise<LigneAbonnementAdmin[]> {
+  await exigerSuperAdmin();
+  const supabase = await creerClientServeur();
+  let requete = supabase
+    .from("abonnements")
+    .select(
+      "id, statut, mode_facturation, periode_fin, plans_tarifaires(nom), restaurants(id, nom, statut, fuseau_horaire)",
+    )
+    .order("periode_fin", { ascending: true })
+    .limit(300);
+  if (statut && ["essai", "actif", "en_retard", "annule"].includes(statut)) {
+    requete = requete.eq("statut", statut);
+  }
+  const { data, error } = await requete;
+  if (error) throw new Error("Lecture des abonnements impossible");
+  return (data ?? []) as unknown as LigneAbonnementAdmin[];
+}
+
+export async function revenusAbonnements(): Promise<
+  { devise: string; montant: number; paiements: number }[]
+> {
+  await exigerSuperAdmin();
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("admin_revenus_abonnements");
+  if (error) throw new Error("Lecture des revenus impossible");
+  return ((data ?? []) as { devise: string; montant: number; paiements: number }[]).map((l) => ({
+    devise: l.devise,
+    montant: Number(l.montant),
+    paiements: Number(l.paiements),
+  }));
+}
+
+export async function historiqueStatuts(restaurantId: string) {
+  await exigerSuperAdmin();
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("historique_suspensions")
+    .select("id, ancien_statut, nouveau_statut, motif, acteur_type, cree_le")
+    .eq("restaurant_id", restaurantId)
+    .order("cree_le", { ascending: false })
+    .limit(20);
+  return (data ?? []) as {
+    id: number;
+    ancien_statut: StatutRestaurant;
+    nouveau_statut: StatutRestaurant;
+    motif: string | null;
+    acteur_type: string;
+    cree_le: string;
+  }[];
+}

@@ -78,7 +78,7 @@ test.describe("administration", () => {
     await page.goto("/admin/parametres");
     const emailSupport = `support-${administrateur.id.slice(0, 8)}@restoeat.test`;
     await page.getByLabel("E-mail du support").fill(emailSupport);
-    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
     await expect(page.getByText("Paramètres enregistrés.")).toBeVisible();
 
     const { error } = await clientAdmin()
@@ -89,7 +89,7 @@ test.describe("administration", () => {
     const contexte = await browser.newContext();
     const pageProprietaire = await contexte.newPage();
     await seConnecter(pageProprietaire, proprietaire);
-    await expect(pageProprietaire).toHaveURL(/\/app$/);
+    await expect(pageProprietaire).toHaveURL(new RegExp(`/app/${restaurant.slug}$`));
     await pageProprietaire.goto(`/app/${restaurant.slug}`);
     await expect(pageProprietaire.getByText(emailSupport)).toBeVisible();
     await contexte.close();

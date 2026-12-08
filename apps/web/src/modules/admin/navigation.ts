@@ -9,7 +9,7 @@ export const MENU_ADMIN: GroupeMenu[] = [
       { href: "/admin/restaurants", libelle: "Restaurants" },
       { href: "/admin/organisations", libelle: "Organisations" },
       { href: "/admin/utilisateurs", libelle: "Utilisateurs" },
-      { href: "/admin/abonnements", libelle: "Abonnements", bientot: true },
+      { href: "/admin/abonnements", libelle: "Abonnements" },
     ],
   },
   {
@@ -30,7 +30,6 @@ export const MENU_ADMIN: GroupeMenu[] = [
 
 /** Bloc de construction des pages pas encore livrées. */
 export const PAGES_ADMIN_A_VENIR: Record<string, { libelle: string; bloc: string }> = {
-  abonnements: { libelle: "Abonnements", bloc: "B4" },
   marketplace: { libelle: "Catégories et mises en avant", bloc: "B17" },
   statistiques: { libelle: "Statistiques", bloc: "B21" },
 };

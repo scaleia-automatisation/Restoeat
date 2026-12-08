@@ -24,9 +24,9 @@ export default async function PageMesRestaurants({
   const [restaurants, { nouveau }] = await Promise.all([mesRestaurants(), searchParams]);
   const creation = restaurants.length === 0 || nouveau === "1";
 
-  // Un seul restaurant accessible : on y entre directement.
+  // Un seul restaurant : on y entre directement (s'il est suspendu, la fenêtre de suspension s'affiche).
   const unique = restaurants.length === 1 ? restaurants[0] : undefined;
-  if (!creation && unique && unique.statut !== "suspendu") redirect(`/app/${unique.slug}`);
+  if (!creation && unique) redirect(`/app/${unique.slug}`);
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">

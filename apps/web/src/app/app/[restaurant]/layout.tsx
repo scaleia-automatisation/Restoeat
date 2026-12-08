@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
 import { fermerAccesSupport } from "@/modules/admin/actions";
+import { seDeconnecter } from "@/modules/auth/actions";
 import { parametresPlateforme } from "@/modules/admin/requetes";
 import { NavigationRestaurant } from "@/modules/restaurants/composants/navigation-restaurant";
 import { entreesVisibles } from "@/modules/restaurants/navigation";
@@ -37,9 +38,10 @@ export default async function MiseEnPageRestaurant({
     return (
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-12 sm:px-6">
         <Carte role="alertdialog" aria-labelledby="titre-suspension">
-          <TitreCarte id="titre-suspension">{resultat.resume.nom} est suspendu</TitreCarte>
+          <TitreCarte id="titre-suspension">Service temporairement suspendu</TitreCarte>
           <DescriptionCarte>
-            L&apos;accès à cet espace est bloqué. Les commandes en ligne sont fermées.
+            L&apos;accès à l&apos;espace de {resultat.resume.nom} est bloqué. Les commandes en ligne
+            sont fermées.
           </DescriptionCarte>
           {resultat.resume.motifSuspension ? (
             <p className="mt-4 rounded-xl bg-surface-relief p-3 text-sm">
@@ -70,12 +72,15 @@ export default async function MiseEnPageRestaurant({
               ) : null}
             </ul>
           </div>
-          <Link
-            href="/app"
-            className="mt-4 inline-block text-sm font-medium text-marque hover:underline"
-          >
-            Retour à mes restaurants
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            {/* R3.4 : « Fermer » ferme la fenêtre et ramène à l'écran de connexion. */}
+            <form action={seDeconnecter}>
+              <Bouton type="submit">Fermer</Bouton>
+            </form>
+            <Link href="/app" className="text-sm font-medium text-marque hover:underline">
+              Mes autres restaurants
+            </Link>
+          </div>
         </Carte>
       </main>
     );

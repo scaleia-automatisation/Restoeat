@@ -3,6 +3,8 @@ import Link from "next/link";
 import { nomDevise, paysParCode } from "@restoeat/shared";
 import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { exigerContexte } from "@/modules/restaurants/requetes";
+import { abonnementRestaurant } from "@/modules/abonnements/requetes";
+import { formaterDateHeure } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -16,6 +18,9 @@ export default async function PageTableauDeBord({
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
   const pays = paysParCode(restaurant.pays);
+  const abonnement = permissions.includes("abonnement.gerer")
+    ? await abonnementRestaurant(restaurant.id)
+    : null;
 
   return (
     <>
@@ -41,6 +46,22 @@ export default async function PageTableauDeBord({
           </div>
         </dl>
       </Carte>
+
+      {abonnement ? (
+        <Carte>
+          <TitreCarte>Formule {abonnement.formule.nom}</TitreCarte>
+          <DescriptionCarte>
+            {abonnement.statut === "essai" ? "Essai gratuit jusqu'au " : "Payée jusqu'au "}
+            {formaterDateHeure(abonnement.periodeFin, restaurant.fuseauHoraire)}.
+          </DescriptionCarte>
+          <Link
+            href={`/app/${restaurant.slug}/abonnement`}
+            className="mt-4 inline-block text-sm font-medium text-marque hover:underline"
+          >
+            Voir mon abonnement
+          </Link>
+        </Carte>
+      ) : null}
 
       <Carte>
         <TitreCarte>Prochaines étapes</TitreCarte>
