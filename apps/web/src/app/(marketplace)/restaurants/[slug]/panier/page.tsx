@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alerte } from "@/components/ui";
+import { formaterDateHeure } from "@/lib/dates";
+import { passerCommandeEnLigne } from "@/modules/marketplace/actions";
+import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
+import { creneauxCommande, vitrine } from "@/modules/marketplace/requetes";
+
+export const metadata: Metadata = { title: "Panier" };
+
+export default async function PagePanier({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const donnees = await vitrine(slug);
+  if (!donnees) notFound();
+  const { restaurant } = donnees;
+  const retrait = donnees.modes.find((m) => m.mode === "click_collect");
+  const possible =
+    restaurant.presence === "commande" && !restaurant.commandes_fermees_jusqu_au && !!retrait;
+  const creneaux = possible ? await creneauxCommande(slug, "click_collect") : [];
+
+  return (
+    <>
+      <Link
+        href={`/restaurants/${slug}`}
+        className="text-sm font-medium text-marque hover:underline"
+      >
+        ← {restaurant.nom}
+      </Link>
+      <h1 className="text-2xl font-bold">Ma commande chez {restaurant.nom}</h1>
+      {possible ? (
+        <PanierEnLigne
+          slug={slug}
+          devise={restaurant.devise}
+          desQuePossible={retrait.ouvert}
+          delaiMinutes={retrait.delai_minimum}
+          creneaux={creneaux.map((instant) => ({
+            valeur: instant,
+            libelle: formaterDateHeure(instant, restaurant.fuseau),
+          }))}
+          passer={passerCommandeEnLigne.bind(null, slug)}
+        />
+      ) : (
+        <Alerte ton="alerte">
+          {restaurant.commandes_fermees_jusqu_au
+            ? "Les commandes en ligne sont momentanément fermées."
+            : "Ce restaurant ne prend pas de commande en ligne."}
+        </Alerte>
+      )}
+    </>
+  );
+}

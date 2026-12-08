@@ -207,6 +207,9 @@ Dès la suspension, automatique ou manuelle :
 - R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
 - R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
 - R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Chaque action est journalisée.
+- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le click & collect est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
+- R17.13 **Validation en ligne** : prénom et téléphone obligatoires. La base revérifie tout (présence « commande », commandes en ligne ouvertes, mode actif, horaires, produits visibles et disponibles, choix obligatoires) et recalcule les prix. Une commande en ligne ne renomme jamais une fiche client existante. Trois commandes en cours au plus par téléphone en 30 minutes. La commande arrive comme une commande de caisse (origine « marketplace ») : caisse, cuisine, impression.
+- R17.14 **Suivi** : après validation, le client reçoit un lien unique (code de 32 caractères) qui montre l'avancement, le détail et le reste à payer, actualisé automatiquement.
 
 ## 18. Organisations (Premium)
 

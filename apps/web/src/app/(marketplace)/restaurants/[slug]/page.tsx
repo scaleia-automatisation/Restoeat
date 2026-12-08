@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
+import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
 import { vitrine, type ModeEnLigne, type Vitrine } from "@/modules/marketplace/requetes";
 
 const LIBELLES_MODES: Record<ModeEnLigne, string> = {
@@ -51,6 +53,10 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
         ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(adresse)}`
         : null;
   const enLigne = donnees.modes.filter((m) => m.mode === "click_collect" || m.mode === "livraison");
+  const commandeEnLigne =
+    restaurant.presence === "commande" &&
+    !restaurant.commandes_fermees_jusqu_au &&
+    enLigne.length > 0;
   const sansCategorie = donnees.produits.filter(
     (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
   );
@@ -133,10 +139,10 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                   aria-label={`Produits : ${section.nom}`}
                 >
                   {section.produits.map((produit) => (
-                    <li key={produit.id}>
+                    <li key={produit.id} className="flex items-center gap-3">
                       <Link
                         href={`/restaurants/${restaurant.slug}/produits/${produit.id}`}
-                        className="flex items-start gap-3 py-3 hover:text-marque"
+                        className="flex flex-1 items-start gap-3 py-3 hover:text-marque"
                       >
                         <span className="flex flex-1 flex-col">
                           <span className="font-medium">{produit.nom}</span>
@@ -157,6 +163,9 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                         </span>
                         <ImagePublique chemin={produit.image} className="size-20 rounded-xl" />
                       </Link>
+                      {commandeEnLigne && produit.disponible && !produit.personnalisable ? (
+                        <AjoutRapide slug={restaurant.slug} produit={produit} />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -244,6 +253,7 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
           ) : null}
         </aside>
       </div>
+      {commandeEnLigne ? <ResumePanier slug={restaurant.slug} devise={restaurant.devise} /> : null}
     </>
   );
 }

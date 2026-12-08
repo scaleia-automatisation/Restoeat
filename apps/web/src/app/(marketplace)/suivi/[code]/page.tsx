@@ -1,0 +1,145 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CheckCircle2, Phone } from "lucide-react";
+import { formaterMontant } from "@restoeat/shared";
+import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
+import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import {
+  LIBELLES_MODES,
+  LIBELLES_PAIEMENTS,
+  LIBELLES_STATUTS,
+  type StatutCommande,
+  type StatutPaiement,
+} from "@/modules/commandes/requetes";
+import { Actualisation } from "@/modules/marketplace/composants/actualisation";
+import { suiviCommande } from "@/modules/marketplace/requetes";
+
+export const metadata: Metadata = { title: "Suivi de commande", robots: { index: false } };
+
+const ETAPES: { statuts: StatutCommande[]; libelle: string }[] = [
+  { statuts: ["en_attente", "nouvelle"], libelle: "Reçue" },
+  { statuts: ["en_preparation"], libelle: "En préparation" },
+  { statuts: ["prete"], libelle: "Prête" },
+  { statuts: ["servie", "recuperee"], libelle: "Récupérée" },
+];
+
+export default async function PageSuivi({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  const suivi = await suiviCommande(code);
+  if (!suivi) notFound();
+  const statut = suivi.statut as StatutCommande;
+  const { devise, fuseau } = suivi.restaurant;
+  const montant = (valeur: number) => formaterMontant(valeur, devise);
+  const rang = ETAPES.findIndex((etape) => etape.statuts.includes(statut));
+  const terminee = ["servie", "recuperee", "annulee"].includes(statut);
+  const reste = suivi.total - suivi.remise - suivi.montant_paye;
+
+  return (
+    <>
+      <Actualisation secondes={20} active={!terminee} />
+      <section className="flex flex-col items-center gap-2 text-center">
+        <CheckCircle2 className="size-12 text-succes" aria-hidden />
+        <h1 className="text-2xl font-bold">Commande n° {suivi.numero}</h1>
+        <p className="text-texte-doux">
+          {suivi.restaurant.nom} · {LIBELLES_MODES[suivi.mode]}
+          {suivi.programmee_pour
+            ? ` · retrait prévu le ${formaterDateHeure(suivi.programmee_pour, fuseau)}`
+            : ""}
+        </p>
+        <p>
+          <Badge ton={statut === "annulee" ? "danger" : statut === "prete" ? "succes" : "info"}>
+            {LIBELLES_STATUTS[statut]}
+          </Badge>
+        </p>
+      </section>
+
+      {statut === "annulee" ? (
+        <Alerte ton="danger">
+          Cette commande a été annulée
+          {suivi.motif_annulation ? ` : ${suivi.motif_annulation}` : "."}
+        </Alerte>
+      ) : (
+        <ol className="grid grid-cols-4 gap-2 text-center text-sm" aria-label="Avancement">
+          {ETAPES.map((etape, index) => (
+            <li
+              key={etape.libelle}
+              aria-current={index === rang ? "step" : undefined}
+              className={
+                index <= rang
+                  ? "rounded-xl bg-marque px-2 py-3 font-semibold text-sur-marque"
+                  : "rounded-xl bg-surface-relief px-2 py-3 text-texte-doux"
+              }
+            >
+              {etape.libelle}
+            </li>
+          ))}
+        </ol>
+      )}
+      {statut === "prete" ? (
+        <Alerte ton="succes">Votre commande est prête : vous pouvez venir la chercher.</Alerte>
+      ) : null}
+
+      <Carte>
+        <TitreCarte>Détail</TitreCarte>
+        <ul className="mt-3 divide-y divide-bordure" aria-label="Produits commandés">
+          {suivi.lignes.map((ligne, index) => (
+            <li key={index} className="flex justify-between gap-3 py-2">
+              <span className={ligne.annulee ? "text-texte-doux line-through" : undefined}>
+                {ligne.quantite} × {ligne.nom}
+                {ligne.variante ? ` · ${ligne.variante}` : ""}
+                {ligne.options.length > 0 ? (
+                  <span className="block text-sm text-texte-doux">{ligne.options.join(", ")}</span>
+                ) : null}
+              </span>
+              <span>{montant(ligne.prix)}</span>
+            </li>
+          ))}
+        </ul>
+        {suivi.remise > 0 ? (
+          <p className="mt-2 flex justify-between text-sm">
+            <span>Remise</span>
+            <span>− {montant(suivi.remise)}</span>
+          </p>
+        ) : null}
+        <p className="mt-2 flex justify-between text-lg font-bold">
+          <span>Total</span>
+          <span>{montant(suivi.total - suivi.remise)}</span>
+        </p>
+        <p className="mt-1 text-sm text-texte-doux">
+          {LIBELLES_PAIEMENTS[suivi.statut_paiement as StatutPaiement]}
+          {reste > 0 && statut !== "annulee" ? ` · ${montant(reste)} à régler au restaurant.` : "."}
+        </p>
+      </Carte>
+
+      <Carte>
+        <TitreCarte>Le restaurant</TitreCarte>
+        <p className="mt-2 text-sm">
+          {suivi.restaurant.adresse || suivi.restaurant.nom}
+          {suivi.restaurant.telephone ? (
+            <>
+              {" · "}
+              <a
+                href={`tel:${suivi.restaurant.telephone.replace(/\s/g, "")}`}
+                className="inline-flex items-center gap-1 text-marque hover:underline"
+              >
+                <Phone className="size-3.5" aria-hidden />
+                {suivi.restaurant.telephone}
+              </a>
+            </>
+          ) : null}
+        </p>
+        <p className="mt-2 text-sm text-texte-doux">
+          Commande passée à {formaterHeure(suivi.cree_le, fuseau)}. Gardez ce lien pour suivre votre
+          commande.
+        </p>
+        <Link
+          href={`/restaurants/${suivi.restaurant.slug}`}
+          className="mt-3 inline-block text-sm font-medium text-marque hover:underline"
+        >
+          Revenir à la carte
+        </Link>
+      </Carte>
+    </>
+  );
+}

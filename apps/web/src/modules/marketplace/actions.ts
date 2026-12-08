@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { schemaCommandeEnLigne, type CommandeEnLigne } from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
@@ -27,10 +28,8 @@ async function restaurantModifiable(restaurantId: string) {
 }
 
 function rafraichir(slug: string) {
-  revalidatePath(`/app/${slug}/marketplace`);
-  revalidatePath(`/restaurants/${slug}`);
-  revalidatePath("/restaurants");
-  revalidatePath("/");
+  revalidatePath(`/app/${slug}`, "layout");
+  revalidatePath("/", "layout");
 }
 
 // -----------------------------------------------------------------------------
@@ -73,7 +72,7 @@ export async function enregistrerVitrine(
   if ("erreur" in couverture) return erreurSimple("DONNEES_INVALIDES", couverture.erreur, valeurs);
 
   const supabase = await creerClientServeur();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("restaurants")
     .update({
       presence_marketplace: presence,
@@ -81,8 +80,11 @@ export async function enregistrerVitrine(
       ...(logo.chemin ? { logo_chemin: logo.chemin } : {}),
       ...(couverture.chemin ? { couverture_chemin: couverture.chemin } : {}),
     })
-    .eq("id", restaurantId);
-  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
+    .eq("id", restaurantId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
+  }
   const { error: erreurCuisines } = await supabase.rpc("definir_cuisines_restaurant", {
     restaurant: restaurantId,
     cuisines,
@@ -301,4 +303,53 @@ export async function retirerMiseEnAvant(id: string): Promise<void> {
   }
   revalidatePath("/admin/marketplace");
   revalidatePath("/");
+}
+
+// -----------------------------------------------------------------------------
+// Commande en ligne d'un visiteur (R17.3, R17.7) : la base vérifie et recalcule tout.
+// -----------------------------------------------------------------------------
+export async function passerCommandeEnLigne(
+  slug: string,
+  saisie: CommandeEnLigne,
+): Promise<{ ok: true; code: string } | { ok: false; message: string }> {
+  const analyse = schemaCommandeEnLigne.safeParse(saisie);
+  if (!analyse.success) {
+    return { ok: false, message: analyse.error.issues[0]?.message ?? "Commande invalide." };
+  }
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+    return { ok: false, message: "Restaurant introuvable." };
+  const commande = analyse.data;
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("commander_en_ligne", {
+    slug_restaurant: slug,
+    contenu: {
+      cle: commande.cle,
+      mode: commande.mode,
+      programmee_pour: commande.programmeePour,
+      client: commande.client,
+      instructions: commande.instructions,
+      lignes: commande.lignes.map((ligne) => ({
+        produit_id: ligne.produitId,
+        variante_id: ligne.varianteId,
+        quantite: ligne.quantite,
+        instructions: ligne.instructions,
+        options: ligne.options.map((option) => ({
+          choix_id: option.choixId,
+          quantite: option.quantite,
+        })),
+      })),
+    },
+  });
+  const resultat = data as { numero: number; code_suivi: string } | null;
+  if (error || !resultat) {
+    return {
+      ok: false,
+      message:
+        error?.code && ["22023", "P0002"].includes(error.code)
+          ? error.message
+          : "Commande non envoyée. Vérifiez la connexion puis réessayez.",
+    };
+  }
+  revalidatePath(`/app/${slug}`, "layout");
+  return { ok: true, code: resultat.code_suivi };
 }

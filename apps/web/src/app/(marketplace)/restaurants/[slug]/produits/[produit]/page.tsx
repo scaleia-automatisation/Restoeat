@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { AjoutProduit } from "@/modules/marketplace/composants/ajout-produit";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
-import { detailProduit, vitrine } from "@/modules/marketplace/requetes";
+import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
+import { detailProduit, produitPourComposition, vitrine } from "@/modules/marketplace/requetes";
 
 type Parametres = Promise<{ slug: string; produit: string }>;
 
@@ -19,6 +21,10 @@ export default async function PageProduit({ params }: { params: Parametres }) {
   const [donnees, produit] = await Promise.all([vitrine(slug), detailProduit(slug, produitId)]);
   if (!donnees || !produit) notFound();
   const montant = (valeur: number) => formaterMontant(valeur, donnees.restaurant.devise);
+  const commandeEnLigne =
+    donnees.restaurant.presence === "commande" &&
+    !donnees.restaurant.commandes_fermees_jusqu_au &&
+    donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison");
 
   return (
     <>
@@ -53,6 +59,12 @@ export default async function PageProduit({ params }: { params: Parametres }) {
               <span className="font-medium">Allergènes :</span> {produit.allergenes.join(", ")}
             </p>
           ) : null}
+          <AjoutProduit
+            slug={slug}
+            devise={donnees.restaurant.devise}
+            produit={produitPourComposition(produit)}
+            commandeOuverte={commandeEnLigne}
+          />
           {produit.variantes.length > 0 ? (
             <Carte>
               <TitreCarte>Tailles et variantes</TitreCarte>
@@ -96,6 +108,7 @@ export default async function PageProduit({ params }: { params: Parametres }) {
           ))}
         </div>
       </div>
+      {commandeEnLigne ? <ResumePanier slug={slug} devise={donnees.restaurant.devise} /> : null}
     </>
   );
 }

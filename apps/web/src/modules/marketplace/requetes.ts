@@ -271,3 +271,80 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
     })),
   };
 }
+
+/** Produit de la vitrine au format de la fenêtre de composition (disponibilités comprises). */
+export function produitPourComposition(detail: DetailProduit) {
+  return {
+    id: detail.id,
+    nom: detail.nom,
+    prix: detail.prix,
+    categorieId: null,
+    disponible: detail.disponible,
+    variantes: detail.variantes,
+    etapes: detail.etapes.map((etape) => ({
+      id: etape.id,
+      titre: etape.titre,
+      obligatoire: etape.obligatoire,
+      choixMin: etape.choix_min,
+      choixMax: etape.choix_max,
+      choix: etape.choix.map((choix) => ({
+        id: choix.id,
+        nom: choix.nom,
+        prixSupplement: choix.prix_supplement,
+        quantiteMax: choix.quantite_max,
+        actif: true,
+        disponible: choix.disponible,
+      })),
+    })),
+  };
+}
+
+export async function creneauxCommande(slug: string, mode: ModeEnLigne): Promise<string[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("creneaux_commande", {
+    slug_restaurant: slug,
+    mode_choisi: mode,
+  });
+  return ((data ?? []) as { debut: string }[]).map((c) => c.debut);
+}
+
+export interface SuiviCommande {
+  restaurant: {
+    nom: string;
+    slug: string;
+    telephone: string | null;
+    adresse: string;
+    devise: Devise;
+    fuseau: string;
+  };
+  numero: number;
+  mode: ModeEnLigne;
+  origine: string;
+  statut: string;
+  statut_paiement: string;
+  prenom: string | null;
+  programmee_pour: string | null;
+  cree_le: string;
+  prete_le: string | null;
+  temps_estime_minutes: number | null;
+  motif_annulation: string | null;
+  total: number;
+  remise: number;
+  montant_paye: number;
+  instructions: string | null;
+  lignes: {
+    quantite: number;
+    nom: string;
+    variante: string | null;
+    prix: number;
+    annulee: boolean;
+    options: string[];
+  }[];
+}
+
+export async function suiviCommande(code: string): Promise<SuiviCommande | null> {
+  if (!/^[0-9a-f]{32}$/.test(code)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("suivi_commande", { code });
+  return (data as SuiviCommande | null) ?? null;
+}

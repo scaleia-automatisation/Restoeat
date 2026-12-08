@@ -70,3 +70,28 @@ export const schemaAnnulation = z.object({
     .min(3, "Indiquez le motif de l'annulation.")
     .max(200, "200 caractères au maximum."),
 });
+
+const lignesCommande = schemaNouvelleCommande.shape.lignes;
+
+/** Commande d'un client sur la marketplace (R17.3, R17.7). Prix et disponibilités vérifiés en base. */
+export const schemaCommandeEnLigne = z.object({
+  cle: identifiant,
+  mode: z.enum(["click_collect", "livraison"], "Choisissez le retrait ou la livraison."),
+  /** Créneau choisi parmi ceux proposés (instant ISO), ou null pour « dès que possible ». */
+  programmeePour: z.iso
+    .datetime({ offset: true, message: "Créneau invalide." })
+    .nullable()
+    .default(null),
+  client: z.object({
+    prenom: z.string().trim().min(1, "Indiquez votre prénom.").max(60, "60 caractères au maximum."),
+    nom: texteFacultatif(60),
+    telephone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9 ]{6,20}$/, "Indiquez un numéro de téléphone valide."),
+  }),
+  instructions: texteFacultatif(500),
+  lignes: lignesCommande,
+});
+
+export type CommandeEnLigne = z.input<typeof schemaCommandeEnLigne>;

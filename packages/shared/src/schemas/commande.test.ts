@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { schemaNouvelleCommande } from "./commande";
+import { schemaCommandeEnLigne, schemaNouvelleCommande } from "./commande";
 
 const base = {
   cle: "7b0e3c1e-8a5f-4f43-9d2c-1f2e3d4c5b6a",
@@ -32,5 +32,41 @@ describe("schemaNouvelleCommande", () => {
       client: { telephone: "abc" },
     });
     expect(resultat.success).toBe(false);
+  });
+});
+
+describe("schemaCommandeEnLigne", () => {
+  const base = {
+    cle: "6f1b3c2e-1d2a-4b5c-8d9e-0f1a2b3c4d5e",
+    mode: "click_collect",
+    client: { prenom: "Moussa", telephone: "77 123 45 67" },
+    lignes: [{ produitId: "0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d", quantite: 2 }],
+  };
+
+  it("accepte une commande dès que possible", () => {
+    const commande = schemaCommandeEnLigne.parse(base);
+    expect(commande.programmeePour).toBeNull();
+    expect(commande.lignes[0]!.options).toEqual([]);
+  });
+
+  it("exige le prénom et le téléphone du client", () => {
+    expect(
+      schemaCommandeEnLigne.safeParse({
+        ...base,
+        client: { prenom: "", telephone: "77 123 45 67" },
+      }).success,
+    ).toBe(false);
+    expect(
+      schemaCommandeEnLigne.safeParse({ ...base, client: { prenom: "Moussa", telephone: "" } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("refuse le sur place et accepte un créneau ISO", () => {
+    expect(schemaCommandeEnLigne.safeParse({ ...base, mode: "sur_place" }).success).toBe(false);
+    expect(
+      schemaCommandeEnLigne.safeParse({ ...base, programmeePour: "2026-12-08T12:15:00+00:00" })
+        .success,
+    ).toBe(true);
   });
 });
