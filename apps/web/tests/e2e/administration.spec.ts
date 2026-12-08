@@ -37,7 +37,7 @@ test.describe("administration", () => {
     await page.getByRole("button", { name: "Ouvrir l'espace du restaurant" }).click();
     await expect(page.getByText("Indiquez le motif de l'accès")).toBeVisible();
     await page.getByLabel("Motif de l'accès").fill("Correction des informations légales");
-    await page.getByLabel("Mode").selectOption("intervention");
+    await page.getByLabel("Mode", { exact: true }).selectOption("intervention");
     await page.getByRole("button", { name: "Ouvrir l'espace du restaurant" }).click();
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}/tableau-de-bord$`));
     await expect(page.getByText("Accès support", { exact: true })).toBeVisible();

@@ -45,6 +45,9 @@ jobs:
       - run: pnpm --filter @restoeat/web build
       - run: pnpm --filter @restoeat/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - name: Contexte des échecs Playwright
+        if: failure()
+        run: find apps/web/test-results -name error-context.md -exec sh -c 'echo "=== $1"; head -c 6000 "$1"' _ {} \; || true
       - name: Rapport Playwright
         if: failure()
         uses: actions/upload-artifact@v4
