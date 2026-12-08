@@ -2,7 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { paysParCode, schemaCreationRestaurant, schemaInfosRestaurant } from "@restoeat/shared";
+import {
+  deviseDuRestaurant,
+  paysParCode,
+  schemaCreationRestaurant,
+  schemaInfosRestaurant,
+} from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
   donneesFormulaire,
@@ -20,21 +25,21 @@ export async function creerRestaurant(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["nom", "ville", "pays"]);
+  const valeurs = valeursSaisies(formData, ["nom", "ville", "pays", "monnaie"]);
   const analyse = schemaCreationRestaurant.safeParse(donneesFormulaire(formData));
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
 
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion?suivant=/app");
 
-  // La devise et le fuseau découlent du pays : jamais choisis librement par le navigateur.
+  // Le fuseau découle du pays ; la devise de la monnaie choisie (le franc CFA exact selon le pays).
   const pays = paysParCode(analyse.data.pays)!;
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("creer_restaurant", {
     nom_restaurant: analyse.data.nom,
     ville_restaurant: analyse.data.ville,
     pays_restaurant: pays.code,
-    devise_restaurant: pays.devise,
+    devise_restaurant: deviseDuRestaurant(pays.code, analyse.data.monnaie),
     fuseau_restaurant: pays.fuseau,
   });
 
@@ -76,6 +81,7 @@ export async function modifierInfosRestaurant(
     "ville",
     "telephone",
     "emailContact",
+    "monnaie",
     "heureDebutJournee",
   ] as const;
   const valeurs = valeursSaisies(formData, champs);
@@ -94,7 +100,8 @@ export async function modifierInfosRestaurant(
     return erreurSimple("ACCES_REFUSE", "Vous n'avez pas le droit de modifier ce restaurant.");
   }
 
-  const infos = analyse.data;
+  const { monnaie, ...infos } = analyse.data;
+  const devise = deviseDuRestaurant(restaurant.pays, monnaie);
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
     .from("restaurants")
@@ -109,6 +116,7 @@ export async function modifierInfosRestaurant(
       telephone: infos.telephone,
       email_contact: infos.emailContact,
       heure_debut_journee: infos.heureDebutJournee,
+      devise,
     })
     .eq("id", restaurantId)
     .select("id");
@@ -124,7 +132,14 @@ export async function modifierInfosRestaurant(
     organisationId: restaurant.organisationId,
     cibleTable: "restaurants",
     cibleId: restaurantId,
-    details: { champs_modifies: champs.filter((champ) => restaurant[champ] !== infos[champ]) },
+    details: {
+      champs_modifies: champs.filter((champ) =>
+        champ === "monnaie" ? restaurant.devise !== devise : restaurant[champ] !== infos[champ],
+      ),
+      ...(restaurant.devise !== devise
+        ? { devise: { avant: restaurant.devise, apres: devise } }
+        : {}),
+    },
     adresseIp: await adresseIp(),
   });
 

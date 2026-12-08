@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { Devise } from "../argent";
 
-/** Pays proposés à la création d'un restaurant, avec leur devise et leur fuseau horaire par défaut. */
+/**
+ * Pays proposés à la création d'un restaurant (Afrique de l'Ouest et centrale, décision D1/D9),
+ * avec leur devise et leur fuseau horaire.
+ */
 export const PAYS = [
-  { code: "FR", nom: "France", devise: "EUR", fuseau: "Europe/Paris" },
-  { code: "BE", nom: "Belgique", devise: "EUR", fuseau: "Europe/Brussels" },
+  // Afrique de l'Ouest (UEMOA) : franc CFA BCEAO (XOF)
   { code: "SN", nom: "Sénégal", devise: "XOF", fuseau: "Africa/Dakar" },
   { code: "CI", nom: "Côte d'Ivoire", devise: "XOF", fuseau: "Africa/Abidjan" },
   { code: "ML", nom: "Mali", devise: "XOF", fuseau: "Africa/Bamako" },
@@ -12,6 +14,16 @@ export const PAYS = [
   { code: "BJ", nom: "Bénin", devise: "XOF", fuseau: "Africa/Porto-Novo" },
   { code: "TG", nom: "Togo", devise: "XOF", fuseau: "Africa/Lome" },
   { code: "NE", nom: "Niger", devise: "XOF", fuseau: "Africa/Niamey" },
+  { code: "GW", nom: "Guinée-Bissau", devise: "XOF", fuseau: "Africa/Bissau" },
+  // Afrique centrale (CEMAC) : franc CFA BEAC (XAF)
+  { code: "CM", nom: "Cameroun", devise: "XAF", fuseau: "Africa/Douala" },
+  { code: "GA", nom: "Gabon", devise: "XAF", fuseau: "Africa/Libreville" },
+  { code: "CG", nom: "Congo", devise: "XAF", fuseau: "Africa/Brazzaville" },
+  { code: "TD", nom: "Tchad", devise: "XAF", fuseau: "Africa/Ndjamena" },
+  { code: "CF", nom: "Centrafrique", devise: "XAF", fuseau: "Africa/Bangui" },
+  { code: "GQ", nom: "Guinée équatoriale", devise: "XAF", fuseau: "Africa/Malabo" },
+  // Afrique du Nord
+  { code: "MA", nom: "Maroc", devise: "MAD", fuseau: "Africa/Casablanca" },
 ] as const satisfies readonly { code: string; nom: string; devise: Devise; fuseau: string }[];
 
 export type CodePays = (typeof PAYS)[number]["code"];
@@ -22,6 +34,41 @@ export function paysParCode(code: string) {
 
 const codesPays = PAYS.map((pays) => pays.code) as [CodePays, ...CodePays[]];
 
+/**
+ * Monnaie choisie par le restaurateur dans ses paramètres (franc CFA par défaut).
+ * Pour le franc CFA, la devise exacte (XOF ou XAF) découle du pays.
+ * Pour ajouter une monnaie : l'ajouter ici, dans DEVISES (argent.ts) et dans la contrainte SQL.
+ */
+export const MONNAIES = [
+  { valeur: "franc_cfa", libelle: "Franc CFA (FCFA)" },
+  { valeur: "euro", libelle: "Euro (€)" },
+  { valeur: "dirham", libelle: "Dirham marocain (DH)" },
+] as const;
+
+export type Monnaie = (typeof MONNAIES)[number]["valeur"];
+
+const valeursMonnaies = MONNAIES.map((monnaie) => monnaie.valeur) as [Monnaie, ...Monnaie[]];
+const schemaMonnaie = z.enum(valeursMonnaies, "Choisissez une monnaie.");
+
+/** Monnaie par défaut d'un pays : la sienne (dirham au Maroc), sinon le franc CFA. */
+export function monnaieParDefaut(codePays: string): Monnaie {
+  const devise = paysParCode(codePays)?.devise;
+  return devise ? monnaieDeDevise(devise) : "franc_cfa";
+}
+
+export function deviseDuRestaurant(codePays: string, monnaie: Monnaie): Devise {
+  if (monnaie === "euro") return "EUR";
+  if (monnaie === "dirham") return "MAD";
+  const devise = paysParCode(codePays)?.devise;
+  return devise === "XAF" ? "XAF" : "XOF";
+}
+
+export function monnaieDeDevise(devise: Devise): Monnaie {
+  if (devise === "EUR") return "euro";
+  if (devise === "MAD") return "dirham";
+  return "franc_cfa";
+}
+
 export const schemaCreationRestaurant = z.object({
   nom: z
     .string()
@@ -30,6 +77,7 @@ export const schemaCreationRestaurant = z.object({
     .max(120, "Le nom est trop long."),
   ville: z.string().trim().max(100, "Le nom de la ville est trop long."),
   pays: z.enum(codesPays, "Choisissez un pays."),
+  monnaie: schemaMonnaie.default("franc_cfa"),
 });
 
 const texteFacultatif = (max: number) =>
@@ -61,6 +109,7 @@ export const schemaInfosRestaurant = z.object({
     .toLowerCase()
     .transform((valeur) => (valeur === "" ? null : valeur))
     .pipe(z.email("Cette adresse e-mail n'est pas valide.").nullable()),
+  monnaie: schemaMonnaie,
   heureDebutJournee: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (format 04:00)."),

@@ -60,7 +60,10 @@ test.describe("authentification", () => {
     await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
     await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
     await page.getByRole("button", { name: "Se connecter" }).click();
-    await expect(page).toHaveURL(/\/compte$/);
+    // Sans restaurant, l'arrivée se fait sur la création du restaurant.
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("heading", { name: "Créez votre restaurant" })).toBeVisible();
+    await page.goto("/compte");
     await expect(page.getByLabel("Téléphone")).toHaveValue("+221 77 000 00 00");
 
     // Un compte sans rôle Super Admin n'entre pas dans l'administration.

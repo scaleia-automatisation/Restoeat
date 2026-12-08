@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'a@test.local', '{"prenom":"Awa"}'),
@@ -30,7 +30,7 @@ select throws_ok($$ select * from public.creer_restaurant('X', null, 'FR', 'EUR'
   '22023', null, 'Un fuseau horaire inconnu est refusé');
 
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1"}';
-select lives_ok($$ select * from public.creer_restaurant('Le Bistrot', 'Lyon', 'FR', 'EUR', 'Europe/Paris') $$,
+select lives_ok($$ select * from public.creer_restaurant('Le Bistrot', 'Douala', 'CM', 'XAF', 'Africa/Douala') $$,
   'Un second utilisateur crée son restaurant');
 select is((select count(*)::int from public.restaurants), 1, 'Bruno ne voit que son restaurant');
 select is((select nom from public.restaurants), 'Le Bistrot', 'Et c''est bien le sien');
@@ -46,6 +46,15 @@ select is((select nom from public.restaurants where slug = 'chez-awa-a-dakar'), 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1"}';
 
+-- Le restaurateur choisit sa monnaie dans ses paramètres, parmi les devises prises en charge.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
+update public.restaurants set devise = 'MAD';
+select is((select devise from public.restaurants where slug = 'chez-awa-a-dakar'), 'MAD',
+  'Le propriétaire change la monnaie de son restaurant');
+select throws_ok($$ update public.restaurants set devise = 'USD' $$, '23514', null,
+  'Une devise non prise en charge est refusée');
+update public.restaurants set devise = 'XOF';
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1"}';
 select throws_ok($$ update public.restaurants set statut = 'actif' $$, '42501', null,
   'Le statut d''un restaurant n''est pas modifiable depuis l''espace restaurant');
 select throws_ok($$ insert into public.restaurants (organisation_id, nom, slug) values (gen_random_uuid(), 'X', 'x') $$,

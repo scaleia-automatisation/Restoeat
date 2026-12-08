@@ -4,11 +4,17 @@
  * Aucun nombre à virgule n'est utilisé pour l'argent.
  */
 export const DEVISES = {
-  EUR: { decimales: 2, symbole: "€" },
-  XOF: { decimales: 0, symbole: "FCFA" },
+  XOF: { decimales: 0, symbole: "FCFA", nom: "franc CFA (Afrique de l'Ouest)" },
+  XAF: { decimales: 0, symbole: "FCFA", nom: "franc CFA (Afrique centrale)" },
+  EUR: { decimales: 2, symbole: "€", nom: "euro" },
+  MAD: { decimales: 2, symbole: "DH", nom: "dirham marocain" },
 } as const;
 
 export type Devise = keyof typeof DEVISES;
+
+export function nomDevise(devise: Devise): string {
+  return DEVISES[devise].nom;
+}
 
 export function estDevise(valeur: string): valeur is Devise {
   return Object.prototype.hasOwnProperty.call(DEVISES, valeur);

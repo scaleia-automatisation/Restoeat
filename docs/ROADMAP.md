@@ -85,12 +85,12 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 
 ### Adoptées par défaut (le fondateur a demandé de démarrer ; chacune reste modifiable)
 
-Le fondateur a lancé la construction sans trancher ces points : la recommandation de chaque ligne est donc appliquée. Les points qui touchent l'encaissement (D1, D9) restent à confirmer avant les blocs B11 et B26.
+Le fondateur a lancé la construction sans trancher ces points : la recommandation de chaque ligne est donc appliquée. D1 et D9 ont depuis été tranchés par le fondateur (Afrique de l'Ouest et centrale, franc CFA).
 
 | # | Décision | Choix appliqué |
 |---|---|---|
-| **D1** | **Pays visés et conformité caisse.** La présence d'Orange Money et de Wave laisse penser à l'Afrique de l'Ouest (Sénégal, Côte d'Ivoire…). En France, un logiciel de caisse doit être certifié NF525 ou LNE depuis le 1er septembre 2026. Les autres pays ont leurs propres règles. | Préciser les pays de lancement. La caisse est conçue dès maintenant selon les exigences françaises. Si la France est visée, lancer la certification avant d'y vendre l'encaissement. |
-| **D9** | **Devises.** Euro seulement, ou aussi le franc CFA (XOF) pour les restaurants ? | Devise par restaurant (déjà prévue dans le modèle). Abonnements facturés en euros. |
+| **D1** | **Pays visés et conformité caisse.** | ✅ **Tranché par le fondateur (8 décembre 2026) : Afrique de l'Ouest et Afrique centrale.** Pays proposés : Sénégal, Côte d'Ivoire, Mali, Burkina Faso, Bénin, Togo, Niger, Guinée-Bissau, Cameroun, Gabon, Congo, Tchad, Centrafrique, Guinée équatoriale, et le Maroc (dirham). La certification française NF525 ne s'applique pas. Les règles fiscales locales (factures normalisées, TVA, archivage) sont à vérifier pays par pays avant le bloc B11 ; la caisse garde l'inaltérabilité et le chaînage prévus, qui restent une bonne pratique. |
+| **D9** | **Devises.** | ✅ **Tranché : chaque restaurateur choisit sa monnaie dans les paramètres de son restaurant**, franc CFA par défaut. Monnaies proposées : franc CFA (`XOF` en Afrique de l'Ouest, `XAF` en Afrique centrale, selon le pays, sans décimales), euro (`EUR`) et dirham marocain (`MAD`). La liste est extensible (`MONNAIES` et `DEVISES` dans `packages/shared`, contrainte SQL). Changer de monnaie restera possible tant que le restaurant n'a pas d'encaissement (verrou ajouté au bloc B11). La devise des abonnements est la décision D13. |
 | **D10** | **Livraison :** le CDC ne la classe ni en Essentielle ni en Premium. | La placer en Premium. L'Essentielle garde la vitrine et le click & collect. |
 | **D4** | **Essai gratuit et délai de grâce par défaut.** | 14 jours d'essai en Premium, sans carte. 7 jours de grâce. |
 | **D5** | **Ouverture des écrans :** le CDC demande qu'il « suffise d'ouvrir l'adresse ». | Adresse dédiée + appairage **une seule fois** par appareil (code à 6 chiffres). Ensuite, ouverture directe. C'est plus sûr, et c'est ce qui permet de couper l'écran en cas de suspension. |
@@ -98,6 +98,7 @@ Le fondateur a lancé la construction sans trancher ces points : la recommandati
 | **D7** | **Matériel de référence** pour développer le Print Bridge. | Une imprimante thermique 80 mm ESC/POS réseau (type Epson TM-T20/T88) et une imprimante d'étiquettes, à acheter avant le bloc 15. |
 | **D11** | **Points de détail** marqués « (à valider) » dans `BUSINESS_RULES.md` : répartition d'un paiement groupé, sous-commandes, commande en invité, acceptation des commandes en ligne, durée des accès support, QR codes. | Mes propositions sont écrites dans chaque règle. Un « OK » suffit, ou une correction point par point. |
 | **D12** | **Avis clients** : la table est listée dans le CDC, mais la fonction n'est pas décrite. | Hors V1, sauf demande contraire. |
+| **D13** | **Devise et paiement des abonnements.** Stripe n'ouvre pas de compte aux entreprises basées dans la plupart de ces pays (Sénégal notamment) ; le paiement par carte reste possible si la société Restoeat a un compte Stripe dans un pays pris en charge (France, par exemple). | À trancher avant B4. Recommandation : prix affichés en franc CFA, paiement manuel (Orange Money, Wave, virement) enregistré par le Super Admin, et Stripe en euros en option pour les cartes. |
 
 ---
 
@@ -105,7 +106,7 @@ Le fondateur a lancé la construction sans trancher ces points : la recommandati
 
 | # | Risque | Impact | Parade |
 |---|---|---|---|
-| R1 | Non-conformité caisse selon le pays | Bloquant commercialement pour l'encaissement | Exigences intégrées dès B11–B12, mention « encaissement déclaré », jamais de mention « certifié » sans certificat (D1). |
+| R1 | Règles fiscales locales mal connues (Afrique de l'Ouest et centrale) | Gênant pour l'encaissement | Vérifier les exigences pays par pays avant B11 (factures normalisées, TVA, archivage). Inaltérabilité et chaînage intégrés dès B11–B12, jamais de mention « certifié » sans certificat. |
 | R2 | Fuite de données entre restaurants | Critique (confiance, RGPD) | RLS partout, fonctions centralisées, tests d'isolation automatiques sur chaque table, revue au bloc B24. |
 | R3 | Coupure internet en plein service | Service bloqué | V1 en mode connecté : aucune fausse confirmation, indicateur visible, reprise automatique, file d'impression conservée par le Bridge. Le vrai mode hors connexion est une évolution dédiée après la V1. |
 | R4 | Diversité des imprimantes, surtout d'étiquettes | Impressions ratées | Liste de matériel supporté, pilotes par famille, tests sur matériel réel (D7). |

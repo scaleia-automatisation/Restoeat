@@ -159,8 +159,8 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | adresse, code_postal, ville, pays | text | |
 | latitude, longitude | numeric | recherche par localisation |
 | telephone, email_contact | text | |
-| devise | text default `EUR` | `EUR`, `XOF`… |
-| fuseau_horaire | text default `Europe/Paris` | |
+| devise | text default `XOF` | `XOF`, `XAF` (franc CFA, selon le pays), `EUR`, `MAD` ; choisie par le restaurateur dans ses paramètres |
+| fuseau_horaire | text default `Africa/Dakar` | |
 | heure_debut_journee | time default `04:00` | bascule de la journée de service |
 | logo_chemin, couverture_chemin | text | |
 | couleur_principale | text | personnalisation |
@@ -216,7 +216,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 
 ### 4.3 Abonnements
 
-**plans_tarifaires** : `id`, `code` unique (`essentielle`, `premium`), `nom`, `prix_mensuel` (4990, 9990), `devise` (`EUR`), `stripe_price_id`, `actif`, `position`.
+**plans_tarifaires** : `id`, `code` unique (`essentielle`, `premium`), `nom`, `prix_mensuel` (4990, 9990), `devise` (décision D13 : `EUR` par Stripe ou `XOF`/`XAF`), `stripe_price_id`, `actif`, `position`.
 
 **fonctionnalites** : `code text PK` (ex. `postes_preparation`, `fusion_commandes`, `chevalets_tables`), `libelle`, `description`, `module`.
 

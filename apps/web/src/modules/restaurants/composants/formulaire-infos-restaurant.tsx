@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ } from "@/components/ui";
+import { MONNAIES } from "@restoeat/shared";
+import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
@@ -15,6 +16,7 @@ export interface InfosRestaurantInitiales {
   ville: string;
   telephone: string;
   emailContact: string;
+  monnaie: string;
   heureDebutJournee: string;
 }
 
@@ -65,6 +67,12 @@ export function FormulaireInfosRestaurant({
           {...champ("heureDebutJournee")}
         />
       </div>
+      <Selection
+        libelle="Monnaie"
+        options={MONNAIES}
+        aide="Monnaie des prix, des encaissements et des tickets."
+        {...champ("monnaie")}
+      />
       <div>
         <Bouton type="submit" enCours={enCours}>
           Enregistrer

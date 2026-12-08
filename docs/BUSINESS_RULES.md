@@ -10,7 +10,7 @@ Ce document est aligné sur le cahier des charges final. Les règles marquées *
 - R1.2 Tout restaurant appartient à une organisation. Un indépendant a une organisation à un seul restaurant, invisible pour lui. Une chaîne en a plusieurs.
 - R1.3 Statuts : `actif` → `paiement_en_retard` (alerte, accès maintenu pendant le délai de grâce) → `suspendu` → `actif` (réactivé) ; `resilie` en fin de contrat. Chaque changement est inscrit dans `historique_suspensions` et le journal.
 - R1.4 Toutes les heures sont dans le fuseau horaire du restaurant. La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
-- R1.5 Chaque restaurant a sa devise. Les montants sont affichés avec le bon format : 12,50 € ou 5 000 FCFA.
+- R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
 - R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active click & collect, livraison, ou les deux.
 - R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
 

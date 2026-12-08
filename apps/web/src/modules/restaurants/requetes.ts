@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { estPermission, type Permission } from "@restoeat/shared";
+import { estPermission, type Devise, type Permission } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export type StatutRestaurant = "actif" | "paiement_en_retard" | "suspendu" | "resilie";
@@ -31,7 +31,7 @@ export interface RestaurantDetail {
   pays: string;
   telephone: string | null;
   emailContact: string | null;
-  devise: "EUR" | "XOF";
+  devise: Devise;
   fuseauHoraire: string;
   heureDebutJournee: string;
 }

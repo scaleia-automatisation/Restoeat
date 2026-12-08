@@ -28,7 +28,7 @@ test.describe("restaurants", () => {
     await expect(page).toHaveURL(/\/app\/chez-fatou(-\d+)?\/tableau-de-bord$/);
     const slug = new URL(page.url()).pathname.split("/")[2]!;
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
-    await expect(page.getByText("Franc CFA")).toBeVisible();
+    await expect(page.getByText("franc CFA (Afrique de l'Ouest)")).toBeVisible();
 
     // 2. Le menu complet est visible ; les modules à venir sont clairement marqués.
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
@@ -42,10 +42,12 @@ test.describe("restaurants", () => {
     await expect(page.getByText("Cette adresse e-mail n'est pas valide.")).toBeVisible();
     await page.getByLabel("E-mail de contact").fill("contact@chez-fatou.test");
     await page.getByLabel("Raison sociale").fill("Chez Fatou SARL");
+    await page.getByLabel("Monnaie").selectOption("euro");
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Informations enregistrées.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");
+    await expect(page.getByLabel("Monnaie")).toHaveValue("euro");
 
     // 4. Isolation : un autre restaurateur ne peut pas ouvrir ce restaurant.
     const autreContexte = await browser.newContext();

@@ -179,9 +179,9 @@ Le journal ne contient jamais de mot de passe, de jeton ou de donnée de carte.
 
 ## 12. Conformité caisse et fiscalité
 
-Restoeat enregistre des encaissements. **En France**, il est donc un logiciel de caisse au sens de l'article 286 du CGI. Depuis le 1er septembre 2026, un certificat délivré par un organisme accrédité (NF525 ou LNE) est obligatoire, et un restaurant qui utilise un logiciel non certifié risque 7 500 € d'amende. Les autres pays (Sénégal, Côte d'Ivoire…) ont leurs propres règles, à vérifier pays par pays.
+Restoeat vise l'Afrique de l'Ouest et l'Afrique centrale (décision D1), en franc CFA. La certification française NF525 ne s'applique donc pas. Chaque pays a ses propres règles (factures normalisées, TVA, archivage, parfois des dispositifs de facturation électronique) : elles seront vérifiées pays par pays avant le bloc B11. Si un jour la France est visée, la certification NF525 ou LNE y est obligatoire depuis le 1er septembre 2026.
 
-La conception reprend dès le départ les quatre exigences françaises : inaltérabilité, sécurisation, conservation et archivage.
+La conception garde dès le départ les bonnes pratiques d'inaltérabilité, de sécurisation, de conservation et d'archivage :
 - Encaissements et tickets en ajout seul, corrections par contre-passation.
 - Chaînage d'empreintes SHA-256 entre encaissements, tickets et clôtures.
 - Clôtures journalières, mensuelles et annuelles scellées.

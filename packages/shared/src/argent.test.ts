@@ -13,6 +13,8 @@ describe("formaterMontant", () => {
 
   it("affiche le franc CFA sans décimales", () => {
     expect(normaliser(formaterMontant(5000, "XOF"))).toBe("5 000 FCFA");
+    expect(normaliser(formaterMontant(1500, "XAF"))).toBe("1 500 FCFA");
+    expect(normaliser(formaterMontant(4550, "MAD"))).toBe("45,50 DH");
   });
 
   it("refuse un montant à virgule", () => {

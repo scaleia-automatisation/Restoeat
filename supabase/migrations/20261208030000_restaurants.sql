@@ -46,13 +46,13 @@ create table public.restaurants (
   adresse text check (char_length(adresse) <= 200),
   code_postal text check (char_length(code_postal) <= 20),
   ville text check (char_length(ville) <= 100),
-  pays text not null default 'FR' check (pays ~ '^[A-Z]{2}$'),
+  pays text not null default 'SN' check (pays ~ '^[A-Z]{2}$'),
   latitude numeric(9, 6),
   longitude numeric(9, 6),
   telephone text check (char_length(telephone) <= 30),
   email_contact text check (char_length(email_contact) <= 254),
-  devise text not null default 'EUR' check (devise in ('EUR', 'XOF')),
-  fuseau_horaire text not null default 'Europe/Paris',
+  devise text not null default 'XOF' check (devise in ('XOF', 'XAF', 'EUR', 'MAD')),
+  fuseau_horaire text not null default 'Africa/Dakar',
   heure_debut_journee time not null default '04:00',
   logo_chemin text,
   couverture_chemin text,
@@ -313,7 +313,7 @@ grant select on public.restaurants to authenticated;
 -- Le statut, le slug et l'organisation ne sont jamais modifiables depuis l'espace restaurant.
 grant update (
   nom, raison_sociale, numero_entreprise, numero_tva, adresse, code_postal, ville, pays,
-  latitude, longitude, telephone, email_contact, fuseau_horaire, heure_debut_journee,
+  latitude, longitude, telephone, email_contact, devise, fuseau_horaire, heure_debut_journee,
   logo_chemin, couverture_chemin, couleur_principale
 ) on public.restaurants to authenticated;
 

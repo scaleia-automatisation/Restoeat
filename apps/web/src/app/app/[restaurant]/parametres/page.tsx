@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { paysParCode } from "@restoeat/shared";
+import { monnaieDeDevise, nomDevise, paysParCode } from "@restoeat/shared";
 import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
@@ -39,17 +39,17 @@ export default async function PageParametres({
               ville: restaurant.ville ?? "",
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
+              monnaie: monnaieDeDevise(restaurant.devise),
               heureDebutJournee: restaurant.heureDebutJournee,
             }}
           />
         </div>
       </Carte>
       <Carte>
-        <TitreCarte>Pays et devise</TitreCarte>
+        <TitreCarte>Pays et fuseau horaire</TitreCarte>
         <DescriptionCarte>
-          {pays?.nom ?? restaurant.pays} · {restaurant.devise === "EUR" ? "euro" : "franc CFA"} ·
-          fuseau {restaurant.fuseauHoraire}. La devise ne change pas une fois le restaurant créé ;
-          contactez le support si nécessaire.
+          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)} · fuseau{" "}
+          {restaurant.fuseauHoraire}. Pour changer de pays, contactez le support.
         </DescriptionCarte>
       </Carte>
     </>

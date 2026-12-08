@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { paysParCode } from "@restoeat/shared";
+import { nomDevise, paysParCode } from "@restoeat/shared";
 import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -33,7 +33,7 @@ export default async function PageTableauDeBord({
           </div>
           <div>
             <dt className="text-texte-doux">Devise</dt>
-            <dd className="font-medium">{restaurant.devise === "EUR" ? "Euro" : "Franc CFA"}</dd>
+            <dd className="font-medium first-letter:uppercase">{nomDevise(restaurant.devise)}</dd>
           </div>
           <div>
             <dt className="text-texte-doux">Début de journée</dt>
