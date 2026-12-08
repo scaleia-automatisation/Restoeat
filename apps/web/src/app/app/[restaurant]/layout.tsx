@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
 import { fermerAccesSupport } from "@/modules/admin/actions";
+import { AlerteNouvellesCommandes } from "@/modules/commandes/composants/alerte-nouvelles-commandes";
 import { seDeconnecter } from "@/modules/auth/actions";
 import { parametresPlateforme } from "@/modules/admin/requetes";
 import { NavigationRestaurant } from "@/modules/restaurants/composants/navigation-restaurant";
@@ -126,6 +127,9 @@ export default async function MiseEnPageRestaurant({
             Le paiement de l&apos;abonnement est en retard. Régularisez-le pour éviter la suspension
             du restaurant.
           </Alerte>
+        ) : null}
+        {permissions.includes("commandes.creer") && !support ? (
+          <AlerteNouvellesCommandes restaurantId={restaurant.id} slug={restaurant.slug} />
         ) : null}
         {children}
       </main>

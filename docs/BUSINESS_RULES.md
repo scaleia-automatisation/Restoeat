@@ -245,3 +245,8 @@ Assistant en 10 étapes, que l'on peut passer et reprendre : création du restau
 
 - R21.1 Une étape est « faite » quand la base le constate (un produit actif, des horaires, une imprimante…) ; sinon elle peut être passée puis reprise. La page « Mise en service » et le tableau de bord montrent l'avancement.
 - R21.2 La commande de test reprend le premier produit actif, en sur place (ou à emporter), avec la mention « COMMANDE DE TEST » : elle passe en cuisine et à l'impression mais ne s'encaisse pas. La mise en service annule les commandes de test encore ouvertes et est journalisée.
+
+## 22. Alertes et exploitation
+
+- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, bip, et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
+- R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.

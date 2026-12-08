@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@restoeat/shared": "workspace:*",
+    "@sentry/nextjs": "^11.24.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",

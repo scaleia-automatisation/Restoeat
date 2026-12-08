@@ -188,3 +188,23 @@ La conception garde dès le départ les bonnes pratiques d'inaltérabilité, de 
 - Conservation pendant 6 ans et export d'archives signées.
 
 **Restoeat ne se présentera jamais comme certifié** tant que la certification n'est pas obtenue (décision D1 dans `ROADMAP.md`).
+
+## 13. Durcissement (bloc B24)
+
+**Audit automatique** (`supabase/tests/25_securite.test.sql`, rejoué à chaque PR) :
+- la RLS est activée sur toutes les tables du schéma `public` ;
+- toute fonction `security definer` fixe son `search_path` ;
+- le rôle anonyme n'a aucun droit sur le schéma `prive` ;
+- le rôle anonyme ne peut appeler que la liste fermée des fonctions publiques (vitrine, carte, commande en ligne et par QR code, créneaux, suivi) : toute nouvelle fonction exposée fait échouer le test ;
+- le rôle anonyme ne peut écrire dans aucune table et ne lit que les tables de référence.
+
+**Suivi des erreurs (Sentry)** : activé seulement si `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` sont renseignées. Aucune donnée personnelle n'est envoyée : ni utilisateur, ni cookies, ni en-têtes, ni paramètres d'adresse, ni corps de requête, ni données SQL, ni variables locales (`src/lib/sentry.ts`).
+
+**Sauvegardes** :
+- Supabase fait une sauvegarde automatique quotidienne (à vérifier dans le tableau de bord, formule Pro recommandée en production pour la restauration à un instant donné).
+- `scripts/sauvegarde.sh` fait une copie supplémentaire hors de Supabase : il lit `SUPABASE_DB_URL` dans `restoeat.env` sans l'afficher, écrit un export compressé dans `sauvegardes/` (ignoré par git, droits 600), vérifie qu'il se relit, et supprime les exports de plus de 30 jours.
+- Restauration : `pg_restore --dbname=<base> --no-owner --clean <fichier>` sur une base vide, à tester une fois par trimestre.
+
+**Test de charge « service du midi »** (`scripts/charge-midi.sh`, base locale jetable) : 20 caisses et 20 visiteurs en ligne en même temps pendant 30 s ont enregistré 2 762 commandes (environ 91 par seconde), sans aucun échec ni numéro de commande en double. Temps moyen d'une commande : environ 0,4 s, dû au compteur de numéros partagé par restaurant. Un vrai restaurant reçoit au plus quelques commandes par minute : la marge est très large.
+
+**Alertes de nouvelles commandes** : l'espace restaurant vérifie toutes les 20 secondes les nouvelles commandes en ligne et par QR code (lecture soumise à la RLS), affiche une bannière, joue un bip et envoie une notification du navigateur si l'équipe l'a autorisée.
