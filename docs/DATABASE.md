@@ -354,6 +354,8 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 | client_id | uuid null | |
 | prenom_client, nom_client, telephone_client | text | copie, affichage écran public (prénom seul) |
 | table_id, chevalet_id | uuid null | |
+| emplacement | text | copie lisible (« Table T1 · Chevalet 4 »), gardée si la table est supprimée |
+| test | boolean | commande de test de la mise en service, exclue des statistiques |
 | total, total_tva | integer | recalculés par le serveur |
 | remise | integer | |
 | montant_paye | integer | maintenu par les fonctions d'encaissement |
@@ -372,7 +374,6 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 | id | uuid PK | |
 | commande_id, restaurant_id | uuid | |
 | produit_id, variante_id | uuid null | |
-| ligne_parent_id | uuid null | composant d'un menu |
 | nom_produit, nom_variante | text | **copies** |
 | categorie_id | uuid null | copie, pour le filtrage des écrans |
 | prix_unitaire, tva_pdm | integer | **copies** |
@@ -380,7 +381,9 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 | instructions | text | « sans oignon » |
 | statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | calculé à partir des tâches |
 
-**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `nom_choix`, `prix_supplement`, `quantite` (toutes copiées).
+**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `produit_lie_id`, `nom_choix`, `prix_supplement`, `quantite` (toutes copiées). Les composants d'un menu sont des options liées à un produit (`produit_lie_id`), pas des lignes enfants.
+
+Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, contenu jsonb)`, `public.changer_statut_commande` et `public.annuler_commande` : le serveur recalcule les prix, vérifie la disponibilité au moment de la commande (ou de l'heure programmée) et les bornes de chaque étape. Statut initial : « nouvelle » si la politique de préparation est immédiate, sinon « en_attente » (attente du paiement, ou commande programmée).
 
 **taches_preparation** : une ligne × un poste
 | colonne | type | note |

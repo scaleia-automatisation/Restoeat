@@ -1,0 +1,210 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { formaterMontant } from "@restoeat/shared";
+import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import { annulerCommande, changerStatutCommande } from "@/modules/commandes/actions";
+import { FormulaireAnnulation } from "@/modules/commandes/composants/formulaire-annulation";
+import {
+  ficheCommande,
+  LIBELLES_MODES,
+  LIBELLES_PAIEMENTS,
+  LIBELLES_STATUTS,
+  type StatutCommande,
+} from "@/modules/commandes/requetes";
+import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
+import { exigerContexte } from "@/modules/restaurants/requetes";
+
+export const metadata: Metadata = { title: "Commande" };
+
+function libelleEvenement(evenement: string, ancien: string | null, nouveau: string | null) {
+  const statut = (valeur: string | null) =>
+    valeur ? (LIBELLES_STATUTS[valeur as StatutCommande] ?? valeur) : "";
+  if (evenement === "creation") return `Commande créée (${statut(nouveau)})`;
+  if (evenement === "statut") return `${statut(ancien)} → ${statut(nouveau)}`;
+  if (evenement === "annulation") return `Annulée : ${nouveau ?? ""}`;
+  return evenement;
+}
+
+export default async function PageCommande({
+  params,
+}: {
+  params: Promise<{ restaurant: string; commande: string }>;
+}) {
+  const { restaurant: slug, commande: commandeId } = await params;
+  const contexte = await exigerContexte(slug, "commandes.creer");
+  if (!contexte) return null;
+  const { restaurant, permissions } = contexte;
+  const commande = /^[0-9a-f-]{36}$/.test(commandeId)
+    ? await ficheCommande(restaurant.id, commandeId)
+    : null;
+  if (!commande) notFound();
+  const devise = restaurant.devise;
+  const fuseau = restaurant.fuseauHoraire;
+  const actions = actionsStatut(commande.statut, commande.mode);
+  const reste = Math.max(commande.total - commande.montantPaye, 0);
+  const client = [commande.client.prenom, commande.client.nom].filter(Boolean).join(" ");
+  const minutes = Math.round(
+    ((commande.termineeLe ? new Date(commande.termineeLe) : new Date()).getTime() -
+      new Date(commande.creeLe).getTime()) /
+      60_000,
+  );
+
+  return (
+    <>
+      <Link
+        href={`/app/${slug}/commandes`}
+        className="text-sm font-medium text-marque hover:underline"
+      >
+        ← Commandes
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">Commande n° {commande.numero}</h1>
+        <Badge ton={TONS_STATUTS[commande.statut]}>{LIBELLES_STATUTS[commande.statut]}</Badge>
+        <Badge>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Badge>
+      </div>
+
+      <Carte>
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-texte-doux">Mode</dt>
+            <dd className="font-medium">
+              {LIBELLES_MODES[commande.mode]}
+              {commande.emplacement ? ` · ${commande.emplacement}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-texte-doux">Passée le</dt>
+            <dd className="font-medium">{formaterDateHeure(commande.creeLe, fuseau)}</dd>
+          </div>
+          <div>
+            <dt className="text-texte-doux">{commande.termineeLe ? "Durée" : "Temps écoulé"}</dt>
+            <dd className="font-medium">{minutes} min</dd>
+          </div>
+          {commande.programmeePour ? (
+            <div>
+              <dt className="text-texte-doux">Programmée pour</dt>
+              <dd className="font-medium">{formaterDateHeure(commande.programmeePour, fuseau)}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-texte-doux">Client</dt>
+            <dd className="font-medium">
+              {client || "—"}
+              {commande.client.telephone ? ` · ${commande.client.telephone}` : ""}
+            </dd>
+          </div>
+          {commande.tempsEstime !== null ? (
+            <div>
+              <dt className="text-texte-doux">Temps estimé</dt>
+              <dd className="font-medium">{commande.tempsEstime} min</dd>
+            </div>
+          ) : null}
+        </dl>
+        {commande.instructions ? (
+          <p className="mt-4 rounded-xl bg-alerte-doux p-3 text-sm">
+            <span className="font-semibold">Instructions : </span>
+            {commande.instructions}
+          </p>
+        ) : null}
+      </Carte>
+
+      <Carte>
+        <TitreCarte>Produits</TitreCarte>
+        <ul className="mt-3 divide-y divide-bordure" aria-label="Produits de la commande">
+          {commande.lignes.map((ligne) => (
+            <li key={ligne.id} className="flex justify-between gap-3 py-2">
+              <div>
+                <p className="font-medium">
+                  {ligne.quantite} × {ligne.nomProduit}
+                  {ligne.nomVariante ? ` · ${ligne.nomVariante}` : ""}
+                </p>
+                {ligne.options.map((option) => (
+                  <p key={option.id} className="text-sm text-texte-doux">
+                    {option.etape} : {option.quantite > 1 ? `${option.quantite} × ` : ""}
+                    {option.nom}
+                    {option.prixSupplement > 0
+                      ? ` (+ ${formaterMontant(option.prixSupplement, devise)})`
+                      : ""}
+                  </p>
+                ))}
+                {ligne.instructions ? (
+                  <p className="text-sm italic text-texte-doux">« {ligne.instructions} »</p>
+                ) : null}
+              </div>
+              <span className="font-medium">
+                {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <dl className="mt-3 flex flex-col gap-1 border-t border-bordure pt-3 text-sm">
+          <div className="flex justify-between text-base font-bold">
+            <dt>Total</dt>
+            <dd>{formaterMontant(commande.total, devise)}</dd>
+          </div>
+          <div className="flex justify-between text-texte-doux">
+            <dt>Dont TVA</dt>
+            <dd>{formaterMontant(commande.totalTva, devise)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Déjà payé</dt>
+            <dd>{formaterMontant(commande.montantPaye, devise)}</dd>
+          </div>
+          <div className="flex justify-between font-semibold">
+            <dt>Reste à payer</dt>
+            <dd>{formaterMontant(reste, devise)}</dd>
+          </div>
+        </dl>
+      </Carte>
+
+      {actions.length > 0 ? (
+        <Carte className="flex flex-wrap items-center gap-2">
+          <TitreCarte className="mr-auto">Avancer la commande</TitreCarte>
+          {actions.map((action, index) => (
+            <form
+              key={action.statut}
+              action={changerStatutCommande.bind(null, restaurant.id, commande.id, action.statut)}
+            >
+              <Bouton type="submit" variante={index === 0 ? "principal" : "secondaire"}>
+                {action.libelle}
+              </Bouton>
+            </form>
+          ))}
+        </Carte>
+      ) : null}
+
+      {actions.length > 0 && permissions.includes("commandes.annuler") ? (
+        <Carte>
+          <TitreCarte>Annuler la commande</TitreCarte>
+          <DescriptionCarte>
+            L&apos;annulation est définitive et garde la trace du motif et de votre nom.
+          </DescriptionCarte>
+          <div className="mt-3">
+            <FormulaireAnnulation action={annulerCommande.bind(null, restaurant.id, commande.id)} />
+          </div>
+        </Carte>
+      ) : null}
+      {commande.motifAnnulation ? (
+        <Carte>
+          <TitreCarte>Motif de l&apos;annulation</TitreCarte>
+          <p className="mt-2">{commande.motifAnnulation}</p>
+        </Carte>
+      ) : null}
+
+      <Carte>
+        <TitreCarte>Historique</TitreCarte>
+        <ol className="mt-3 flex flex-col gap-1 text-sm" aria-label="Historique de la commande">
+          {commande.historique.map((evenement) => (
+            <li key={evenement.id}>
+              <span className="text-texte-doux">{formaterHeure(evenement.le, fuseau)}</span>{" "}
+              {libelleEvenement(evenement.evenement, evenement.ancien, evenement.nouveau)}
+              {evenement.par ? ` · ${evenement.par}` : ""}
+            </li>
+          ))}
+        </ol>
+      </Carte>
+    </>
+  );
+}

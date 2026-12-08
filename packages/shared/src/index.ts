@@ -10,3 +10,4 @@ export * from "./schemas/catalogue";
 export * from "./composition";
 export * from "./schemas/horaires";
 export * from "./schemas/salle";
+export * from "./schemas/commande";

@@ -25,14 +25,14 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "nouvelle-commande",
     libelle: "Nouvelle commande",
     permission: "commandes.creer",
-    blocAVenir: "B10",
+    blocAVenir: null,
     groupe: "service",
   },
   {
     segment: "commandes",
     libelle: "Commandes",
     permission: "commandes.creer",
-    blocAVenir: "B10",
+    blocAVenir: null,
     groupe: "service",
   },
   {
