@@ -49,7 +49,7 @@ test.describe("abonnements", () => {
     await expect(restaurateur.getByRole("cell", { name: "Wave" })).toBeVisible();
 
     // 3. Suspension : motif obligatoire, l'espace se bloque et « Fermer » ramène à la connexion.
-    await page.getByLabel("Action").selectOption("suspendu");
+    await page.getByLabel("Action", { exact: true }).selectOption("suspendu");
     await page.getByRole("button", { name: "Changer le statut" }).click();
     await expect(page.getByText("Indiquez le motif.").first()).toBeVisible();
     await page.getByLabel("Motif", { exact: true }).fill("Contrôle du compte");
@@ -69,7 +69,7 @@ test.describe("abonnements", () => {
     await expect(restaurateur).toHaveURL(/\/connexion/);
 
     // 4. Réactivation : le restaurateur retrouve son espace.
-    await page.getByLabel("Action").selectOption("actif");
+    await page.getByLabel("Action", { exact: true }).selectOption("actif");
     await page.getByRole("button", { name: "Changer le statut" }).click();
     await expect(page.getByText("Statut du restaurant modifié.")).toBeVisible();
     await seConnecter(restaurateur, proprietaire);
