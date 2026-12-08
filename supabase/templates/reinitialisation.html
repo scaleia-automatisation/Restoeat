@@ -1,0 +1,13 @@
+<h2>Réinitialisation du mot de passe</h2>
+<p>Vous avez demandé à changer votre mot de passe Restoeat. Ce lien est valable une heure :</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/auth/confirmation?token_hash={{ .TokenHash }}&type=recovery&suivant=/nouveau-mot-de-passe"
+  >
+    Choisir un nouveau mot de passe
+  </a>
+</p>
+<p>
+  Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change
+  pas.
+</p>

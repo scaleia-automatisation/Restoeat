@@ -96,7 +96,7 @@ Un client connecté ne voit que **ses propres commandes**. Un client invité sui
 
 ## 4. Sessions et connexion
 
-- Les cookies sont `HttpOnly`, `Secure` et `SameSite=Lax`, gérés par `@supabase/ssr`. Aucun jeton n'est conservé dans le `localStorage` côté web.
+- La session est conservée dans des cookies gérés par `@supabase/ssr` (`SameSite=Lax`, `Secure` en production), jamais dans le `localStorage`. Le jeton de session est court (1 heure) et renouvelé automatiquement ; le jeton de renouvellement est à usage unique. Les en-têtes de sécurité (CSP) limitent le risque d'injection de script.
 - Le middleware rafraîchit la session. Chaque page protégée revérifie l'utilisateur côté serveur (avec `getUser`, jamais avec le seul cookie) **et le statut du restaurant**.
 - Mot de passe oublié : lien de réinitialisation à usage unique et à durée limitée, envoyé par e-mail.
 - Les tentatives de connexion sont limitées (Supabase et limiteur applicatif). Un captcha protège l'inscription, la connexion après plusieurs échecs et la commande publique.

@@ -56,7 +56,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | notifications | `notifications` | |
 | parametres_restaurants | `parametres_restaurants` | |
 
-Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`.
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
 
 ---
 

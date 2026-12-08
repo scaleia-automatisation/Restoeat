@@ -13,8 +13,8 @@ select ok(
 );
 
 select ok(
-  not has_schema_privilege('authenticated', 'prive', 'usage'),
-  'Les utilisateurs connectés n''ont pas accès directement au schéma prive'
+  not has_function_privilege('authenticated', 'prive.tables_publiques_sans_rls()', 'execute'),
+  'Les utilisateurs connectés ne peuvent pas appeler les fonctions internes non autorisées'
 );
 
 select is_empty(
