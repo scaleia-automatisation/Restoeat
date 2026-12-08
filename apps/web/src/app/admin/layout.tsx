@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { MenuLateral } from "@/components/navigation/menu-lateral";
-import { estSuperAdmin, exigerUtilisateur } from "@/lib/auth/utilisateur";
+import { exigerSuperAdmin } from "@/lib/auth/super-admin";
 import { BarreCompte } from "@/modules/auth/composants/barre-compte";
 import { MENU_ADMIN } from "@/modules/admin/navigation";
 
@@ -9,11 +8,7 @@ import { MENU_ADMIN } from "@/modules/admin/navigation";
  * La base de données applique la même règle (prive.est_super_admin) : ce contrôle n'est qu'une première barrière.
  */
 export default async function MiseEnPageAdmin({ children }: { children: React.ReactNode }) {
-  const utilisateur = await exigerUtilisateur("/admin");
-  if (!estSuperAdmin(utilisateur)) redirect("/compte");
-  if (!utilisateur.doubleAuthentificationActive) {
-    redirect("/compte/securite?obligatoire=1&suivant=/admin");
-  }
+  const utilisateur = await exigerSuperAdmin();
   return (
     <>
       <BarreCompte utilisateur={utilisateur} />

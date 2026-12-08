@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { exigerSuperAdmin } from "@/lib/auth/super-admin";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import type { StatutRestaurant } from "@/modules/restaurants/requetes";
 
@@ -19,6 +20,7 @@ export interface StatistiquesPlateforme {
 }
 
 export async function statistiquesPlateforme(): Promise<StatistiquesPlateforme> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("admin_statistiques");
   if (error) throw new Error("Lecture des statistiques impossible");
@@ -52,6 +54,7 @@ export async function listeRestaurants(filtres: {
   recherche?: string;
   statut?: string;
 }): Promise<LigneRestaurantAdmin[]> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   let requete = supabase
     .from("restaurants")
@@ -78,6 +81,7 @@ export interface LigneOrganisationAdmin {
 }
 
 export async function listeOrganisations(): Promise<LigneOrganisationAdmin[]> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
     .from("organisations")
@@ -107,6 +111,7 @@ export async function listeUtilisateurs(
   recherche: string,
   page: number,
 ): Promise<LigneUtilisateurAdmin[]> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("admin_utilisateurs", {
     recherche: recherche.trim() || null,
@@ -135,6 +140,7 @@ export async function journalActivite(filtres: {
   restaurantId?: string;
   limite?: number;
 }): Promise<EntreeJournalAdmin[]> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   let requete = supabase
     .from("journaux_activite")
@@ -161,6 +167,7 @@ export interface AccesSupportAdmin {
 }
 
 export async function accesSupportRestaurant(restaurantId: string): Promise<AccesSupportAdmin[]> {
+  await exigerSuperAdmin();
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
     .from("acces_support")
@@ -177,6 +184,7 @@ export interface ParametresPlateforme {
   delaiGraceJours: number;
 }
 
+// Lisible par tout utilisateur connecté pour les clés publiques (coordonnées du support, paiement).
 export const parametresPlateforme = cache(async (): Promise<ParametresPlateforme> => {
   const supabase = await creerClientServeur();
   const { data } = await supabase.from("parametres_plateforme").select("cle, valeur");

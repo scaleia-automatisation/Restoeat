@@ -99,8 +99,9 @@ select throws_ok($$ select public.admin_statistiques() $$, '42501', null,
 select is((select count(*)::int from public.acces_support), 0, 'Ni aux accès support');
 select is((select count(*)::int from public.mon_acces_support((select restaurant from ids))), 0,
   'Et n''a aucun accès support en cours');
-select is((select array_agg(cle) from public.parametres_plateforme), array['contact_support'],
-  'Il ne lit que les coordonnées du support');
+select is((select array_agg(cle order by cle) from public.parametres_plateforme),
+  array['contact_support', 'paiement_manuel'],
+  'Il ne lit que les coordonnées publiques (support et paiement)');
 update public.parametres_plateforme set valeur = '"pirate"';
 reset role;
 select is((select valeur from public.parametres_plateforme where cle = 'contact_support') ->> 'nom', 'Restoeat',

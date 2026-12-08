@@ -89,6 +89,7 @@ test.describe("administration", () => {
     const contexte = await browser.newContext();
     const pageProprietaire = await contexte.newPage();
     await seConnecter(pageProprietaire, proprietaire);
+    await expect(pageProprietaire).toHaveURL(/\/app$/);
     await pageProprietaire.goto(`/app/${restaurant.slug}`);
     await expect(pageProprietaire.getByText(emailSupport)).toBeVisible();
     await contexte.close();
