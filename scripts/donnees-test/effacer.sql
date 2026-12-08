@@ -3,7 +3,8 @@
 -- (et tout ce qui a été fait ensuite dans les restaurants [TEST] pendant les essais).
 --
 -- Ce qui est effacé :
---   - les restaurants dont le nom commence par « [TEST] », leur organisation et tout leur contenu
+--   - les restaurants dont le nom commence par « [TEST] » ou créés par un compte de test
+--     (restaurants de démonstration compris), leur organisation et tout leur contenu
 --     (carte, commandes, encaissements, clôtures, journaux...) ;
 --   - les comptes marqués "donnees_test": true (e-mails @test.restoeat.local et identifiants test-...).
 -- Rien d'autre n'est touché : les vrais restaurants gardent leurs données et leurs journaux.
@@ -15,16 +16,20 @@
 
 begin;
 
-create temporary table test_restaurants on commit drop as
-  select id, organisation_id from public.restaurants where nom like '[TEST]%';
 create temporary table test_utilisateurs on commit drop as
   select id from auth.users where raw_user_meta_data ->> 'donnees_test' = 'true';
+-- Restaurants [TEST], et ceux créés par un compte de test (dont les restaurants de démonstration
+-- de la marketplace, scripts/donnees-test/demo/).
+create temporary table test_restaurants on commit drop as
+  select id, organisation_id from public.restaurants
+  where nom like '[TEST]%' or cree_par in (select id from pg_temp.test_utilisateurs);
 
 -- Une organisation qui a aussi un vrai restaurant n'est jamais effacée.
 create temporary table test_organisations on commit drop as
   select distinct t.organisation_id as id from pg_temp.test_restaurants t
   where not exists (select 1 from public.restaurants r
-                    where r.organisation_id = t.organisation_id and r.nom not like '[TEST]%');
+                    where r.organisation_id = t.organisation_id
+                      and r.id not in (select id from pg_temp.test_restaurants));
 
 -- Les protections (déclencheurs) sont suspendues jusqu'à la fin de la transaction.
 set local session_replication_role = replica;
@@ -87,7 +92,9 @@ delete from auth.users where id in (select id from pg_temp.test_utilisateurs);
 
 -- Contrôle : tout doit être à zéro.
 select
-  (select count(*) from public.restaurants where nom like '[TEST]%') as restaurants_test_restants,
+  (select count(*) from public.restaurants r where r.nom like '[TEST]%' or exists (
+     select 1 from auth.users u where u.id = r.cree_par and u.raw_user_meta_data ->> 'donnees_test' = 'true'))
+    as restaurants_test_restants,
   (select count(*) from auth.users where raw_user_meta_data ->> 'donnees_test' = 'true') as comptes_test_restants;
 
 commit;

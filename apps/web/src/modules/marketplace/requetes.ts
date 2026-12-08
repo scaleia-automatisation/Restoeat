@@ -11,6 +11,14 @@ export interface CuisineAccueil {
   restaurants: number;
 }
 
+/** Produit vedette d'une mise en avant (bannière de l'accueil), s'il est en vente en ligne. */
+export interface ProduitVedette {
+  id: string;
+  nom: string;
+  prix: number;
+  image: string | null;
+}
+
 export interface RestaurantAvant {
   slug: string;
   nom: string;
@@ -18,7 +26,10 @@ export interface RestaurantAvant {
   titre: string | null;
   logo: string | null;
   couverture: string | null;
+  couleur: string | null;
+  devise: Devise;
   ouvert: boolean;
+  produit: ProduitVedette | null;
 }
 
 export interface AccueilMarketplace {
@@ -242,12 +253,14 @@ export interface AdminMarketplace {
     fin: string | null;
     active: boolean;
     restaurant: { nom: string; slug: string } | null;
+    /** Nom du produit vedette tel qu'affiché dans la bannière (mises en avant en cours). */
+    produit: string | null;
   }[];
 }
 
 export async function adminMarketplace(): Promise<AdminMarketplace> {
   const supabase = await creerClientServeur();
-  const [{ data: cuisines }, { data: misesEnAvant }] = await Promise.all([
+  const [{ data: cuisines }, { data: misesEnAvant }, accueil] = await Promise.all([
     supabase
       .from("categories_cuisine")
       .select("id, nom, slug, position, actif")
@@ -255,23 +268,29 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
       .order("nom"),
     supabase
       .from("mises_en_avant")
-      .select("id, titre, debut, fin, restaurants(nom, slug)")
+      .select("id, titre, debut, fin, produit_id, restaurants(nom, slug)")
       .order("debut", { ascending: false })
       .limit(100),
+    // Le Super Admin ne lit pas les cartes des restaurants : le produit vedette vient de la bannière publique.
+    accueilMarketplace(),
   ]);
+  const vedettes = new Map(accueil.mis_en_avant.map((m) => [m.slug, m.produit?.nom ?? null]));
   const maintenant = Date.now();
   return {
     cuisines: cuisines ?? [],
-    misesEnAvant: (misesEnAvant ?? []).map((m) => ({
-      id: m.id,
-      titre: m.titre,
-      debut: m.debut,
-      fin: m.fin,
-      active:
+    misesEnAvant: (misesEnAvant ?? []).map((m) => {
+      const restaurant = (m.restaurants as unknown as { nom: string; slug: string } | null) ?? null;
+      const active =
         new Date(m.debut).getTime() <= maintenant &&
-        (!m.fin || new Date(m.fin).getTime() > maintenant),
-      restaurant: (m.restaurants as unknown as { nom: string; slug: string } | null) ?? null,
-    })),
+        (!m.fin || new Date(m.fin).getTime() > maintenant);
+      let produit: string | null = null;
+      if (m.produit_id) {
+        produit = active
+          ? (vedettes.get(restaurant?.slug ?? "") ?? "Produit retiré de la vente en ligne")
+          : "Produit vedette";
+      }
+      return { id: m.id, titre: m.titre, debut: m.debut, fin: m.fin, active, restaurant, produit };
+    }),
   };
 }
 

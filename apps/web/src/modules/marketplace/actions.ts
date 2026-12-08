@@ -12,6 +12,7 @@ import { journaliser } from "@/lib/journal";
 import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { envoyerImage } from "@/modules/catalogue/images";
+import type { Vitrine } from "@/modules/marketplace/requetes";
 import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes";
 
 const REFUS = "Vous n'avez pas le droit de modifier la vitrine.";
@@ -237,19 +238,26 @@ const schemaMiseEnAvant = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Indiquez l'adresse du restaurant (ex. chez-awa)."),
   titre: z.string().trim().max(80, "80 caractères au maximum.").default(""),
+  produit: z.string().trim().max(120, "120 caractères au maximum.").default(""),
   jours: z.coerce.number().int().min(1, "Au moins 1 jour.").max(365, "365 jours au maximum."),
 });
+
+/** Nom comparé sans accents, majuscules ni espaces en trop (« poulet dg » = « Poulet DG »). */
+function normaliserNom(nom: string): string {
+  return nom.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+}
 
 export async function ajouterMiseEnAvant(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["slug", "titre", "jours"]);
+  const valeurs = valeursSaisies(formData, ["slug", "titre", "produit", "jours"]);
   const administrateur = await superAdminVerifie();
   if (!administrateur) return erreurSimple("ACCES_REFUSE", REFUS_ADMIN, valeurs);
   const analyse = schemaMiseEnAvant.safeParse({
     slug: formData.get("slug"),
     titre: formData.get("titre") ?? "",
+    produit: formData.get("produit") ?? "",
     jours: formData.get("jours"),
   });
   if (!analyse.success) {
@@ -266,10 +274,35 @@ export async function ajouterMiseEnAvant(
     .eq("slug", analyse.data.slug)
     .maybeSingle();
   if (!restaurant) return erreurSimple("DONNEES_INVALIDES", "Restaurant introuvable.", valeurs);
+  // Produit vedette (bannière) : cherché par son nom dans la vitrine publique du restaurant,
+  // ce qui garantit qu'il est en vente en ligne.
+  let produitId: string | null = null;
+  if (analyse.data.produit) {
+    const { data: vitrine } = await supabase.rpc("vitrine_restaurant", {
+      slug_restaurant: analyse.data.slug,
+    });
+    const cherche = normaliserNom(analyse.data.produit);
+    const produit = ((vitrine as Vitrine | null)?.produits ?? []).find(
+      (p) => normaliserNom(p.nom) === cherche,
+    );
+    if (!produit) {
+      return erreurSimple(
+        "DONNEES_INVALIDES",
+        "Produit introuvable dans la vitrine de ce restaurant (vérifiez son nom et qu'il est visible en ligne).",
+        valeurs,
+      );
+    }
+    produitId = produit.id;
+  }
   const fin = new Date(Date.now() + analyse.data.jours * 86_400_000).toISOString();
   const { data, error } = await supabase
     .from("mises_en_avant")
-    .insert({ restaurant_id: restaurant.id, titre: analyse.data.titre || null, fin })
+    .insert({
+      restaurant_id: restaurant.id,
+      titre: analyse.data.titre || null,
+      produit_id: produitId,
+      fin,
+    })
     .select("id")
     .single();
   if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Ajout impossible.", valeurs);
@@ -280,7 +313,7 @@ export async function ajouterMiseEnAvant(
     restaurantId: restaurant.id,
     cibleTable: "mises_en_avant",
     cibleId: data.id,
-    details: { jours: analyse.data.jours },
+    details: { jours: analyse.data.jours, produit_id: produitId },
     adresseIp: await adresseIp(),
   });
   revalidatePath("/admin/marketplace");

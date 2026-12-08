@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Carte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
+import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
 import { CarteRestaurant } from "@/modules/marketplace/composants/carte-restaurant";
 import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
 import { accueilMarketplace, rechercherRestaurants } from "@/modules/marketplace/requetes";
@@ -46,6 +47,7 @@ export default async function PageRestaurants({
     }),
   ]);
   const cuisineChoisie = accueil.cuisines.find((c) => c.slug === cuisine);
+  const filtre = Boolean(cuisine || recherche || ville || ouverts || position);
 
   return (
     <>
@@ -65,13 +67,14 @@ export default async function PageRestaurants({
           {position ? (
             <span className="text-texte-doux">Triés du plus proche au plus loin.</span>
           ) : null}
-          {cuisineChoisie || recherche || ville || ouverts || position ? (
+          {filtre ? (
             <Link href="/restaurants" className="text-marque hover:underline">
               Effacer les filtres
             </Link>
           ) : null}
         </div>
       </Carte>
+      {filtre ? null : <BanniereVedettes restaurants={accueil.mis_en_avant} />}
       <p className="text-sm text-texte-doux" aria-live="polite">
         {restaurants.length === 0
           ? "Aucun restaurant ne correspond à votre recherche."

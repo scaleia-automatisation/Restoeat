@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChefHat } from "lucide-react";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
+import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
 import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { accueilMarketplace } from "@/modules/marketplace/requetes";
@@ -9,6 +10,8 @@ import { accueilMarketplace } from "@/modules/marketplace/requetes";
 export default async function Accueil() {
   const accueil = await accueilMarketplace();
   const cuisines = accueil.cuisines.filter((cuisine) => cuisine.restaurants > 0);
+  // Les restaurants à la une avec un produit vedette sont dans la bannière ; les autres, dans la liste.
+  const aLaUne = accueil.mis_en_avant.filter((restaurant) => restaurant.produit === null);
   return (
     <>
       <section className="flex flex-col items-center gap-4 py-6 text-center">
@@ -28,7 +31,9 @@ export default async function Accueil() {
         </div>
       </Carte>
 
-      {accueil.mis_en_avant.length > 0 ? (
+      <BanniereVedettes restaurants={accueil.mis_en_avant} />
+
+      {aLaUne.length > 0 ? (
         <section aria-labelledby="titre-une" className="flex flex-col gap-3">
           <h2 id="titre-une" className="text-xl font-semibold">
             À la une
@@ -37,7 +42,7 @@ export default async function Accueil() {
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
             aria-label="Restaurants à la une"
           >
-            {accueil.mis_en_avant.map((restaurant) => (
+            {aLaUne.map((restaurant) => (
               <li key={restaurant.slug}>
                 <Link
                   href={`/restaurants/${restaurant.slug}`}

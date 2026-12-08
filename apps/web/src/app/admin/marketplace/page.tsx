@@ -69,6 +69,7 @@ export default async function PageAdminMarketplace() {
         <TitreCarte>Restaurants à la une</TitreCarte>
         <DescriptionCarte>
           Affichés en tête de l&apos;accueil et des résultats de recherche pendant la durée choisie.
+          Avec un produit vedette, le restaurant apparaît dans la bannière « Les plats à la une ».
         </DescriptionCarte>
         {misesEnAvant.length > 0 ? (
           <ul className="mt-4 divide-y divide-bordure" aria-label="Mises en avant">
@@ -91,6 +92,7 @@ export default async function PageAdminMarketplace() {
                     </span>
                     <span className="text-sm text-texte-doux">
                       {m.titre ? `${m.titre} · ` : ""}
+                      {m.produit ? `${m.produit} · ` : ""}
                       jusqu&apos;au {m.fin ? formaterDateHeure(m.fin, FUSEAU) : "retrait"}
                     </span>
                   </span>
@@ -117,6 +119,12 @@ export default async function PageAdminMarketplace() {
                 aide: "La fin de son lien, par exemple chez-awa.",
               },
               { type: "texte", name: "titre", libelle: "Accroche (facultatif)" },
+              {
+                type: "texte",
+                name: "produit",
+                libelle: "Produit vedette (facultatif)",
+                aide: "Nom d'un produit de sa carte en ligne, par exemple Thiéboudienne : il s'affiche dans la bannière de la marketplace avec sa photo et son prix.",
+              },
               {
                 type: "texte",
                 name: "jours",
