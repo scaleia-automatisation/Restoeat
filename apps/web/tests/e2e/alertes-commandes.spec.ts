@@ -21,6 +21,11 @@ test.describe("Alertes de nouvelles commandes", () => {
     const proprietaire = await creerCompteConfirme("alerte", "Awa");
     const restaurant = await creerRestaurantPour(proprietaire, `Alerte ${Date.now()}`);
     const admin = clientAdmin();
+    // La commande par QR code demande une vitrine publique.
+    await admin
+      .from("restaurants")
+      .update({ presence_marketplace: "vitrine" })
+      .eq("id", restaurant.id);
     await admin.from("horaires_restaurants").insert(
       [1, 2, 3, 4, 5, 6, 7].map((jour) => ({
         restaurant_id: restaurant.id,
