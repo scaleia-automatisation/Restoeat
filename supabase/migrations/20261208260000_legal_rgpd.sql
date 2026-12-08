@@ -121,6 +121,7 @@ alter table public.demandes_rgpd enable row level security;
 -- Lecture de ses propres demandes ; le Super Admin voit tout. Écritures par fonctions seulement.
 create policy demandes_rgpd_lecture on public.demandes_rgpd for select to authenticated
   using (utilisateur_id = (select auth.uid()) or (select prive.est_super_admin()));
+revoke all on public.demandes_rgpd from anon, authenticated;
 grant select on public.demandes_rgpd to authenticated;
 
 -- Dépôt d'une demande, connecté ou non (le formulaire public demande l'e-mail).

@@ -28,3 +28,11 @@ $$;
 
 grant usage on schema auth, extensions to anon, authenticated, service_role;
 grant execute on all functions in schema auth to anon, authenticated, service_role;
+
+-- Comme Supabase : toute nouvelle table, séquence ou fonction du schéma public est
+-- accessible par défaut aux rôles de l'API. Chaque migration doit donc retirer
+-- explicitement les droits qu'elle ne veut pas donner (vérifié par 25_securite).
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
