@@ -66,7 +66,7 @@ test.describe("postes et écrans de préparation", () => {
     const nouvelEcran = page.getByRole("form", { name: "Nouvel écran" });
     await nouvelEcran.getByLabel("Nom de l'écran").fill("Cuisine");
     await nouvelEcran.getByRole("button", { name: "Ajouter l'écran" }).click();
-    await expect(page.getByRole("heading", { name: "Cuisine" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cuisine", exact: true })).toBeVisible();
     const adresseCuisine = page.url();
     const idCuisine = adresseCuisine.split("/").pop()!;
 
@@ -74,7 +74,7 @@ test.describe("postes et écrans de préparation", () => {
     await nouvelEcran.getByLabel("Nom de l'écran").fill("Bar");
     await nouvelEcran.getByLabel("Type").selectOption("preparation");
     await nouvelEcran.getByRole("button", { name: "Ajouter l'écran" }).click();
-    await expect(page.getByRole("heading", { name: "Bar" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bar", exact: true })).toBeVisible();
     const adresseBar = page.url();
     const affectations = page.getByRole("form", { name: "Affectations de l'écran" });
     await affectations.getByRole("group", { name: "Postes" }).getByLabel("Bar").check();
@@ -84,7 +84,7 @@ test.describe("postes et écrans de préparation", () => {
     // 4. L'écran cuisine est ouvert dans un autre onglet, vide.
     const ecran = await page.context().newPage();
     await ecran.goto(`/ecran/${idCuisine}`);
-    await expect(ecran.getByRole("heading", { name: "Cuisine" })).toBeVisible();
+    await expect(ecran.getByRole("heading", { name: "Cuisine", exact: true })).toBeVisible();
     await expect(ecran.getByText("Aucune commande en cours.")).toBeVisible();
     await expect(ecran.getByText("En ligne")).toBeVisible();
 
@@ -132,7 +132,7 @@ test.describe("postes et écrans de préparation", () => {
     await appareil.getByLabel("Code d'appairage").fill(code.toLowerCase());
     await appareil.getByRole("button", { name: "Appairer cet écran" }).click();
     await expect(appareil).toHaveURL(/\/ecran$/);
-    await expect(appareil.getByRole("heading", { name: "Bar" })).toBeVisible();
+    await expect(appareil.getByRole("heading", { name: "Bar", exact: true })).toBeVisible();
     const carteBar = appareil.getByRole("listitem", { name: "Commande 1" });
     await expect(carteBar).toContainText("1 × Soda");
     await expect(carteBar).not.toContainText("Burger");

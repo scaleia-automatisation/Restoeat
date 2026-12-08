@@ -290,7 +290,6 @@ export async function supprimerEcran(restaurantId: string, ecranId: string): Pro
 export async function genererCodeAppairage(
   restaurantId: string,
   ecranId: string,
-  _etat: EtatFormulaire,
 ): Promise<EtatFormulaire> {
   const restaurant = await restaurantParId(restaurantId);
   if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS);
