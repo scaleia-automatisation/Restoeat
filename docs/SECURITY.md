@@ -1,39 +1,41 @@
 # Sécurité
 
-La sécurité est vérifiée à **trois niveaux** : l'interface (confort), le serveur Next.js (validation) et la base de données (garantie). Le niveau qui fait foi est la base de données.
+La sécurité est vérifiée à **trois niveaux** : l'interface (pour le confort), le serveur Next.js (pour la validation) et la base de données (pour la garantie). C'est la base de données qui fait foi.
 
 ---
 
 ## 1. Règles non négociables
 
-1. **RLS activé sur toutes les tables du schéma `public`**, sans exception. Une table sans politique ne renvoie rien (refus par défaut).
-2. **Ne jamais faire confiance à un identifiant envoyé par le navigateur** (`etablissement_id`, prix, rôle, statut). Le serveur relit l'utilisateur depuis la session et la base vérifie l'appartenance.
-3. **Les prix et totaux sont toujours recalculés côté serveur** à partir du catalogue. Un prix envoyé par le navigateur est ignoré.
-4. **La clé secrète Supabase n'existe que côté serveur** (webhook Stripe, Super Admin, appairage). Jamais dans le code client, jamais dans un préfixe `NEXT_PUBLIC_`.
-5. **Aucune clé dans le dépôt.** Le fichier de clés local est ignoré par git ; la production utilise les variables d'environnement de l'hébergeur.
-6. **Paiements et journal en ajout seul** : aucune politique de modification ni de suppression.
+1. **RLS est activé sur toutes les tables du schéma `public`**, sans exception. Une table sans politique ne renvoie rien : le refus est la règle par défaut.
+2. **Ne jamais faire confiance à une valeur envoyée par le navigateur** (`restaurant_id`, prix, rôle, statut, montant restant). Le serveur relit l'utilisateur depuis la session et la base vérifie l'appartenance et les droits.
+3. **Les prix, totaux et soldes sont toujours recalculés côté serveur** à partir du catalogue et des encaissements.
+4. **La clé secrète Supabase n'existe que côté serveur** : webhook Stripe, actions Super Admin, appairage des appareils. Elle n'apparaît jamais dans le code client ni dans une variable `NEXT_PUBLIC_`.
+5. **Aucune clé dans le dépôt.** Le fichier de clés local est ignoré par git. La production utilise les variables d'environnement de l'hébergeur.
+6. **Encaissements, validations de préparation et journaux en ajout seul** : aucune politique de modification ni de suppression.
+7. **Les fonctionnalités Premium sont bloquées en base**, pas seulement cachées dans l'interface.
 
 ---
 
 ## 2. Isolation multi-tenant
 
-Chaque table métier a une colonne `etablissement_id`. Toutes les politiques suivent le même modèle :
+Toute donnée d'un restaurant porte `restaurant_id`. Toutes les politiques suivent le même modèle :
 
 ```sql
--- Lecture : seulement les établissements accessibles (et non suspendus)
+-- Lecture : seulement les restaurants accessibles (et non suspendus)
 create policy produits_lecture on produits for select to authenticated
-  using (etablissement_id in (select prive.etablissements_accessibles()));
+  using (restaurant_id in (select prive.restaurants_accessibles()));
 
--- Écriture : en plus, la permission nécessaire
+-- Écriture : il faut en plus la permission
 create policy produits_modification on produits for update to authenticated
-  using  (prive.a_permission(etablissement_id, 'catalogue.modifier'))
-  with check (prive.a_permission(etablissement_id, 'catalogue.modifier'));
+  using      ((select prive.a_permission(restaurant_id, 'catalogue.modifier')))
+  with check ((select prive.a_permission(restaurant_id, 'catalogue.modifier')));
 ```
 
-- Les fonctions du schéma `prive` sont `security definer`, avec `search_path` fixé, et ne sont pas exposées par l'API.
-- Les appels sont encapsulés dans `(select ...)` pour que PostgreSQL les calcule une seule fois par requête (performance).
-- Les clés étrangères entre tables d'un même restaurant sont contrôlées : une ligne de commande ne peut pas pointer vers le produit d'un autre établissement (contrôle dans les fonctions et par contraintes composites `(etablissement_id, id)`).
-- **Tests obligatoires** : pour chaque table, un test automatique vérifie qu'un utilisateur du restaurant A ne peut ni lire, ni créer, ni modifier, ni supprimer une donnée du restaurant B (voir `TESTS.md`).
+- Les fonctions du schéma `prive` sont `security definer`, avec un `search_path` fixé. L'API ne les expose pas.
+- Elles sont appelées dans `(select ...)` pour que PostgreSQL ne les calcule qu'une fois par requête, ce qui compte pour les performances.
+- Les liens entre tables d'un même restaurant sont contrôlés : une ligne de commande ne peut pas pointer vers le produit d'un autre restaurant. Ce contrôle passe par les fonctions et par des clés étrangères composites `(restaurant_id, id)`.
+- Les données d'organisation (catalogue central) sont lisibles par les restaurants de l'organisation et modifiables seulement par les rôles d'organisation.
+- **Tests obligatoires :** pour chaque table, un test automatique vérifie qu'un utilisateur du restaurant A ne peut ni lire, ni créer, ni modifier, ni supprimer une donnée du restaurant B (voir `TESTS.md`).
 
 ---
 
@@ -43,126 +45,146 @@ create policy produits_modification on produits for update to authenticated
 
 | Rôle | Accès |
 |---|---|
-| Super Admin `proprietaire` | Tout l'espace `/admin`, actions sensibles (suspendre, réactiver, offres) |
-| Super Admin `support` | Lecture seule dans `/admin` |
+| `super_admin` | Tout l'espace `/admin` et les actions sensibles : suspendre, réactiver, gérer les plans et les modules |
+| `support_plateforme` | Lecture dans `/admin`, plus les accès support temporaires |
 
-Le Super Admin doit être connecté **avec double authentification (TOTP)** : la fonction `prive.est_super_admin()` vérifie le niveau d'authentification `aal2` dans le jeton. Toutes ses actions sont journalisées. Il ne voit les données d'un restaurant que via l'espace `/admin`, en lecture, et chaque consultation est journalisée.
+- Le Super Admin doit être connecté **avec la double authentification (TOTP)**. La fonction `prive.est_super_admin()` exige le niveau `aal2` dans le jeton.
+- Ses lectures transverses (toutes les cartes, toutes les commandes) passent par l'espace `/admin`, côté serveur. Les données ne sont jamais mélangées entre restaurants dans l'interface.
+- **Accès support temporaire :** pour entrer dans l'espace d'un restaurant, l'administrateur crée un `acces_support` avec un motif et une durée limitée. Pendant cette durée, `prive.restaurants_accessibles()` inclut ce restaurant pour lui seul. Un bandeau signale l'accès et chaque action est journalisée avec la référence de l'accès.
 
-### 3.2 Établissement
+### 3.2 Restaurant : rôles système
 
-| Permission | Propriétaire | Gérant | Caissier | Serveur | Cuisine |
-|---|:-:|:-:|:-:|:-:|:-:|
-| `tableau_de_bord.voir` | ✓ | ✓ | | | |
-| `commandes.creer` | ✓ | ✓ | ✓ | ✓ | |
-| `commandes.annuler` | ✓ | ✓ | | | |
-| `paiements.encaisser` | ✓ | ✓ | ✓ | (option) | |
-| `paiements.annuler` | ✓ | ✓ | | | |
-| `caisse.cloturer` | ✓ | ✓ | (option) | | |
-| `preparation.valider` | ✓ | ✓ | | | ✓ |
-| `catalogue.modifier` | ✓ | ✓ | | | |
-| `catalogue.rupture` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `equipe.gerer` | ✓ | ✓ (sauf propriétaires) | | | |
-| `materiel.gerer` (écrans, imprimantes) | ✓ | ✓ | | | |
-| `statistiques.voir` | ✓ | ✓ | | | |
-| `abonnement.gerer` | ✓ | | | | |
-| `parametres.modifier` | ✓ | ✓ | | | |
+| Permission | Propr. | Admin resto | Respons. | Caissier | Serveur | Cuisinier | Gest. carte |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Tableau de bord | ✓ | ✓ | ✓ | | | | |
+| Créer une commande | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| Annuler une commande | ✓ | ✓ | ✓ | | | | |
+| Enregistrer un encaissement | ✓ | ✓ | ✓ | ✓ | (option) | | |
+| Annuler ou corriger un encaissement, rembourser | ✓ | ✓ | ✓ | | | | |
+| Regrouper des commandes | ✓ | ✓ | ✓ | ✓ | | | |
+| Clôturer la caisse | ✓ | ✓ | ✓ | (option) | | | |
+| Changer le statut de préparation | ✓ | ✓ | ✓ | | | ✓ | |
+| Corriger une validation de préparation | ✓ | ✓ | ✓ | | | | |
+| Modifier produits, compositions, catégories | ✓ | ✓ | ✓ | | | | ✓ |
+| Mettre en rupture | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Horaires | ✓ | ✓ | ✓ | | | | |
+| Clients | ✓ | ✓ | ✓ | ✓ | ✓ | | |
+| Employés et rôles | ✓ | ✓ | | | | | |
+| Écrans, imprimantes | ✓ | ✓ | ✓ | | | | |
+| Statistiques | ✓ | ✓ | ✓ | | | | |
+| Paramètres, marketplace | ✓ | ✓ | | | | | |
+| Abonnement | ✓ | | | | | | |
 
-- Le catalogue des permissions est défini une seule fois dans `packages/shared` et dans la base.
-- Le propriétaire peut accorder ou retirer une permission à un membre (`permissions_membres`).
-- Il y a toujours au moins un propriétaire par établissement.
-- **Groupes** : un `proprietaire_groupe` a les droits propriétaire sur tous les établissements du groupe.
+- Le catalogue des permissions est défini une seule fois, dans la base et dans `packages/shared`.
+- Premium : rôles personnalisés et ajustements par employé. Un employé ne peut jamais donner une permission qu'il n'a pas.
+- Il y a toujours au moins un propriétaire par restaurant.
+- **Organisations :** un `proprietaire_organisation` a les droits de propriétaire sur tous les restaurants de l'organisation. Un `gestionnaire_organisation` gère le catalogue central et consulte les statistiques.
 
 ### 3.3 Appareils
 
 Les écrans et le Print Bridge se connectent avec un **compte technique** limité, créé à l'appairage :
-- Un écran lit uniquement les commandes et lignes de son établissement, et peut marquer une ligne terminée (si l'écran est de type préparation).
-- Un Print Bridge lit et met à jour uniquement les travaux d'impression des imprimantes qui lui sont rattachées.
-- Révocation immédiate depuis l'espace restaurant.
+- un écran ne lit que les commandes et tâches de son restaurant, **filtrées sur ses postes et catégories**. Un écran de préparation peut valider les tâches de ses postes. Un écran public ne reçoit que le numéro, le prénom, le statut et le temps estimé ;
+- un écran n'a accès à aucune donnée de gestion (paramètres, chiffre d'affaires, clients) ;
+- un Print Bridge ne lit et ne met à jour que les travaux des imprimantes qui lui sont rattachées ;
+- la révocation est immédiate depuis l'espace restaurant.
+
+### 3.4 Clients de la marketplace
+
+Un client connecté ne voit que **ses propres commandes**. Un client invité suit sa commande par un lien secret (`code_suivi`) qui affiche seulement le statut, le numéro et le temps estimé.
 
 ---
 
-## 4. Sessions
+## 4. Sessions et connexion
 
-- Cookies `HttpOnly`, `Secure`, `SameSite=Lax`, gérés par `@supabase/ssr`. Aucun jeton dans `localStorage` côté web.
-- Le middleware rafraîchit la session ; chaque page protégée revérifie l'utilisateur côté serveur (`getUser`, jamais seulement le cookie).
-- Déconnexion de tous les appareils possible depuis le profil.
-- Changement rapide d'employé sur la caisse par code PIN : le PIN identifie l'employé pour la traçabilité, mais la session reste celle du poste ouvert par un gérant. Les PIN sont hachés et limités en tentatives.
-- Limitation des tentatives de connexion (Supabase) + captcha sur l'inscription et la commande publique.
+- Les cookies sont `HttpOnly`, `Secure` et `SameSite=Lax`, gérés par `@supabase/ssr`. Aucun jeton n'est conservé dans le `localStorage` côté web.
+- Le middleware rafraîchit la session. Chaque page protégée revérifie l'utilisateur côté serveur (avec `getUser`, jamais avec le seul cookie) **et le statut du restaurant**.
+- Mot de passe oublié : lien de réinitialisation à usage unique et à durée limitée, envoyé par e-mail.
+- Les tentatives de connexion sont limitées (Supabase et limiteur applicatif). Un captcha protège l'inscription, la connexion après plusieurs échecs et la commande publique.
+- Le code PIN de changement d'employé sur tablette est haché et limité en tentatives. Il identifie l'employé pour la traçabilité.
+- Un utilisateur peut déconnecter tous ses appareils depuis son profil.
 
 ---
 
-## 5. Suspension d'un établissement
+## 5. Suspension d'un restaurant
 
-Quand le Super Admin suspend (ou quand Stripe signale un impayé non régularisé, après le délai de grâce) :
-
-1. `etablissements.statut = 'suspendu'` + motif + journal.
-2. **Effet immédiat dans la base** : `prive.etablissements_accessibles()` exclut l'établissement, donc toutes les lectures et écritures des membres et appareils renvoient vide ou sont refusées, même avec une session encore valide.
-3. **Invalidation des sessions** : suppression des sessions Supabase de tous les membres (qui n'appartiennent qu'à cet établissement) et de tous les appareils.
-4. Le middleware redirige toute page de l'espace restaurant et tout écran vers `/suspendu`, qui affiche le message bloquant. Le seul bouton disponible ferme le message (retour à l'écran de connexion).
-5. La vitrine publique affiche « Restaurant momentanément indisponible » ; aucune commande ne peut être créée.
-6. **Aucune donnée n'est supprimée.**
-
-Réactivation : après confirmation du paiement (webhook Stripe `invoice.paid`) ou action manuelle du Super Admin → statut `actif`, journal, les utilisateurs se reconnectent normalement.
+1. `restaurants.statut = 'suspendu'`, avec une entrée dans l'historique des suspensions et le journal.
+2. **Effet immédiat en base :** `prive.restaurants_accessibles()` exclut le restaurant. Toutes les lectures et écritures des employés et des appareils sont refusées ou renvoient un résultat vide, même avec une session encore valide.
+3. **Invalidation des sessions :** les sessions Supabase des appareils et des employés qui n'ont accès à aucun autre restaurant actif sont supprimées. Un employé qui travaille aussi ailleurs garde l'accès à l'autre restaurant.
+4. Le middleware redirige toute page de l'espace restaurant et tout écran vers la fenêtre bloquante. Le bouton « Fermer » ramène à l'écran de connexion.
+5. Le Print Bridge reçoit un refus et arrête les impressions automatiques.
+6. La vitrine reste visible, mais la création de commande est refusée en base.
+7. **Aucune donnée n'est supprimée.**
+8. La réactivation passe uniquement par une confirmation de paiement par Stripe (webhook signé) ou par une action de l'administrateur.
 
 ---
 
 ## 6. Marketplace publique
 
-- Lecture publique limitée à des **vues dédiées** (`vue_public_etablissements`, `vue_public_produits`) qui n'exposent que les champs nécessaires, pour les restaurants `actif` avec vente en ligne activée.
-- Création de commande publique uniquement via une route serveur : captcha, limitation de débit, recalcul des prix, vérification horaires/ruptures/zone de livraison.
-- Suivi de commande par `code_suivi` aléatoire non devinable ; affiche uniquement le statut et le numéro.
+- La lecture publique passe par des **vues dédiées** (`vue_public_restaurants`, `vue_public_produits`) qui n'exposent que les champs nécessaires des restaurants visibles.
+- Une commande publique ne peut être créée que par une route serveur : captcha, limitation de débit par adresse IP et par téléphone, recalcul des prix, contrôle des horaires, des ruptures et de la zone de livraison.
+- Le code de suivi est aléatoire et ne peut pas être deviné.
 
 ---
 
 ## 7. Stripe
 
-- Webhook vérifié par signature (`STRIPE_WEBHOOK_SECRET`), refus de tout événement non signé.
-- Idempotence : chaque identifiant d'événement est enregistré dans `evenements_stripe` avant traitement.
-- Aucune donnée de carte ne transite par Restoeat (Checkout et portail Stripe).
+- Le webhook est vérifié par signature. Tout événement non signé est refusé.
+- Idempotence : chaque identifiant d'événement est enregistré avant traitement.
+- Aucune donnée de carte ne transite par Restoeat : Checkout et portail client sont hébergés par Stripe.
 
 ---
 
 ## 8. Stockage de fichiers
 
-- Bucket `images` : lecture publique (images de menus), écriture limitée au chemin `<etablissement_id>/...` pour les membres ayant `catalogue.modifier`.
-- Types autorisés : JPEG, PNG, WebP ; taille max 5 Mo ; redimensionnement à l'affichage.
+- Bucket `images` : lecture publique (images de cartes, logos). L'écriture est limitée au chemin `<restaurant_id>/...` pour les rôles qui ont la permission correspondante.
+- Formats acceptés : JPEG, PNG et WebP, 5 Mo maximum.
 
 ---
 
 ## 9. Protection web
 
-- En-têtes : Content-Security-Policy, `X-Frame-Options: DENY` (sauf écrans si besoin), `Referrer-Policy`, HSTS.
-- Server Actions : protection CSRF intégrée de Next.js (vérification de l'origine).
-- Échappement automatique React ; aucun HTML brut injecté.
-- Dépendances : audit automatique (Dependabot) et mises à jour de sécurité Next.js suivies.
+- En-têtes : Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS.
+- Les Server Actions bénéficient de la protection CSRF de Next.js (vérification de l'origine).
+- React échappe automatiquement les contenus. Aucun HTML brut n'est injecté.
+- Dépendances surveillées par Dependabot. Les avis de sécurité Next.js et Supabase sont suivis et appliqués rapidement.
 
 ---
 
 ## 10. Journalisation
 
-Actions journalisées : connexion Super Admin, création/suspension/réactivation d'établissement, changement d'offre, invitation/retrait/changement de rôle, annulation de commande, paiement et annulation de paiement, clôture, modification de prix, appairage/révocation d'appareil, réimpression.
+Actions journalisées :
+- connexion Super Admin et accès support ;
+- création, modification, suspension, réactivation et résiliation d'un restaurant ;
+- changement de plan ou de module ;
+- invitation, retrait ou changement de rôle d'un employé ;
+- annulation de commande ;
+- encaissement, annulation, correction, remboursement, regroupement et clôture ;
+- modification de prix ;
+- correction d'une validation de préparation ;
+- appairage et révocation d'un appareil ;
+- réimpression.
 
-Le journal ne contient ni mot de passe, ni jeton, ni donnée de carte.
+Le journal ne contient jamais de mot de passe, de jeton ou de donnée de carte.
 
 ---
 
 ## 11. Données personnelles (RGPD)
 
-- Hébergement en Union européenne (Supabase UE, Vercel région Paris pour les fonctions).
-- Données clients limitées au nécessaire ; consentement marketing explicite.
-- Export et suppression (anonymisation) des données d'un client sur demande, sans toucher aux données comptables obligatoires.
-- Registre des traitements et contrat de sous-traitance (restaurant ↔ Restoeat) au bloc 23.
+- Hébergement dans l'Union européenne : Supabase en région UE, fonctions Vercel à Paris.
+- Les données clients sont limitées au nécessaire. Le consentement marketing est explicite et daté.
+- Les demandes d'export et de suppression des données d'un client sont traitées par anonymisation, sans toucher aux données comptables obligatoires. La procédure de suppression de compte est documentée.
+- La politique de conservation des données et le contrat de sous-traitance entre le restaurant et Restoeat sont rédigés au bloc des pages légales.
 
 ---
 
-## 12. Conformité caisse (loi anti-fraude TVA)
+## 12. Conformité caisse et fiscalité
 
-Restoeat enregistre des encaissements : c'est un **logiciel de caisse** au sens de l'article 286 du CGI. Depuis le 1er septembre 2026, un certificat délivré par un organisme accrédité (NF525 / LNE) est obligatoire ; un restaurant utilisant un logiciel non certifié risque 7 500 € d'amende.
+Restoeat enregistre des encaissements. **En France**, il est donc un logiciel de caisse au sens de l'article 286 du CGI. Depuis le 1er septembre 2026, un certificat délivré par un organisme accrédité (NF525 ou LNE) est obligatoire, et un restaurant qui utilise un logiciel non certifié risque 7 500 € d'amende. Les autres pays (Sénégal, Côte d'Ivoire…) ont leurs propres règles, à vérifier pays par pays.
 
-La conception intègre dès le départ les quatre exigences (inaltérabilité, sécurisation, conservation, archivage) :
-- paiements et tickets en ajout seul, corrections par contre-passation ;
-- chaînage d'empreintes (SHA-256) entre paiements, tickets et clôtures ;
-- clôtures journalières, mensuelles, annuelles scellées ;
-- conservation 6 ans et export d'archives signées.
+La conception reprend dès le départ les quatre exigences françaises : inaltérabilité, sécurisation, conservation et archivage.
+- Encaissements et tickets en ajout seul, corrections par contre-passation.
+- Chaînage d'empreintes SHA-256 entre encaissements, tickets et clôtures.
+- Clôtures journalières, mensuelles et annuelles scellées.
+- Conservation pendant 6 ans et export d'archives signées.
 
-La certification elle-même est une démarche administrative et payante à mener avant la commercialisation du module caisse (décision D1 dans `ROADMAP.md`).
+**Restoeat ne se présentera jamais comme certifié** tant que la certification n'est pas obtenue (décision D1 dans `ROADMAP.md`).

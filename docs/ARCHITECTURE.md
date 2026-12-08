@@ -87,11 +87,14 @@ restoeat/
 │   │   │   │   ├── (public)/        Marketplace : accueil, /r/[slug], panier, /suivi/[code]
 │   │   │   │   ├── (auth)/          connexion, inscription, mot-de-passe-oublie, invitation
 │   │   │   │   ├── admin/           Espace Super Admin
-│   │   │   │   ├── app/[etablissement]/   Espace restaurant
+│   │   │   │   ├── app/[restaurant]/   Espace restaurant
 │   │   │   │   │   ├── tableau-de-bord/
-│   │   │   │   │   ├── caisse/      Prise de commande et encaissement
+│   │   │   │   │   ├── nouvelle-commande/  Prise de commande (tablette)
+│   │   │   │   │   ├── caisse/      Encaissements, regroupements, clôtures
 │   │   │   │   │   ├── commandes/
-│   │   │   │   │   ├── catalogue/   produits, categories, options
+│   │   │   │   │   ├── catalogue/   produits, categories, compositions
+│   │   │   │   │   ├── ruptures/
+│   │   │   │   │   ├── marketplace/ vitrine et modes de commande
 │   │   │   │   │   ├── tables/
 │   │   │   │   │   ├── equipe/
 │   │   │   │   │   ├── horaires/
@@ -101,7 +104,8 @@ restoeat/
 │   │   │   │   │   ├── statistiques/
 │   │   │   │   │   ├── abonnement/
 │   │   │   │   │   └── parametres/
-│   │   │   │   ├── ecran/[id]/      Écrans plein écran (cuisine, comptoir, statut public)
+│   │   │   │   ├── ecran/[id]/      Écrans plein écran (cuisine, bar, comptoir, statut public)
+│   │   │   │   ├── demarrage/       Assistant de mise en service (10 étapes)
 │   │   │   │   ├── suspendu/        Message bloquant de suspension
 │   │   │   │   └── api/webhooks/stripe/route.ts
 │   │   │   ├── modules/             Logique par module métier
@@ -146,7 +150,7 @@ Un module métier (ex. `catalogue`) regroupe ses écrans, ses actions serveur, s
 1. Server Action reçoit le formulaire.
 2. Validation Zod (types, longueurs, montants).
 3. Récupération de l'utilisateur depuis la session serveur (jamais depuis le navigateur).
-4. Résolution de l'établissement à partir du `slug` de l'URL et vérification de l'appartenance + permission.
+4. Résolution du restaurant à partir du `slug` de l'URL, puis vérification de l'appartenance, du statut (non suspendu), de la permission et de la fonctionnalité du plan.
 5. Écriture via le client Supabase de l'utilisateur (RLS appliquée) ou via une fonction PostgreSQL pour les opérations multi-tables.
 6. Écriture dans le journal pour les actions sensibles.
 7. Réponse au format unique `{ ok: true, donnees } | { ok: false, erreur: { code, message } }`.
@@ -157,10 +161,10 @@ Un module métier (ex. `catalogue`) regroupe ses écrans, ses actions serveur, s
 
 ## 6. Multi-tenant
 
-- Un **établissement** = un restaurant = un abonnement.
-- Un **groupe** rassemble plusieurs établissements (chaînes). Un gestionnaire de groupe accède à tous les établissements du groupe.
-- Toutes les tables métier portent une colonne `etablissement_id`, indexée, contrôlée par RLS.
-- L'utilisateur peut appartenir à plusieurs établissements ; le restaurant actif est déterminé par l'URL `/app/[etablissement]`, puis vérifié côté serveur.
+- Un **restaurant** = un établissement = un abonnement.
+- Une **organisation** rassemble un ou plusieurs restaurants. Un indépendant a une organisation à un seul restaurant ; une chaîne en a plusieurs, avec catalogue central possible (Premium).
+- Toutes les tables métier portent une colonne `restaurant_id`, indexée, contrôlée par RLS.
+- L'utilisateur peut appartenir à plusieurs restaurants. Le restaurant actif est déterminé par l'URL `/app/[restaurant]`, puis vérifié côté serveur.
 
 Détails dans `SECURITY.md`.
 
@@ -168,7 +172,7 @@ Détails dans `SECURITY.md`.
 
 ## 7. Temps réel
 
-- Chaque restaurant a un canal privé `etablissement:<id>`.
+- Chaque restaurant a un canal privé `restaurant:<id>`.
 - Des déclencheurs PostgreSQL publient un message léger à chaque changement (commande créée, ligne terminée, travail d'impression ajouté).
 - Les écrans reçoivent le message puis relisent les données concernées via la base (RLS appliquée) : un écran ne reçoit jamais de données qu'il n'a pas le droit de voir.
 - **Reprise après coupure :** à chaque reconnexion, l'écran recharge l'état complet. Un rafraîchissement de sécurité toutes les 60 s couvre les messages perdus.
@@ -178,10 +182,12 @@ Détails dans `SECURITY.md`.
 
 ## 8. Écrans
 
-- Un écran = une configuration (type, postes affichés, orientation, options) + un **appareil appairé**.
-- Appairage : le gérant crée l'écran, un code à 6 chiffres s'affiche ; sur la tablette/TV, on ouvre `restoeat.app/ecran` et on saisit le code. L'appareil reçoit une session dédiée et limitée (rôle `appareil`), révocable à tout moment.
-- Pourquoi pas une simple URL secrète : une URL fuite facilement (historique, photo), ne peut pas être révoquée proprement et n'est pas bloquée par la suspension. L'appairage règle ces trois problèmes.
-- Plein écran, portrait/paysage, mode sombre par défaut, gros caractères, sons configurables.
+- **Un seul système d'affichage web**, avec plusieurs modèles configurables : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. On ne développe pas une application par type d'écran.
+- Chaque écran a son adresse dédiée `/ecran/<identifiant>`. Il s'ouvre sur un PC, une tablette, une TV connectée ou un mini-PC.
+- **Première ouverture :** l'appareil doit être appairé une fois, avec un code à 6 chiffres affiché dans l'espace restaurant (ou par un responsable connecté qui clique « Ouvrir sur cet appareil »). L'appareil garde ensuite une session dédiée et limitée. Les ouvertures suivantes sont directes.
+- Pourquoi pas l'adresse seule : une adresse fuit facilement (historique, photo), ne se révoque pas proprement et ne serait pas coupée par une suspension. L'appairage règle ces trois problèmes, et l'écran ne donne accès à aucune donnée de gestion.
+- L'écran reste visuellement fixe : pas de navigation, pas de rechargement. Les données changent en temps réel. Il y a un indicateur de connexion, une reconnexion automatique et un verrouillage en mode affichage.
+- Plein écran (le navigateur exige un premier toucher pour l'activer), orientation auto, portrait ou paysage, taille adaptée à la résolution, mode sombre par défaut, sons, et maintien de l'écran allumé (Wake Lock) quand le navigateur le permet. La mise en veille doit aussi être désactivée sur l'appareil : ce sera indiqué dans le guide d'installation.
 
 ---
 
@@ -197,6 +203,8 @@ Un navigateur ne peut pas imprimer de façon fiable et silencieuse sur une impri
 5. Si le Bridge s'arrête entre l'impression et la confirmation, le travail passe en « à vérifier » au redémarrage au lieu d'être réimprimé automatiquement : on préfère demander une réimpression manuelle plutôt que de doubler un ticket.
 6. Réimpression manuelle possible depuis la commande (marquée « DUPLICATA »).
 
+**Epson ePOS :** certaines imprimantes Epson acceptent des impressions envoyées directement par le navigateur sur le réseau local. Cette voie sera proposée comme option sans Bridge pour ces modèles, mais elle a des limites (certificat HTTPS de l'imprimante, navigateur qui doit rester ouvert). Le Bridge reste la solution de référence.
+
 Le Bridge ne fait que des connexions **sortantes** en HTTPS : aucun port à ouvrir sur la box du restaurant. Il s'authentifie comme un appareil appairé.
 
 **Étiquettes :** les imprimantes d'étiquettes utilisent souvent d'autres langages (TSPL, ZPL). Le Bridge aura un pilote par famille. La liste des modèles supportés sera fixée au bloc 16 avec du matériel réel (voir risque R4).
@@ -205,7 +213,7 @@ Le Bridge ne fait que des connexions **sortantes** en HTTPS : aucun port à ouvr
 
 ## 10. Abonnements (Stripe Billing)
 
-- Chaque établissement = un client Stripe + un abonnement (ESSENTIAL ou PREMIUM).
+- Chaque restaurant = un abonnement (Essentielle ou Premium), en mode Stripe (client Stripe, renouvellement automatique) ou en mode manuel (règlement enregistré par l'administrateur, pour les restaurants qui paient par virement ou mobile money).
 - Paiement, changement de carte, factures : via Stripe Checkout et le portail client Stripe (pas de saisie de carte chez Restoeat).
 - Stripe informe Restoeat par **webhook signé** ; chaque événement est enregistré une seule fois (idempotence).
 - Les fonctionnalités accessibles dépendent de l'offre via une table `offres_fonctionnalites` : ajouter une offre ou une option payante ne demande pas de modifier le code.

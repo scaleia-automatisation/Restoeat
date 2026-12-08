@@ -17,7 +17,7 @@ Plateforme SaaS de gestion des commandes et des opérations des restaurants : pr
 
 | Offre | Prix | Contenu |
 |---|---|---|
-| ESSENTIAL | 49,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
+| ESSENTIELLE | 49,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
 | PREMIUM | 99,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
 
 ## Pile technique (résumé)

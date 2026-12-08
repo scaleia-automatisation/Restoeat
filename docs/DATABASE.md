@@ -1,362 +1,523 @@
 # Modèle de données prévisionnel
 
-Statut : **prévisionnel**. Chaque table sera créée dans le bloc qui l'utilise (voir `ROADMAP.md`) et ce document sera mis à jour à ce moment-là.
+Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaque table est créée dans le bloc qui l'utilise (voir `ROADMAP.md`), et ce document est mis à jour à ce moment-là.
 
 ---
 
 ## 1. Conventions
 
-- Noms de tables et de colonnes en **français**, `snake_case`, **sans accents**, tables au pluriel.
-- Clé primaire `id uuid default gen_random_uuid()` (sauf tables de liaison et journal).
-- Colonnes standard : `cree_le timestamptz default now()`, `maj_le timestamptz` (mise à jour par déclencheur).
-- Toute table métier porte `etablissement_id uuid not null` + index.
-- **Montants en centimes** (`integer`), jamais en nombres à virgule : `prix_centimes`, `montant_centimes`.
-- Taux de TVA en **pour mille** (`integer`) : 55 = 5,5 %, 100 = 10 %, 200 = 20 %.
-- Valeurs fixes (statuts, rôles) : types `enum` PostgreSQL, noms en français.
-- Pas de suppression physique des données métier : colonne `archive_le` (catalogue) ou statut `annulee` (commandes). Les paiements ne sont **jamais** modifiés ni supprimés.
-- Schéma `public` : tables exposées à l'API (toutes avec RLS). Schéma `prive` : fonctions d'aide à la sécurité, non exposé.
-- Migrations SQL horodatées dans `supabase/migrations/`, jamais modifiées une fois appliquées : une correction = une nouvelle migration.
+- Noms de tables et de colonnes en **français**, `snake_case`, **sans accents**. Les tables sont au pluriel.
+- Clé primaire `id uuid default gen_random_uuid()`, sauf pour les tables de liaison et les journaux.
+- Colonnes standard : `cree_le timestamptz default now()` et `maj_le timestamptz` (mise à jour par un déclencheur).
+- Toute donnée d'un restaurant porte `restaurant_id uuid not null`, indexé. Les données d'organisation portent `organisation_id`.
+- **Montants en unités minimales entières** (`integer` ou `bigint`) : des centimes pour l'euro, des francs pour le franc CFA, qui n'a pas de décimales. La devise est celle du restaurant (`restaurants.devise`). Pas de nombres à virgule pour l'argent.
+- Taux de TVA en **pour mille** (`integer`) : 55 = 5,5 %, 100 = 10 %, 180 = 18 %, 200 = 20 %.
+- Les valeurs fixes (statuts, modes) sont des types `enum` PostgreSQL aux noms français.
+- Pas de suppression physique des données métier. Le catalogue est archivé (`archive_le`) et les commandes sont annulées (statut). Les encaissements ne sont **jamais** modifiés ni supprimés.
+- Schéma `public` : les tables exposées à l'API, toutes avec RLS. Schéma `prive` : les fonctions d'aide à la sécurité, non exposé.
+- Migrations SQL horodatées dans `supabase/migrations/`. Une migration appliquée n'est jamais modifiée : une correction passe par une nouvelle migration.
 
 ---
 
-## 2. Vue des domaines
+## 2. Correspondance avec la liste du cahier des charges
+
+| Table du CDC | Dans le modèle | Remarque |
+|---|---|---|
+| organisations | `organisations` | |
+| restaurants | `restaurants` | |
+| utilisateurs | `utilisateurs` | Profil lié au compte Supabase Auth |
+| roles, permissions | `roles`, `permissions`, `roles_permissions` | 7 rôles système + rôles personnalisés (Premium) |
+| utilisateurs_roles | `utilisateurs_roles` | Rôles **plateforme** et **organisation** |
+| employes, permissions_employes | `employes`, `permissions_employes` | Appartenance d'une personne à un restaurant |
+| abonnements, plans_tarifaires | `abonnements`, `plans_tarifaires` | |
+| fonctionnalites, fonctionnalites_restaurants | `fonctionnalites`, `plans_fonctionnalites`, `fonctionnalites_restaurants` | |
+| categories | `categories` | Facultative pour un produit |
+| produits, variantes_produits | `produits`, `variantes_produits` | |
+| supplements, groupes_options, options_produits | `etapes_composition` (type `supplements`), `choix_composition` | Un seul mécanisme : un groupe de suppléments est une étape de type `supplements` |
+| etapes_composition, choix_composition | `etapes_composition`, `choix_composition` | Jusqu'à 15 étapes par produit |
+| configurations_produits | `configurations_produits` | Modèles réutilisables, appliqués **par copie** |
+| disponibilites_produits | `disponibilites_produits` | Plages horaires de vente |
+| ruptures_stock | `ruptures_stock` | Avec motif, durée et historique |
+| horaires_restaurants | `horaires_restaurants`, `fermetures_exceptionnelles` | |
+| modes_commande | `modes_commande` | Modes activés par restaurant |
+| commandes, lignes_commande, options_lignes_commande | identiques | |
+| statuts_commandes | type `enum statut_commande` | Liste fixe, pas une table |
+| historique_commandes | `historique_commandes` | |
+| paiements, encaissements, paiements_commandes | `encaissements`, `paiements_commandes` | Un encaissement = un montant reçu ; `paiements_commandes` le répartit sur une ou plusieurs commandes |
+| remboursements | `remboursements` | |
+| regroupements_commandes | `regroupements_commandes`, `regroupements_commandes_commandes` | Les commandes d'origine restent intactes |
+| clients | `clients` | |
+| tables_restaurant, chevalets | identiques | |
+| ecrans, postes_preparation, affectations_ecrans | identiques + `produits_postes`, `taches_preparation`, `validations_preparation` | |
+| imprimantes, files_impression, historique_impressions | identiques + `regles_impression` | |
+| statistiques | `statistiques_journalieres` | Agrégats recalculables, jamais source de vérité |
+| journaux_activite | `journaux_activite` | En ajout seul |
+| avis_clients | `avis_clients` | **Table prévue, fonction non décrite dans le CDC : à préciser avant développement** |
+| notifications | `notifications` | |
+| parametres_restaurants | `parametres_restaurants` | |
+
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`.
+
+---
+
+## 3. Vue des domaines
 
 ```
-PLATEFORME          profils ─ super_admins ─ parametres_plateforme ─ journal_activite
-ÉTABLISSEMENTS      groupes ─< etablissements ─< membres ─< permissions_membres
-                                   │          └─< membres_groupe (via groupes)
-                                   └─< appareils ─< codes_appairage
-ABONNEMENTS         offres ─< offres_fonctionnalites >─ fonctionnalites
-                    etablissements ─ abonnements ; fonctionnalites_etablissement ; evenements_stripe
-CATALOGUE           categories ─< produits ─< produits_groupes_options >─ groupes_options ─< options
-                    plages_disponibilite ; horaires_etablissement ; fermetures_exceptionnelles
-SALLE               salles ─< tables
-CUISINE             postes_preparation ; ecrans ─< ecrans_postes
-CLIENTS             clients
-COMMANDES           commandes ─< lignes_commande ─< lignes_commande_options
-                    compteurs_commandes ; historique_statuts_commande
-CAISSE              paiements ─< paiements_lignes ; tickets ; clotures_caisse
-IMPRESSION          imprimantes ─< regles_impression ; travaux_impression
+PLATEFORME     utilisateurs ─< utilisateurs_roles ; parametres_plateforme ; journaux_activite
+               acces_support ; categories_cuisine ; contenus_marketplace ; notifications
+ORGANISATION   organisations ─< restaurants ─ parametres_restaurants
+                    │              ├─< employes ─< permissions_employes
+                    │              ├─< historique_suspensions
+                    │              └─< appareils ─< codes_appairage
+               roles ─< roles_permissions >─ permissions
+ABONNEMENTS    plans_tarifaires ─< plans_fonctionnalites >─ fonctionnalites
+               restaurants ─ abonnements ; fonctionnalites_restaurants ; evenements_stripe
+CATALOGUE      categories ─< produits ─< variantes_produits
+                              ├─< etapes_composition ─< choix_composition
+                              ├─< ingredients_produits >─ ingredients
+                              ├─< produits_postes >─ postes_preparation
+                              └─< disponibilites_produits
+               configurations_produits ; ruptures_stock ; horaires_restaurants ; fermetures_exceptionnelles
+SALLE          tables_restaurant ; chevalets
+COMMANDES      modes_commande ; compteurs_commandes ; clients
+               commandes ─< lignes_commande ─< options_lignes_commande
+                    │            └─< taches_preparation ─< validations_preparation
+                    └─< historique_commandes
+CAISSE         moyens_paiement ; encaissements ─< paiements_commandes >─ commandes
+               remboursements ; regroupements_commandes ─< regroupements_commandes_commandes
+               tickets ; clotures_caisse
+CUISINE        ecrans ─< affectations_ecrans ; periodes_rush
+IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< historique_impressions
 ```
 
 ---
 
-## 3. Tables
+## 4. Tables
 
-### 3.1 Plateforme
+### 4.1 Plateforme
 
-**profils** — un par utilisateur (lié à `auth.users`)
+**utilisateurs** : un par compte (lié à `auth.users`)
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | = `auth.users.id` |
 | prenom, nom | text | |
-| telephone | text | facultatif |
-| cree_le, maj_le | timestamptz | |
+| identifiant | text unique null | connexion par identifiant pour les employés sans e-mail |
+| telephone | text | |
+| type | enum `personnel`, `client`, `appareil` | |
 
-**super_admins** — personnes ayant accès à l'espace Super Admin
+**utilisateurs_roles** : rôles hors restaurant
 | colonne | type | note |
 |---|---|---|
-| utilisateur_id | uuid PK → profils | |
-| role_plateforme | enum `proprietaire`, `support` | `support` = lecture seule |
-| cree_le | timestamptz | |
+| utilisateur_id | uuid | |
+| role | enum `super_admin`, `support_plateforme`, `proprietaire_organisation`, `gestionnaire_organisation` | |
+| organisation_id | uuid null | obligatoire pour les rôles d'organisation |
 
-**parametres_plateforme** — `cle text PK`, `valeur jsonb`, `maj_le`, `maj_par`.
+**acces_support** : accès temporaire d'un administrateur à un espace restaurant, tracé
+| colonne | type | note |
+|---|---|---|
+| id | uuid PK | |
+| administrateur_id | uuid | |
+| restaurant_id | uuid | |
+| motif | text not null | |
+| mode | enum `lecture`, `intervention` | |
+| debut, fin | timestamptz | durée maximale 2 h, **(à valider)** |
+| revoque_le | timestamptz null | |
 
-**journal_activite** — journal en ajout seul (aucune modification ni suppression autorisée)
+**parametres_plateforme** : `cle text PK`, `valeur jsonb`. Exemples : message de suspension (nom de l'entreprise, e-mail, téléphone), délai de grâce par défaut.
+
+**categories_cuisine** : types de cuisine de la marketplace, gérés par le Super Admin : `id`, `nom`, `slug`, `icone`, `position`, `actif`. Liaison `restaurants_categories_cuisine`.
+
+**contenus_marketplace** : bannières et mises en avant de la page d'accueil : `id`, `type`, `titre`, `image_chemin`, `lien`, `restaurant_id` null, `debut`, `fin`, `position`.
+
+**notifications** : `id`, `restaurant_id` null, `utilisateur_id` null, `type` (imprimante en erreur, nouvelle commande en ligne, paiement en retard…), `titre`, `contenu`, `lue_le`, `cree_le`.
+
+**journaux_activite** : en ajout seul, sans modification ni suppression
 | colonne | type | note |
 |---|---|---|
 | id | bigint identity PK | |
-| etablissement_id | uuid null | null = action plateforme |
-| acteur_id | uuid null | utilisateur ou appareil |
-| acteur_type | enum `utilisateur`, `super_admin`, `appareil`, `systeme` | |
-| action | text | ex. `etablissement.suspendu`, `paiement.annule` |
+| restaurant_id, organisation_id | uuid null | |
+| acteur_id | uuid null | |
+| acteur_type | enum `utilisateur`, `super_admin`, `support`, `appareil`, `systeme` | |
+| acces_support_id | uuid null | renseigné quand l'action a lieu pendant un accès support |
+| action | text | ex. `restaurant.suspendu`, `encaissement.annule` |
 | cible_table, cible_id | text, uuid | |
-| details | jsonb | sans données sensibles |
+| details | jsonb | sans donnée sensible |
 | adresse_ip | inet | |
-| cree_le | timestamptz | |
 
-### 3.2 Établissements et équipes
+### 4.2 Organisations et restaurants
 
-**groupes** — chaînes / groupes de restaurants : `id`, `nom`, `cree_le`.
+**organisations** : `id`, `nom`, `logo_chemin`, `catalogue_centralise boolean`, `surcharges_locales_autorisees boolean`.
 
-**etablissements**
+**restaurants**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| groupe_id | uuid null → groupes | |
-| nom | text | |
-| slug | text unique | utilisé dans les URL |
-| statut | enum `essai`, `actif`, `suspendu`, `resilie` | |
-| motif_suspension | text null | affiché dans le message bloquant |
-| suspendu_le, suspendu_par | timestamptz, uuid | |
-| raison_sociale, siret, numero_tva | text | mentions légales des tickets |
-| adresse_ligne1, code_postal, ville, pays | text | |
-| latitude, longitude | numeric | marketplace |
+| organisation_id | uuid → organisations | toujours renseigné : un restaurant indépendant a sa propre organisation |
+| nom, slug (unique) | text | |
+| statut | enum `actif`, `paiement_en_retard`, `suspendu`, `resilie` | « Réactivé » = retour à `actif`, tracé dans `historique_suspensions` |
+| raison_sociale, numero_entreprise, numero_tva | text | mentions des tickets |
+| adresse, code_postal, ville, pays | text | |
+| latitude, longitude | numeric | recherche par localisation |
 | telephone, email_contact | text | |
+| devise | text default `EUR` | `EUR`, `XOF`… |
 | fuseau_horaire | text default `Europe/Paris` | |
 | heure_debut_journee | time default `04:00` | bascule de la journée de service |
-| logo_chemin | text | Storage |
-| vente_en_ligne_active | boolean default false | |
-| emporter_actif, livraison_active | boolean | |
-| delai_preparation_minutes | integer | |
-| minimum_commande_centimes, frais_livraison_centimes | integer | |
-| rayon_livraison_metres | integer null | |
-| cree_le, maj_le | timestamptz | |
+| logo_chemin, couverture_chemin | text | |
+| couleur_principale | text | personnalisation |
+| presence_marketplace | enum `aucune`, `vitrine`, `commande` | |
+| commandes_en_ligne_fermees_jusqu_au | timestamptz null | fermeture immédiate sans fermer la vitrine |
 
-**membres** — appartenance d'un utilisateur à un établissement
+**parametres_restaurants** : un par restaurant, colonnes typées
+| colonne | note |
+|---|---|
+| politique_preparation | enum `immediate`, `apres_paiement_partiel`, `apres_paiement_complet` |
+| mode_sortie_commandes | enum `impression`, `affichage`, `impression_et_affichage` |
+| temps_preparation_defaut_minutes | |
+| afficher_temps_estime_client | boolean |
+| commandes_programmees_actives | boolean |
+| delai_max_programmation_jours | |
+| chevalets_actifs, tables_actives | boolean |
+
+**historique_suspensions** : `id`, `restaurant_id`, `action` enum `retard`, `suspension_auto`, `suspension_manuelle`, `reactivation`, `resiliation`, `motif`, `commentaire_interne`, `par`, `le`.
+
+**roles** : `id`, `restaurant_id` null (null = rôle système), `code`, `nom`, `systeme boolean`. Rôles système : `proprietaire`, `administrateur_restaurant`, `responsable`, `caissier`, `serveur`, `cuisinier`, `gestionnaire_carte`.
+
+**permissions** : `code text PK` (ex. `encaissements.enregistrer`), `libelle`, `module`.
+
+**roles_permissions** : `role_id`, `permission_code`.
+
+**employes** : appartenance d'une personne à un restaurant
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid → etablissements | |
-| utilisateur_id | uuid → profils | |
-| role | enum `proprietaire`, `gerant`, `caissier`, `serveur`, `cuisine` | |
-| code_pin_hash | text null | changement rapide d'utilisateur sur la caisse |
+| restaurant_id | uuid | |
+| utilisateur_id | uuid | |
+| role_id | uuid → roles | |
+| code_pin_hash | text null | changement rapide sur tablette |
 | actif | boolean | |
-| invite_le, rejoint_le | timestamptz | |
-| | unique (etablissement_id, utilisateur_id) | |
+| | unique (restaurant_id, utilisateur_id) | |
 
-**permissions_membres** — ajustements par rapport au rôle : `membre_id`, `permission text`, `accordee boolean`, PK (membre_id, permission).
+**permissions_employes** : ajustements individuels (Premium) : `employe_id`, `permission_code`, `accordee boolean`.
 
-**membres_groupe** — `groupe_id`, `utilisateur_id`, `role` enum `proprietaire_groupe`, `gestionnaire_groupe`. Accès à tous les établissements du groupe.
+**invitations** : `id`, `restaurant_id`, `email`, `role_id`, `jeton_hash`, `expire_le`, `acceptee_le`, `invite_par`.
 
-**invitations** — `id`, `etablissement_id`, `email`, `role`, `jeton_hash`, `expire_le`, `acceptee_le`, `invite_par`.
-
-**appareils** — écrans, Print Bridge, caisses partagées
+**appareils** : écrans et Print Bridge
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
+| restaurant_id | uuid | |
 | type | enum `ecran`, `pont_impression` | |
 | nom | text | |
-| utilisateur_id | uuid → auth.users | compte technique de l'appareil |
-| derniere_activite_le | timestamptz | supervision |
+| utilisateur_id | uuid | compte technique de l'appareil |
+| derniere_activite_le | timestamptz | indicateur de connexion |
 | revoque_le | timestamptz null | |
 
-**codes_appairage** — `id`, `etablissement_id`, `appareil_id`, `code_hash`, `expire_le` (10 min), `utilise_le`, `tentatives`.
+**codes_appairage** : `id`, `restaurant_id`, `appareil_id`, `code_hash`, `expire_le` (10 min), `utilise_le`, `tentatives`.
 
-### 3.3 Abonnements
+### 4.3 Abonnements
 
-**offres** — `id`, `code` unique (`essential`, `premium`), `nom`, `prix_mensuel_centimes` (4990, 9990), `stripe_price_id`, `actif`, `position`.
+**plans_tarifaires** : `id`, `code` unique (`essentielle`, `premium`), `nom`, `prix_mensuel` (4990, 9990), `devise` (`EUR`), `stripe_price_id`, `actif`, `position`.
 
-**fonctionnalites** — `code text PK` (ex. `marketplace`, `etiquettes`, `ecrans_illimites`), `libelle`, `description`.
+**fonctionnalites** : `code text PK` (ex. `postes_preparation`, `fusion_commandes`, `chevalets_tables`), `libelle`, `description`, `module`.
 
-**offres_fonctionnalites** — `offre_id`, `fonctionnalite_code`, `limite integer null` (null = illimité). PK (offre_id, fonctionnalite_code).
+**plans_fonctionnalites** : `plan_id`, `fonctionnalite_code`, `limite integer null` (null = illimité ; ex. `ecrans` → 1 en Essentielle).
 
-**fonctionnalites_etablissement** — dérogations décidées par le Super Admin ou options payantes : `etablissement_id`, `fonctionnalite_code`, `active`, `limite`, `jusqu_au`.
+**fonctionnalites_restaurants** : modules activés ou désactivés par le Super Admin, dérogations et options payantes : `restaurant_id`, `fonctionnalite_code`, `active`, `limite`, `jusqu_au`.
 
 **abonnements**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid unique | |
-| offre_id | uuid → offres | |
-| statut | enum `essai`, `actif`, `impaye`, `annule` | miroir du statut Stripe |
-| stripe_customer_id, stripe_subscription_id | text unique | |
-| periode_fin, essai_fin | timestamptz | |
-| annulation_fin_periode | boolean | |
+| restaurant_id | uuid unique | |
+| plan_id | uuid | |
+| mode_facturation | enum `stripe`, `manuel` | `manuel` = l'administrateur enregistre les règlements |
+| statut | enum `essai`, `actif`, `en_retard`, `annule` | |
+| stripe_customer_id, stripe_subscription_id | text unique null | |
+| periode_fin, prochaine_echeance | timestamptz | |
+| delai_grace_jours | integer | configurable |
 
-**evenements_stripe** — `id text PK` (identifiant d'événement Stripe), `type`, `recu_le`, `traite_le`, `erreur`. Garantit qu'un événement n'est traité qu'une fois.
+**evenements_stripe** : `id text PK` (identifiant Stripe), `type`, `recu_le`, `traite_le`, `erreur`. Garantit qu'un événement n'est traité qu'une fois.
 
-### 3.4 Catalogue
+### 4.4 Catalogue
 
-**categories** — `id`, `etablissement_id`, `nom`, `description`, `position`, `poste_preparation_id` (poste par défaut des produits), `visible_en_ligne`, `archive_le`.
+**categories** : `id`, `restaurant_id`, `nom`, `description`, `image_chemin`, `icone`, `position`, `actif`, `temps_preparation_minutes` null. Suppression seulement si elle ne contient aucun produit (contrainte).
 
 **produits**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
-| categorie_id | uuid → categories | catégorie **commerciale** |
+| restaurant_id | uuid | |
+| organisation_id | uuid null | produit du catalogue central de l'organisation (Premium) |
+| categorie_id | uuid **null** | catégorie facultative |
 | nom, description | text | |
-| prix_centimes | integer ≥ 0 | |
-| tva_sur_place_pm, tva_emporter_pm | integer | pour mille |
-| image_chemin | text | Storage |
-| poste_preparation_id | uuid null | sinon celui de la catégorie |
-| imprime_etiquette | boolean | déclenche une étiquette individuelle |
-| en_rupture | boolean | |
-| rupture_jusqu_au | timestamptz null | retour automatique |
-| visible_en_ligne, visible_caisse | boolean | |
-| allergenes | text[] | 14 allergènes réglementaires |
+| prix | integer ≥ 0 | 0 autorisé |
+| tva_sur_place_pm, tva_emporter_pm | integer | |
+| image_chemin | text | |
+| temps_preparation_minutes | integer null | |
+| visible_marketplace | boolean | |
+| actif | boolean | |
+| imprime_etiquette | boolean | |
+| allergenes | text[] | |
 | position | integer | |
 | archive_le | timestamptz null | |
 
-**groupes_options** — suppléments et compositions : `id`, `etablissement_id`, `nom` (ex. « Sauce », « Boisson du menu »), `type` enum `supplement`, `composition`, `choix_min`, `choix_max`, `position`.
+**variantes_produits** (Premium) : `id`, `produit_id`, `restaurant_id`, `nom` (« Petit », « Grand »), `prix`, `position`, `actif`.
 
-**options** — `id`, `groupe_option_id`, `etablissement_id`, `nom`, `prix_centimes` (supplément, peut être 0), `produit_lie_id` null (pour une formule : l'option est un vrai produit, qui part vers son propre poste), `en_rupture`, `position`.
+**etapes_composition** : appartiennent à **un seul** produit (pas de partage caché entre produits)
+| colonne | type | note |
+|---|---|---|
+| id | uuid PK | |
+| produit_id | uuid | |
+| restaurant_id | uuid | |
+| type | enum `supplements`, `composition` | |
+| titre, description | text | |
+| obligatoire | boolean | |
+| choix_min, choix_max | integer | |
+| position | integer 1–15 | contrainte : 15 étapes maximum par produit |
 
-**produits_groupes_options** — `produit_id`, `groupe_option_id`, `position`. Un groupe peut être réutilisé sur plusieurs produits.
+**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null, `position`, `actif`.
 
-**horaires_etablissement** — `id`, `etablissement_id`, `canal` enum `sur_place`, `emporter`, `livraison`, `jour_semaine` (1–7), `heure_ouverture`, `heure_fermeture` (une fermeture après minuit est autorisée).
+**configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 
-**fermetures_exceptionnelles** — `id`, `etablissement_id`, `debut`, `fin`, `motif`.
+**ingredients** (Premium) : `id`, `restaurant_id`, `nom`, `actif`. **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
 
-**plages_disponibilite** — produits ou catégories disponibles seulement à certains moments (ex. petit-déjeuner) : `id`, `etablissement_id`, `categorie_id` ou `produit_id`, `jours_semaine int[]`, `heure_debut`, `heure_fin`.
+**ruptures_stock** : historique et état des ruptures
+| colonne | type | note |
+|---|---|---|
+| id | uuid PK | |
+| restaurant_id | uuid | |
+| cible_type | enum `produit`, `variante`, `choix`, `ingredient` | |
+| cible_id | uuid | |
+| motif | text | affiché |
+| debut | timestamptz | |
+| fin | timestamptz null | null = jusqu'à réactivation manuelle |
+| levee_le, levee_par | timestamptz, uuid | réactivation manuelle |
+| cree_par | uuid | |
 
-### 3.5 Salle, cuisine, écrans
+Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. La réactivation automatique ne demande aucune tâche planifiée : c'est le calcul de disponibilité qui l'applique. Un message temps réel est envoyé à l'échéance pour rafraîchir les écrans.
 
-**salles** — `id`, `etablissement_id`, `nom`, `position`.
+**disponibilites_produits** : `id`, `restaurant_id`, `produit_id` ou `categorie_id`, `jours_semaine int[]`, `heure_debut`, `heure_fin`.
 
-**tables** — `id`, `etablissement_id`, `salle_id`, `nom` (ex. « T12 »), `capacite`, `actif`.
+**horaires_restaurants** : `id`, `restaurant_id`, `mode` enum `sur_place`, `emporter`, `click_collect`, `livraison`, `jour_semaine`, `heure_ouverture`, `heure_fermeture`. Plusieurs plages par jour.
 
-**postes_preparation** — `id`, `etablissement_id`, `nom` (« Grill », « Froid », « Bar »), `couleur`, `position`. Distinct des catégories commerciales.
+**fermetures_exceptionnelles** : `id`, `restaurant_id`, `type` enum `exceptionnelle`, `ferie`, `vacances`, `debut`, `fin`, `motif`.
+
+### 4.5 Salle
+
+**tables_restaurant** : `id`, `restaurant_id`, `nom`, `places`, `zone`, `actif`, `qr_jeton`.
+
+**chevalets** : `id`, `restaurant_id`, `numero`, `actif`, `qr_jeton`.
+
+### 4.6 Préparation et écrans
+
+**postes_preparation** : `id`, `restaurant_id`, `nom` (« Grill », « Bar »), `couleur`, `temps_preparation_minutes`, `position`.
+
+**produits_postes** : un produit peut aller vers **plusieurs** postes : `produit_id`, `poste_id`, `ordre`.
 
 **ecrans**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
+| restaurant_id | uuid | |
 | nom | text | |
-| type | enum `preparation`, `comptoir`, `statut_public` | |
-| orientation | enum `paysage`, `portrait` | |
-| parametres | jsonb | taille texte, sons, délais d'alerte (validé par schéma Zod) |
-| appareil_id | uuid null → appareils | |
+| type | enum `toutes_commandes`, `preparation`, `comptoir`, `statut_client` | |
+| orientation | enum `auto`, `paysage`, `portrait` | |
+| affichage | enum `par_commande`, `par_produit` | |
+| parametres | jsonb | validation individuelle, par quantité, confirmation, son, chronomètre, retards, historique, taille des cartes, statuts visibles, couleurs, logo, durée d'affichage des commandes prêtes (validé par schéma Zod) |
+| actif | boolean | |
+| appareil_id | uuid null | |
 
-**ecrans_postes** — `ecran_id`, `poste_preparation_id`. Un écran « toutes les commandes » n'a pas de filtre.
+**affectations_ecrans** : `ecran_id`, `poste_id` null, `categorie_id` null. Ce que montre l'écran : des postes, des catégories, ou rien, ce qui veut dire tout.
 
-### 3.6 Clients
+**periodes_rush** : `id`, `restaurant_id`, `debut`, `fin`, `majoration_minutes` ou `majoration_pourcent`, `categories uuid[]` null (null = tout).
 
-**clients** — propres à chaque établissement : `id`, `etablissement_id`, `utilisateur_id` null (compte marketplace), `nom`, `telephone`, `email`, `notes`, `consentement_marketing`, `cree_le`.
+### 4.7 Clients et commandes
 
-### 3.7 Commandes
+**clients** : propres à chaque restaurant : `id`, `restaurant_id`, `utilisateur_id` null (compte marketplace), `prenom`, `nom`, `telephone`, `email`, `preferences`, `consentement_marketing`, `consentement_le`. Les totaux (nombre de commandes, montant dépensé, dernière commande) sont calculés, pas stockés.
 
-**compteurs_commandes** — `etablissement_id`, `jour_service date`, `dernier_numero`. PK (etablissement_id, jour_service). Incrémenté dans une transaction verrouillée.
+**modes_commande** : `restaurant_id`, `mode` enum `sur_place`, `emporter`, `click_collect`, `livraison`, `actif`, `delai_minimum_minutes`. Pour la livraison : `zone` jsonb (rayon ou codes postaux), `frais`, `minimum_commande`.
+
+**compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté dans une transaction verrouillée.
 
 **commandes**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
-| numero | integer | numéro du jour, affiché aux clients |
+| restaurant_id | uuid | |
+| numero | integer | numéro du jour, affiché |
 | jour_service | date | |
-| canal | enum `sur_place`, `emporter`, `livraison` | |
-| origine | enum `caisse`, `marketplace` | |
-| statut | enum `brouillon`, `validee`, `en_preparation`, `prete`, `remise`, `annulee` | |
-| statut_paiement | enum `non_payee`, `partielle`, `payee` | |
-| table_id | uuid null | |
-| numero_chevalet | text null | |
+| mode | enum `sur_place`, `emporter`, `click_collect`, `livraison` | |
+| origine | enum `caisse`, `marketplace`, `qr_code` | |
+| programmee_pour | timestamptz null | commande programmée |
+| statut | enum `nouvelle`, `en_attente`, `en_preparation`, `prete`, `servie`, `recuperee`, `annulee` | |
+| statut_paiement | enum `non_payee`, `partiellement_payee`, `payee`, `remboursee` | séparé du statut opérationnel |
 | client_id | uuid null | |
-| nombre_couverts | integer null | |
-| total_ht_centimes, total_tva_centimes, total_ttc_centimes | integer | recalculés par le serveur |
-| remise_centimes | integer | |
-| note | text | |
+| prenom_client, nom_client, telephone_client | text | copie, affichage écran public (prénom seul) |
+| table_id, chevalet_id | uuid null | |
+| total, total_tva | integer | recalculés par le serveur |
+| remise | integer | |
+| montant_paye | integer | maintenu par les fonctions d'encaissement |
+| temps_estime_minutes | integer | |
+| instructions | text | |
 | adresse_livraison | jsonb null | |
-| heure_souhaitee | timestamptz null | |
 | code_suivi | text unique | jeton aléatoire pour le suivi public |
-| fusionnee_dans_id | uuid null → commandes | fusion |
+| cle_idempotence | text unique | empêche la double validation |
 | cree_par | uuid null | |
-| validee_le, prete_le, remise_le, annulee_le | timestamptz | |
+| validee_le, prete_le, terminee_le, annulee_le | timestamptz | |
 | motif_annulation | text | |
 
 **lignes_commande**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| commande_id | uuid | |
-| etablissement_id | uuid | |
-| produit_id | uuid null | |
-| ligne_parent_id | uuid null | composant d'une formule |
-| nom_produit | text | **copie** au moment de la commande |
-| prix_unitaire_centimes | integer | **copie** |
-| tva_pm | integer | **copie** |
+| commande_id, restaurant_id | uuid | |
+| produit_id, variante_id | uuid null | |
+| ligne_parent_id | uuid null | composant d'un menu |
+| nom_produit, nom_variante | text | **copies** |
+| categorie_id | uuid null | copie, pour le filtrage des écrans |
+| prix_unitaire, tva_pm | integer | **copies** |
 | quantite | integer > 0 | |
-| poste_preparation_id | uuid null | figé à la validation |
-| statut_preparation | enum `en_attente`, `en_cours`, `terminee`, `annulee` | |
-| terminee_le, terminee_par | timestamptz, uuid | |
-| note | text | « sans oignon » |
+| instructions | text | « sans oignon » |
+| statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | calculé à partir des tâches |
 
-**lignes_commande_options** — `id`, `ligne_id`, `etablissement_id`, `option_id`, `nom_option` (copie), `prix_centimes` (copie), `quantite`.
+**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `nom_choix`, `prix_supplement`, `quantite` (toutes copiées).
 
-**historique_statuts_commande** — `id`, `commande_id`, `etablissement_id`, `ancien_statut`, `nouveau_statut`, `par`, `le`.
-
-### 3.8 Caisse
-
-**paiements** — en ajout seul
+**taches_preparation** : une ligne × un poste
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
-| commande_id | uuid | |
-| mode | enum `especes`, `carte`, `titre_restaurant`, `cheque`, `autre` | |
-| montant_centimes | integer | négatif pour une annulation |
-| montant_recu_centimes, rendu_centimes | integer | espèces |
-| libelle_part | text null | « Convive 2 » en paiement partagé |
-| annule_paiement_id | uuid null | contre-passation (jamais de modification) |
-| encaisse_par | uuid | |
-| encaisse_le | timestamptz | |
-| empreinte, empreinte_precedente | text | chaînage cryptographique (inaltérabilité) |
+| restaurant_id, commande_id, ligne_id | uuid | |
+| poste_id | uuid null | null = pas de poste (écran « toutes commandes ») |
+| quantite, quantite_prete | integer | validation par quantité |
+| statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | |
+| recue_le, debut_le, prete_le | timestamptz | calcul des temps moyens |
 
-**paiements_lignes** — paiement « par article » : `paiement_id`, `ligne_id`, `quantite`.
+**validations_preparation** : historique de chaque validation : `id`, `tache_id`, `restaurant_id`, `quantite`, `statut_precedent`, `nouveau_statut`, `employe_id` ou `appareil_id`, `poste_id`, `le`, `correction boolean`, `justification`.
 
-**tickets** — `id`, `etablissement_id`, `commande_id`, `numero` (séquence continue par établissement), `type` enum `ticket`, `duplicata`, `note`, `contenu jsonb` (figé), `empreinte`, `empreinte_precedente`, `cree_le`.
+**historique_commandes** : `id`, `commande_id`, `restaurant_id`, `evenement` (statut, paiement, regroupement, réaffectation…), `ancien`, `nouveau`, `par`, `le`.
 
-**clotures_caisse** — `id`, `etablissement_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par mode, par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`, `cree_le`.
+### 4.8 Caisse et encaissements
 
-### 3.9 Impression
+**moyens_paiement** : configurés par restaurant
+| colonne | type | note |
+|---|---|---|
+| id | uuid PK | |
+| restaurant_id | uuid | |
+| code | enum `especes`, `orange_money`, `wave`, `carte_bancaire`, `cheque`, `ticket_restaurant`, `autre` | |
+| libelle | text | modifiable |
+| actif | boolean | |
+| position | integer | ordre d'affichage |
+| rendu_monnaie | boolean | vrai seulement pour les espèces |
+| disponible_marketplace | boolean | moyens acceptés au retrait ou à la livraison |
+
+**encaissements** : un montant reçu, en ajout seul
+| colonne | type | note |
+|---|---|---|
+| id | uuid PK | |
+| restaurant_id | uuid | |
+| moyen_paiement_id | uuid | |
+| montant | integer | négatif pour une annulation |
+| montant_recu, rendu | integer null | espèces |
+| payeur | text null | « Personne 1 » |
+| regroupement_id | uuid null | encaissement groupé |
+| annule_encaissement_id | uuid null | contre-passation : on ne modifie jamais un encaissement |
+| motif | text null | obligatoire pour une annulation ou une correction |
+| reference_externe | text null | ex. référence de transaction Wave saisie à la main |
+| enregistre_par | uuid | |
+| enregistre_le | timestamptz | |
+| cle_idempotence | text unique | protège contre le double clic et les renvois réseau |
+| empreinte, empreinte_precedente | text | chaînage (inaltérabilité) |
+
+**paiements_commandes** : répartition d'un encaissement sur les commandes : `encaissement_id`, `commande_id`, `montant`. Pour un encaissement simple, une seule ligne. Pour un paiement groupé, une ligne par commande d'origine.
+
+**remboursements** : `id`, `restaurant_id`, `commande_id`, `moyen_paiement_id`, `montant`, `motif`, `enregistre_par`, `le`, `empreinte`.
+
+**regroupements_commandes** : `id`, `restaurant_id`, `total`, `cree_par`, `cree_le`, `statut` enum `ouvert`, `solde`, `annule`.
+**regroupements_commandes_commandes** : `regroupement_id`, `commande_id`. Les commandes d'origine ne sont ni modifiées ni fusionnées physiquement.
+
+**tickets** : `id`, `restaurant_id`, `commande_id`, `numero` (séquence continue), `type` enum `ticket`, `duplicata`, `contenu jsonb` (figé), `empreinte`, `empreinte_precedente`.
+
+**clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
+
+### 4.9 Impression
 
 **imprimantes**
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
-| nom | text | « Cuisine chaude » |
+| restaurant_id | uuid | |
+| nom | text | |
 | usage | enum `ticket`, `etiquette` | |
-| connexion | enum `reseau`, `usb` | |
-| adresse_ip, port | text, integer | réseau (port 9100 par défaut) |
-| nom_systeme | text | USB : nom dans Windows |
+| connexion | enum `reseau`, `usb`, `epos` | `epos` = Epson ePOS |
+| adresse_ip, port | text, integer | |
+| nom_systeme | text | USB |
 | largeur_mm | integer | 80 ou 58 |
 | langage | enum `escpos`, `tspl`, `zpl` | |
 | pont_id | uuid → appareils | Bridge qui la pilote |
+| impression_auto | boolean | |
 | actif | boolean | |
 
-**regles_impression** — `id`, `etablissement_id`, `imprimante_id`, `document` enum `ticket_client`, `ticket_preparation`, `etiquette`, `declencheur` enum `commande_validee`, `commande_payee`, `poste_preparation_id` null, `categorie_id` null, `produit_id` null, `copies`.
+**regles_impression** : `id`, `restaurant_id`, `imprimante_id`, `document` enum `ticket_client`, `ticket_preparation`, `etiquette`, `declencheur` enum `commande_validee`, `commande_payee`, `manuel`, `poste_id` null, `categorie_id` null, `produit_id` null, `copies`.
 
-**travaux_impression**
+**files_impression** : un travail d'impression
 | colonne | type | note |
 |---|---|---|
 | id | uuid PK | |
-| etablissement_id | uuid | |
-| imprimante_id | uuid | |
+| restaurant_id, imprimante_id | uuid | |
 | commande_id | uuid null | |
 | document | enum | |
-| contenu | jsonb | données à imprimer (le Bridge met en forme) |
-| cle_unicite | text unique | ex. `commande:<id>:poste:<id>:v1` → aucun doublon |
+| contenu | jsonb | |
+| cle_unicite | text unique | identifiant unique de tâche : aucun doublon |
 | statut | enum `en_attente`, `reserve`, `imprime`, `erreur`, `a_verifier`, `annule` | |
 | tentatives | integer | |
-| reserve_par, reserve_le, imprime_le | uuid, timestamptz | |
-| erreur | text | |
+| reserve_par, reserve_le, imprime_le | | |
+| duplicata | boolean | |
+
+**historique_impressions** : chaque tentative : `id`, `file_id`, `restaurant_id`, `resultat`, `message`, `le`.
+
+### 4.10 Statistiques et avis
+
+**statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.
+
+**avis_clients** : `id`, `restaurant_id`, `commande_id`, `client_id`, `note`, `commentaire`, `publie`. **À préciser : le CDC liste la table mais ne décrit pas la fonction.**
 
 ---
 
-## 4. Fonctions PostgreSQL prévues
+## 5. Fonctions PostgreSQL prévues
 
 | Fonction | Rôle |
 |---|---|
-| `prive.est_super_admin()` | Vrai si l'utilisateur est Super Admin **et** connecté avec double authentification |
-| `prive.etablissements_accessibles()` | Liste des établissements accessibles, en excluant les établissements suspendus |
-| `prive.a_permission(etablissement_id, permission)` | Rôle + ajustements |
-| `prive.fonctionnalite_active(etablissement_id, code)` | Offre + dérogations |
-| `creer_commande(...)` | Valide les produits, recalcule tous les prix, attribue le numéro, crée les lignes |
-| `valider_commande(id)` | Fige les postes, crée les travaux d'impression |
-| `terminer_ligne(id)` | Marque une ligne terminée ; passe la commande à `prete` si tout est terminé |
-| `enregistrer_paiement(...)` | Contrôle des montants, chaînage, mise à jour du statut de paiement |
-| `annuler_paiement(id, motif)` | Contre-passation |
-| `fusionner_commandes(source_ids, cible_id)` | Fusion avec trace |
-| `cloturer_journee(...)` | Clôture et totaux scellés |
+| `prive.est_super_admin()` | Super Admin **et** double authentification active |
+| `prive.restaurants_accessibles()` | Restaurants accessibles à l'utilisateur, hors restaurants suspendus ; inclut un accès support actif |
+| `prive.a_permission(restaurant_id, permission)` | Rôle + ajustements + fonctionnalité du plan |
+| `prive.fonctionnalite_active(restaurant_id, code)` | Plan + modules activés par le Super Admin |
+| `prive.est_disponible(cible_type, cible_id, moment)` | Ruptures, plages, ingrédients |
+| `creer_commande(...)` | Contrôle des disponibilités, recalcul des prix, numéro, lignes, tâches par poste |
+| `valider_tache(tache_id, quantite)` | Validation par quantité ; passe la commande `prete` quand toutes les tâches sont prêtes |
+| `corriger_validation(validation_id, justification)` | Correction par un responsable |
+| `reaffecter_tache(tache_id, poste_id)` | Changement de poste |
+| `enregistrer_encaissement(...)` | Contrôle du solde, rendu, répartition, chaînage, statut de paiement |
+| `annuler_encaissement(id, motif)` | Contre-passation |
+| `enregistrer_remboursement(...)` | |
+| `creer_regroupement(commande_ids)` / `encaisser_regroupement(...)` | Paiement groupé avec répartition |
+| `cloturer_journee(...)` | Clôture scellée |
 | `reserver_travail_impression(pont_id)` | Réservation atomique (`for update skip locked`) |
+| `suspendre_restaurant(...)` / `reactiver_restaurant(...)` | Statut, historique, journal |
 
 ---
 
-## 5. Index principaux
+## 6. Index principaux
 
-- `etablissement_id` sur toutes les tables métier.
-- `commandes (etablissement_id, jour_service, statut)` — écrans et caisse.
-- `lignes_commande (etablissement_id, poste_preparation_id, statut_preparation)` — écrans de poste.
-- `travaux_impression (imprimante_id, statut)`.
-- `produits (etablissement_id, categorie_id, position)`.
-- `paiements (etablissement_id, encaisse_le)` — clôtures et statistiques.
+- `restaurant_id` sur toutes les tables métier.
+- `commandes (restaurant_id, jour_service, statut)`.
+- `taches_preparation (restaurant_id, poste_id, statut, recue_le)` pour les écrans.
+- `ruptures_stock (restaurant_id, cible_type, cible_id) where levee_le is null`.
+- `files_impression (imprimante_id, statut)`.
+- `encaissements (restaurant_id, enregistre_le)`.
+- `restaurants (ville)`, index géographique sur (latitude, longitude) pour la marketplace.
 
 ---
 
-## 6. Données de démonstration
+## 7. Données de démonstration
 
-`supabase/seed.sql` crée un groupe fictif, 2 restaurants (un fast-food, un traditionnel), des comptes de test pour chaque rôle et un catalogue d'exemple. Ce fichier n'est exécuté **qu'en local et sur le projet de test**, jamais en production.
+`supabase/seed.sql` crée une organisation fictive, 2 restaurants (un fast-food et un traditionnel), des comptes de test pour chaque rôle et un catalogue d'exemple. Ce fichier n'est exécuté **qu'en local et sur le projet de test**, jamais en production.

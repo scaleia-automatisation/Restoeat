@@ -1,14 +1,14 @@
 # Feuille de route
 
-Le développement est découpé en **blocs**. Un bloc n'est commencé que lorsque le précédent est terminé, testé, corrigé et documenté. Cette feuille de route sera ajustée avec les prompts détaillés 1 à 27 du fondateur.
+Le développement est découpé en **blocs**. Un bloc ne commence que lorsque le précédent est terminé, testé, corrigé et documenté. Ce plan est aligné sur le cahier des charges final (sections 1 à 27, module écrans, module catégories, postes et validation individuelle, module suspensions).
 
 Légende : ⬜ à faire · 🟨 en cours · ✅ terminé et validé
 
 ---
 
-## Étape 0 — Cadrage ✅ (ce document)
+## Étape 0 — Cadrage ✅
 
-Diagnostic, architecture, modèle de données, sécurité, règles métier, plan de tests.
+Diagnostic, architecture, modèle de données, sécurité, règles métier, plan de tests. Validé par le fondateur le 8 décembre 2026 (« commence la construction »).
 
 ---
 
@@ -16,72 +16,88 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B0 Socle technique** | Monorepo pnpm, Next.js 16 + TypeScript strict + Tailwind, ESLint/Prettier, Supabase CLI local, `.env.example`, clients Supabase (navigateur/serveur/admin), format d'erreur unique, design system de base (couleurs, typographie, bouton, champ, carte, tableau, modale, toasts, mode clair/sombre), CI GitHub (lint, types, tests), Vitest et Playwright configurés. Vérification du projet Supabase (région, vide). | — | ⬜ |
-| **B1 Authentification** | Inscription, connexion, déconnexion, mot de passe oublié, profil, MFA TOTP, middleware de session, pages d'erreur. Tables `profils`, `super_admins`, `journal_activite`. | B0 | ⬜ |
-| **B2 Établissements et isolation** | Tables `groupes`, `etablissements`, `membres`, `permissions_membres`, `membres_groupe`. Fonctions `prive.*`. Création d'un restaurant à l'inscription, sélecteur de restaurant, coquille de l'espace restaurant (navigation). **Tests d'isolation pgTAP.** | B1 | ⬜ |
-| **B3 Super Admin** | Liste et fiche des établissements, création, modification, suspension/réactivation (avec invalidation des sessions et page `/suspendu`), journal d'activité, paramètres plateforme. | B2 | ⬜ |
-| **B4 Abonnements** | Tables `offres`, `fonctionnalites`, `abonnements`, `evenements_stripe`. Stripe Checkout, portail client, webhook signé, essai, impayé → délai de grâce → suspension automatique, réactivation au paiement. Contrôle des fonctionnalités par offre. Gestion des offres dans le Super Admin. | B3 | ⬜ |
-| **B5 Équipe et permissions** | Invitations par e-mail (Resend), rôles, ajustement des permissions, PIN de caisse, retrait d'un membre. Gestion des utilisateurs côté Super Admin. | B2, B4 | ⬜ |
+| **B0 Socle technique** | Monorepo pnpm, Next.js 16, TypeScript strict, Tailwind, ESLint/Prettier, Supabase CLI local, `.env.example`, clients Supabase (navigateur, serveur, admin), format d'erreur unique, design system de base (couleurs, typographie, bouton, champ, carte, tableau, modale, notifications, cadenas Premium, mode clair et sombre), CI GitHub, Vitest, Playwright, pgTAP. Vérification du projet Supabase (région UE, base vide). | — | ⬜ |
+| **B1 Authentification** | Inscription, connexion par e-mail ou identifiant, déconnexion, mot de passe oublié et réinitialisation, profil, double authentification Super Admin, limitation des tentatives, middleware. Tables `utilisateurs`, `utilisateurs_roles`, `journaux_activite`. | B0 | ⬜ |
+| **B2 Organisations, restaurants et isolation** | `organisations`, `restaurants`, `parametres_restaurants`, `roles`, `permissions`, `employes`. Fonctions `prive.*`. Création d'un restaurant, sélecteur de restaurant, coquille de l'espace restaurant (navigation complète, pages vides clairement marquées « à venir »). **Tests d'isolation.** | B1 | ⬜ |
+| **B3 Super Admin** | Tableau de bord, restaurants, organisations, utilisateurs, modification des paramètres d'un restaurant, accès support temporaire tracé, journal d'activité, paramètres globaux. | B2 | ⬜ |
+| **B4 Abonnements et suspensions** | `plans_tarifaires`, `fonctionnalites`, `abonnements`, `historique_suspensions`. Stripe Checkout, portail client, webhook, mode de facturation manuel, délai de grâce configurable, statut « paiement en retard », suspension automatique et manuelle (sessions coupées, fenêtre bloquante personnalisable), réactivation, activation de modules par restaurant, cadenas Premium. | B3 | ⬜ |
+| **B5 Employés et permissions** | Invitations par e-mail, comptes par identifiant, 7 rôles système, rôles personnalisés et permissions par employé (Premium), code PIN, retrait. | B2, B4 | ⬜ |
 
 ## Phase 2 — Catalogue et commandes
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B6 Catalogue** | Catégories, produits, images (Storage), TVA, allergènes, ordre par glisser-déposer, archivage. | B5 | ⬜ |
-| **B7 Suppléments et compositions** | Groupes d'options, options, formules avec produits liés. | B6 | ⬜ |
-| **B8 Ruptures et horaires** | Ruptures en un geste, retour automatique, horaires par canal, fermetures, plages de disponibilité. | B7 | ⬜ |
-| **B9 Tables et numérotation** | Salles, tables, chevalets, compteur de commandes par journée de service. | B6 | ⬜ |
-| **B10 Prise de commande (caisse)** | Écran caisse tactile rapide, panier, options, notes, canaux, table/chevalet, validation via `creer_commande` / `valider_commande`, liste et détail des commandes, annulation. | B8, B9 | ⬜ |
+| **B6 Catalogue** | Catégories (proposées par défaut, facultatives), produits, images, TVA, temps de préparation, visibilité marketplace, ordre, activation, duplication de produit. | B5 | ⬜ |
+| **B7 Suppléments et compositions** | Suppléments simples (Essentielle) ; jusqu'à 15 étapes de composition, quantités, menus avec produits liés, variantes, ingrédients, modèles de configuration appliqués par copie (Premium). Calcul du prix partagé (`packages/shared`). | B6 | ⬜ |
+| **B8 Ruptures, disponibilités et horaires** | Ruptures avec motif et durées (produit, variante, choix, ingrédient), réactivation automatique, plages de disponibilité, horaires par mode avec plusieurs plages, fermetures, jours fériés et vacances, fuseau horaire, fermeture immédiate des commandes en ligne. | B7 | ⬜ |
+| **B9 Moyens de paiement, modes de commande, tables et chevalets** | Moyens de paiement (activation, ordre), modes de commande, compteur de numéros par journée de service, tables, chevalets, plan des tables libres et occupées (Premium). | B6 | ⬜ |
+| **B10 Prise de commande** | Interface tablette rapide, panier, compositions, instructions, mode, table ou chevalet, commandes programmées, client, validation protégée contre les doublons, liste et fiche complète des commandes, statuts, annulation, tableau de bord du jour. | B8, B9 | ⬜ |
 
-## Phase 3 — Caisse et paiements
+## Phase 3 — Caisse et encaissements
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B11 Encaissements** | Paiements multiples, partagés (montant, parts égales, articles), espèces et rendu, contre-passation, tickets numérotés, chaînage d'empreintes, remises. | B10 | ⬜ |
-| **B12 Fusion, historique, clôtures** | Fusion et transfert de table, historique des commandes et paiements, clôtures journalière/mensuelle/annuelle, export d'archives. | B11 | ⬜ |
+| **B11 Encaissements** | Encaissement simple, plusieurs moyens, plusieurs personnes, rendu monnaie en espèces, interdiction du dépassement, solde en temps réel, annulation et correction par contre-passation, remboursements, politique d'envoi en préparation, tickets numérotés, chaînage d'empreintes, remises. | B10 | ⬜ |
+| **B12 Regroupement, historique et clôtures** | Regroupement de commandes et paiement groupé avec répartition (Premium), historique des opérations, clôtures journalière, mensuelle et annuelle, export d'archives. | B11 | ⬜ |
 
 ## Phase 4 — Cuisine et matériel
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B13 Postes et écrans de préparation** | Postes, routage des lignes, appairage des appareils, écrans de préparation temps réel (Broadcast privé), validation par ligne, passage automatique à `prete`, mode hors connexion signalé. | B10 | ⬜ |
-| **B14 Comptoir et écran public** | Écran comptoir (assemblage, remise), écran statut public (en préparation / prêt), chevalets. | B13 | ⬜ |
-| **B15 Imprimantes et Print Bridge** | Gestion des imprimantes et règles d'impression, travaux d'impression avec clé d'unicité, Print Bridge Node.js (ESC/POS réseau et USB), installation Windows, tickets client et préparation, réimpression, alertes. | B11, B13 | ⬜ |
-| **B16 Étiquettes** | Étiquettes individuelles par produit/catégorie, pilotes TSPL/ZPL selon matériel retenu. | B15 | ⬜ |
+| **B13 Postes et écrans de préparation** | Postes, produits multi-postes, tâches par poste, appairage des appareils, onglet Écrans, écran « toutes commandes » (Essentielle), écrans par catégorie ou poste (Premium), affichage par commande ou par produit, validation individuelle avec confirmation, validation par quantité, correction, réaffectation, temps réel, indicateur de connexion. | B10 | ⬜ |
+| **B14 Comptoir, écran public, temps et rush** | Écran comptoir, écran public deux colonnes (numéro et prénom, son, disparition automatique, logo et couleurs), temps de préparation par niveau, moyennes réelles, temps estimé, mode rush. | B13 | ⬜ |
+| **B15 Imprimantes et Print Bridge** | Gestion des imprimantes, règles et destinations par poste, choix impression et/ou affichage, file d'impression avec identifiant unique, Print Bridge Node.js (ESC/POS réseau et USB), option Epson ePOS, test d'impression, historique, réimpression, alertes, installeur Windows. | B11, B13 | ⬜ |
+| **B16 Étiquettes** | Étiquettes individuelles par produit ou catégorie, pilotes selon le matériel retenu. | B15 | ⬜ |
 
 ## Phase 5 — Marketplace
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B17 Découverte et vitrines** | Accueil public, recherche par ville/nom, vitrine du restaurant, carte, allergènes, horaires. SEO. | B8 | ⬜ |
-| **B18 Panier et click & collect** | Panier, options, créneau, compte client ou commande invité, captcha, création serveur sécurisée, arrivée en caisse et en cuisine. | B17, B13 | ⬜ |
-| **B19 Livraison** | Zone, frais, minimum, adresse, statut « en livraison ». | B18 | ⬜ |
-| **B20 Suivi de commande** | Page de suivi temps réel, e-mail de confirmation. | B18 | ⬜ |
-| *(option)* **B20b Paiement en ligne** | Stripe Connect pour encaisser en ligne pour le compte des restaurants. Selon décision D2. | B18 | ⬜ |
+| **B17 Découverte et vitrines** | Accueil, liste, recherche par nom, catégorie de cuisine, ville et localisation, filtre « ouvert maintenant », fiche restaurant, carte, détail produit, personnalisation de la vitrine (logo, couverture, photos). Gestion des catégories de cuisine et des contenus mis en avant (Super Admin). | B8 | ⬜ |
+| **B18 Panier et click & collect** | Panier, personnalisation, créneau, identification du client, création sécurisée côté serveur, confirmation, arrivée en caisse et en cuisine. | B17, B13 | ⬜ |
+| **B19 Livraison** | Zone, frais, minimum, créneaux, adresse, modalités de remise. | B18 | ⬜ |
+| **B20 Suivi et QR codes** | Suivi de commande en temps réel, e-mail de confirmation, QR codes de table et de chevalet (Premium), compte client avec historique de ses commandes. | B18, B9 | ⬜ |
 
-## Phase 6 — Statistiques et finalisation
+## Phase 6 — Statistiques, organisations et finalisation
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B21 Statistiques** | Tableau de bord restaurant, rapports, export CSV, vue groupe, statistiques globales Super Admin. | B12 | ⬜ |
-| **B22 Durcissement** | Revue de sécurité complète, tests de charge (service du midi simulé), optimisation, Sentry, sauvegardes. | tous | ⬜ |
-| **B23 Légal** | CGV/CGU, mentions légales, politique de confidentialité, cookies, contrat de sous-traitance RGPD. | — | ⬜ |
-| **B24 Production** | Projet Supabase de production, domaine, déploiement Vercel, Stripe en mode réel, documentation d'installation, guide imprimantes, guide de prise en main, comptes de test sur l'environnement de test. | tous | ⬜ |
+| **B21 Clients et statistiques** | Fichier client (historique, totaux, recherche, consentements), statistiques essentielles et avancées, export CSV, statistiques globales Super Admin. | B12 | ⬜ |
+| **B22 Organisations multi-établissements** | Catalogue central, déploiement sur plusieurs restaurants, prix communs ou spécifiques, surcharges locales autorisées, comparaison des restaurants. | B21 | ⬜ |
+| **B23 Mise en service guidée** | Assistant en 10 étapes avec commande de test. | B15, B18 | ⬜ |
+| **B24 Durcissement** | Revue de sécurité complète, tests de charge (service du midi simulé), optimisation, Sentry, sauvegardes, notifications. | tous | ⬜ |
+| **B25 Pages légales** | CGU, CGV SaaS, confidentialité, cookies et consentements, mentions légales, conservation des données, suppression de compte, demandes RGPD. | — | ⬜ |
+| **B26 Production** | Projet Supabase de production, domaine, HTTPS, déploiement, Stripe en mode réel, comptes de test sur l'environnement de test, documentation d'installation, guide des imprimantes, guide de prise en main. | tous | ⬜ |
 
 ---
 
-## Décisions qui demandent l'accord du fondateur
+## Décisions
 
-| # | Décision | Recommandation |
+### Réglées par le cahier des charges
+
+| # | Sujet | Réponse |
 |---|---|---|
-| **D1** | **Certification du logiciel de caisse (NF525/LNE).** Obligatoire depuis le 1er septembre 2026 pour tout logiciel qui enregistre des encaissements en France. Démarche payante (audit par un organisme accrédité), plusieurs semaines. | Concevoir dès maintenant selon les exigences (prévu dans ce plan) et lancer la démarche de certification avant la commercialisation du module caisse. En attendant, les restaurants pilotes peuvent utiliser Restoeat pour commandes/cuisine/impression et encaisser sur leur caisse certifiée actuelle. |
-| **D2** | **Paiement en ligne sur la marketplace.** Encaisser pour le compte des restaurants demande Stripe Connect (vérification d'identité de chaque restaurant, commissions, remboursements). | V1 : paiement au retrait ou à la livraison. Paiement en ligne en option (B20b) après la V1. |
-| **D3** | **Répartition ESSENTIAL / PREMIUM** (tableau dans `BUSINESS_RULES.md` §2). | Valider ou ajuster ; modifiable plus tard sans code grâce aux tables d'offres. |
-| **D4** | **Essai gratuit et délai de grâce** : 14 jours d'essai sans carte, 7 jours de grâce avant suspension automatique. | Valider les durées. |
-| **D5** | **Écrans par appairage** (code à 6 chiffres) plutôt que par simple URL secrète. | Appairage : révocable, bloqué par la suspension, ne fuit pas. |
-| **D6** | **Environnements** : le projet Supabase existant devient l'environnement de test ; un second projet sera créé pour la production au bloc 24. | Deux projets séparés : jamais de données de test mêlées aux vraies. |
-| **D7** | **Matériel d'impression de référence** : choisir 1 imprimante thermique 80 mm réseau et 1 imprimante d'étiquettes pour développer et tester le Print Bridge. | Une imprimante ESC/POS standard (type Epson TM-T20/T88 ou équivalent) + un modèle d'étiquettes courant à confirmer au bloc 16. |
-| **D8** | **Livraison** assurée par le restaurant (pas de livreurs Restoeat, pas d'intégration Uber Eats/Deliveroo en V1). | Valider. |
+| D2 | Paiement en ligne sur la marketplace | **Non en V1.** Paiement au restaurant ou à la livraison. Aucun paiement en ligne simulé. |
+| D3 | Contenu des formules | Défini par le CDC (§3), repris dans `BUSINESS_RULES.md` §2. |
+| D8 | Livraison | Le restaurant livre lui-même, sans gestion de livreurs en V1. |
+| — | Délai de grâce | Configurable par le Super Admin. |
+| — | Noms des tables | Ceux du CDC sont repris (`restaurants`, `organisations`, `plans_tarifaires`…). |
+
+### Adoptées par défaut (le fondateur a demandé de démarrer ; chacune reste modifiable)
+
+Le fondateur a lancé la construction sans trancher ces points : la recommandation de chaque ligne est donc appliquée. Les points qui touchent l'encaissement (D1, D9) restent à confirmer avant les blocs B11 et B26.
+
+| # | Décision | Choix appliqué |
+|---|---|---|
+| **D1** | **Pays visés et conformité caisse.** La présence d'Orange Money et de Wave laisse penser à l'Afrique de l'Ouest (Sénégal, Côte d'Ivoire…). En France, un logiciel de caisse doit être certifié NF525 ou LNE depuis le 1er septembre 2026. Les autres pays ont leurs propres règles. | Préciser les pays de lancement. La caisse est conçue dès maintenant selon les exigences françaises. Si la France est visée, lancer la certification avant d'y vendre l'encaissement. |
+| **D9** | **Devises.** Euro seulement, ou aussi le franc CFA (XOF) pour les restaurants ? | Devise par restaurant (déjà prévue dans le modèle). Abonnements facturés en euros. |
+| **D10** | **Livraison :** le CDC ne la classe ni en Essentielle ni en Premium. | La placer en Premium. L'Essentielle garde la vitrine et le click & collect. |
+| **D4** | **Essai gratuit et délai de grâce par défaut.** | 14 jours d'essai en Premium, sans carte. 7 jours de grâce. |
+| **D5** | **Ouverture des écrans :** le CDC demande qu'il « suffise d'ouvrir l'adresse ». | Adresse dédiée + appairage **une seule fois** par appareil (code à 6 chiffres). Ensuite, ouverture directe. C'est plus sûr, et c'est ce qui permet de couper l'écran en cas de suspension. |
+| **D6** | **Environnements.** | Le projet Supabase actuel sert au développement et aux tests. Un projet séparé sera créé pour la production. |
+| **D7** | **Matériel de référence** pour développer le Print Bridge. | Une imprimante thermique 80 mm ESC/POS réseau (type Epson TM-T20/T88) et une imprimante d'étiquettes, à acheter avant le bloc 15. |
+| **D11** | **Points de détail** marqués « (à valider) » dans `BUSINESS_RULES.md` : répartition d'un paiement groupé, sous-commandes, commande en invité, acceptation des commandes en ligne, durée des accès support, QR codes. | Mes propositions sont écrites dans chaque règle. Un « OK » suffit, ou une correction point par point. |
+| **D12** | **Avis clients** : la table est listée dans le CDC, mais la fonction n'est pas décrite. | Hors V1, sauf demande contraire. |
 
 ---
 
@@ -89,13 +105,14 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 
 | # | Risque | Impact | Parade |
 |---|---|---|---|
-| R1 | Non-conformité caisse (NF525) | Bloquant commercialement pour l'encaissement | Exigences intégrées dès B11–B12 ; démarche de certification (D1). |
-| R2 | Fuite de données entre restaurants | Critique (confiance, RGPD) | RLS partout, fonctions centralisées, tests d'isolation automatiques sur chaque table, revue à B22. |
-| R3 | Coupure internet dans le restaurant | Service bloqué en plein rush | V1 : détection et alerte claire, reprise automatique, file d'impression conservée par le Bridge. Un vrai mode hors ligne (caisse qui continue sans internet) est complexe : à étudier après la V1. |
-| R4 | Diversité des imprimantes (surtout étiquettes) | Impressions ratées | Liste de matériel supporté, pilotes par famille, test sur matériel réel (D7). |
-| R5 | Doubles impressions | Confusion en cuisine | Clé d'unicité, réservation atomique, statut « à vérifier » plutôt que réimpression automatique. |
-| R6 | Charge temps réel en heure de pointe | Écrans en retard | Broadcast léger par canal restaurant, index ciblés, test de charge à B22. |
-| R7 | Désynchronisation Stripe ↔ base | Restaurant suspendu à tort ou non suspendu | Webhook idempotent, resynchronisation manuelle depuis le Super Admin, délai de grâce. |
-| R8 | Erreurs de TVA | Problème fiscal pour les restaurants | Taux configurables par produit, détail par taux sur ticket et clôture, validation par l'expert-comptable du restaurant. |
-| R9 | Complexité de la V1 | Retards, bugs | Blocs courts, pas de fonctionnalité hors périmètre, tests à chaque bloc. |
-| R10 | Mises à jour de sécurité du framework | Vulnérabilités | Suivi des avis de sécurité Next.js et Supabase, Dependabot, mise à jour rapide. |
+| R1 | Non-conformité caisse selon le pays | Bloquant commercialement pour l'encaissement | Exigences intégrées dès B11–B12, mention « encaissement déclaré », jamais de mention « certifié » sans certificat (D1). |
+| R2 | Fuite de données entre restaurants | Critique (confiance, RGPD) | RLS partout, fonctions centralisées, tests d'isolation automatiques sur chaque table, revue au bloc B24. |
+| R3 | Coupure internet en plein service | Service bloqué | V1 en mode connecté : aucune fausse confirmation, indicateur visible, reprise automatique, file d'impression conservée par le Bridge. Le vrai mode hors connexion est une évolution dédiée après la V1. |
+| R4 | Diversité des imprimantes, surtout d'étiquettes | Impressions ratées | Liste de matériel supporté, pilotes par famille, tests sur matériel réel (D7). |
+| R5 | Doubles impressions ou doubles validations | Confusion, erreurs de caisse | Identifiants uniques de tâches et d'opérations, réservation atomique, statut « à vérifier » plutôt qu'une réimpression automatique. |
+| R6 | Charge temps réel aux heures de pointe | Écrans en retard | Messages légers par canal de restaurant, index ciblés, test de charge au bloc B24. |
+| R7 | Désynchronisation Stripe et base | Suspension à tort | Webhook idempotent, resynchronisation depuis le Super Admin, délai de grâce. |
+| R8 | Erreurs de TVA ou de devise | Problème fiscal pour les restaurants | Taux configurables par produit, montants en entiers, détail par taux sur tickets et clôtures, validation par le comptable du restaurant. |
+| R9 | Périmètre très large (26 blocs) | Retards, bugs | Blocs courts, rien hors périmètre, tests à chaque bloc, Premium construit après le socle Essentielle de chaque module. |
+| R10 | Écrans allumés toute la journée (veille, plein écran, mémoire) | Écran figé en cuisine | Maintien de l'écran allumé, rechargement de sécurité automatique la nuit, test d'endurance de 12 h. |
+| R11 | Failles de sécurité du framework | Vulnérabilités | Suivi des avis Next.js et Supabase, Dependabot, mises à jour rapides. |
