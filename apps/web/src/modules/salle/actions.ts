@@ -135,7 +135,14 @@ export async function enregistrerModeCommande(
 ): Promise<EtatFormulaire> {
   const valeurs = valeursSaisies(
     formData,
-    ["delaiMinimum", "fraisLivraison", "minimumCommande", "zoneLivraison"],
+    [
+      "delaiMinimum",
+      "fraisLivraison",
+      "minimumCommande",
+      "zoneLivraison",
+      "rayonKm",
+      "modalitesRemise",
+    ],
     ["actif"],
   );
   const restaurant = await restaurantModifiable(restaurantId);
@@ -146,6 +153,8 @@ export async function enregistrerModeCommande(
     fraisLivraison: formData.get("fraisLivraison") ?? "",
     minimumCommande: formData.get("minimumCommande") ?? "",
     zoneLivraison: formData.get("zoneLivraison") ?? "",
+    rayonKm: formData.get("rayonKm") ?? "",
+    modalitesRemise: formData.get("modalitesRemise") ?? "",
   });
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const supabase = await creerClientServeur();
@@ -159,6 +168,8 @@ export async function enregistrerModeCommande(
             frais_livraison: analyse.data.fraisLivraison,
             minimum_commande: analyse.data.minimumCommande,
             zone_livraison: analyse.data.zoneLivraison || null,
+            rayon_livraison_km: analyse.data.rayonKm,
+            modalites_remise: analyse.data.modalitesRemise || null,
           }
         : {}),
     })

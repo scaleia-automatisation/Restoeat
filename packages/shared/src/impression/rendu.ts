@@ -193,6 +193,13 @@ export interface ContenuBon {
   cree_le?: string;
   poste?: string | null;
   total?: number | null;
+  /** Livraison (B19) : adresse, indications, téléphone du client, frais (bon client). */
+  livraison?: {
+    adresse?: string | null;
+    indications?: string | null;
+    telephone?: string | null;
+    frais?: number | null;
+  } | null;
   lignes: LigneBon[];
 }
 
@@ -328,6 +335,15 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   );
   if (c.prenom) blocs.push(texte(c.prenom, { alignement: "centre" }));
   blocs.push(texte(dateHeure(c.cree_le, c.fuseau), { alignement: "centre" }));
+  if (c.livraison?.adresse) {
+    blocs.push({ type: "separateur" });
+    for (const t of couperTexte(`Livraison : ${c.livraison.adresse}`, largeur))
+      blocs.push(texte(t, { gras: true }));
+    if (c.livraison.indications) {
+      for (const t of couperTexte(c.livraison.indications, largeur)) blocs.push(texte(t));
+    }
+    if (c.livraison.telephone) blocs.push(texte(`Tél. ${c.livraison.telephone}`));
+  }
   blocs.push({ type: "separateur" });
   for (const l of c.lignes) {
     const libelle = `${l.quantite} x ${l.nom}${l.variante ? ` (${l.variante})` : ""}`;
@@ -354,6 +370,11 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   }
   if (client && typeof c.total === "number") {
     blocs.push({ type: "separateur" });
+    if (c.livraison?.frais) {
+      for (const t of ligneDeuxColonnes("Livraison", montant(c.livraison.frais, devise), largeur)) {
+        blocs.push(texte(t));
+      }
+    }
     for (const t of ligneDeuxColonnes("TOTAL", montant(c.total, devise), largeur)) {
       blocs.push(texte(t, { gras: true }));
     }

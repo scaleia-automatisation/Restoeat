@@ -220,6 +220,24 @@ export default async function PageParametres({
                               aide: "Quartiers ou distance, affichés au client.",
                               defaut: reglage.zoneLivraison,
                             },
+                            {
+                              type: "texte",
+                              name: "rayonKm",
+                              libelle: "Rayon de livraison (km, facultatif)",
+                              aide: "Refuse les adresses plus éloignées quand le client partage sa position.",
+                              inputMode: "decimal",
+                              defaut:
+                                reglage.rayonKm === null
+                                  ? ""
+                                  : String(reglage.rayonKm).replace(".", ","),
+                            },
+                            {
+                              type: "texte",
+                              name: "modalitesRemise",
+                              libelle: "Modalités de remise",
+                              aide: "Par exemple : le livreur vous appelle à l'arrivée, paiement à la livraison.",
+                              defaut: reglage.modalitesRemise,
+                            },
                           ] as const)
                         : []),
                     ]}

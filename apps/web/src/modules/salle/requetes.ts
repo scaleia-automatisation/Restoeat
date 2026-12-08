@@ -38,6 +38,8 @@ export interface ReglageModeCommande {
   fraisLivraison: number;
   minimumCommande: number;
   zoneLivraison: string;
+  rayonKm: number | null;
+  modalitesRemise: string;
 }
 
 const ORDRE_MODES: ModeCommande[] = ["sur_place", "emporter", "click_collect", "livraison"];
@@ -46,7 +48,9 @@ export async function modesCommande(restaurantId: string): Promise<ReglageModeCo
   const supabase = await creerClientServeur();
   const { data } = await supabase
     .from("modes_commande")
-    .select("mode, actif, delai_minimum_minutes, frais_livraison, minimum_commande, zone_livraison")
+    .select(
+      "mode, actif, delai_minimum_minutes, frais_livraison, minimum_commande, zone_livraison, rayon_livraison_km, modalites_remise",
+    )
     .eq("restaurant_id", restaurantId);
   return (data ?? [])
     .map((ligne) => ({
@@ -56,6 +60,8 @@ export async function modesCommande(restaurantId: string): Promise<ReglageModeCo
       fraisLivraison: ligne.frais_livraison,
       minimumCommande: ligne.minimum_commande,
       zoneLivraison: ligne.zone_livraison ?? "",
+      rayonKm: ligne.rayon_livraison_km === null ? null : Number(ligne.rayon_livraison_km),
+      modalitesRemise: ligne.modalites_remise ?? "",
     }))
     .sort((a, b) => ORDRE_MODES.indexOf(a.mode) - ORDRE_MODES.indexOf(b.mode));
 }

@@ -69,4 +69,19 @@ describe("schemaCommandeEnLigne", () => {
         .success,
     ).toBe(true);
   });
+
+  it("exige l'adresse pour une livraison", () => {
+    expect(schemaCommandeEnLigne.safeParse({ ...base, mode: "livraison" }).success).toBe(false);
+    const livraison = schemaCommandeEnLigne.parse({
+      ...base,
+      mode: "livraison",
+      livraison: { adresse: "12 rue Carnot, Plateau" },
+    });
+    expect(livraison.livraison).toEqual({
+      adresse: "12 rue Carnot, Plateau",
+      indications: "",
+      latitude: null,
+      longitude: null,
+    });
+  });
 });

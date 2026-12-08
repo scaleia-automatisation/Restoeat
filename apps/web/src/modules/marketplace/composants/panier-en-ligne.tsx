@@ -14,25 +14,36 @@ import {
 
 export type ResultatCommandeEnLigne = { ok: true; code: string } | { ok: false; message: string };
 
-/** Panier et validation : retrait (click & collect), créneau, coordonnées. */
+export interface ModeDisponible {
+  mode: "click_collect" | "livraison";
+  desQuePossible: boolean;
+  delaiMinutes: number;
+  creneaux: { valeur: string; libelle: string }[];
+  frais: number;
+  minimum: number;
+  zone: string | null;
+  modalites: string | null;
+}
+
+/** Panier et validation : retrait ou livraison, créneau, adresse, coordonnées. */
 export function PanierEnLigne({
   slug,
   devise,
-  creneaux,
-  desQuePossible,
-  delaiMinutes,
+  modes,
   passer,
 }: {
   slug: string;
   devise: Devise;
-  creneaux: { valeur: string; libelle: string }[];
-  desQuePossible: boolean;
-  delaiMinutes: number;
+  modes: ModeDisponible[];
   passer: (saisie: CommandeEnLigne) => Promise<ResultatCommandeEnLigne>;
 }) {
   const router = useRouter();
   const lignes = usePanier(slug);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [modeChoisi, setModeChoisi] = useState(modes[0]?.mode ?? "click_collect");
+  const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [messagePosition, setMessagePosition] = useState<string | null>(null);
+  const reglage = modes.find((m) => m.mode === modeChoisi) ?? modes[0];
   const [enCours, demarrer] = useTransition();
   const cle = useRef<string | null>(null);
   const montant = (valeur: number) => formaterMontant(valeur, devise);
@@ -55,7 +66,16 @@ export function PanierEnLigne({
     const creneau = String(formData.get("creneau") ?? "");
     const saisie: CommandeEnLigne = {
       cle: cle.current,
-      mode: "click_collect",
+      mode: modeChoisi,
+      livraison:
+        modeChoisi === "livraison"
+          ? {
+              adresse: String(formData.get("adresse") ?? ""),
+              indications: String(formData.get("indications") ?? ""),
+              latitude: position?.latitude ?? null,
+              longitude: position?.longitude ?? null,
+            }
+          : null,
       programmeePour: creneau && creneau !== "asap" ? creneau : null,
       client: {
         prenom: String(formData.get("prenom") ?? ""),
@@ -96,17 +116,37 @@ export function PanierEnLigne({
     );
   }
 
-  const optionsCreneau = [
-    ...(desQuePossible
-      ? [
-          {
-            valeur: "asap",
-            libelle: `Dès que possible${delaiMinutes > 0 ? ` (environ ${delaiMinutes} min)` : ""}`,
-          },
-        ]
-      : []),
-    ...creneaux,
-  ];
+  function localiser() {
+    if (!("geolocation" in navigator)) {
+      setMessagePosition("La localisation n'est pas disponible sur cet appareil.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setPosition({ latitude: p.coords.latitude, longitude: p.coords.longitude });
+        setMessagePosition("Position ajoutée : le restaurant vous trouvera plus facilement.");
+      },
+      () => setMessagePosition("Position refusée : l'adresse suffit."),
+      { timeout: 10_000 },
+    );
+  }
+
+  const optionsCreneau = reglage
+    ? [
+        ...(reglage.desQuePossible
+          ? [
+              {
+                valeur: "asap",
+                libelle: `Dès que possible${reglage.delaiMinutes > 0 ? ` (environ ${reglage.delaiMinutes} min)` : ""}`,
+              },
+            ]
+          : []),
+        ...reglage.creneaux,
+      ]
+    : [];
+  const sousTotal = totalPanier(lignes);
+  const frais = modeChoisi === "livraison" ? (reglage?.frais ?? 0) : 0;
+  const sousMinimum = modeChoisi === "livraison" && sousTotal < (reglage?.minimum ?? 0);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
@@ -152,20 +192,72 @@ export function PanierEnLigne({
             </li>
           ))}
         </ul>
+        {frais > 0 ? (
+          <p className="mt-3 flex justify-between text-sm">
+            <span>Frais de livraison</span>
+            <span>{montant(frais)}</span>
+          </p>
+        ) : null}
         <p className="mt-3 flex justify-between text-lg font-bold">
           <span>Total</span>
-          <span data-testid="total-panier">{montant(totalPanier(lignes))}</span>
+          <span data-testid="total-panier">{montant(sousTotal + frais)}</span>
         </p>
         <p className="mt-1 text-sm text-texte-doux">
-          Paiement au restaurant, au moment du retrait. Aucun paiement en ligne.
+          {modeChoisi === "livraison"
+            ? "Paiement à la livraison. Aucun paiement en ligne."
+            : "Paiement au restaurant, au moment du retrait. Aucun paiement en ligne."}
         </p>
       </Carte>
 
       <Carte>
-        <TitreCarte>Retrait au restaurant</TitreCarte>
+        <TitreCarte>
+          {modeChoisi === "livraison" ? "Livraison" : "Retrait au restaurant"}
+        </TitreCarte>
+        {modes.length > 1 ? (
+          <fieldset className="mt-3 flex gap-2" aria-label="Mode de commande">
+            {modes.map((m) => (
+              <label
+                key={m.mode}
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-bordure px-3 py-2 text-sm font-medium has-[:checked]:border-marque has-[:checked]:bg-surface-relief"
+              >
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.mode}
+                  checked={modeChoisi === m.mode}
+                  onChange={() => {
+                    setModeChoisi(m.mode);
+                    cle.current = null;
+                  }}
+                  className="size-4"
+                />
+                {m.mode === "livraison" ? "Livraison" : "À retirer"}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+        {modeChoisi === "livraison" && reglage ? (
+          <p className="mt-3 text-sm text-texte-doux">
+            {[
+              reglage.zone ? `Zone : ${reglage.zone}.` : null,
+              reglage.minimum > 0 ? `Minimum de commande : ${montant(reglage.minimum)}.` : null,
+              reglage.modalites,
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+        ) : null}
+        {sousMinimum ? (
+          <Alerte ton="alerte" className="mt-3">
+            Ajoutez {montant((reglage?.minimum ?? 0) - sousTotal)} pour atteindre le minimum de
+            livraison.
+          </Alerte>
+        ) : null}
         {optionsCreneau.length === 0 ? (
           <Alerte ton="alerte" className="mt-3">
-            Le restaurant ne prend pas de commande à retirer pour le moment.
+            {modeChoisi === "livraison"
+              ? "Le restaurant ne livre pas pour le moment."
+              : "Le restaurant ne prend pas de commande à retirer pour le moment."}
           </Alerte>
         ) : (
           <form
@@ -174,7 +266,37 @@ export function PanierEnLigne({
             aria-label="Valider la commande"
             noValidate
           >
-            <Selection libelle="Heure de retrait" name="creneau" options={optionsCreneau} />
+            <Selection
+              key={modeChoisi}
+              libelle={modeChoisi === "livraison" ? "Heure de livraison" : "Heure de retrait"}
+              name="creneau"
+              options={optionsCreneau}
+            />
+            {modeChoisi === "livraison" ? (
+              <>
+                <Champ
+                  libelle="Adresse de livraison"
+                  name="adresse"
+                  autoComplete="street-address"
+                  maxLength={300}
+                  required
+                />
+                <Champ
+                  libelle="Indications (facultatif)"
+                  name="indications"
+                  maxLength={300}
+                  aide="Étage, repère, code d'accès…"
+                />
+                <div className="flex flex-col gap-1">
+                  <Bouton type="button" variante="secondaire" taille="petite" onClick={localiser}>
+                    Ajouter ma position
+                  </Bouton>
+                  {messagePosition ? (
+                    <p className="text-sm text-texte-doux">{messagePosition}</p>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
             <Champ
               libelle="Prénom"
               name="prenom"
@@ -198,8 +320,8 @@ export function PanierEnLigne({
             />
             <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />
             {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
-            <Bouton type="submit" taille="grande" enCours={enCours}>
-              Valider la commande · {montant(totalPanier(lignes))}
+            <Bouton type="submit" taille="grande" enCours={enCours} disabled={sousMinimum}>
+              Valider la commande · {montant(sousTotal + frais)}
             </Bouton>
           </form>
         )}

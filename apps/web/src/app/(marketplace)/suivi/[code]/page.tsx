@@ -21,7 +21,7 @@ const ETAPES: { statuts: StatutCommande[]; libelle: string }[] = [
   { statuts: ["en_attente", "nouvelle"], libelle: "Reçue" },
   { statuts: ["en_preparation"], libelle: "En préparation" },
   { statuts: ["prete"], libelle: "Prête" },
-  { statuts: ["servie", "recuperee"], libelle: "Récupérée" },
+  { statuts: ["servie", "recuperee"], libelle: "Remise" },
 ];
 
 export default async function PageSuivi({ params }: { params: Promise<{ code: string }> }) {
@@ -44,7 +44,7 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         <p className="text-texte-doux">
           {suivi.restaurant.nom} · {LIBELLES_MODES[suivi.mode]}
           {suivi.programmee_pour
-            ? ` · retrait prévu le ${formaterDateHeure(suivi.programmee_pour, fuseau)}`
+            ? ` · ${suivi.mode === "livraison" ? "livraison" : "retrait"} prévu le ${formaterDateHeure(suivi.programmee_pour, fuseau)}`
             : ""}
         </p>
         <p>
@@ -77,7 +77,18 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         </ol>
       )}
       {statut === "prete" ? (
-        <Alerte ton="succes">Votre commande est prête : vous pouvez venir la chercher.</Alerte>
+        <Alerte ton="succes">
+          {suivi.mode === "livraison"
+            ? "Votre commande est prête : elle part en livraison."
+            : "Votre commande est prête : vous pouvez venir la chercher."}
+        </Alerte>
+      ) : null}
+
+      {suivi.adresse_livraison ? (
+        <Carte>
+          <TitreCarte>Livraison</TitreCarte>
+          <p className="mt-2">{suivi.adresse_livraison}</p>
+        </Carte>
       ) : null}
 
       <Carte>
@@ -96,6 +107,12 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
             </li>
           ))}
         </ul>
+        {suivi.frais_livraison > 0 ? (
+          <p className="mt-2 flex justify-between text-sm">
+            <span>Frais de livraison</span>
+            <span>{montant(suivi.frais_livraison)}</span>
+          </p>
+        ) : null}
         {suivi.remise > 0 ? (
           <p className="mt-2 flex justify-between text-sm">
             <span>Remise</span>
@@ -108,7 +125,9 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         </p>
         <p className="mt-1 text-sm text-texte-doux">
           {LIBELLES_PAIEMENTS[suivi.statut_paiement as StatutPaiement]}
-          {reste > 0 && statut !== "annulee" ? ` · ${montant(reste)} à régler au restaurant.` : "."}
+          {reste > 0 && statut !== "annulee"
+            ? ` · ${montant(reste)} à régler ${suivi.mode === "livraison" ? "à la livraison" : "au restaurant"}.`
+            : "."}
         </p>
       </Carte>
 

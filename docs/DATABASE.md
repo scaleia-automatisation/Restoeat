@@ -536,6 +536,8 @@ Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 
 Commandes en ligne (B18) : `prive.enregistrer_commande(restaurant, contenu, origine)` porte toute la création d'une commande ; `public.creer_commande` (caisse, permission « commandes.creer ») et `public.commander_en_ligne(slug, contenu)` (visiteur, contrôles R17.13, clés d'idempotence préfixées « web: ») l'appellent. `public.creneaux_commande(slug, mode)` propose les créneaux ; `public.suivi_commande(code)` lit une commande par son `code_suivi`.
 
+Livraison (B19) : `modes_commande.rayon_livraison_km` et `modalites_remise` ; `commandes.adresse_livraison`, `indications_livraison`, `latitude_livraison`, `longitude_livraison`, `frais_livraison`. `commander_en_ligne` contrôle l'adresse, le rayon (distance à vol d'oiseau) et le minimum, puis ajoute les frais au total.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

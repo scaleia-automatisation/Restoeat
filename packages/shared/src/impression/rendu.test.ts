@@ -89,6 +89,32 @@ describe("rendu des documents", () => {
     expect(t).toMatch(/TOTAL\s+6 000 FCFA/);
     expect(t).toContain("pas un ticket de caisse");
   });
+  it("bon client livré : adresse, téléphone et frais", () => {
+    const t = blocsEnTexte(
+      rendreDocument(
+        {
+          ...bon,
+          document: "ticket_client",
+          mode: "livraison",
+          poste: null,
+          total: 7000,
+          livraison: {
+            adresse: "12 rue Carnot, Plateau",
+            indications: "2e étage",
+            telephone: "77 123 45 67",
+            frais: 1000,
+          },
+          lignes: [{ quantite: 2, nom: "Burger", prix: 6000 }],
+        },
+        { largeurMm: 80 },
+      ),
+      80,
+    );
+    expect(t).toContain("Livraison : 12 rue Carnot, Plateau");
+    expect(t).toContain("Tél. 77 123 45 67");
+    expect(t).toMatch(/Livraison\s+1 000 FCFA/);
+    expect(t).toMatch(/TOTAL\s+7 000 FCFA/);
+  });
   it("ticket de caisse : TVA, paiements, rendu", () => {
     const ticket: ContenuTicketCaisse = {
       document: "ticket_caisse",

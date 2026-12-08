@@ -50,6 +50,19 @@ export function schemaModeCommande(devise: Devise) {
     fraisLivraison: montantFacultatif(devise),
     minimumCommande: montantFacultatif(devise),
     zoneLivraison: z.string().trim().max(300, "300 caractères au maximum."),
+    rayonKm: z
+      .string()
+      .trim()
+      .transform((valeur) => (valeur === "" ? null : Number(valeur.replace(",", "."))))
+      .pipe(
+        z
+          .number("Distance en kilomètres.")
+          .min(0.5, "0,5 km au minimum.")
+          .max(100, "100 km au maximum.")
+          .nullable(),
+      )
+      .default(null),
+    modalitesRemise: z.string().trim().max(300, "300 caractères au maximum.").default(""),
   });
 }
 

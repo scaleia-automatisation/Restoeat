@@ -14,10 +14,30 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
   const donnees = await vitrine(slug);
   if (!donnees) notFound();
   const { restaurant } = donnees;
-  const retrait = donnees.modes.find((m) => m.mode === "click_collect");
-  const possible =
-    restaurant.presence === "commande" && !restaurant.commandes_fermees_jusqu_au && !!retrait;
-  const creneaux = possible ? await creneauxCommande(slug, "click_collect") : [];
+  const ouverteEnLigne =
+    restaurant.presence === "commande" && !restaurant.commandes_fermees_jusqu_au;
+  const modesEnLigne = ouverteEnLigne
+    ? donnees.modes.filter(
+        (m): m is typeof m & { mode: "click_collect" | "livraison" } =>
+          m.mode === "click_collect" || m.mode === "livraison",
+      )
+    : [];
+  const modes = await Promise.all(
+    modesEnLigne.map(async (m) => ({
+      mode: m.mode,
+      desQuePossible: m.ouvert,
+      delaiMinutes: m.delai_minimum,
+      creneaux: (await creneauxCommande(slug, m.mode)).map((instant) => ({
+        valeur: instant,
+        libelle: formaterDateHeure(instant, restaurant.fuseau),
+      })),
+      frais: m.frais_livraison,
+      minimum: m.minimum_commande,
+      zone: m.zone_livraison,
+      modalites: m.modalites_remise,
+    })),
+  );
+  const possible = modes.length > 0;
 
   return (
     <>
@@ -32,12 +52,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         <PanierEnLigne
           slug={slug}
           devise={restaurant.devise}
-          desQuePossible={retrait.ouvert}
-          delaiMinutes={retrait.delai_minimum}
-          creneaux={creneaux.map((instant) => ({
-            valeur: instant,
-            libelle: formaterDateHeure(instant, restaurant.fuseau),
-          }))}
+          modes={modes}
           passer={passerCommandeEnLigne.bind(null, slug)}
         />
       ) : (

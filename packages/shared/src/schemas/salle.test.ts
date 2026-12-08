@@ -9,6 +9,7 @@ describe("schemaModeCommande", () => {
       fraisLivraison: "2,50",
       minimumCommande: "",
       zoneLivraison: " Lyon 3e ",
+      rayonKm: "3,5",
     });
     expect(resultat).toEqual({
       actif: true,
@@ -16,6 +17,8 @@ describe("schemaModeCommande", () => {
       fraisLivraison: 250,
       minimumCommande: 0,
       zoneLivraison: "Lyon 3e",
+      rayonKm: 3.5,
+      modalitesRemise: "",
     });
   });
 

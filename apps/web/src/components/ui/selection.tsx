@@ -21,7 +21,10 @@ export const Selection = forwardRef<HTMLSelectElement, SelectionProps>(function 
       <label htmlFor={idChamp} className="text-sm font-medium text-texte">
         {libelle}
       </label>
+      {/* La clé remonte la liste quand la valeur par défaut change : React 19 réinitialise
+          le formulaire après une action, et un <select> reviendrait sinon à sa première valeur. */}
       <select
+        key={props.defaultValue === undefined ? undefined : String(props.defaultValue)}
         ref={ref}
         id={idChamp}
         aria-invalid={erreur ? true : undefined}

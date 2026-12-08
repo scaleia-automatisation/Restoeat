@@ -69,7 +69,7 @@ select throws_ok($$ select public.commander_en_ligne('chez-awa', pg_temp.panier(
 select throws_ok($$ select public.commander_en_ligne('chez-awa', pg_temp.panier('web-000003', telephone => 'abc')) $$,
   '22023', 'Indiquez un numéro de téléphone valide', 'Le téléphone est obligatoire');
 select throws_ok($$ select public.commander_en_ligne('chez-awa', pg_temp.panier('web-000004', mode => 'sur_place')) $$,
-  '22023', 'Choisissez le click & collect', 'Le sur place ne se commande pas en ligne');
+  '22023', 'Choisissez le retrait ou la livraison', 'Le sur place ne se commande pas en ligne');
 select throws_ok($$ select public.commander_en_ligne('chez-awa',
     pg_temp.panier('web-000005') || '{"programmee_pour": "2020-01-01T12:00:00Z"}') $$,
   '22023', 'Ce créneau est trop proche : choisissez-en un autre', 'Un créneau passé est refusé');

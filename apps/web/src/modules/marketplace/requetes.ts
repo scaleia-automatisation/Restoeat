@@ -106,6 +106,8 @@ export interface Vitrine {
     frais_livraison: number;
     minimum_commande: number;
     zone_livraison: string | null;
+    rayon_km: number | null;
+    modalites_remise: string | null;
     ouvert: boolean;
   }[];
   moyens_paiement: string[];
@@ -332,6 +334,8 @@ export interface SuiviCommande {
   remise: number;
   montant_paye: number;
   instructions: string | null;
+  adresse_livraison: string | null;
+  frais_livraison: number;
   lignes: {
     quantite: number;
     nom: string;

@@ -116,6 +116,18 @@ export default async function PageCommande({
               {commande.client.telephone ? ` · ${commande.client.telephone}` : ""}
             </dd>
           </div>
+          {commande.livraison ? (
+            <div className="sm:col-span-2">
+              <dt className="text-texte-doux">Livraison</dt>
+              <dd className="font-medium">
+                {commande.livraison.adresse}
+                {commande.livraison.indications ? ` · ${commande.livraison.indications}` : ""}
+                {commande.livraison.frais > 0
+                  ? ` · frais ${formaterMontant(commande.livraison.frais, restaurant.devise)}`
+                  : ""}
+              </dd>
+            </div>
+          ) : null}
           {commande.tempsEstime !== null ? (
             <div>
               <dt className="text-texte-doux">Temps estimé</dt>

@@ -327,6 +327,7 @@ export async function passerCommandeEnLigne(
       mode: commande.mode,
       programmee_pour: commande.programmeePour,
       client: commande.client,
+      livraison: commande.livraison,
       instructions: commande.instructions,
       lignes: commande.lignes.map((ligne) => ({
         produit_id: ligne.produitId,
