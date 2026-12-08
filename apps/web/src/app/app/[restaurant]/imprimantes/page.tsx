@@ -190,7 +190,7 @@ export default async function PageImprimantes({
       ) : null}
 
       <Carte>
-        <TitreCarte>Imprimantes</TitreCarte>
+        <TitreCarte>Vos imprimantes</TitreCarte>
         <DescriptionCarte>
           Les tickets partent vers l&apos;imprimante grâce au Print Bridge, un petit programme
           installé sur l&apos;ordinateur de la caisse.
