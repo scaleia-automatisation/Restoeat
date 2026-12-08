@@ -242,3 +242,6 @@ Dès la suspension, automatique ou manuelle :
 ## 21. Mise en service guidée
 
 Assistant en 10 étapes, que l'on peut passer et reprendre : création du restaurant, choix de la formule, ajout des produits, horaires, moyens de paiement, imprimantes, écrans, activation des fonctionnalités, commande de test, mise en service. La commande de test est marquée « test » et exclue des statistiques et des clôtures.
+
+- R21.1 Une étape est « faite » quand la base le constate (un produit actif, des horaires, une imprimante…) ; sinon elle peut être passée puis reprise. La page « Mise en service » et le tableau de bord montrent l'avancement.
+- R21.2 La commande de test reprend le premier produit actif, en sur place (ou à emporter), avec la mention « COMMANDE DE TEST » : elle passe en cuisine et à l'impression mais ne s'encaisse pas. La mise en service annule les commandes de test encore ouvertes et est journalisée.

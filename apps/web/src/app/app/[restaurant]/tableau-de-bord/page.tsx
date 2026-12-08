@@ -6,6 +6,8 @@ import { exigerContexte } from "@/modules/restaurants/requetes";
 import { abonnementRestaurant } from "@/modules/abonnements/requetes";
 import { formaterDateHeure } from "@/lib/dates";
 import { LIBELLES_MODES, resumeJournee, type ModeCommande } from "@/modules/commandes/requetes";
+import { avancement } from "@/modules/mise-en-service/etapes";
+import { etatMiseEnService } from "@/modules/mise-en-service/requetes";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -19,9 +21,10 @@ export default async function PageTableauDeBord({
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
   const pays = paysParCode(restaurant.pays);
-  const [abonnement, journee] = await Promise.all([
+  const [abonnement, journee, miseEnService] = await Promise.all([
     permissions.includes("abonnement.gerer") ? abonnementRestaurant(restaurant.id) : null,
     resumeJournee(restaurant.id),
+    permissions.includes("parametres.modifier") ? etatMiseEnService(restaurant.id) : null,
   ]);
 
   return (
@@ -30,6 +33,21 @@ export default async function PageTableauDeBord({
         <h1 className="text-2xl font-bold">Tableau de bord</h1>
         <p className="mt-1 text-texte-doux">{restaurant.nom}</p>
       </div>
+
+      {miseEnService && !miseEnService.terminee_le ? (
+        <Carte>
+          <TitreCarte>Mise en service : {avancement(miseEnService)} étapes sur 10</TitreCarte>
+          <DescriptionCarte>
+            Carte, horaires, paiements, imprimantes, écrans et commande de test : suivez le guide.
+          </DescriptionCarte>
+          <Link
+            href={`/app/${slug}/mise-en-service`}
+            className="mt-3 inline-block text-sm font-medium text-marque hover:underline"
+          >
+            Continuer la mise en service →
+          </Link>
+        </Carte>
+      ) : null}
 
       {journee ? (
         <Carte>
