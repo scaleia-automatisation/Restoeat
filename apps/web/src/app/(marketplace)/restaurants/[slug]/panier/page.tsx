@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Alerte } from "@/components/ui";
+import { formaterDateHeure } from "@/lib/dates";
+import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplace/actions";
+import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
+import { creneauxCommande, emplacementScanne, vitrine } from "@/modules/marketplace/requetes";
+
+export const metadata: Metadata = { title: "Panier" };
+
+export default async function PagePanier({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
+  if (!donnees) notFound();
+  const { restaurant } = donnees;
+  const ouverteEnLigne =
+    restaurant.presence === "commande" && !restaurant.commandes_fermees_jusqu_au;
+  const modesEnLigne = ouverteEnLigne
+    ? donnees.modes.filter(
+        (m): m is typeof m & { mode: "click_collect" | "livraison" } =>
+          m.mode === "click_collect" || m.mode === "livraison",
+      )
+    : [];
+  const modes = await Promise.all(
+    modesEnLigne.map(async (m) => ({
+      mode: m.mode,
+      desQuePossible: m.ouvert,
+      delaiMinutes: m.delai_minimum,
+      creneaux: (await creneauxCommande(slug, m.mode)).map((instant) => ({
+        valeur: instant,
+        libelle: formaterDateHeure(instant, restaurant.fuseau),
+      })),
+      frais: m.frais_livraison,
+      minimum: m.minimum_commande,
+      zone: m.zone_livraison,
+      modalites: m.modalites_remise,
+    })),
+  );
+  const possible = modes.length > 0;
+
+  return (
+    <>
+      <Link
+        href={`/restaurants/${slug}`}
+        className="text-sm font-medium text-marque hover:underline"
+      >
+        ← {restaurant.nom}
+      </Link>
+      <h1 className="text-2xl font-bold">Ma commande chez {restaurant.nom}</h1>
+      {qr?.commande_possible ? (
+        <PanierEnLigne
+          slug={slug}
+          devise={restaurant.devise}
+          modes={[
+            {
+              mode: "sur_place",
+              desQuePossible: true,
+              delaiMinutes: 0,
+              creneaux: [],
+              frais: 0,
+              minimum: 0,
+              zone: null,
+              modalites: null,
+            },
+          ]}
+          emplacement={qr.emplacement}
+          passer={passerCommandeParQr.bind(null, qr.jeton)}
+        />
+      ) : possible ? (
+        <PanierEnLigne
+          slug={slug}
+          devise={restaurant.devise}
+          modes={modes}
+          passer={passerCommandeEnLigne.bind(null, slug)}
+        />
+      ) : (
+        <Alerte ton="alerte">
+          {restaurant.commandes_fermees_jusqu_au
+            ? "Les commandes en ligne sont momentanément fermées."
+            : "Ce restaurant ne prend pas de commande en ligne."}
+        </Alerte>
+      )}
+    </>
+  );
+}

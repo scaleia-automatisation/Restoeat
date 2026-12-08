@@ -1,0 +1,260 @@
+# Règles métier
+
+Ce document est aligné sur le cahier des charges final. Les règles marquées **(à valider)** sont des propositions qui attendent l'accord du fondateur. Chaque module verra ses règles complétées **avant** son développement.
+
+---
+
+## 1. Restaurants et organisations
+
+- R1.1 Un restaurant = un établissement physique = un abonnement.
+- R1.2 Tout restaurant appartient à une organisation. Un indépendant a une organisation à un seul restaurant, invisible pour lui. Une chaîne en a plusieurs.
+- R1.3 Statuts : `actif` → `paiement_en_retard` (alerte, accès maintenu pendant le délai de grâce) → `suspendu` → `actif` (réactivé) ; `resilie` en fin de contrat. Chaque changement est inscrit dans `historique_suspensions` et le journal.
+- R1.4 Toutes les heures sont dans le fuseau horaire du restaurant. La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
+- R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
+- R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active click & collect, livraison, ou les deux.
+- R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
+
+## 2. Formules et fonctionnalités
+
+| Fonctionnalité | Essentielle 49,90 € | Premium 99,90 € |
+|---|:-:|:-:|
+| Espace sécurisé, tableau de bord, statistiques essentielles | ✓ | ✓ |
+| Catalogue, catégories, prix et TVA | ✓ | ✓ |
+| Suppléments simples (groupes de suppléments) | ✓ | ✓ |
+| Étapes de composition (jusqu'à 15 par produit), suppléments avancés | 🔒 | ✓ |
+| Variantes, sous-produits et ingrédients | 🔒 | ✓ |
+| Duplication avancée (copier une configuration vers d'autres produits) | 🔒 | ✓ |
+| Commandes, statuts, prise de commande sur tablette | ✓ | ✓ |
+| Encaissements manuels, moyens de paiement, paiements partagés | ✓ | ✓ |
+| Regroupement de commandes et paiement groupé | 🔒 | ✓ |
+| Horaires, disponibilités, ruptures simples | ✓ | ✓ |
+| Ruptures avancées (ingrédients, variantes, durées personnalisées) | 🔒 | ✓ |
+| Imprimantes | 1 | illimité, avec destinations par poste |
+| Écrans | 1 écran cuisine « toutes commandes » | illimité |
+| Postes de préparation, écrans par catégorie ou poste | 🔒 | ✓ |
+| Écran comptoir, écran public des commandes prêtes | 🔒 | ✓ |
+| Tables, chevalets, QR codes de commande | 🔒 | ✓ |
+| Temps de préparation avancés, mode rush, commandes programmées avancées | 🔒 | ✓ |
+| Clients | ✓ | ✓ |
+| Employés avec rôles de base | ✓ | ✓ |
+| Permissions personnalisées | 🔒 | ✓ |
+| Marketplace : vitrine et click & collect | ✓ | ✓ |
+| Livraison | **(à valider : le CDC ne la place dans aucune formule)** | |
+| Statistiques avancées, export CSV | 🔒 | ✓ |
+| Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
+| Historique avancé des opérations | 🔒 | ✓ |
+
+🔒 = visible avec un cadenas et une invitation à passer en Premium, **jamais utilisable** sans la formule. Le blocage est vérifié côté serveur et en base, pas seulement dans l'interface.
+
+- R2.1 Une fonctionnalité est active si la formule la contient, ou si le Super Admin l'a activée pour ce restaurant (dérogation ou option payante). Le Super Admin peut aussi désactiver un module.
+- R2.2 Atteindre une limite bloque la création, avec un message clair. Rien de ce qui existe n'est supprimé.
+- R2.3 Passage en formule inférieure : ce qui dépasse est conservé mais désactivé (écrans, imprimantes, étapes de composition au-delà des suppléments simples).
+- R2.4 Facturation mensuelle par restaurant. Deux modes : **Stripe**, avec carte et renouvellement automatique, ou **manuel**, où l'administrateur enregistre le règlement reçu (virement, Wave…).
+- R2.5 Délai de grâce configurable par le Super Admin, 7 jours par défaut **(à valider)**. Pendant ce délai, statut `paiement_en_retard` et bandeau d'alerte. Ensuite, suspension automatique.
+- R2.6 La réactivation n'a lieu qu'après une confirmation du paiement par Stripe (facture payée) ou par l'administrateur. Une simple déclaration du restaurant ne suffit jamais.
+- R2.7 Essai gratuit : **(à valider)** proposition de 14 jours en Premium, sans carte.
+
+## 3. Suspension
+
+Dès la suspension, automatique ou manuelle :
+- R3.1 Toutes les sessions des employés et des appareils du restaurant sont fermées.
+- R3.2 L'espace restaurant, la caisse, les écrans et le Print Bridge sont bloqués. Aucune commande ne peut être prise ni validée. Les impressions automatiques sont arrêtées.
+- R3.3 La vitrine publique reste visible, mais les commandes y sont désactivées.
+- R3.4 À la connexion, une fenêtre bloquante affiche « Service temporairement suspendu », le motif et les coordonnées de l'entreprise : nom, e-mail et téléphone, personnalisables par le Super Admin. Le bouton « Fermer » ferme seulement la fenêtre et ramène à l'écran de connexion.
+- R3.5 Aucune donnée n'est supprimée.
+- R3.6 Un employé qui travaille aussi pour un autre restaurant, non suspendu, garde l'accès à cet autre restaurant.
+
+## 4. Employés, rôles et permissions
+
+- R4.1 Rôles système : Propriétaire, Administrateur restaurant, Responsable, Caissier, Serveur, Cuisinier, Gestionnaire de carte (détail dans `SECURITY.md`).
+- R4.2 Connexion par e-mail ou par identifiant, avec mot de passe. Un code PIN permet de changer rapidement d'employé sur une tablette partagée.
+- R4.3 Il y a toujours au moins un propriétaire actif. Un rôle ne peut pas attribuer de droits supérieurs aux siens.
+- R4.4 Retirer un employé coupe son accès tout de suite. Son historique reste attribué à son nom.
+- R4.5 Premium : rôles personnalisés et ajustement des permissions par employé.
+
+## 5. Catalogue
+
+- R5.1 Catégories proposées à la création : Entrées, Plats, Burgers, Pizzas, Sandwichs, Accompagnements, Frites, Boissons, Desserts, Menus, Sauces, Suppléments, Autres. Elles sont modifiables, réordonnables et désactivables.
+- R5.2 **La catégorie est facultative.** On ne peut supprimer une catégorie que si elle ne contient plus de produits.
+- R5.3 **Catégorie commerciale ≠ poste de préparation.** La catégorie classe et filtre les produits. Le poste désigne qui les prépare. Un produit peut être affecté à **plusieurs postes** quand sa préparation demande plusieurs interventions.
+- R5.4 Un produit peut coûter 0. Les prix sont TTC. Chaque produit a un taux de TVA sur place et un taux à emporter, configurables. **Les taux sont à confirmer par le comptable du restaurant selon son pays.** Restoeat propose des valeurs par défaut par pays, sans décider de la fiscalité.
+- R5.5 Étapes de composition : jusqu'à 15 par produit. Chaque étape a un titre, une description, des choix avec prix (gratuits ou payants), un caractère obligatoire ou facultatif, un minimum et un maximum de choix, et un ordre. Un choix peut avoir une quantité maximale (ex. bacon × 3).
+- R5.6 Prix final = prix du produit (ou de la variante) + somme des suppléments choisis × quantités. Il est toujours recalculé côté serveur.
+- R5.7 Menus : un choix peut correspondre à un vrai produit (ex. la boisson du menu). Il devient alors une ligne enfant qui part vers son propre poste.
+- R5.8 **Duplication** : dupliquer un produit copie toutes ses étapes, choix, variantes et paramètres. Appliquer une configuration à d'autres produits la **copie** aussi. Aucune duplication ne crée de lien caché : modifier la copie ne touche jamais l'original.
+- R5.9 Un produit désactivé ou archivé disparaît des interfaces de commande. Il reste dans l'historique.
+
+## 6. Ruptures et disponibilités
+
+- R6.1 On peut mettre en rupture un produit, une variante, un choix de composition ou un ingrédient.
+- R6.2 Durées proposées : 1 h, 3 h, durée personnalisée, jusqu'à la fermeture, une journée, plusieurs jours, jusqu'à réactivation manuelle.
+- R6.3 La réactivation est automatique à l'échéance. Une réactivation manuelle reste possible à tout moment.
+- R6.4 Pendant une rupture, l'élément reste visible dans le catalogue de gestion, avec sa raison et la durée restante. Il est grisé et impossible à sélectionner sur la caisse, la marketplace et les QR codes.
+- R6.5 Un ingrédient en rupture rend indisponibles tous les produits et choix qui en dépendent. Un menu dont une étape obligatoire n'a plus aucun choix disponible devient indisponible.
+- R6.6 Les commandes déjà validées ne sont jamais modifiées par une rupture, et les écrans cuisine ne perdent jamais une commande.
+- R6.7 Plages de disponibilité : un produit ou une catégorie peut n'être vendu qu'à certaines heures.
+
+## 7. Horaires
+
+- R7.1 Plusieurs plages par jour, séparément pour le sur place, le click & collect et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
+- R7.2 Restaurant fermé : affichage de « Fermé actuellement » et des prochains horaires. Les commandes immédiates sont désactivées. Les commandes programmées restent possibles si le restaurant les a activées.
+- R7.3 Hors horaires, la caisse reste utilisable par le personnel, avec un avertissement **(à valider)**.
+
+## 8. Commandes
+
+- R8.1 Numéro unique affiché : séquence par restaurant et par journée de service, à partir de 1. Un identifiant technique unique existe en plus.
+- R8.2 Modes : sur place, à emporter, click & collect, livraison. Une commande de n'importe quel mode peut être programmée (date et heure).
+- R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, click & collect, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
+- R8.4 Les statuts de paiement sont **séparés** : Non payée, Partiellement payée, Payée, Remboursée. Une commande qui a eu des annulations ou des corrections porte en plus un badge « Corrigé ».
+- R8.5 À la validation, les noms, prix et taux de TVA sont **copiés** dans la commande. Modifier le catalogue ensuite ne change jamais une commande passée.
+- R8.6 L'envoi en préparation suit la politique du restaurant : immédiat, après un paiement partiel, ou après le paiement complet.
+- R8.7 Protection contre la double validation : chaque validation porte un identifiant unique. Un double clic ou un renvoi réseau ne crée pas de deuxième commande.
+- R8.8 La fiche d'une commande affiche : numéro, client (prénom, nom, téléphone), date et heure, produits, quantités, suppléments, instructions, total, montant payé, reste à payer, moyens de paiement utilisés, mode, table ou chevalet, temps écoulé, temps estimé, statut de paiement et statut de préparation.
+- R8.9 Une perte de connexion n'affiche **jamais** une confirmation qui n'a pas été enregistrée en base. L'interface indique clairement « non envoyé » et propose de réessayer.
+
+## 9. Encaissements
+
+- R9.1 Les encaissements sont **manuels** : le vendeur reçoit l'argent (en main propre ou par un service externe), puis déclare le montant et le moyen de paiement. Un encaissement manuel **n'est pas une confirmation bancaire**. L'interface et les statistiques le présentent comme un « encaissement déclaré ».
+- R9.2 Moyens de paiement : Espèces, Orange Money, Wave, Carte bancaire, Chèque, Ticket restaurant. Chacun peut être activé ou désactivé, et l'ordre d'affichage est réglable. Une référence de transaction peut être saisie (ex. Wave).
+- R9.3 Paiement simple : un encaissement égal au total fait passer la commande à « Payée ».
+- R9.4 Plusieurs moyens et plusieurs personnes : autant d'encaissements que nécessaire, avec des montants libres. Chaque encaissement peut porter un nom de payeur (« Personne 1 »). Le reste à payer est recalculé immédiatement après chaque encaissement.
+- R9.5 **Interdiction d'encaisser plus que le reste à payer.** Seule exception : les espèces, où le montant reçu peut dépasser le solde, et l'excédent devient le rendu monnaie, affiché et enregistré.
+- R9.6 L'écran d'encaissement affiche : total, déjà payé, reste à payer, et la liste des encaissements avec moyen, montant, date et heure, vendeur.
+- R9.7 Un encaissement n'est **jamais supprimé ni modifié**. Pour annuler une ligne, on crée une contre-passation (montant négatif liée à l'original) avec un motif obligatoire, la permission requise et le nom de l'employé. Une correction se fait par une annulation suivie d'un nouvel encaissement. Tout est historisé.
+- R9.8 Remboursement manuel : enregistré avec son moyen, son montant et son motif. La commande passe « Remboursée » si le remboursement est total.
+- R9.9 Ticket : numéro continu par restaurant, mentions légales du restaurant et détail de la TVA par taux. Une réimpression porte la mention « DUPLICATA ».
+- R9.10 Clôture journalière (total par moyen de paiement et par taux de TVA) ; clôtures mensuelle et annuelle automatiques. Une clôture ne peut plus être modifiée.
+- R9.11 Remises : en montant ou en pourcentage, avec la permission requise et un motif.
+- R9.12 **Code employé** : à la création d'un employé (ou plus tard), le responsable lui attribue un code de 4 à 6 chiffres, unique dans le restaurant. Il n'est jamais réaffiché (seule son empreinte est gardée). Il signe les actions sensibles (ouverture et clôture de caisse, commande impayée) : on sait toujours qui a fait quoi. Les essais ratés sont comptés comme ceux du code PIN.
+- R9.13 **Caisses nommées** : le restaurant peut configurer plusieurs caisses (« Comptoir », « Terrasse »…), chacune avec un fond habituel. Dès qu'une caisse est active, encaisser ou rembourser exige une session de caisse ouverte par l'employé connecté (« Ouvrez votre caisse avant d'encaisser »). Sans caisse configurée, l'encaissement reste libre (comportement B11).
+- R9.14 **Session de caisse** : chaque employé, connecté avec son identifiant et son mot de passe créés par le propriétaire, ouvre sa propre session sur une caisse libre avec un fond de caisse et son code employé. Une caisse n'a qu'une session ouverte, un employé aussi. Ses encaissements et remboursements y sont rattachés automatiquement. Quand il part, il clôture sa session ; l'employé suivant ouvre la sienne avec ses propres accès.
+- R9.15 **Clôture d'une session** : l'état des ventes par moyen de paiement montre l'attendu (encaissé − remboursé, plus le fond pour les espèces). L'employé saisit le montant compté pour chaque moyen (case vide = 0), un commentaire facultatif et son code. L'écart (compté − attendu) est figé et ne peut plus être modifié.
+- R9.16 **Commande non payée** : une commande que le client n'a finalement pas payée (rien d'encaissé) est terminée à la main : elle passe « Annulée » avec le motif « Non payée : commentaire », la signature du code employé et la permission d'annuler. Elle sort du chiffre d'affaires.
+- R9.17 **Caisse globale et responsables** : la caisse globale du jour réunit toutes les sessions (total par moyen, écarts, commandes impayées). L'onglet Responsables liste prénom, nom, e-mail et WhatsApp. Le chiffre du jour s'envoie par e-mail (Resend) ou par WhatsApp (message prérempli ouvert dans WhatsApp ; l'envoi entièrement automatique demandera un compte WhatsApp Business). L'historique des ventes garde chaque encaissement avec date, heure, numéro de ticket et code d'encaissement (`E-000123`) ; le chiffre d'affaires se consulte par jour, semaine et mois.
+
+## 10. Regroupement et paiement groupé (Premium)
+
+- R10.1 Le vendeur sélectionne deux commandes ou plus du même restaurant, non annulées et pas entièrement payées. Le système affiche les produits de chaque commande et le total global.
+- R10.2 Les commandes d'origine **ne sont ni modifiées ni fusionnées physiquement**. Elles gardent leur numéro, leurs produits et leur historique. Le regroupement est un lien.
+- R10.3 Le paiement global peut utiliser plusieurs encaissements et plusieurs moyens.
+- R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer **(à valider)**. Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
+- R10.5 Écrans et caisse sont actualisés en temps réel.
+- R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont **(à valider)** : je propose d'en faire une évolution après la V1, parce que le partage par montant couvre déjà le besoin.
+
+## 11. Préparation et écrans
+
+- R11.1 À la validation, chaque ligne de commande génère une **tâche par poste** concerné. Une ligne sans poste va vers les écrans « toutes commandes ».
+- R11.2 Une commande passe « En préparation » quand une tâche démarre. Elle passe « Prête » **uniquement quand toutes les tâches nécessaires sont prêtes**. Elle garde son numéro sur tous les écrans.
+- R11.3 Validation individuelle : chaque produit a un bouton ✓. Une confirmation affiche le produit et le numéro et demande « Confirmer que ce produit est prêt ? » avec les boutons « Annuler » et « Confirmer ». Cette confirmation peut être désactivée.
+- R11.4 Validation par quantité : pour 3 burgers identiques, on peut en valider 1, puis 2. Le produit n'est prêt que quand toutes les unités sont validées.
+- R11.5 Chaque validation est historisée : produit, numéro de commande, quantité, employé ou écran, poste, heure, statut précédent et nouveau statut.
+- R11.6 Un responsable peut corriger une validation erronée, avec une justification historisée.
+- R11.7 Une tâche peut être réaffectée à un autre poste.
+- R11.8 Ordre d'affichage : chronologique par heure de réception. Une commande programmée apparaît à son heure de lancement. Une commande prioritaire est mise en avant sans perdre l'ordre des autres.
+- R11.9 Types d'écran : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. Affichage par commande complète ou par produit individuel (carte : numéro, produit, quantité, suppléments, instructions, heure, temps écoulé, temps estimé).
+- R11.10 Paramètres de chaque écran : nom, type, postes, catégories, statuts visibles, taille des cartes, son, chronomètre, affichage des retards, historique des produits terminés, plein écran, orientation (auto, paysage, portrait).
+- R11.11 Code couleur selon le temps d'attente, avec des seuils réglables.
+
+## 12. Écran public des commandes
+
+- R12.1 Deux colonnes. **En préparation** : numéro, prénom, temps estimé. **Prêtes** : numéro, prénom, « À récupérer ».
+- R12.2 Seuls le numéro et le **prénom** apparaissent, jamais le nom, le téléphone ou le montant.
+- R12.3 Un signal sonore retentit et la commande est mise en évidence quand elle devient prête. Elle disparaît automatiquement après une durée réglable.
+- R12.4 Couleurs et logo personnalisables, plein écran, adapté aux grands écrans.
+
+## 13. Tables, chevalets et QR codes (Premium)
+
+- R13.1 Le restaurant crée ses tables (avec un nombre de places) et ses chevalets numérotés, et peut les activer ou les désactiver.
+- R13.2 Le choix du chevalet ou de la table n'est proposé que pour le **sur place**.
+- R13.3 Le numéro apparaît sur la commande, le ticket cuisine, la tablette du serveur et les écrans de préparation.
+- R13.4 Vue des tables libres et occupées : une table est occupée tant qu'elle a une commande non terminée.
+- R13.5 QR code : chaque table ou chevalet actif a un QR code (page « QR codes à imprimer »). Le scan ouvre la vitrine du restaurant avec l'emplacement retenu quatre heures ; le client commande en **sur place**, servi à la table, et paie au comptoir ou à table (aucun paiement en ligne). Conditions : formule Premium, restaurant visible sur la marketplace (vitrine seule suffit), sur place activé et ouvert. Prénom obligatoire, téléphone facultatif ; cinq commandes en cours au plus par emplacement en dix minutes. Seuls les produits « visibles sur la marketplace » sont proposés.
+
+## 14. Temps de préparation et mode rush
+
+- R14.1 Temps configurables : global, par catégorie, par produit, par mode de commande et par poste. Le plus précis l'emporte (produit > catégorie > poste > global).
+- R14.2 Les moyennes réelles sont calculées à partir des tâches terminées. Le restaurateur peut les appliquer ou garder ses valeurs.
+- R14.3 Temps estimé d'une commande = temps du produit le plus long + attente due aux tâches déjà en cours sur le même poste + majoration rush. Il est recalculé à chaque changement.
+- R14.4 Mode rush : majoration temporaire (en minutes ou en pourcentage), sur tout ou sur certaines catégories, avec une heure de fin.
+- R14.5 Le restaurant choisit d'afficher ou non le temps estimé au client.
+
+## 15. Impression
+
+- R15.1 Le restaurant choisit : impression seule, affichage seul, ou les deux.
+- R15.2 Imprimantes : nom, adresse IP, type de connexion (réseau, USB, Epson ePOS), affectation à un poste, impression automatique ou manuelle, test d'impression, historique, réimpression.
+- R15.3 Destinations : exemple, burgers vers l'imprimante cuisine, boissons vers l'imprimante bar, tickets clients vers l'imprimante caisse.
+- R15.4 Chaque tâche d'impression a un identifiant unique. Une même commande ne produit jamais deux fois le même document automatiquement. Une réimpression manuelle est marquée « DUPLICATA ».
+- R15.5 En cas de coupure, les tickets restent en file et sont réessayés. Une imprimante en erreur ne bloque jamais la commande : une alerte s'affiche.
+- R15.6 Étiquettes individuelles : une par unité de produit marqué « imprime étiquette » ou appartenant à une catégorie choisie.
+
+## 16. Clients
+
+- R16.1 Le fichier client est propre à chaque restaurant. Le client d'un restaurant A n'est jamais visible par un restaurant B.
+- R16.2 Fiche : nom, prénom, téléphone, e-mail, historique, nombre de commandes, total dépensé, dernière commande, préférences. Recherche rapide par nom ou téléphone.
+- R16.3 Consentement marketing explicite et daté. Un client peut demander l'export ou la suppression (anonymisation) de ses données, sans toucher aux données comptables obligatoires.
+- R16.4 Un client connecté sur la marketplace ne voit que ses propres commandes.
+- R16.5 Anonymisation : prénom, nom, téléphone, e-mail, préférences et adresse de livraison sont effacés de la fiche et des commandes du client ; montants, encaissements et tickets restent. L'action est confirmée, définitive et journalisée. L'export des données d'un client se télécharge depuis sa fiche.
+
+## 17. Marketplace
+
+- R17.1 Seuls les restaurants `actif` avec une présence `vitrine` ou `commande` apparaissent.
+- R17.2 Recherche par nom, catégorie de cuisine, ville et localisation. Filtre « ouvert maintenant ».
+- R17.3 Click & collect : choix des produits, personnalisation, créneau de retrait, coordonnées.
+- R17.4 Livraison : adresse et coordonnées. Le restaurant définit la zone, les frais, le minimum de commande, les créneaux et les modalités de remise. Pas de gestion de livreurs en V1.
+- R17.5 **Paiement en V1 : au restaurant ou à la livraison**, selon les moyens activés par le restaurant. **Aucun paiement en ligne simulé** (ni carte, ni Wave, ni Orange Money).
+- R17.6 Une commande est impossible hors horaires (sauf commande programmée), sur un produit en rupture, ou quand les commandes en ligne sont fermées.
+- R17.7 Identification du client : commande possible en invité (prénom, téléphone) ou avec un compte **(à valider)**. Suivi par un lien unique.
+- R17.8 Une commande en ligne arrive en statut « Nouvelle » et doit être acceptée par le restaurant, ou passe directement « En attente » selon un réglage **(à valider)**.
+- R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
+- R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
+- R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Il peut leur associer un **produit vedette** de leur carte en ligne : la bannière « Les plats à la une » de la marketplace montre alors sa photo, son nom et son prix (dans la devise du restaurant) et mène à sa fiche ; un produit retiré de la vente en ligne sort de la bannière. Chaque action est journalisée.
+- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le click & collect est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
+- R17.13 **Validation en ligne** : prénom et téléphone obligatoires. La base revérifie tout (présence « commande », commandes en ligne ouvertes, mode actif, horaires, produits visibles et disponibles, choix obligatoires) et recalcule les prix. Une commande en ligne ne renomme jamais une fiche client existante. Trois commandes en cours au plus par téléphone en 30 minutes. La commande arrive comme une commande de caisse (origine « marketplace ») : caisse, cuisine, impression.
+- R17.14 **Suivi** : après validation, le client reçoit un lien unique (code de 32 caractères) qui montre l'avancement, le détail et le reste à payer, actualisé automatiquement.
+- R17.15 **Livraison** : le client indique son adresse (et peut partager sa position). Si le restaurant a fixé un rayon et que la position est connue, une adresse hors zone est refusée. Les frais de livraison s'ajoutent au total et le minimum de commande (hors frais) doit être atteint.
+- R17.16 **Modalités de remise** : le restaurant décrit comment la commande est remise (paiement à la livraison, appel à l'arrivée…). L'adresse, les indications et le téléphone figurent sur les bons ; les frais seulement sur le ticket client.
+- R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
+- R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
+
+## 18. Organisations (Premium)
+
+- R18.1 Une organisation peut centraliser ses cartes : des produits communs, déployés sur plusieurs restaurants.
+- R18.2 Prix communs ou spécifiques par restaurant. Une surcharge locale n'est permise que si l'organisation l'autorise.
+- R18.3 Chaque restaurant garde ses propres commandes, encaissements, clients, employés, horaires, ruptures, équipements et statistiques.
+- R18.4 Le responsable du groupe compare les résultats et consulte les statistiques globales.
+- R18.5 Regroupement : le propriétaire rattache ses autres restaurants (même monnaie) à son organisation depuis la page « Organisation » ; l'ancienne organisation vide disparaît. Un produit commun déployé est créé dans chaque restaurant choisi (catégorie créée au besoin) ; retiré, il est archivé. Sans autorisation des surcharges locales, nom, description et prix d'un produit commun ne se modifient qu'au niveau du groupe.
+
+## 19. Statistiques
+
+- R19.1 Périodes : aujourd'hui, hier, cette semaine, ce mois, période personnalisée, par journée de service.
+- R19.2 Indicateurs : chiffre d'affaires, nombre de commandes, panier moyen, produits les plus et les moins vendus, modes de commande, moyens de paiement, paiements partiels, montants restant à encaisser, temps moyen de préparation, commandes annulées, performances par établissement.
+- R19.3 Les encaissements sont présentés comme **déclarés par le personnel**, pas comme des transactions bancaires vérifiées.
+- R19.4 Export CSV (Premium).
+- R19.5 Essentielles (toutes formules) : chiffre d'affaires, commandes, panier moyen, produits les plus vendus, modes et origines, sur aujourd'hui, hier, cette semaine ou ce mois. Avancées (Premium) : période personnalisée (400 jours au plus), produits les moins vendus, moyens de paiement, paiements partiels, reste à encaisser, temps moyen de préparation, annulations, détail jour par jour, export CSV des commandes. Le chiffre d'affaires compte les commandes non annulées, par journée de service.
+- R19.6 Le Super Admin voit les statistiques de la plateforme : restaurants actifs et nouveaux, volume par monnaie, origine des commandes, restaurants les plus actifs.
+
+## 20. Super Admin
+
+- R20.1 Tableau de bord général, restaurants, organisations, abonnements et suspensions, utilisateurs, cartes et produits (consultation), commandes, marketplace (catégories de cuisine, contenus mis en avant), statistiques, paramètres globaux, journal.
+- R20.2 Accès temporaire au support : l'administrateur ouvre l'espace d'un restaurant avec un motif obligatoire, pour une durée limitée. Un bandeau visible signale l'accès, et chaque action est journalisée avec la référence de l'accès.
+- R20.3 Toute modification faite par l'administrateur dans un restaurant est journalisée.
+
+## 21. Mise en service guidée
+
+Assistant en 10 étapes, que l'on peut passer et reprendre : création du restaurant, choix de la formule, ajout des produits, horaires, moyens de paiement, imprimantes, écrans, activation des fonctionnalités, commande de test, mise en service. La commande de test est marquée « test » et exclue des statistiques et des clôtures.
+
+- R21.1 Une étape est « faite » quand la base le constate (un produit actif, des horaires, une imprimante…) ; sinon elle peut être passée puis reprise. La page « Mise en service » et le tableau de bord montrent l'avancement.
+- R21.2 La commande de test reprend le premier produit actif, en sur place (ou à emporter), avec la mention « COMMANDE DE TEST » : elle passe en cuisine et à l'impression mais ne s'encaisse pas. La mise en service annule les commandes de test encore ouvertes et est journalisée.
+
+## 22. Alertes et exploitation
+
+- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, son au choix sur chaque appareil (bip, voix qui annonce « Nouvelle commande numéro 12, par QR code », ou aucun), et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
+- R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.
+
+## 23. Pages légales et données personnelles
+
+- R23.1 L'inscription exige d'accepter les CGU et la politique de confidentialité ; la version et la date sont gardées sur le profil.
+- R23.2 Les mentions légales, CGU, CGV, confidentialité et cookies sont publiques et liées depuis le pied de page ; les informations de l'éditeur manquantes apparaissent « à compléter ».
+- R23.3 Durées de conservation : coordonnées des clients 3 ans, écritures de caisse et journal 6 ans, tentatives de connexion 90 jours, demandes clôturées 3 ans. La purge est lancée par le Super Admin.
+- R23.4 Toute personne, même sans compte, peut déposer une demande sur ses données (3 par jour au plus). Réponse sous un mois, notée par le Super Admin et visible dans le compte.
+- R23.5 Un utilisateur peut télécharger ses données et supprimer son compte. La suppression anonymise le profil et les coordonnées de client, garde les montants, coupe les accès et bloque la connexion. Un propriétaire doit d'abord résilier ses restaurants.

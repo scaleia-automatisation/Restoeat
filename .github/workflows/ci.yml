@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifications:
+    name: Lint, types, tests unitaires, base de données, navigateur
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RESTOEAT_VITRINE_DESIGN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: Démarrer la base Supabase locale
+        run: pnpm exec supabase start -x studio,edge-runtime,logflare,vector,imgproxy,supavisor,postgres-meta
+      - name: Tests de la base (pgTAP)
+        run: pnpm exec supabase test db
+
+      - name: Variables d'environnement de test
+        run: |
+          scripts/env-supabase-local.sh
+          # Les tests Playwright lisent les mêmes valeurs.
+          grep -v '^#' apps/web/.env.local >> "$GITHUB_ENV"
+      - run: pnpm --filter @restoeat/web build
+      - run: pnpm --filter @restoeat/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Contexte des échecs Playwright
+        if: failure()
+        run: find apps/web/test-results -name error-context.md -exec sh -c 'echo "=== $1"; head -c 6000 "$1"' _ {} \; || true
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: apps/web/playwright-report
+          retention-days: 7

@@ -1,0 +1,423 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { formaterMontant, type Devise } from "@restoeat/shared";
+import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import type { NouvelleCommande } from "@restoeat/shared";
+import type { ResultatValidation } from "../actions";
+import type { ModeCommande, ProduitCaisse } from "../requetes";
+import { ComposerProduit, type LignePanier } from "./composer-produit";
+
+const LIBELLES_MODES: Record<ModeCommande, string> = {
+  sur_place: "Sur place",
+  emporter: "À emporter",
+  click_collect: "Click & collect",
+  livraison: "Livraison",
+};
+
+function nouvelleCle() {
+  return crypto.randomUUID();
+}
+
+type Envoi =
+  | { etat: "pret" }
+  | { etat: "erreur"; message: string }
+  | { etat: "enregistree"; id: string; numero: number };
+
+/** Écran de caisse : carte par catégorie, panier, mode, table, client, validation (R8). */
+export function PriseDeCommande({
+  slug,
+  devise,
+  categories,
+  produits,
+  modes,
+  tables,
+  chevalets,
+  programmation,
+  fermeMaintenant,
+  valider,
+}: {
+  slug: string;
+  devise: Devise;
+  categories: { id: string; nom: string }[];
+  produits: ProduitCaisse[];
+  modes: ModeCommande[];
+  tables: { id: string; nom: string }[];
+  chevalets: { id: string; numero: number }[];
+  programmation: boolean;
+  fermeMaintenant: boolean;
+  valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
+}) {
+  const categoriesUtiles = categories.filter((categorie) =>
+    produits.some((produit) => produit.categorieId === categorie.id),
+  );
+  const sansCategorie = produits.some((produit) => produit.categorieId === null);
+  const [categorie, setCategorie] = useState<string | null>(
+    categoriesUtiles[0]?.id ?? (sansCategorie ? "autres" : null),
+  );
+  const [panier, setPanier] = useState<LignePanier[]>([]);
+  const [compose, setCompose] = useState<ProduitCaisse | null>(null);
+  const [mode, setMode] = useState<ModeCommande | "">(modes[0] ?? "");
+  const [tableId, setTableId] = useState("");
+  const [chevaletId, setChevaletId] = useState("");
+  const [client, setClient] = useState({ prenom: "", nom: "", telephone: "" });
+  const [instructions, setInstructions] = useState("");
+  const [programmee, setProgrammee] = useState("");
+  // La même clé accompagne chaque nouvel essai d'une même commande (R8.7, R8.9).
+  const [cle, setCle] = useState(nouvelleCle);
+  const [envoi, setEnvoi] = useState<Envoi>({ etat: "pret" });
+  const [enCours, demarrer] = useTransition();
+
+  const visibles = produits.filter((produit) =>
+    categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
+  );
+  const total = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
+  const surPlace = mode === "sur_place";
+
+  function ajouterLigne(ligne: Omit<LignePanier, "cleLocale">) {
+    setEnvoi({ etat: "pret" });
+    setPanier((actuel) => {
+      const identique = actuel.find(
+        (existante) =>
+          existante.produitId === ligne.produitId &&
+          existante.varianteId === ligne.varianteId &&
+          existante.instructions === ligne.instructions &&
+          JSON.stringify(existante.options) === JSON.stringify(ligne.options),
+      );
+      if (identique) {
+        return actuel.map((existante) =>
+          existante === identique
+            ? { ...existante, quantite: Math.min(99, existante.quantite + ligne.quantite) }
+            : existante,
+        );
+      }
+      return [...actuel, { ...ligne, cleLocale: nouvelleCle() }];
+    });
+  }
+
+  function choisirProduit(produit: ProduitCaisse) {
+    if (produit.variantes.length > 0 || produit.etapes.length > 0) {
+      setCompose(produit);
+      return;
+    }
+    ajouterLigne({
+      produitId: produit.id,
+      varianteId: null,
+      quantite: 1,
+      instructions: "",
+      options: [],
+      nom: produit.nom,
+      details: [],
+      prixUnitaire: produit.prix,
+    });
+  }
+
+  function changerQuantite(cleLocale: string, delta: number) {
+    setPanier((actuel) =>
+      actuel
+        .map((ligne) =>
+          ligne.cleLocale === cleLocale
+            ? { ...ligne, quantite: Math.min(99, ligne.quantite + delta) }
+            : ligne,
+        )
+        .filter((ligne) => ligne.quantite > 0),
+    );
+  }
+
+  function validerPanier() {
+    if (!mode || panier.length === 0) return;
+    const commande: NouvelleCommande = {
+      cle,
+      mode,
+      tableId: surPlace && tableId ? tableId : null,
+      chevaletId: surPlace && chevaletId ? chevaletId : null,
+      programmeePour: programmee || null,
+      client,
+      instructions,
+      lignes: panier.map((ligne) => ({
+        produitId: ligne.produitId,
+        varianteId: ligne.varianteId,
+        quantite: ligne.quantite,
+        instructions: ligne.instructions,
+        options: ligne.options,
+      })),
+    };
+    demarrer(async () => {
+      try {
+        const resultat = await valider(commande);
+        if (resultat.ok) {
+          setEnvoi({ etat: "enregistree", id: resultat.id, numero: resultat.numero });
+          setPanier([]);
+          setTableId("");
+          setChevaletId("");
+          setClient({ prenom: "", nom: "", telephone: "" });
+          setInstructions("");
+          setProgrammee("");
+          setCle(nouvelleCle());
+        } else {
+          setEnvoi({ etat: "erreur", message: resultat.message });
+        }
+      } catch {
+        // Réseau coupé : rien n'est affiché comme enregistré (R8.9).
+        setEnvoi({
+          etat: "erreur",
+          message: "Commande non envoyée : la connexion a été perdue. Réessayez.",
+        });
+      }
+    });
+  }
+
+  if (modes.length === 0) {
+    return (
+      <Alerte ton="alerte">
+        Aucun mode de commande n&apos;est activé. Activez-en un dans les paramètres.
+      </Alerte>
+    );
+  }
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
+      <section aria-label="Carte" className="flex flex-col gap-3">
+        {fermeMaintenant ? (
+          <Alerte ton="alerte">
+            Le restaurant est fermé selon ses horaires : la caisse reste utilisable.
+          </Alerte>
+        ) : null}
+        <nav aria-label="Catégories" className="flex gap-2 overflow-x-auto pb-1">
+          {categoriesUtiles.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={categorie === option.id}
+              onClick={() => setCategorie(option.id)}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
+                categorie === option.id
+                  ? "border-marque bg-marque text-white"
+                  : "border-bordure bg-surface",
+              )}
+            >
+              {option.nom}
+            </button>
+          ))}
+          {sansCategorie ? (
+            <button
+              type="button"
+              aria-pressed={categorie === "autres"}
+              onClick={() => setCategorie("autres")}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
+                categorie === "autres"
+                  ? "border-marque bg-marque text-white"
+                  : "border-bordure bg-surface",
+              )}
+            >
+              Sans catégorie
+            </button>
+          ) : null}
+        </nav>
+        {produits.length === 0 ? (
+          <p className="text-texte-doux">
+            Aucun produit en vente.{" "}
+            <Link href={`/app/${slug}/catalogue`} className="text-marque hover:underline">
+              Ajoutez des produits au catalogue
+            </Link>
+            .
+          </p>
+        ) : null}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {visibles.map((produit) => (
+            <li key={produit.id}>
+              <button
+                type="button"
+                disabled={!produit.disponible}
+                onClick={() => choisirProduit(produit)}
+                aria-label={`Ajouter ${produit.nom}`}
+                className="flex min-h-24 w-full flex-col justify-between rounded-2xl border border-bordure bg-surface p-3 text-left shadow-sm transition active:scale-[0.98] disabled:opacity-40"
+              >
+                <span className="font-semibold">{produit.nom}</span>
+                <span className="text-sm text-texte-doux">
+                  {produit.disponible ? formaterMontant(produit.prix, devise) : "Indisponible"}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section
+        aria-label="Panier"
+        className="flex flex-col gap-3 rounded-2xl border border-bordure bg-surface p-4 lg:sticky lg:top-4 lg:self-start"
+      >
+        <h2 className="text-lg font-bold">Panier</h2>
+        {envoi.etat === "enregistree" ? (
+          <Alerte ton="succes">
+            Commande n° {envoi.numero} enregistrée.{" "}
+            <Link href={`/app/${slug}/commandes/${envoi.id}`} className="font-semibold underline">
+              Voir la commande
+            </Link>
+          </Alerte>
+        ) : null}
+        {envoi.etat === "erreur" ? <Alerte ton="danger">{envoi.message}</Alerte> : null}
+
+        {panier.length === 0 ? (
+          <p className="text-sm text-texte-doux">Touchez un produit pour l&apos;ajouter.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-bordure" aria-label="Lignes du panier">
+            {panier.map((ligne) => (
+              <li key={ligne.cleLocale} className="flex items-start justify-between gap-2 py-2">
+                <div className="flex-1">
+                  <p className="font-medium">{ligne.nom}</p>
+                  {ligne.details.length > 0 ? (
+                    <p className="text-xs text-texte-doux">{ligne.details.join(" · ")}</p>
+                  ) : null}
+                  <p className="text-sm">
+                    {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    className="size-9 rounded-lg border border-bordure"
+                    aria-label={`Retirer un ${ligne.nom}`}
+                    onClick={() => changerQuantite(ligne.cleLocale, -1)}
+                  >
+                    −
+                  </button>
+                  <span className="w-6 text-center font-semibold">{ligne.quantite}</span>
+                  <button
+                    type="button"
+                    className="size-9 rounded-lg border border-bordure"
+                    aria-label={`Ajouter un ${ligne.nom}`}
+                    onClick={() => changerQuantite(ligne.cleLocale, 1)}
+                  >
+                    +
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex items-center justify-between border-t border-bordure pt-3 text-lg font-bold">
+          <span>Total</span>
+          <span data-testid="total-panier">{formaterMontant(total, devise)}</span>
+        </div>
+
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="mb-1 text-sm font-medium">Mode</legend>
+          {modes.map((option) => (
+            <label
+              key={option}
+              className={cn(
+                "cursor-pointer rounded-xl border px-3 py-2 text-sm font-semibold",
+                mode === option ? "border-marque bg-marque/10" : "border-bordure",
+              )}
+            >
+              <input
+                type="radio"
+                name="mode"
+                value={option}
+                checked={mode === option}
+                onChange={() => setMode(option)}
+                className="sr-only"
+              />
+              {LIBELLES_MODES[option]}
+            </label>
+          ))}
+        </fieldset>
+
+        {surPlace && tables.length > 0 ? (
+          <Selection
+            libelle="Table"
+            value={tableId}
+            onChange={(evenement) => setTableId(evenement.target.value)}
+            options={[
+              { valeur: "", libelle: "Aucune" },
+              ...tables.map((table) => ({ valeur: table.id, libelle: table.nom })),
+            ]}
+          />
+        ) : null}
+        {surPlace && chevalets.length > 0 ? (
+          <Selection
+            libelle="Chevalet"
+            value={chevaletId}
+            onChange={(evenement) => setChevaletId(evenement.target.value)}
+            options={[
+              { valeur: "", libelle: "Aucun" },
+              ...chevalets.map((chevalet) => ({
+                valeur: chevalet.id,
+                libelle: `N° ${chevalet.numero}`,
+              })),
+            ]}
+          />
+        ) : null}
+
+        <details className="rounded-xl border border-bordure p-3">
+          <summary className="cursor-pointer text-sm font-medium">Client et instructions</summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <Champ
+              libelle="Prénom du client"
+              value={client.prenom}
+              maxLength={60}
+              onChange={(evenement) => setClient({ ...client, prenom: evenement.target.value })}
+            />
+            <Champ
+              libelle="Nom du client"
+              value={client.nom}
+              maxLength={60}
+              onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
+            />
+            <Champ
+              libelle="Téléphone du client"
+              type="tel"
+              value={client.telephone}
+              maxLength={20}
+              onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
+            />
+            <Champ
+              libelle="Instructions pour la commande"
+              value={instructions}
+              maxLength={500}
+              onChange={(evenement) => setInstructions(evenement.target.value)}
+            />
+            {programmation ? (
+              <Champ
+                libelle="Programmer pour"
+                type="datetime-local"
+                value={programmee}
+                onChange={(evenement) => setProgrammee(evenement.target.value)}
+                aide="Laisser vide pour une commande immédiate."
+              />
+            ) : null}
+          </div>
+        </details>
+
+        <Bouton
+          type="button"
+          onClick={validerPanier}
+          enCours={enCours}
+          disabled={panier.length === 0 || !mode}
+          className="h-14 text-lg"
+        >
+          {envoi.etat === "erreur" ? "Réessayer" : "Valider la commande"}
+        </Bouton>
+      </section>
+
+      {compose ? (
+        <ComposerProduit
+          key={compose.id}
+          produit={compose}
+          devise={devise}
+          onFermer={() => setCompose(null)}
+          onAjouter={(ligne) => {
+            ajouterLigne(ligne);
+            setCompose(null);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

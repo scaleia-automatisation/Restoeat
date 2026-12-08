@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Carte } from "@/components/ui";
+import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
+import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
+import { CarteRestaurant } from "@/modules/marketplace/composants/carte-restaurant";
+import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
+import { accueilMarketplace, rechercherRestaurants } from "@/modules/marketplace/requetes";
+
+export const metadata: Metadata = { title: "Restaurants" };
+
+function texte(valeur: string | string[] | undefined, max = 80): string {
+  const brut = Array.isArray(valeur) ? valeur[0] : valeur;
+  return (brut ?? "").trim().slice(0, max);
+}
+
+function coordonnee(valeur: string | string[] | undefined, limite: number): number | undefined {
+  const nombre = Number(texte(valeur, 20));
+  return texte(valeur) !== "" && Number.isFinite(nombre) && Math.abs(nombre) <= limite
+    ? nombre
+    : undefined;
+}
+
+export default async function PageRestaurants({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const parametres = await searchParams;
+  const recherche = texte(parametres.q);
+  const ville = texte(parametres.ville);
+  const cuisine = texte(parametres.cuisine, 60);
+  const ouverts = texte(parametres.ouvert) === "1";
+  const latitude = coordonnee(parametres.lat, 90);
+  const longitude = coordonnee(parametres.lng, 180);
+  const position = latitude !== undefined && longitude !== undefined;
+
+  const [accueil, restaurants] = await Promise.all([
+    accueilMarketplace(),
+    rechercherRestaurants({
+      recherche,
+      ville,
+      cuisine,
+      ouverts,
+      latitude: position ? latitude : undefined,
+      longitude: position ? longitude : undefined,
+    }),
+  ]);
+  const cuisineChoisie = accueil.cuisines.find((c) => c.slug === cuisine);
+  const filtre = Boolean(cuisine || recherche || ville || ouverts || position);
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold">
+        {cuisineChoisie ? `Restaurants : ${cuisineChoisie.nom}` : "Restaurants"}
+      </h1>
+      <Carte>
+        <FormulaireRecherche
+          recherche={recherche}
+          ville={ville}
+          cuisine={cuisine}
+          ouverts={ouverts}
+          villes={accueil.villes}
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+          <AutourDeMoi />
+          {position ? (
+            <span className="text-texte-doux">Triés du plus proche au plus loin.</span>
+          ) : null}
+          {filtre ? (
+            <Link href="/restaurants" className="text-marque hover:underline">
+              Effacer les filtres
+            </Link>
+          ) : null}
+        </div>
+      </Carte>
+      {filtre ? null : <BanniereVedettes restaurants={accueil.mis_en_avant} />}
+      <p className="text-sm text-texte-doux" aria-live="polite">
+        {restaurants.length === 0
+          ? "Aucun restaurant ne correspond à votre recherche."
+          : `${restaurants.length} restaurant${restaurants.length > 1 ? "s" : ""}`}
+      </p>
+      {restaurants.length > 0 ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Résultats">
+          {restaurants.map((restaurant) => (
+            <li key={restaurant.slug}>
+              <CarteRestaurant restaurant={restaurant} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,131 @@
+import { expect, test } from "@playwright/test";
+import {
+  clientAdmin,
+  creerCompteConfirme,
+  creerRestaurantPour,
+  seConnecter,
+  supabaseDisponible,
+} from "./outils";
+
+test.describe("prise de commande", () => {
+  test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
+
+  test("panier, composition, validation, statuts, annulation et journée", async ({
+    page,
+  }, infos) => {
+    test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
+    test.setTimeout(120_000);
+
+    const proprietaire = await creerCompteConfirme("caisse", "Aminata");
+    const restaurant = await creerRestaurantPour(proprietaire, `Fast ${Date.now()}`);
+    const admin = clientAdmin();
+    const { data: burger } = await admin
+      .from("produits")
+      .insert({ restaurant_id: restaurant.id, nom: "Burger", prix: 3000 })
+      .select("id")
+      .single();
+    await admin.from("produits").insert({ restaurant_id: restaurant.id, nom: "Bissap", prix: 500 });
+    await admin
+      .from("variantes_produits")
+      .insert({ restaurant_id: restaurant.id, produit_id: burger!.id, nom: "Double", prix: 4200 });
+    const { data: etape } = await admin
+      .from("etapes_composition")
+      .insert({
+        restaurant_id: restaurant.id,
+        produit_id: burger!.id,
+        type: "supplements",
+        titre: "Suppléments",
+        position: 1,
+      })
+      .select("id")
+      .single();
+    await admin.from("choix_composition").insert({
+      restaurant_id: restaurant.id,
+      etape_id: etape!.id,
+      nom: "Bacon",
+      prix_supplement: 300,
+      quantite_max: 3,
+    });
+    await admin.from("tables_restaurant").insert({ restaurant_id: restaurant.id, nom: "T1" });
+    await admin
+      .from("parametres_restaurants")
+      .update({ tables_actives: true })
+      .eq("restaurant_id", restaurant.id);
+
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page
+      .getByRole("navigation", { name: "Menu du restaurant" })
+      .getByRole("link", { name: "Nouvelle commande" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Nouvelle commande" })).toBeVisible();
+
+    // 1. Produit simple ajouté deux fois : une ligne, quantité 2.
+    const panier = page.getByRole("region", { name: "Panier" });
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await expect(panier.getByRole("listitem")).toHaveCount(1);
+    await expect(page.getByTestId("total-panier")).toHaveText(/1\s000\sFCFA/);
+
+    // 2. Burger double avec 2 bacons.
+    await page.getByRole("button", { name: "Ajouter Burger" }).click();
+    const fenetre = page.getByRole("dialog", { name: "Burger" });
+    await fenetre.getByLabel("Double").check();
+    await fenetre.getByLabel("Bacon").check();
+    await fenetre.getByRole("button", { name: "Plus de Bacon" }).click();
+    await fenetre.getByRole("button", { name: /Ajouter au panier/ }).click();
+    await expect(fenetre).toBeHidden();
+    await expect(panier.getByText("Burger · Double")).toBeVisible();
+    await expect(panier.getByText("2 × Bacon")).toBeVisible();
+    await expect(page.getByTestId("total-panier")).toHaveText(/5\s800\sFCFA/);
+
+    // 3. Sur place à la table T1, pour Moussa, puis validation.
+    await panier.getByLabel("Table").selectOption({ label: "T1" });
+    await panier.getByText("Client et instructions").click();
+    await panier.getByLabel("Prénom du client").fill("Moussa");
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(page.getByTestId("total-panier")).toHaveText(/^0\sFCFA$/);
+
+    // 4. Fiche complète et statuts.
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
+    await expect(page.getByText("Sur place · Table T1")).toBeVisible();
+    await expect(page.getByText("Moussa")).toBeVisible();
+    const produits = page.getByRole("list", { name: "Produits de la commande" });
+    await expect(produits).toContainText("1 × Burger · Double");
+    await expect(produits).toContainText("Suppléments : 2 × Bacon");
+    await expect(produits).toContainText("2 × Bissap");
+    await page.getByRole("button", { name: "En préparation" }).click();
+    await expect(page.getByRole("button", { name: "Prête" })).toBeVisible();
+    await page.getByRole("button", { name: "Servie" }).click();
+    await expect(page.getByRole("button", { name: "Servie" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Historique de la commande" })).toContainText(
+      "Nouvelle → En préparation",
+    );
+
+    // 5. Deuxième commande à emporter, puis annulation avec motif.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await panier.getByText("À emporter", { exact: true }).click();
+    await expect(panier.getByLabel("Table")).toHaveCount(0);
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Commande n° 2 enregistrée.")).toBeVisible();
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    const annulation = page.getByRole("form", { name: "Annuler la commande" });
+    await annulation.getByRole("button", { name: "Annuler la commande" }).click();
+    await expect(annulation.getByText("Indiquez le motif de l'annulation.").first()).toBeVisible();
+    await annulation.getByLabel("Motif de l'annulation").fill("Client parti");
+    await annulation.getByRole("button", { name: "Annuler la commande" }).click();
+    await expect(page.getByText("Client parti").first()).toBeVisible();
+    await expect(page.getByText("Annulée", { exact: true }).first()).toBeVisible();
+
+    // 6. Liste du jour et tableau de bord.
+    await page.goto(`/app/${restaurant.slug}/commandes?vue=toutes`);
+    await expect(page.getByRole("table").getByRole("row")).toHaveCount(3);
+    await page.goto(`/app/${restaurant.slug}/tableau-de-bord`);
+    const resume = page.getByRole("definition").first();
+    await expect(resume).toHaveText("1");
+    await expect(page.getByText(/5\s800\sFCFA/).first()).toBeVisible();
+  });
+});

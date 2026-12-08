@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import {
+  analyserTaux,
+  formaterTaux,
+  schemaCategorie,
+  schemaProduit,
+  tvaProposee,
+} from "./catalogue";
+
+const base = {
+  nom: "Thiéboudienne",
+  description: "",
+  categorieId: "",
+  prix: "3 500",
+  tvaSurPlace: "18",
+  tvaEmporter: "18",
+  tempsPreparation: "",
+  allergenes: "poisson, arachide",
+  actif: "on",
+};
+
+describe("catalogue", () => {
+  it("lit les taux de TVA à deux décimales", () => {
+    expect(analyserTaux("18")).toBe(1800);
+    expect(analyserTaux("19,25")).toBe(1925);
+    expect(analyserTaux("5.5 %")).toBe(550);
+    expect(analyserTaux("101")).toBeNull();
+    expect(analyserTaux("abc")).toBeNull();
+    expect(formaterTaux(1925)).toBe("19,25");
+    expect(formaterTaux(550)).toBe("5,5");
+    expect(formaterTaux(1800)).toBe("18");
+  });
+
+  it("propose un taux par pays et 0 si le pays est inconnu", () => {
+    expect(tvaProposee("cm")).toBe(1925);
+    expect(tvaProposee("ZZ")).toBe(0);
+  });
+
+  it("convertit le prix dans la devise du restaurant", () => {
+    const produit = schemaProduit("XOF").parse(base);
+    expect(produit.prix).toBe(3500);
+    expect(produit.categorieId).toBeNull();
+    expect(produit.allergenes).toEqual(["poisson", "arachide"]);
+    expect(produit.actif).toBe(true);
+    expect(produit.visibleMarketplace).toBe(false);
+    expect(schemaProduit("EUR").parse({ ...base, prix: "12,50" }).prix).toBe(1250);
+  });
+
+  it("refuse un prix invalide ou négatif et accepte 0", () => {
+    expect(schemaProduit("XOF").safeParse({ ...base, prix: "12,5" }).success).toBe(false);
+    expect(schemaProduit("XOF").safeParse({ ...base, prix: "-5" }).success).toBe(false);
+    expect(schemaProduit("XOF").parse({ ...base, prix: "0" }).prix).toBe(0);
+  });
+
+  it("valide une catégorie", () => {
+    expect(
+      schemaCategorie.parse({ nom: " Grillades ", description: "", tempsPreparation: "15" }),
+    ).toEqual({
+      nom: "Grillades",
+      description: null,
+      tempsPreparation: 15,
+      actif: false,
+    });
+    expect(
+      schemaCategorie.safeParse({ nom: "", description: "", tempsPreparation: "" }).success,
+    ).toBe(false);
+  });
+});
+
+import { schemaChoix, schemaEtape } from "./catalogue";
+
+describe("étapes et choix", () => {
+  it("vérifie le minimum et le maximum", () => {
+    const base = {
+      titre: "Sauces",
+      description: "",
+      type: "supplements",
+      choixMin: "",
+      choixMax: "",
+    };
+    expect(schemaEtape.parse(base)).toMatchObject({
+      choixMin: null,
+      choixMax: null,
+      obligatoire: false,
+    });
+    expect(schemaEtape.safeParse({ ...base, choixMin: "3", choixMax: "2" }).success).toBe(false);
+    expect(schemaEtape.safeParse({ ...base, choixMax: "0" }).success).toBe(false);
+  });
+
+  it("lit le supplément d'un choix, gratuit par défaut", () => {
+    const choix = schemaChoix("XOF").parse({
+      nom: "Bacon",
+      prixSupplement: "",
+      quantiteMax: "3",
+      produitLieId: "",
+    });
+    expect(choix).toEqual({ nom: "Bacon", prixSupplement: 0, quantiteMax: 3, produitLieId: null });
+    expect(
+      schemaChoix("XOF").safeParse({
+        nom: "X",
+        prixSupplement: "1",
+        quantiteMax: "21",
+        produitLieId: "",
+      }).success,
+    ).toBe(false);
+  });
+});

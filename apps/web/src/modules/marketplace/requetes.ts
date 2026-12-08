@@ -1,0 +1,422 @@
+import "server-only";
+import { cookies } from "next/headers";
+import type { Devise } from "@restoeat/shared";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+
+/** Lecture publique de la marketplace : uniquement par les fonctions dédiées (R17.1). */
+
+export interface CuisineAccueil {
+  nom: string;
+  slug: string;
+  restaurants: number;
+}
+
+/** Produit vedette d'une mise en avant (bannière de l'accueil), s'il est en vente en ligne. */
+export interface ProduitVedette {
+  id: string;
+  nom: string;
+  prix: number;
+  image: string | null;
+}
+
+export interface RestaurantAvant {
+  slug: string;
+  nom: string;
+  ville: string | null;
+  titre: string | null;
+  logo: string | null;
+  couverture: string | null;
+  couleur: string | null;
+  devise: Devise;
+  ouvert: boolean;
+  produit: ProduitVedette | null;
+}
+
+export interface AccueilMarketplace {
+  cuisines: CuisineAccueil[];
+  mis_en_avant: RestaurantAvant[];
+  villes: string[];
+}
+
+export async function accueilMarketplace(): Promise<AccueilMarketplace> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("marketplace_accueil");
+  return (data as AccueilMarketplace | null) ?? { cuisines: [], mis_en_avant: [], villes: [] };
+}
+
+export interface FiltresRecherche {
+  recherche?: string;
+  cuisine?: string;
+  ville?: string;
+  latitude?: number;
+  longitude?: number;
+  ouverts?: boolean;
+}
+
+export interface RestaurantTrouve {
+  slug: string;
+  nom: string;
+  ville: string | null;
+  logo_chemin: string | null;
+  couverture_chemin: string | null;
+  cuisines: string[];
+  ouvert: boolean;
+  commande_en_ligne: boolean;
+  distance_km: number | null;
+  mis_en_avant: boolean;
+}
+
+export async function rechercherRestaurants(
+  filtres: FiltresRecherche,
+): Promise<RestaurantTrouve[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("marketplace_restaurants", {
+    recherche: filtres.recherche ?? null,
+    cuisine: filtres.cuisine ?? null,
+    ville_cherchee: filtres.ville ?? null,
+    latitude_client: filtres.latitude ?? null,
+    longitude_client: filtres.longitude ?? null,
+    ouverts_seulement: filtres.ouverts ?? false,
+    limite: 60,
+  });
+  return ((data ?? []) as RestaurantTrouve[]).map((r) => ({
+    ...r,
+    distance_km: r.distance_km === null ? null : Number(r.distance_km),
+  }));
+}
+
+export type ModeEnLigne = "sur_place" | "emporter" | "click_collect" | "livraison";
+
+export interface Vitrine {
+  restaurant: {
+    id: string;
+    slug: string;
+    nom: string;
+    description: string | null;
+    adresse: string | null;
+    code_postal: string | null;
+    ville: string | null;
+    pays: string;
+    telephone: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    logo: string | null;
+    couverture: string | null;
+    couleur: string | null;
+    devise: Devise;
+    fuseau: string;
+    presence: "vitrine" | "commande";
+    ouvert: boolean;
+    commandes_fermees_jusqu_au: string | null;
+  };
+  cuisines: { nom: string; slug: string }[];
+  photos: { chemin: string; legende: string | null }[];
+  horaires: { mode: ModeEnLigne; jour: number; ouverture: string; fermeture: string }[];
+  modes: {
+    mode: ModeEnLigne;
+    delai_minimum: number;
+    frais_livraison: number;
+    minimum_commande: number;
+    zone_livraison: string | null;
+    rayon_km: number | null;
+    modalites_remise: string | null;
+    ouvert: boolean;
+  }[];
+  moyens_paiement: string[];
+  categories: { id: string; nom: string; description: string | null; image: string | null }[];
+  produits: ProduitVitrine[];
+}
+
+export interface ProduitVitrine {
+  id: string;
+  nom: string;
+  description: string | null;
+  prix: number;
+  image: string | null;
+  categorie_id: string | null;
+  allergenes: string[];
+  disponible: boolean;
+  personnalisable: boolean;
+}
+
+export async function vitrine(slug: string): Promise<Vitrine | null> {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("vitrine_restaurant", { slug_restaurant: slug });
+  return (data as Vitrine | null) ?? null;
+}
+
+export interface DetailProduit {
+  id: string;
+  nom: string;
+  description: string | null;
+  prix: number;
+  image: string | null;
+  allergenes: string[];
+  disponible: boolean;
+  categorie: string | null;
+  variantes: { id: string; nom: string; prix: number; disponible: boolean }[];
+  etapes: {
+    id: string;
+    titre: string;
+    description: string | null;
+    obligatoire: boolean;
+    choix_min: number;
+    choix_max: number | null;
+    choix: {
+      id: string;
+      nom: string;
+      prix_supplement: number;
+      quantite_max: number;
+      disponible: boolean;
+    }[];
+  }[];
+}
+
+export async function detailProduit(
+  slug: string,
+  produitId: string,
+): Promise<DetailProduit | null> {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !/^[0-9a-f-]{36}$/.test(produitId)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("produit_vitrine", {
+    slug_restaurant: slug,
+    produit: produitId,
+  });
+  return (data as DetailProduit | null) ?? null;
+}
+
+// -----------------------------------------------------------------------------
+// Espace restaurant et Super Admin
+// -----------------------------------------------------------------------------
+export interface ReglagesVitrine {
+  presence: "aucune" | "vitrine" | "commande";
+  description: string;
+  logo: string | null;
+  couverture: string | null;
+  cuisines: { id: string; nom: string; choisie: boolean }[];
+  photos: { id: string; chemin: string; legende: string | null }[];
+  modesEnLigne: string[];
+}
+
+export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVitrine | null> {
+  const supabase = await creerClientServeur();
+  const [
+    { data: restaurant },
+    { data: cuisines },
+    { data: choisies },
+    { data: photos },
+    { data: modes },
+  ] = await Promise.all([
+    supabase
+      .from("restaurants")
+      .select("presence_marketplace, description_vitrine, logo_chemin, couverture_chemin")
+      .eq("id", restaurantId)
+      .maybeSingle(),
+    supabase.from("categories_cuisine").select("id, nom").eq("actif", true).order("position"),
+    supabase
+      .from("restaurants_cuisines")
+      .select("categorie_cuisine_id")
+      .eq("restaurant_id", restaurantId),
+    supabase
+      .from("photos_vitrine")
+      .select("id, chemin, legende")
+      .eq("restaurant_id", restaurantId)
+      .order("position")
+      .order("cree_le"),
+    supabase
+      .from("modes_commande")
+      .select("mode")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .in("mode", ["click_collect", "livraison"]),
+  ]);
+  if (!restaurant) return null;
+  const ids = new Set((choisies ?? []).map((c) => c.categorie_cuisine_id as string));
+  return {
+    presence: restaurant.presence_marketplace as ReglagesVitrine["presence"],
+    description: restaurant.description_vitrine ?? "",
+    logo: restaurant.logo_chemin,
+    couverture: restaurant.couverture_chemin,
+    cuisines: (cuisines ?? []).map((c) => ({ id: c.id, nom: c.nom, choisie: ids.has(c.id) })),
+    photos: photos ?? [],
+    modesEnLigne: (modes ?? []).map((m) => m.mode as string),
+  };
+}
+
+export interface AdminMarketplace {
+  cuisines: { id: string; nom: string; slug: string; position: number; actif: boolean }[];
+  misesEnAvant: {
+    id: string;
+    titre: string | null;
+    debut: string;
+    fin: string | null;
+    active: boolean;
+    restaurant: { nom: string; slug: string } | null;
+    /** Nom du produit vedette tel qu'affiché dans la bannière (mises en avant en cours). */
+    produit: string | null;
+  }[];
+}
+
+export async function adminMarketplace(): Promise<AdminMarketplace> {
+  const supabase = await creerClientServeur();
+  const [{ data: cuisines }, { data: misesEnAvant }, accueil] = await Promise.all([
+    supabase
+      .from("categories_cuisine")
+      .select("id, nom, slug, position, actif")
+      .order("position")
+      .order("nom"),
+    supabase
+      .from("mises_en_avant")
+      .select("id, titre, debut, fin, produit_id, restaurants(nom, slug)")
+      .order("debut", { ascending: false })
+      .limit(100),
+    // Le Super Admin ne lit pas les cartes des restaurants : le produit vedette vient de la bannière publique.
+    accueilMarketplace(),
+  ]);
+  const vedettes = new Map(accueil.mis_en_avant.map((m) => [m.slug, m.produit?.nom ?? null]));
+  const maintenant = Date.now();
+  return {
+    cuisines: cuisines ?? [],
+    misesEnAvant: (misesEnAvant ?? []).map((m) => {
+      const restaurant = (m.restaurants as unknown as { nom: string; slug: string } | null) ?? null;
+      const active =
+        new Date(m.debut).getTime() <= maintenant &&
+        (!m.fin || new Date(m.fin).getTime() > maintenant);
+      let produit: string | null = null;
+      if (m.produit_id) {
+        produit = active
+          ? (vedettes.get(restaurant?.slug ?? "") ?? "Produit retiré de la vente en ligne")
+          : "Produit vedette";
+      }
+      return { id: m.id, titre: m.titre, debut: m.debut, fin: m.fin, active, restaurant, produit };
+    }),
+  };
+}
+
+/** Produit de la vitrine au format de la fenêtre de composition (disponibilités comprises). */
+export function produitPourComposition(detail: DetailProduit) {
+  return {
+    id: detail.id,
+    nom: detail.nom,
+    prix: detail.prix,
+    categorieId: null,
+    disponible: detail.disponible,
+    variantes: detail.variantes,
+    etapes: detail.etapes.map((etape) => ({
+      id: etape.id,
+      titre: etape.titre,
+      obligatoire: etape.obligatoire,
+      choixMin: etape.choix_min,
+      choixMax: etape.choix_max,
+      choix: etape.choix.map((choix) => ({
+        id: choix.id,
+        nom: choix.nom,
+        prixSupplement: choix.prix_supplement,
+        quantiteMax: choix.quantite_max,
+        actif: true,
+        disponible: choix.disponible,
+      })),
+    })),
+  };
+}
+
+export async function creneauxCommande(slug: string, mode: ModeEnLigne): Promise<string[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("creneaux_commande", {
+    slug_restaurant: slug,
+    mode_choisi: mode,
+  });
+  return ((data ?? []) as { debut: string }[]).map((c) => c.debut);
+}
+
+export interface SuiviCommande {
+  restaurant: {
+    nom: string;
+    slug: string;
+    telephone: string | null;
+    adresse: string;
+    devise: Devise;
+    fuseau: string;
+  };
+  numero: number;
+  mode: ModeEnLigne;
+  origine: string;
+  statut: string;
+  statut_paiement: string;
+  prenom: string | null;
+  programmee_pour: string | null;
+  cree_le: string;
+  prete_le: string | null;
+  temps_estime_minutes: number | null;
+  motif_annulation: string | null;
+  total: number;
+  remise: number;
+  montant_paye: number;
+  instructions: string | null;
+  adresse_livraison: string | null;
+  frais_livraison: number;
+  emplacement: string | null;
+  lignes: {
+    quantite: number;
+    nom: string;
+    variante: string | null;
+    prix: number;
+    annulee: boolean;
+    options: string[];
+  }[];
+}
+
+export async function suiviCommande(code: string): Promise<SuiviCommande | null> {
+  if (!/^[0-9a-f]{32}$/.test(code)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("suivi_commande", { code });
+  return (data as SuiviCommande | null) ?? null;
+}
+
+/** Ce qu'ouvre le QR code d'une table ou d'un chevalet (R13.5). */
+export interface CarteQr {
+  slug: string;
+  restaurant: string;
+  emplacement: string;
+  commande_possible: boolean;
+}
+
+export async function carteQr(jeton: string | undefined): Promise<CarteQr | null> {
+  if (!jeton || !/^[0-9a-f]{32}$/.test(jeton)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("carte_qr", { jeton });
+  return (data as CarteQr | null) ?? null;
+}
+
+/** Nom du cookie qui garde la table scannée, le temps du repas. */
+export const COOKIE_QR = "restoeat_qr";
+
+/** Table ou chevalet scanné pour ce restaurant, s'il y en a un. */
+export async function emplacementScanne(
+  slug: string,
+): Promise<(CarteQr & { jeton: string }) | null> {
+  const jeton = (await cookies()).get(COOKIE_QR)?.value;
+  const carte = await carteQr(jeton);
+  return carte && jeton && carte.slug === slug ? { ...carte, jeton } : null;
+}
+
+export interface CommandeClient {
+  code: string;
+  numero: number;
+  restaurant: string;
+  slug: string;
+  devise: Devise;
+  mode: ModeEnLigne;
+  statut: string;
+  total: number;
+  cree_le: string;
+  emplacement: string | null;
+}
+
+/** Historique du compte client : commandes passées connecté, en ligne ou par QR code. */
+export async function mesCommandes(): Promise<CommandeClient[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("mes_commandes", { limite: 50 });
+  return (data as CommandeClient[] | null) ?? [];
+}

@@ -1,0 +1,82 @@
+import { expect, test } from "@playwright/test";
+import { clientAdmin, creerCompteConfirme, seConnecter, supabaseDisponible } from "./outils";
+
+test.describe("restaurants", () => {
+  test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
+
+  test("création, espace restaurant, paramètres, isolation et suspension", async ({
+    page,
+    browser,
+  }, infos) => {
+    test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
+    test.setTimeout(90_000);
+
+    // 1. Un nouveau compte arrive sur la création de son restaurant.
+    const email = await creerCompteConfirme("proprietaire");
+    await seConnecter(page, email);
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("heading", { name: "Créez votre restaurant" })).toBeVisible();
+
+    await page.getByLabel("Nom du restaurant").fill("Chez Fatou");
+    await page.getByRole("button", { name: "Créer mon restaurant" }).click();
+    await expect(page.getByText("Choisissez un pays.")).toBeVisible();
+    await expect(page.getByLabel("Nom du restaurant")).toHaveValue("Chez Fatou");
+
+    await page.getByLabel("Ville").fill("Dakar");
+    await page.getByLabel("Pays").selectOption("SN");
+    await page.getByRole("button", { name: "Créer mon restaurant" }).click();
+    await expect(page).toHaveURL(/\/app\/chez-fatou(-\d+)?\/tableau-de-bord$/);
+    const slug = new URL(page.url()).pathname.split("/")[2]!;
+    await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
+    await expect(page.getByText("franc CFA (Afrique de l'Ouest)")).toBeVisible();
+
+    // 2. Le menu complet est visible et mène aux modules.
+    const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
+    await menu.getByRole("link", { name: "Clients" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Clients" })).toBeVisible();
+
+    // 3. Les informations du restaurant se modifient et sont conservées.
+    await menu.getByRole("link", { name: "Paramètres" }).click();
+    await page.getByLabel("E-mail de contact").fill("pas-un-email");
+    await page
+      .getByRole("form", { name: "Informations du restaurant" })
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
+    await expect(page.getByText("Cette adresse e-mail n'est pas valide.")).toBeVisible();
+    await page.getByLabel("E-mail de contact").fill("contact@chez-fatou.test");
+    await page.getByLabel("Raison sociale").fill("Chez Fatou SARL");
+    await page.getByLabel("Monnaie").selectOption("euro");
+    await page
+      .getByRole("form", { name: "Informations du restaurant" })
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
+    await expect(page.getByText("Informations enregistrées.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");
+    await expect(page.getByLabel("Monnaie")).toHaveValue("euro");
+
+    // 4. Isolation : un autre restaurateur ne peut pas ouvrir ce restaurant.
+    const autreContexte = await browser.newContext();
+    const autrePage = await autreContexte.newPage();
+    await seConnecter(autrePage, await creerCompteConfirme("intrus", "Ibou"));
+    await expect(autrePage).toHaveURL(/\/app$/);
+    await autrePage.goto(`/app/${slug}/parametres`);
+    await expect(autrePage.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+    await autreContexte.close();
+
+    // 5. Suspension : l'espace est bloqué avec le motif.
+    const admin = clientAdmin();
+    const { error } = await admin
+      .from("restaurants")
+      .update({ statut: "suspendu", motif_suspension: "Abonnement impayé" })
+      .eq("slug", slug);
+    expect(error).toBeNull();
+    await page.goto(`/app/${slug}/tableau-de-bord`);
+    await expect(
+      page.getByRole("heading", { name: "Service temporairement suspendu" }),
+    ).toBeVisible();
+    await expect(page.getByText("L'accès à l'espace de Chez Fatou est bloqué.")).toBeVisible();
+    await expect(page.getByText("Motif : Abonnement impayé")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Menu du restaurant" })).toHaveCount(0);
+  });
+});

@@ -1,0 +1,102 @@
+"use client";
+
+import { useActionState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { Bouton } from "@/components/ui";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
+import type { EtatFormulaire } from "@/lib/formulaire";
+
+type Action = (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
+
+/** Une catégorie : nom, temps de préparation, activation, ordre et suppression. */
+export function LigneCategorie({
+  categorie,
+  nombreProduits,
+  enregistrer,
+  supprimer,
+  monter,
+  descendre,
+}: {
+  categorie: { nom: string; tempsPreparation: number | null; actif: boolean };
+  nombreProduits: number;
+  enregistrer: Action;
+  supprimer: () => Promise<EtatFormulaire>;
+  monter: () => Promise<void>;
+  descendre: () => Promise<void>;
+}) {
+  const [etat, action, enCours] = useActionState(enregistrer, null);
+  const [etatSuppression, actionSuppression, enCoursSuppression] = useActionState(supprimer, null);
+  const valeurs = etat?.valeurs;
+  return (
+    <li className="flex flex-col gap-2 rounded-xl border border-bordure p-3">
+      <RetourFormulaire etat={etat?.ok ? null : etat} />
+      <RetourFormulaire etat={etatSuppression?.ok ? null : etatSuppression} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col">
+          <form action={monter}>
+            <button
+              type="submit"
+              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+              aria-label={`Monter ${categorie.nom}`}
+            >
+              <ArrowUp className="size-4" aria-hidden />
+            </button>
+          </form>
+          <form action={descendre}>
+            <button
+              type="submit"
+              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+              aria-label={`Descendre ${categorie.nom}`}
+            >
+              <ArrowDown className="size-4" aria-hidden />
+            </button>
+          </form>
+        </div>
+        <form action={action} className="flex flex-1 flex-wrap items-center gap-2" noValidate>
+          <input type="hidden" name="description" value="" />
+          <input
+            name="nom"
+            aria-label={`Nom de la catégorie ${categorie.nom}`}
+            defaultValue={valeurs?.nom ?? categorie.nom}
+            aria-invalid={erreurChamp(etat, "nom") ? true : undefined}
+            className="h-9 min-w-40 flex-1 rounded-lg border border-bordure bg-surface px-2 text-sm"
+          />
+          <input
+            name="tempsPreparation"
+            inputMode="numeric"
+            aria-label={`Temps de préparation de ${categorie.nom} (minutes)`}
+            placeholder="min"
+            defaultValue={valeurs?.tempsPreparation ?? categorie.tempsPreparation ?? ""}
+            className="h-9 w-16 rounded-lg border border-bordure bg-surface px-2 text-sm"
+          />
+          <label className="flex items-center gap-1 text-sm">
+            <input
+              type="checkbox"
+              name="actif"
+              defaultChecked={categorie.actif}
+              className="size-4"
+            />
+            Active
+          </label>
+          <Bouton type="submit" variante="secondaire" taille="petite" enCours={enCours}>
+            {etat?.ok ? "Enregistré" : "Enregistrer"}
+          </Bouton>
+        </form>
+        <span className="text-xs text-texte-doux">
+          {nombreProduits} produit{nombreProduits > 1 ? "s" : ""}
+        </span>
+        <form action={actionSuppression}>
+          <Bouton
+            type="submit"
+            variante="fantome"
+            taille="petite"
+            enCours={enCoursSuppression}
+            aria-label={`Supprimer ${categorie.nom}`}
+          >
+            Supprimer
+          </Bouton>
+        </form>
+      </div>
+    </li>
+  );
+}
