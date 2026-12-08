@@ -64,7 +64,7 @@ export function FormulaireDemandeRgpd({ connecte }: { connecte: boolean }) {
     <form action={action} className="flex flex-col gap-4" noValidate>
       <RetourFormulaire etat={etat} />
       <Selection
-        libelle="Votre demande"
+        libelle="Type de demande"
         name="type"
         options={OPTIONS_TYPES}
         defaultValue={etat?.valeurs?.type ?? "acces"}

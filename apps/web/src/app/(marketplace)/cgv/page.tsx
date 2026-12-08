@@ -17,28 +17,28 @@ export default async function PageCgv() {
       <h2>1. Formules et essai</h2>
       <ul>
         <li>
-          Trois formules sont proposées : Essentielle, Pro et Premium. Leur contenu et leur prix
-          sont affichés dans l&apos;espace Abonnement du restaurant.
+          Deux formules sont proposées : Essentielle et Premium. Leur contenu, leurs limites et leur
+          prix sont affichés dans l&apos;espace Abonnement du restaurant.
         </li>
         <li>
-          Tout nouveau restaurant bénéficie d&apos;un essai gratuit de la formule Premium, sans
-          engagement. À la fin de l&apos;essai, le restaurant choisit sa formule.
+          Un nouveau restaurant peut bénéficier d&apos;un essai gratuit de la formule Premium, sans
+          carte bancaire. À la fin de l&apos;essai, le restaurant choisit sa formule.
+        </li>
+        <li>
+          En cas de passage à la formule inférieure, rien n&apos;est supprimé : ce qui dépasse ses
+          limites est conservé mais désactivé.
         </li>
       </ul>
       <h2>2. Prix et paiement</h2>
       <ul>
         <li>
-          Les prix sont indiqués dans la devise du restaurant (franc CFA ou euro), par mois ou par
-          an, hors taxes lorsque la réglementation l&apos;exige.
+          L&apos;abonnement est facturé chaque mois, par restaurant, dans la devise du restaurant
+          (franc CFA ou euro), taxes en plus lorsque la réglementation l&apos;exige.
         </li>
         <li>
-          Le paiement se fait par Mobile Money (Orange Money, Wave), par virement, ou par carte
-          bancaire pour les abonnements en euros. Un paiement manuel est validé par Restoeat dès
-          réception.
-        </li>
-        <li>
-          L&apos;abonnement est payable d&apos;avance pour chaque période. Un changement de formule
-          prend effet immédiatement ; l&apos;écart de prix est ajusté sur la période suivante.
+          Le paiement se fait par carte bancaire avec renouvellement automatique (abonnements en
+          euros), ou manuellement par Mobile Money (Orange Money, Wave) ou virement. Un paiement
+          manuel n&apos;est pris en compte qu&apos;après sa confirmation par Restoeat.
         </li>
       </ul>
       <h2>3. Retard de paiement et suspension</h2>

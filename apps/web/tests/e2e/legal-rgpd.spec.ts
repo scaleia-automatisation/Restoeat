@@ -45,7 +45,7 @@ test.describe("Droits sur les données", () => {
 
     const visiteur = await (await browser.newContext()).newPage();
     await visiteur.goto("/donnees-personnelles");
-    await visiteur.getByLabel("Votre demande").selectOption("acces");
+    await visiteur.getByLabel("Type de demande").selectOption("acces");
     await visiteur.getByLabel("Précisez votre demande").fill("Quelles données avez-vous sur moi ?");
     await visiteur.getByRole("button", { name: "Envoyer ma demande" }).click();
     await expect(visiteur.getByText("Indiquez votre adresse e-mail")).toBeVisible();

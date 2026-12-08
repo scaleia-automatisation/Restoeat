@@ -68,7 +68,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 | **B23 Mise en service guidée** | Assistant en 10 étapes avec commande de test. | B15, B18 | ✅ |
 | **B24 Durcissement** | Revue de sécurité complète, tests de charge (service du midi simulé), optimisation, Sentry, sauvegardes, notifications. | tous | ✅ |
 | **B25 Pages légales** | CGU, CGV SaaS, confidentialité, cookies et consentements, mentions légales, conservation des données, suppression de compte, demandes RGPD. | — | ✅ |
-| **B26 Production** | Projet Supabase de production, domaine, HTTPS, déploiement, Stripe en mode réel, comptes de test sur l'environnement de test, documentation d'installation, guide des imprimantes, guide de prise en main. | tous | ⬜ |
+| **B26 Production** | Projet Supabase de production, domaine, HTTPS, déploiement, Stripe en mode réel, comptes de test sur l'environnement de test, documentation d'installation, guide des imprimantes, guide de prise en main. | tous | 🟡 préparé (guides, scripts) ; mise en ligne à faire avec le fondateur |
 
 ---
 

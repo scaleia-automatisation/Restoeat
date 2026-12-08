@@ -2,16 +2,16 @@
 
 Plateforme SaaS de gestion des commandes et des opérations des restaurants : prise de commande, encaissement, écrans de cuisine, impression, équipe, statistiques et marketplace publique.
 
-> **État actuel : bloc B0 (socle technique) terminé.** Aucune fonctionnalité métier n'est encore disponible : l'authentification arrive au bloc B1. Avancement détaillé dans [`docs/ROADMAP.md`](docs/ROADMAP.md).
+> **État actuel : blocs B0 à B25 terminés, B26 (mise en production) préparé.** Avancement détaillé dans [`docs/ROADMAP.md`](docs/ROADMAP.md), mise en ligne dans [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
 ## Les trois espaces
 
-| Espace                             | Pour qui                              | Adresse prévue           |
-| ---------------------------------- | ------------------------------------- | ------------------------ |
-| Super Admin                        | Le propriétaire de Restoeat           | `/admin`                 |
-| Espace restaurant                  | Gérants, caissiers, serveurs, cuisine | `/app/[restaurant]`      |
-| Marketplace publique               | Les clients finaux                    | `/` et `/r/[restaurant]` |
-| Écrans (cuisine, comptoir, statut) | Tablettes, TV, PC du restaurant       | `/ecran/[id]`            |
+| Espace                             | Pour qui                              | Adresse prévue                     |
+| ---------------------------------- | ------------------------------------- | ---------------------------------- |
+| Super Admin                        | Le propriétaire de Restoeat           | `/admin`                           |
+| Espace restaurant                  | Gérants, caissiers, serveurs, cuisine | `/app/[restaurant]`                |
+| Marketplace publique               | Les clients finaux                    | `/` et `/restaurants/[restaurant]` |
+| Écrans (cuisine, comptoir, statut) | Tablettes, TV, PC du restaurant       | `/ecran/[id]`                      |
 
 ## Offres
 
@@ -26,14 +26,18 @@ Next.js 16 (App Router) · React · TypeScript strict · Tailwind CSS · Supabas
 
 ## Documents de référence
 
-| Document                                           | Contenu                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Diagnostic, architecture, structure des dossiers, temps réel, impression |
-| [`docs/DATABASE.md`](docs/DATABASE.md)             | Modèle de données, tables, relations, conventions, migrations            |
-| [`docs/SECURITY.md`](docs/SECURITY.md)             | Multi-tenant, RLS, rôles, sessions, suspension, secrets                  |
-| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) | Règles métier par module                                                 |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md)               | Découpage en blocs, ordre de construction, risques, décisions à valider  |
-| [`docs/TESTS.md`](docs/TESTS.md)                   | Stratégie de tests et critères de validation d'un bloc                   |
+| Document                                                       | Contenu                                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                 | Diagnostic, architecture, structure des dossiers, temps réel, impression     |
+| [`docs/DATABASE.md`](docs/DATABASE.md)                         | Modèle de données, tables, relations, conventions, migrations                |
+| [`docs/SECURITY.md`](docs/SECURITY.md)                         | Multi-tenant, RLS, rôles, sessions, suspension, secrets                      |
+| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md)             | Règles métier par module                                                     |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                           | Découpage en blocs, ordre de construction, risques, décisions à valider      |
+| [`docs/TESTS.md`](docs/TESTS.md)                               | Stratégie de tests et critères de validation d'un bloc                       |
+| [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md)                   | Mise en production : Supabase, Vercel, domaine, Stripe, e-mails, sauvegardes |
+| [`docs/guides/PRISE_EN_MAIN.md`](docs/guides/PRISE_EN_MAIN.md) | Guide de prise en main pour les restaurants                                  |
+| [`docs/guides/INSTALLATION.md`](docs/guides/INSTALLATION.md)   | Installation du matériel : tablettes, écrans, QR codes                       |
+| [`docs/guides/IMPRIMANTES.md`](docs/guides/IMPRIMANTES.md)     | Imprimantes compatibles, Print Bridge, dépannage                             |
 
 ## Règles du projet
 
