@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Bouton, Champ } from "@/components/ui";
 import { seConnecter } from "../actions";
-import { erreurChamp, RetourFormulaire } from "./retour-formulaire";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
 export function FormulaireConnexion({ suivant }: { suivant?: string }) {
   const [etat, action, enCours] = useActionState(seConnecter, null);

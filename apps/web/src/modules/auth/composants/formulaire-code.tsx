@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Bouton, Champ } from "@/components/ui";
 import { verifierDoubleAuthentification } from "../actions";
-import { erreurChamp, RetourFormulaire } from "./retour-formulaire";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
 export function FormulaireCodeDoubleAuthentification({ suivant }: { suivant?: string }) {
   const [etat, action, enCours] = useActionState(verifierDoubleAuthentification, null);

@@ -27,10 +27,6 @@ export default async function PageCompte({
         <Alerte ton="succes">Votre mot de passe a été modifié.</Alerte>
       ) : null}
 
-      <Alerte ton="info">
-        La création de votre restaurant arrive à la prochaine étape de construction de Restoeat.
-      </Alerte>
-
       <Carte>
         <TitreCarte>Profil</TitreCarte>
         <div className="mt-4">

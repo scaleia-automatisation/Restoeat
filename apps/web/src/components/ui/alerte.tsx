@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const tons = {
   info: { classes: "bg-info-doux text-info", Icone: Info },
   succes: { classes: "bg-succes-doux text-succes", Icone: CircleCheck },
+  alerte: { classes: "bg-alerte-doux text-alerte", Icone: TriangleAlert },
   danger: { classes: "bg-danger-doux text-danger", Icone: CircleAlert },
 } as const;
 

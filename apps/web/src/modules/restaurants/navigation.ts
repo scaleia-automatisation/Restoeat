@@ -1,0 +1,152 @@
+import type { Permission } from "@restoeat/shared";
+
+/** Une entrée du menu de l'espace restaurant. */
+export interface EntreeNavigation {
+  /** Segment d'adresse : /app/<restaurant>/<segment>. */
+  segment: string;
+  libelle: string;
+  /** Permission nécessaire pour voir l'entrée. */
+  permission: Permission;
+  /** Bloc de construction qui livre le module ; null quand le module est disponible. */
+  blocAVenir: string | null;
+  groupe: "service" | "carte" | "equipe" | "gestion";
+}
+
+/** Menu complet de l'espace restaurant, dans l'ordre d'affichage. */
+export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
+  {
+    segment: "tableau-de-bord",
+    libelle: "Tableau de bord",
+    permission: "tableau_de_bord.voir",
+    blocAVenir: null,
+    groupe: "service",
+  },
+  {
+    segment: "nouvelle-commande",
+    libelle: "Nouvelle commande",
+    permission: "commandes.creer",
+    blocAVenir: "B10",
+    groupe: "service",
+  },
+  {
+    segment: "commandes",
+    libelle: "Commandes",
+    permission: "commandes.creer",
+    blocAVenir: "B10",
+    groupe: "service",
+  },
+  {
+    segment: "caisse",
+    libelle: "Caisse",
+    permission: "encaissements.enregistrer",
+    blocAVenir: "B11",
+    groupe: "service",
+  },
+  {
+    segment: "ruptures",
+    libelle: "Ruptures",
+    permission: "catalogue.rupture",
+    blocAVenir: "B8",
+    groupe: "service",
+  },
+  {
+    segment: "catalogue",
+    libelle: "Catalogue",
+    permission: "catalogue.modifier",
+    blocAVenir: "B6",
+    groupe: "carte",
+  },
+  {
+    segment: "horaires",
+    libelle: "Horaires",
+    permission: "horaires.modifier",
+    blocAVenir: "B8",
+    groupe: "carte",
+  },
+  {
+    segment: "tables",
+    libelle: "Tables et chevalets",
+    permission: "parametres.modifier",
+    blocAVenir: "B9",
+    groupe: "carte",
+  },
+  {
+    segment: "marketplace",
+    libelle: "Marketplace",
+    permission: "parametres.modifier",
+    blocAVenir: "B17",
+    groupe: "carte",
+  },
+  {
+    segment: "equipe",
+    libelle: "Équipe",
+    permission: "employes.gerer",
+    blocAVenir: "B5",
+    groupe: "equipe",
+  },
+  {
+    segment: "ecrans",
+    libelle: "Écrans",
+    permission: "materiel.gerer",
+    blocAVenir: "B13",
+    groupe: "equipe",
+  },
+  {
+    segment: "imprimantes",
+    libelle: "Imprimantes",
+    permission: "materiel.gerer",
+    blocAVenir: "B15",
+    groupe: "equipe",
+  },
+  {
+    segment: "clients",
+    libelle: "Clients",
+    permission: "clients.gerer",
+    blocAVenir: "B21",
+    groupe: "gestion",
+  },
+  {
+    segment: "statistiques",
+    libelle: "Statistiques",
+    permission: "statistiques.voir",
+    blocAVenir: "B21",
+    groupe: "gestion",
+  },
+  {
+    segment: "abonnement",
+    libelle: "Abonnement",
+    permission: "abonnement.gerer",
+    blocAVenir: "B4",
+    groupe: "gestion",
+  },
+  {
+    segment: "parametres",
+    libelle: "Paramètres",
+    permission: "parametres.modifier",
+    blocAVenir: null,
+    groupe: "gestion",
+  },
+];
+
+export const LIBELLES_GROUPES: Record<EntreeNavigation["groupe"], string> = {
+  service: "Service",
+  carte: "Carte et accueil",
+  equipe: "Équipe et matériel",
+  gestion: "Gestion",
+};
+
+/** Entrées que l'utilisateur a le droit de voir. */
+export function entreesVisibles(permissions: Iterable<string>): EntreeNavigation[] {
+  const accordees = new Set(permissions);
+  return NAVIGATION_RESTAURANT.filter((entree) => accordees.has(entree.permission));
+}
+
+/** Page d'arrivée dans un restaurant : la première entrée disponible, sinon la première visible. */
+export function premiereEntree(permissions: Iterable<string>): EntreeNavigation | null {
+  const visibles = entreesVisibles(permissions);
+  return visibles.find((entree) => entree.blocAVenir === null) ?? visibles[0] ?? null;
+}
+
+export function entreeParSegment(segment: string): EntreeNavigation | undefined {
+  return NAVIGATION_RESTAURANT.find((entree) => entree.segment === segment);
+}

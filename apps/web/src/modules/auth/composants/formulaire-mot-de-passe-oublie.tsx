@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Alerte, Bouton, Champ } from "@/components/ui";
 import { demanderReinitialisation } from "../actions";
-import { erreurChamp, RetourFormulaire } from "./retour-formulaire";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
 export function FormulaireMotDePasseOublie() {
   const [etat, action, enCours] = useActionState(demanderReinitialisation, null);

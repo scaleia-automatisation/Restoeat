@@ -59,7 +59,7 @@ export function estSuperAdmin(utilisateur: UtilisateurConnecte): boolean {
   return utilisateur.roles.includes("super_admin");
 }
 
-/** Page d'arrivée après connexion. Le choix du restaurant arrive au bloc B2. */
+/** Page d'arrivée après connexion : administration pour le Super Admin, sinon ses restaurants. */
 export function accueilApresConnexion(utilisateur: Pick<UtilisateurConnecte, "roles">): string {
-  return utilisateur.roles.includes("super_admin") ? "/admin" : "/compte";
+  return utilisateur.roles.includes("super_admin") ? "/admin" : "/app";
 }

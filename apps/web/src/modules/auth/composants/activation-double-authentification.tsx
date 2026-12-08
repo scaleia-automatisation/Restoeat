@@ -7,7 +7,7 @@ import {
   demarrerActivation,
   type ActivationEnCours,
 } from "../double-authentification";
-import { erreurChamp, RetourFormulaire } from "./retour-formulaire";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
 export function ActivationDoubleAuthentification({ suivant }: { suivant?: string }) {
   const [activation, setActivation] = useState<ActivationEnCours | null>(null);

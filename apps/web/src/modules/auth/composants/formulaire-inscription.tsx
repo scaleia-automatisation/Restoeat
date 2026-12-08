@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Alerte, Bouton, Champ } from "@/components/ui";
 import { sInscrire } from "../actions";
-import { erreurChamp, RetourFormulaire } from "./retour-formulaire";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
 export function FormulaireInscription() {
   const [etat, action, enCours] = useActionState(sInscrire, null);

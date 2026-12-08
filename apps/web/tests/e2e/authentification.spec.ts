@@ -94,7 +94,7 @@ test.describe("authentification", () => {
     await seConnecter(page, email, MOT_DE_PASSE);
     await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
     await seConnecter(page, email, "NouveauMotDePasse2027");
-    await expect(page).toHaveURL(/\/compte$/);
+    await expect(page).toHaveURL(/\/app$/);
   });
 
   test("un lien de confirmation invalide est refusé proprement", async ({ page }) => {

@@ -71,3 +71,16 @@ export async function seConnecter(page: Page, identifiant: string, motDePasse = 
   await page.getByLabel("Mot de passe", { exact: true }).fill(motDePasse);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
+
+/** Crée un compte déjà confirmé (sans passer par l'e-mail) et renvoie son adresse. */
+export async function creerCompteConfirme(prefixe: string, prenom = "Awa"): Promise<string> {
+  const email = emailUnique(prefixe);
+  const { error } = await clientAdmin().auth.admin.createUser({
+    email,
+    password: MOT_DE_PASSE,
+    email_confirm: true,
+    user_metadata: { prenom, nom: "Test" },
+  });
+  expect(error).toBeNull();
+  return email;
+}
