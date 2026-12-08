@@ -2,23 +2,23 @@
 
 Plateforme SaaS de gestion des commandes et des opérations des restaurants : prise de commande, encaissement, écrans de cuisine, impression, équipe, statistiques et marketplace publique.
 
-> **État actuel : phase de cadrage.** Aucune fonctionnalité n'est encore développée. Ce dépôt contient uniquement les documents de référence. Le développement commencera après validation du plan par le fondateur.
+> **État actuel : bloc B0 (socle technique) terminé.** Aucune fonctionnalité métier n'est encore disponible : l'authentification arrive au bloc B1. Avancement détaillé dans [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## Les trois espaces
 
-| Espace | Pour qui | Adresse prévue |
-|---|---|---|
-| Super Admin | Le propriétaire de Restoeat | `/admin` |
-| Espace restaurant | Gérants, caissiers, serveurs, cuisine | `/app/[restaurant]` |
-| Marketplace publique | Les clients finaux | `/` et `/r/[restaurant]` |
-| Écrans (cuisine, comptoir, statut) | Tablettes, TV, PC du restaurant | `/ecran/[id]` |
+| Espace                             | Pour qui                              | Adresse prévue           |
+| ---------------------------------- | ------------------------------------- | ------------------------ |
+| Super Admin                        | Le propriétaire de Restoeat           | `/admin`                 |
+| Espace restaurant                  | Gérants, caissiers, serveurs, cuisine | `/app/[restaurant]`      |
+| Marketplace publique               | Les clients finaux                    | `/` et `/r/[restaurant]` |
+| Écrans (cuisine, comptoir, statut) | Tablettes, TV, PC du restaurant       | `/ecran/[id]`            |
 
 ## Offres
 
-| Offre | Prix | Contenu |
-|---|---|---|
+| Offre       | Prix                        | Contenu                          |
+| ----------- | --------------------------- | -------------------------------- |
 | ESSENTIELLE | 49,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
-| PREMIUM | 99,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
+| PREMIUM     | 99,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
 
 ## Pile technique (résumé)
 
@@ -26,14 +26,14 @@ Next.js 16 (App Router) · React · TypeScript strict · Tailwind CSS · Supabas
 
 ## Documents de référence
 
-| Document | Contenu |
-|---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Diagnostic, architecture, structure des dossiers, temps réel, impression |
-| [`docs/DATABASE.md`](docs/DATABASE.md) | Modèle de données, tables, relations, conventions, migrations |
-| [`docs/SECURITY.md`](docs/SECURITY.md) | Multi-tenant, RLS, rôles, sessions, suspension, secrets |
-| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) | Règles métier par module |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Découpage en blocs, ordre de construction, risques, décisions à valider |
-| [`docs/TESTS.md`](docs/TESTS.md) | Stratégie de tests et critères de validation d'un bloc |
+| Document                                           | Contenu                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)     | Diagnostic, architecture, structure des dossiers, temps réel, impression |
+| [`docs/DATABASE.md`](docs/DATABASE.md)             | Modèle de données, tables, relations, conventions, migrations            |
+| [`docs/SECURITY.md`](docs/SECURITY.md)             | Multi-tenant, RLS, rôles, sessions, suspension, secrets                  |
+| [`docs/BUSINESS_RULES.md`](docs/BUSINESS_RULES.md) | Règles métier par module                                                 |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)               | Découpage en blocs, ordre de construction, risques, décisions à valider  |
+| [`docs/TESTS.md`](docs/TESTS.md)                   | Stratégie de tests et critères de validation d'un bloc                   |
 
 ## Règles du projet
 
@@ -44,4 +44,40 @@ Next.js 16 (App Router) · React · TypeScript strict · Tailwind CSS · Supabas
 
 ## Installation
 
-Sera rédigée au bloc 0 (socle technique) : prérequis, variables d'environnement, lancement local, base Supabase locale, tests.
+### Prérequis
+
+- Node.js 22 (voir `.nvmrc`) et pnpm 10 (`corepack enable`).
+- Docker, pour la base Supabase locale.
+
+### Démarrer
+
+```bash
+pnpm install
+cp .env.example apps/web/.env.local   # puis remplir les valeurs
+pnpm db:start                         # base Supabase locale (Docker)
+pnpm dev                              # http://localhost:3000
+```
+
+`pnpm db:start` affiche l'URL et les clés de la base locale à copier dans `apps/web/.env.local`.
+
+### Vérifier
+
+| Commande | Rôle |
+|---|---|
+| `pnpm lint` | Règles de code |
+| `pnpm typecheck` | Vérification des types TypeScript |
+| `pnpm test` | Tests unitaires (Vitest) |
+| `pnpm test:e2e` | Parcours dans le navigateur (Playwright : ordinateur, tablette, mobile) |
+| `pnpm test:db` | Tests de la base (pgTAP), base locale démarrée |
+| `scripts/test-db-sans-docker.sh` | Même chose sur un PostgreSQL simple, quand Docker n'est pas disponible |
+
+La page interne `/systeme-design` présente les composants de l'interface. Elle est désactivée en production.
+
+### Organisation du code
+
+```
+apps/web/          Application Next.js (les 3 espaces + écrans)
+packages/shared/   Code partagé : montants, erreurs, règles métier
+supabase/          Configuration, migrations SQL, tests de la base
+docs/              Documents de référence
+```

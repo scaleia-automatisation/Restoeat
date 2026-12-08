@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    name: Application (lint, types, tests, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RESTOEAT_VITRINE_DESIGN: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm --filter @restoeat/web build
+      - run: pnpm --filter @restoeat/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+
+  base-de-donnees:
+    name: Base de données (migrations et tests pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase start -x studio,edge-runtime,logflare,vector,imgproxy,supavisor,postgres-meta
+      - run: pnpm exec supabase test db
