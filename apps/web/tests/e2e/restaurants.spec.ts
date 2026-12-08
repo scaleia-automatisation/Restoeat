@@ -38,12 +38,18 @@ test.describe("restaurants", () => {
     // 3. Les informations du restaurant se modifient et sont conservées.
     await menu.getByRole("link", { name: "Paramètres" }).click();
     await page.getByLabel("E-mail de contact").fill("pas-un-email");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await page
+      .getByRole("form", { name: "Informations du restaurant" })
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
     await expect(page.getByText("Cette adresse e-mail n'est pas valide.")).toBeVisible();
     await page.getByLabel("E-mail de contact").fill("contact@chez-fatou.test");
     await page.getByLabel("Raison sociale").fill("Chez Fatou SARL");
     await page.getByLabel("Monnaie").selectOption("euro");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await page
+      .getByRole("form", { name: "Informations du restaurant" })
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
     await expect(page.getByText("Informations enregistrées.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");

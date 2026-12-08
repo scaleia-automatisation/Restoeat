@@ -35,7 +35,12 @@ export function FormulaireInfosRestaurant({
     erreur: erreurChamp(etat, nom),
   });
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form
+      action={action}
+      className="flex flex-col gap-4"
+      noValidate
+      aria-label="Informations du restaurant"
+    >
       <RetourFormulaire etat={etat} />
       <Champ libelle="Nom affiché" {...champ("nom")} />
       <div className="grid gap-4 sm:grid-cols-2">

@@ -36,7 +36,9 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     await nouveau.getByRole("button", { name: "Ajouter le moyen" }).click();
     await expect(page.getByRole("form", { name: "Moyen Free Money" })).toBeVisible();
     await page.getByRole("button", { name: "Monter Free Money" }).click();
-    await expect(liste.getByRole("listitem").nth(5)).toContainText("Free Money");
+    await expect(
+      liste.getByRole("listitem").nth(5).getByRole("form", { name: "Moyen Free Money" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Supprimer Free Money" }).click();
     await expect(page.getByRole("form", { name: "Moyen Free Money" })).toHaveCount(0);
 

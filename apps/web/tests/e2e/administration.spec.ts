@@ -47,7 +47,10 @@ test.describe("administration", () => {
       .getByRole("link", { name: "Paramètres" })
       .click();
     await page.getByLabel("Raison sociale").fill("Maquis SARL");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await page
+      .getByRole("form", { name: "Informations du restaurant" })
+      .getByRole("button", { name: "Enregistrer" })
+      .click();
     await expect(page.getByText("Informations enregistrées.")).toBeVisible();
 
     await page.getByRole("button", { name: "Mettre fin à l'accès" }).click();
