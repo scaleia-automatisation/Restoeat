@@ -98,17 +98,23 @@ export async function supprimerMonCompte(
     return erreurSimple("SERVICE_INDISPONIBLE", "Suppression impossible. Réessayez.");
   }
 
-  const { error: erreurAuth } = await creerClientAdmin().auth.admin.updateUserById(utilisateur.id, {
-    email: `supprime-${utilisateur.id}@comptes-supprimes.restoeat.invalid`,
-    email_confirm: true,
+  // Déconnexion de tous les appareils tant que la session est encore valide.
+  await supabase.auth.signOut({ scope: "global" });
+  // 1. Connexion bloquée (mot de passe aléatoire jamais montré, accès bloqué) : indispensable.
+  const admin = creerClientAdmin().auth.admin;
+  const { error: erreurBlocage } = await admin.updateUserById(utilisateur.id, {
     password: randomBytes(32).toString("base64url"),
     user_metadata: {},
     ban_duration: "876000h",
   });
-  if (erreurAuth) {
-    console.error("Neutralisation du compte incomplète", { code: erreurAuth.code });
-  }
-  await supabase.auth.signOut({ scope: "global" });
+  if (erreurBlocage)
+    console.error("Blocage du compte supprimé impossible", { code: erreurBlocage.code });
+  // 2. Adresse e-mail remplacée, pour qu'elle disparaisse et puisse resservir.
+  const { error: erreurEmail } = await admin.updateUserById(utilisateur.id, {
+    email: `supprime-${utilisateur.id}@comptes-supprimes.restoeat.invalid`,
+    email_confirm: true,
+  });
+  if (erreurEmail) console.error("Remplacement de l'e-mail impossible", { code: erreurEmail.code });
   redirect("/connexion?message=compte-supprime");
 }
 

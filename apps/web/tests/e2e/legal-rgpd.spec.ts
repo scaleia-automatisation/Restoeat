@@ -69,11 +69,16 @@ test.describe("Droits sur les données", () => {
     await demande.getByLabel("Statut").selectOption("traitee");
     await demande.getByLabel(/Réponse envoyée/).fill("Export envoyé par e-mail.");
     await demande.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Demande mise à jour.")).toBeVisible();
-    await page.reload();
+    // Traitée, la demande quitte la liste à traiter et passe dans les demandes clôturées.
     await expect(
       page.getByRole("list", { name: "Demandes à traiter" }).getByText(email),
     ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("list", { name: "Demandes clôturées" })
+        .getByRole("listitem")
+        .filter({ hasText: email }),
+    ).toContainText("Traitée");
   });
 
   test("Un client télécharge ses données puis supprime son compte", async ({ page }, infos) => {

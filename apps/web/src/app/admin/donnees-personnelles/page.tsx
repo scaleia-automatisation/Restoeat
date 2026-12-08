@@ -60,7 +60,7 @@ export default async function PageAdminDonneesPersonnelles() {
       {closes.length > 0 ? (
         <Carte>
           <TitreCarte>Demandes clôturées</TitreCarte>
-          <ul className="mt-4 flex flex-col gap-2 text-sm">
+          <ul className="mt-4 flex flex-col gap-2 text-sm" aria-label="Demandes clôturées">
             {closes.map((demande) => (
               <li
                 key={demande.id}
