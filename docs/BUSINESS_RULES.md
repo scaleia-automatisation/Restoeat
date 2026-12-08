@@ -193,6 +193,7 @@ Dès la suspension, automatique ou manuelle :
 - R16.2 Fiche : nom, prénom, téléphone, e-mail, historique, nombre de commandes, total dépensé, dernière commande, préférences. Recherche rapide par nom ou téléphone.
 - R16.3 Consentement marketing explicite et daté. Un client peut demander l'export ou la suppression (anonymisation) de ses données, sans toucher aux données comptables obligatoires.
 - R16.4 Un client connecté sur la marketplace ne voit que ses propres commandes.
+- R16.5 Anonymisation : prénom, nom, téléphone, e-mail, préférences et adresse de livraison sont effacés de la fiche et des commandes du client ; montants, encaissements et tickets restent. L'action est confirmée, définitive et journalisée. L'export des données d'un client se télécharge depuis sa fiche.
 
 ## 17. Marketplace
 
@@ -228,6 +229,8 @@ Dès la suspension, automatique ou manuelle :
 - R19.2 Indicateurs : chiffre d'affaires, nombre de commandes, panier moyen, produits les plus et les moins vendus, modes de commande, moyens de paiement, paiements partiels, montants restant à encaisser, temps moyen de préparation, commandes annulées, performances par établissement.
 - R19.3 Les encaissements sont présentés comme **déclarés par le personnel**, pas comme des transactions bancaires vérifiées.
 - R19.4 Export CSV (Premium).
+- R19.5 Essentielles (toutes formules) : chiffre d'affaires, commandes, panier moyen, produits les plus vendus, modes et origines, sur aujourd'hui, hier, cette semaine ou ce mois. Avancées (Premium) : période personnalisée (400 jours au plus), produits les moins vendus, moyens de paiement, paiements partiels, reste à encaisser, temps moyen de préparation, annulations, détail jour par jour, export CSV des commandes. Le chiffre d'affaires compte les commandes non annulées, par journée de service.
+- R19.6 Le Super Admin voit les statistiques de la plateforme : restaurants actifs et nouveaux, volume par monnaie, origine des commandes, restaurants les plus actifs.
 
 ## 20. Super Admin
 

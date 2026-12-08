@@ -40,7 +40,8 @@ describe("navigation de l'espace restaurant", () => {
   it("retrouve une entrée par son segment", () => {
     expect(entreeParSegment("ecrans")?.blocAVenir).toBeNull();
     expect(entreeParSegment("imprimantes")?.blocAVenir).toBeNull();
-    expect(entreeParSegment("clients")?.blocAVenir).toBe("B21");
+    expect(entreeParSegment("clients")?.blocAVenir).toBeNull();
+    expect(entreeParSegment("statistiques")?.blocAVenir).toBeNull();
     expect(entreeParSegment("inconnu")).toBeUndefined();
   });
 });

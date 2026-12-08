@@ -63,7 +63,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B21 Clients et statistiques** | Fichier client (historique, totaux, recherche, consentements), statistiques essentielles et avancées, export CSV, statistiques globales Super Admin. | B12 | ⬜ |
+| **B21 Clients et statistiques** | Fichier client (historique, totaux, recherche, consentements), statistiques essentielles et avancées, export CSV, statistiques globales Super Admin. | B12 | ✅ |
 | **B22 Organisations multi-établissements** | Catalogue central, déploiement sur plusieurs restaurants, prix communs ou spécifiques, surcharges locales autorisées, comparaison des restaurants. | B21 | ⬜ |
 | **B23 Mise en service guidée** | Assistant en 10 étapes avec commande de test. | B15, B18 | ⬜ |
 | **B24 Durcissement** | Revue de sécurité complète, tests de charge (service du midi simulé), optimisation, Sentry, sauvegardes, notifications. | tous | ⬜ |

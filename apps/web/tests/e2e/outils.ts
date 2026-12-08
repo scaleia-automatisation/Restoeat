@@ -141,3 +141,15 @@ export async function connecterSuperAdmin(page: Page): Promise<{ id: string; ema
   await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
   return { id: data.user!.id, email };
 }
+
+/** Client Supabase connecté avec un compte existant (appels comme depuis l'application). */
+export async function clientConnecte(email: string) {
+  const client = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { error } = await client.auth.signInWithPassword({ email, password: MOT_DE_PASSE });
+  expect(error).toBeNull();
+  return client;
+}

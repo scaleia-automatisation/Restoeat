@@ -1,14 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { celluleCsv as cellule } from "@/lib/csv";
 import { bornesJournee } from "@/lib/dates";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { contexteRestaurant } from "@/modules/restaurants/requetes";
-
-/** Cellule CSV sûre : guillemets doublés, et pas de formule interprétée par un tableur. */
-function cellule(valeur: unknown): string {
-  let texte = valeur === null || valeur === undefined ? "" : String(valeur);
-  if (/^[=+\-@\t\r]/.test(texte) && !/^-?\d+$/.test(texte)) texte = `'${texte}`;
-  return `"${texte.replace(/"/g, '""')}"`;
-}
 
 /** Export d'archives (encaissements et clôtures d'une période), réservé à « caisse.cloturer ». */
 export async function GET(

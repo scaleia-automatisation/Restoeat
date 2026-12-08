@@ -540,6 +540,8 @@ Livraison (B19) : `modes_commande.rayon_livraison_km` et `modalites_remise` ; `c
 
 Suivi, QR codes et compte client (B20) : `commandes.email_client` (confirmation). `public.carte_qr(jeton)` et `public.commander_par_qr(jeton, contenu)` (origine `qr_code`, sur place, table ou chevalet du jeton) s'appuient sur `prive.emplacement_qr`. `public.mes_commandes(limite)` liste les commandes hors caisse dont `cree_par` est l'utilisateur connecté.
 
+Clients et statistiques (B21) : `clients.anonymise_le`. Fonctions `fichier_clients`, `fiche_client`, `modifier_client`, `anonymiser_client` (permission « clients.gerer »), `statistiques_restaurant` et `export_commandes` (« statistiques.voir », indicateurs avancés et export si `statistiques_avancees`), `admin_statistiques_periode` (Super Admin en double authentification).
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

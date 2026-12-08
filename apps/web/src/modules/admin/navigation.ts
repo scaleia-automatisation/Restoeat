@@ -16,7 +16,7 @@ export const MENU_ADMIN: GroupeMenu[] = [
     libelle: "Marketplace",
     liens: [
       { href: "/admin/marketplace", libelle: "Catégories et mises en avant" },
-      { href: "/admin/statistiques", libelle: "Statistiques", bientot: true },
+      { href: "/admin/statistiques", libelle: "Statistiques" },
     ],
   },
   {
@@ -29,6 +29,4 @@ export const MENU_ADMIN: GroupeMenu[] = [
 ];
 
 /** Bloc de construction des pages pas encore livrées. */
-export const PAGES_ADMIN_A_VENIR: Record<string, { libelle: string; bloc: string }> = {
-  statistiques: { libelle: "Statistiques", bloc: "B21" },
-};
+export const PAGES_ADMIN_A_VENIR: Record<string, { libelle: string; bloc: string }> = {};
