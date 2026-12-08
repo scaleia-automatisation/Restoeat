@@ -7,8 +7,10 @@ export function analyserEnv(texte) {
   for (const ligne of texte.split(/\r?\n/)) {
     const propre = ligne.trim();
     if (!propre || propre.startsWith("#")) continue;
-    const egal = propre.indexOf("=");
-    if (egal <= 0) continue;
+    // « CLE=valeur » ou « CLE : valeur » (notes tenues à la main).
+    const correspondance = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*[=:]/.exec(propre);
+    if (!correspondance) continue;
+    const egal = correspondance[0].length - 1;
     const cle = propre
       .slice(0, egal)
       .trim()
@@ -26,8 +28,20 @@ export function analyserEnv(texte) {
   return valeurs;
 }
 
+/** Noms utilisés dans les notes du fondateur, ramenés aux noms attendus par l'application. */
+export const ALIAS = {
+  SUPABASE_PROJECT_URL: "NEXT_PUBLIC_SUPABASE_URL",
+  SUPABASE_URL: "NEXT_PUBLIC_SUPABASE_URL",
+  SUPABASE_PUBLISHABLE_KEY: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  SUPABASE_SECRET_KEYS: "SUPABASE_SECRET_KEY",
+};
+
 export function lireFichierEnv(chemin) {
-  return analyserEnv(readFileSync(chemin, "utf8"));
+  const valeurs = analyserEnv(readFileSync(chemin, "utf8"));
+  for (const [alias, nom] of Object.entries(ALIAS)) {
+    if (valeurs[alias] && !valeurs[nom]) valeurs[nom] = valeurs[alias];
+  }
+  return valeurs;
 }
 
 /**

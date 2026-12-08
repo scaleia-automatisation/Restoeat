@@ -13,6 +13,13 @@ test("analyse un fichier de clés avec commentaires et guillemets", () => {
   );
 });
 
+test("accepte aussi « CLE : valeur »", () => {
+  assert.deepEqual(analyserEnv("SUPABASE_PROJECT_URL : https://abc.supabase.co\nA:b"), {
+    SUPABASE_PROJECT_URL: "https://abc.supabase.co",
+    A: "b",
+  });
+});
+
 test("signale les clés manquantes sans afficher de valeur", () => {
   const secret = "sk_test_ne_doit_pas_apparaitre";
   const { problemes } = verifierProduction({
