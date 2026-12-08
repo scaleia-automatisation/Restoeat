@@ -329,6 +329,14 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 **affectations_ecrans** : `ecran_id`, `poste_id` null, `categorie_id` null. Ce que montre l'écran : des postes, des catégories, ou rien, ce qui veut dire tout.
 
+Livré au bloc B13 (migration `20261208140000_preparation.sql`) :
+- `affectations_ecrans` vise un poste **ou** une catégorie ; un écran de préparation sans affectation montre tout.
+- `taches_preparation` garde aussi `categorie_id` (filtre des écrans) et `maj_le` (signal temps réel quand la commande change). Une tâche par ligne et par poste (`unique (ligne_id, poste_id) nulls not distinct`). Les tâches naissent quand la commande part en cuisine (statut « nouvelle », à la création ou au paiement selon la politique), par un déclencheur sur `historique_commandes`. Le poste d'un produit choisi dans un menu (`options_lignes_commande.produit_lie_id`) reçoit aussi la tâche (R5.7). Sans la formule Premium, toutes les tâches vont sans poste.
+- `validations_preparation` : ajout seul (`quantite`, `employe_id` ou `appareil_id`, `correction`, `justification`).
+- `codes_appairage` : `ecran_id`, `code_hash` (SHA-256), 10 minutes, usage unique ; `echecs_appairage` limite à 10 essais ratés par origine et par quart d'heure.
+- Fonctions : `public.flux_ecran`, `public.mon_ecran`, `public.demarrer_tache`, `public.valider_tache` (par quantité), `public.corriger_tache` (permission `preparation.corriger`, justification), `public.reaffecter_tache`, `public.creer_code_appairage`, `public.utiliser_code_appairage` et `public.lier_compte_appareil` (clé secrète seulement), `public.revoquer_appareil`. La commande passe « En préparation » à la première tâche démarrée et « Prête » quand toutes les tâches sont prêtes.
+- Temps réel : `taches_preparation` est dans la publication `supabase_realtime` ; l'appareil n'y voit que les tâches couvertes par son écran (RLS).
+
 **periodes_rush** : `id`, `restaurant_id`, `debut`, `fin`, `majoration_minutes` ou `majoration_pourcent`, `categories uuid[]` null (null = tout).
 
 ### 4.7 Clients et commandes

@@ -44,7 +44,7 @@ Diagnostic, architecture, modèle de données, sécurité, règles métier, plan
 
 | Bloc | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| **B13 Postes et écrans de préparation** | Postes, produits multi-postes, tâches par poste, appairage des appareils, onglet Écrans, écran « toutes commandes » (Essentielle), écrans par catégorie ou poste (Premium), affichage par commande ou par produit, validation individuelle avec confirmation, validation par quantité, correction, réaffectation, temps réel, indicateur de connexion. | B10 | ⬜ |
+| **B13 Postes et écrans de préparation** | Postes, produits multi-postes, tâches par poste, appairage des appareils, onglet Écrans, écran « toutes commandes » (Essentielle), écrans par catégorie ou poste (Premium), affichage par commande ou par produit, validation individuelle avec confirmation, validation par quantité, correction, réaffectation, temps réel, indicateur de connexion. | B10 | ✅ |
 | **B14 Comptoir, écran public, temps et rush** | Écran comptoir, écran public deux colonnes (numéro et prénom, son, disparition automatique, logo et couleurs), temps de préparation par niveau, moyennes réelles, temps estimé, mode rush. | B13 | ⬜ |
 | **B15 Imprimantes et Print Bridge** | Gestion des imprimantes, règles et destinations par poste, choix impression et/ou affichage, file d'impression avec identifiant unique, Print Bridge Node.js (ESC/POS réseau et USB), option Epson ePOS, test d'impression, historique, réimpression, alertes, installeur Windows. | B11, B13 | ⬜ |
 | **B16 Étiquettes** | Étiquettes individuelles par produit ou catégorie, pilotes selon le matériel retenu. | B15 | ⬜ |

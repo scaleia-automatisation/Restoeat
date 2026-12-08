@@ -43,6 +43,13 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     groupe: "service",
   },
   {
+    segment: "cuisine",
+    libelle: "Cuisine",
+    permission: "preparation.valider",
+    blocAVenir: null,
+    groupe: "service",
+  },
+  {
     segment: "ruptures",
     libelle: "Ruptures",
     permission: "catalogue.rupture",
@@ -88,7 +95,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "ecrans",
     libelle: "Écrans",
     permission: "materiel.gerer",
-    blocAVenir: "B13",
+    blocAVenir: null,
     groupe: "equipe",
   },
   {

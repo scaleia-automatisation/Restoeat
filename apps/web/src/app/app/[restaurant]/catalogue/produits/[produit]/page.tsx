@@ -17,6 +17,9 @@ import {
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { SectionPlagesVente } from "@/modules/disponibilites/composants/section-plages-vente";
 import { plagesVenteProduit } from "@/modules/disponibilites/requetes";
+import { enregistrerPostesProduit } from "@/modules/preparation/actions";
+import { FormulaireCases } from "@/modules/preparation/composants/formulaire-cases";
+import { postesDuProduit, postesRestaurant } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Produit" };
@@ -38,13 +41,16 @@ export default async function PageProduit({
     searchParams,
   ]);
   if (!produit) notFound();
-  const [composition, produits, modeles, fonctionnalites, plagesVente] = await Promise.all([
-    compositionProduit(produit.id),
-    produitsRestaurant(restaurant.id),
-    modelesConfiguration(restaurant.id),
-    fonctionnalitesRestaurant(restaurant.id),
-    plagesVenteProduit(produit.id),
-  ]);
+  const [composition, produits, modeles, fonctionnalites, plagesVente, postes, postesProduit] =
+    await Promise.all([
+      compositionProduit(produit.id),
+      produitsRestaurant(restaurant.id),
+      modelesConfiguration(restaurant.id),
+      fonctionnalitesRestaurant(restaurant.id),
+      plagesVenteProduit(produit.id),
+      postesRestaurant(restaurant.id),
+      postesDuProduit(produit.id),
+    ]);
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
 
@@ -107,6 +113,32 @@ export default async function PageProduit({
         produitId={produit.id}
         plages={plagesVente}
       />
+      {active("postes_preparation") && postes.length > 0 ? (
+        <Carte>
+          <TitreCarte>Postes de préparation</TitreCarte>
+          <DescriptionCarte>
+            Qui prépare ce produit ? Cochez plusieurs postes si sa préparation demande plusieurs
+            interventions. Sans poste, il s&apos;affiche sur les écrans « toutes commandes ».
+          </DescriptionCarte>
+          <div className="mt-4">
+            <FormulaireCases
+              action={enregistrerPostesProduit.bind(null, restaurant.id, produit.id)}
+              nom="Postes du produit"
+              libelleBouton="Enregistrer les postes"
+              groupes={[
+                {
+                  name: "postes",
+                  titre: "Postes",
+                  options: postes
+                    .filter((poste) => poste.actif || postesProduit.includes(poste.id))
+                    .map((poste) => ({ valeur: poste.id, libelle: poste.nom })),
+                  coches: postesProduit,
+                },
+              ]}
+            />
+          </div>
+        </Carte>
+      ) : null}
       <Carte className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <TitreCarte>Dupliquer ou archiver</TitreCarte>

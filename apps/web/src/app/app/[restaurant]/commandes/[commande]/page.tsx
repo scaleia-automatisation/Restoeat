@@ -16,6 +16,8 @@ import {
 } from "@/modules/commandes/requetes";
 import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
 import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
+import { SectionPreparation } from "@/modules/preparation/composants/section-preparation";
+import { postesRestaurant, tachesCommande } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Commande" };
@@ -34,6 +36,7 @@ function libelleEvenement(evenement: string, ancien: string | null, nouveau: str
   if (evenement === "annulation_encaissement") return `Encaissement annulé : ${nouveau ?? ""}`;
   if (evenement === "remboursement") return `Remboursement : ${nouveau ?? ""}`;
   if (evenement === "remise") return `Remise : ${nouveau ?? ""}`;
+  if (evenement === "reaffectation") return `Réaffecté : ${ancien ?? ""} → ${nouveau ?? ""}`;
   return evenement;
 }
 
@@ -50,6 +53,10 @@ export default async function PageCommande({
     ? await ficheCommande(restaurant.id, commandeId)
     : null;
   if (!commande) notFound();
+  const [taches, postes] = await Promise.all([
+    tachesCommande(commande.id),
+    postesRestaurant(restaurant.id),
+  ]);
   const devise = restaurant.devise;
   const fuseau = restaurant.fuseauHoraire;
   const actions = actionsStatut(commande.statut, commande.mode);
@@ -174,6 +181,17 @@ export default async function PageCommande({
         reste={reste}
         dejaPaye={dejaPaye}
         permissions={permissions}
+      />
+
+      <SectionPreparation
+        restaurantId={restaurant.id}
+        taches={taches}
+        postes={postes}
+        peutCorriger={
+          permissions.includes("preparation.corriger") &&
+          permissions.includes("preparation.valider")
+        }
+        terminee={["servie", "recuperee", "annulee"].includes(commande.statut)}
       />
 
       {actions.length > 0 ? (

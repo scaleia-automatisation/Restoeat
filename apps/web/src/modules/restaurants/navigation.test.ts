@@ -22,7 +22,7 @@ describe("navigation de l'espace restaurant", () => {
 
   it("un cuisinier ne voit que ce que ses permissions autorisent", () => {
     const visibles = entreesVisibles(["preparation.valider", "catalogue.rupture"]);
-    expect(visibles.map((entree) => entree.segment)).toEqual(["ruptures"]);
+    expect(visibles.map((entree) => entree.segment)).toEqual(["cuisine", "ruptures"]);
   });
 
   it("aucune permission : menu vide et pas de page d'arrivée", () => {
@@ -33,11 +33,13 @@ describe("navigation de l'espace restaurant", () => {
   it("la page d'arrivée privilégie un module disponible", () => {
     expect(premiereEntree(PERMISSIONS)?.segment).toBe("tableau-de-bord");
     expect(premiereEntree(["materiel.gerer", "parametres.modifier"])?.segment).toBe("tables");
+    expect(premiereEntree(["preparation.valider"])?.segment).toBe("cuisine");
     expect(premiereEntree(["commandes.creer"])?.segment).toBe("nouvelle-commande");
   });
 
   it("retrouve une entrée par son segment", () => {
-    expect(entreeParSegment("ecrans")?.blocAVenir).toBe("B13");
+    expect(entreeParSegment("ecrans")?.blocAVenir).toBeNull();
+    expect(entreeParSegment("imprimantes")?.blocAVenir).toBe("B15");
     expect(entreeParSegment("inconnu")).toBeUndefined();
   });
 });
