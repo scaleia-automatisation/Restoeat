@@ -16,7 +16,8 @@ export async function GET(requete: NextRequest) {
   const type = parametres.get("type") as EmailOtpType | null;
   const suivant = cheminRedirectionSur(parametres.get("suivant"), "/compte");
 
-  if (!jeton || !type || !TYPES_ACCEPTES.includes(type)) redirect("/connexion?message=lien-invalide");
+  if (!jeton || !type || !TYPES_ACCEPTES.includes(type))
+    redirect("/connexion?message=lien-invalide");
 
   const supabase = await creerClientServeur();
   const { error } = await supabase.auth.verifyOtp({ token_hash: jeton, type });
