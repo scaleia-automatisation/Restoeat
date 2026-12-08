@@ -23,6 +23,7 @@ export const MENU_ADMIN: GroupeMenu[] = [
     libelle: "Contrôle",
     liens: [
       { href: "/admin/journal", libelle: "Journal d'activité" },
+      { href: "/admin/donnees-personnelles", libelle: "Données personnelles" },
       { href: "/admin/parametres", libelle: "Paramètres" },
     ],
   },

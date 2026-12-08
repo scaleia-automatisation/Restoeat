@@ -28,6 +28,7 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('carte_qr', 'commander_en_ligne', 'commander_par_qr', 'creneaux_commande',
+       'deposer_demande_rgpd', 'informations_legales',
        'marketplace_accueil', 'marketplace_restaurants', 'produit_vitrine', 'restaurant_ouvert',
        'suivi_commande', 'vitrine_restaurant')
      -- Fonctions des extensions installées dans public (aucune donnée).

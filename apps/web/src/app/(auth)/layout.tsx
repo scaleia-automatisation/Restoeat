@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChefHat } from "lucide-react";
+import { LiensLegaux } from "@/modules/legal/composants/page-legale";
 
 export default function MiseEnPageAuth({ children }: { children: React.ReactNode }) {
   return (
@@ -12,6 +13,9 @@ export default function MiseEnPageAuth({ children }: { children: React.ReactNode
       </Link>
       <div className="w-full max-w-md rounded-2xl border border-bordure bg-surface p-6 shadow-sm sm:p-8">
         {children}
+      </div>
+      <div className="mt-8 text-xs text-texte-doux">
+        <LiensLegaux />
       </div>
     </main>
   );

@@ -4,11 +4,17 @@ import { FormulaireParametresPlateforme } from "@/modules/admin/composants/formu
 import { parametresPlateforme } from "@/modules/admin/requetes";
 import { FormulaireCoordonneesPaiement } from "@/modules/admin/composants/formulaire-coordonnees-paiement";
 import { coordonneesPaiement } from "@/modules/abonnements/requetes";
+import { FormulaireInformationsLegales } from "@/modules/legal/composants/formulaire-informations-legales";
+import { informationsLegales } from "@/modules/legal/requetes";
 
 export const metadata: Metadata = { title: "Paramètres de la plateforme" };
 
 export default async function PageParametresAdmin() {
-  const [parametres, paiement] = await Promise.all([parametresPlateforme(), coordonneesPaiement()]);
+  const [parametres, paiement, legal] = await Promise.all([
+    parametresPlateforme(),
+    coordonneesPaiement(),
+    informationsLegales(),
+  ]);
   return (
     <>
       <h1 className="text-2xl font-bold">Paramètres de la plateforme</h1>
@@ -40,6 +46,30 @@ export default async function PageParametresAdmin() {
               orangeMoney: paiement.orangeMoney ?? "",
               wave: paiement.wave ?? "",
               virement: paiement.virement ?? "",
+            }}
+          />
+        </div>
+      </Carte>
+      <Carte>
+        <TitreCarte>Informations légales</TitreCarte>
+        <DescriptionCarte>
+          Affichées dans les mentions légales, les conditions d&apos;utilisation et de vente et la
+          politique de confidentialité. Un champ vide apparaît « à compléter ».
+        </DescriptionCarte>
+        <div className="mt-4">
+          <FormulaireInformationsLegales
+            initial={{
+              raisonSociale: legal.raisonSociale,
+              formeJuridique: legal.formeJuridique ?? "",
+              capital: legal.capital ?? "",
+              siege: legal.siege ?? "",
+              registre: legal.registre ?? "",
+              identifiantFiscal: legal.identifiantFiscal ?? "",
+              directeurPublication: legal.directeurPublication ?? "",
+              emailContact: legal.emailContact ?? "",
+              emailDonnees: legal.emailDonnees ?? "",
+              hebergeur: legal.hebergeur ?? "",
+              hebergeurDonnees: legal.hebergeurDonnees ?? "",
             }}
           />
         </div>

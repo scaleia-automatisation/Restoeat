@@ -587,6 +587,15 @@ Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_p
 - `encaissements (restaurant_id, enregistre_le)`.
 - `restaurants (ville)`, index géographique sur (latitude, longitude) pour la marketplace.
 
+- `demandes_rgpd (statut, cree_le)` et `(email, cree_le)` pour la limite de 3 demandes par jour (B25).
+
+### Pages légales et RGPD (B25)
+
+- `utilisateurs` gagne `cgu_version`, `cgu_acceptees_le` (remplis à l'inscription depuis `cgu_version` des métadonnées) et `supprime_le`.
+- `demandes_rgpd` : demandes d'accès, rectification, effacement, opposition, portabilité. Lecture de ses demandes, toutes pour le Super Admin ; écritures par fonctions seulement.
+- Paramètre de plateforme `informations_legales` (éditeur, siège, registre, hébergeurs), lisible par tous via `informations_legales()`.
+- Fonctions : `accepter_cgu`, `deposer_demande_rgpd` (visiteurs compris), `admin_traiter_demande_rgpd`, `mes_donnees` (export JSON), `supprimer_mon_compte` (anonymisation), `admin_purger_donnees` (durées de conservation).
+
 ---
 
 ## 7. Données de démonstration

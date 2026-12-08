@@ -44,6 +44,19 @@ export default async function PageCompte({
       </Carte>
 
       <Carte>
+        <TitreCarte>Mes données</TitreCarte>
+        <DescriptionCarte>
+          Télécharger vos données, faire une demande ou supprimer votre compte.
+        </DescriptionCarte>
+        <Link
+          href="/compte/donnees"
+          className="mt-3 inline-block text-sm font-medium text-marque hover:underline"
+        >
+          Gérer mes données
+        </Link>
+      </Carte>
+
+      <Carte>
         <TitreCarte>Profil</TitreCarte>
         <div className="mt-4">
           <FormulaireProfil

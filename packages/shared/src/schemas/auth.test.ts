@@ -26,7 +26,11 @@ describe("schemaInscription", () => {
     email: " Awa@Exemple.COM ",
     motDePasse: "Restoeat2026",
     confirmation: "Restoeat2026",
+    cgu: "on",
   };
+  it("exige l'acceptation des CGU", () => {
+    expect(schemaInscription.safeParse({ ...base, cgu: undefined }).success).toBe(false);
+  });
   it("nettoie les champs et met l'e-mail en minuscules", () => {
     const resultat = schemaInscription.parse(base);
     expect(resultat.prenom).toBe("Awa");

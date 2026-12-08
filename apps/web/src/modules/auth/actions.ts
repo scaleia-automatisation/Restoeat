@@ -9,6 +9,7 @@ import {
   schemaCodeDoubleAuthentification,
   schemaConnexion,
   schemaInscription,
+  VERSION_CGU,
   schemaMotDePasseOublie,
   schemaNouveauMotDePasse,
   schemaProfil,
@@ -150,7 +151,7 @@ export async function sInscrire(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["prenom", "nom", "email"]);
+  const valeurs = valeursSaisies(formData, ["prenom", "nom", "email", "cgu"]);
   const analyse = schemaInscription.safeParse(donneesFormulaire(formData));
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const { prenom, nom, email, motDePasse } = analyse.data;
@@ -160,7 +161,8 @@ export async function sInscrire(
     email,
     password: motDePasse,
     options: {
-      data: { prenom, nom },
+      // La version des CGU acceptée est enregistrée sur le profil (B25).
+      data: { prenom, nom, cgu_version: VERSION_CGU },
       emailRedirectTo: `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/connexion`,
     },
   });

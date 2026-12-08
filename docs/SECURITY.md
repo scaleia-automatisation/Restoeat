@@ -173,7 +173,13 @@ Le journal ne contient jamais de mot de passe, de jeton ou de donnée de carte.
 - Hébergement dans l'Union européenne : Supabase en région UE, fonctions Vercel à Paris.
 - Les données clients sont limitées au nécessaire. Le consentement marketing est explicite et daté.
 - Les demandes d'export et de suppression des données d'un client sont traitées par anonymisation, sans toucher aux données comptables obligatoires. La procédure de suppression de compte est documentée.
-- La politique de conservation des données et le contrat de sous-traitance entre le restaurant et Restoeat sont rédigés au bloc des pages légales.
+- Pages publiques (B25) : mentions légales, CGU, CGV, confidentialité (avec durées de conservation), cookies, formulaire de demande. Les informations de l'éditeur se règlent dans Administration › Paramètres.
+- L'acceptation des CGU est enregistrée à l'inscription (version et date) ; une nouvelle version est proposée dans Mon compte › Mes données.
+- Export de ses données en JSON et suppression de son compte par l'utilisateur lui-même. Les écritures de caisse étant inaltérables, le compte n'est pas effacé de la base : le profil et les coordonnées de client sont anonymisés, les accès coupés, puis la connexion neutralisée (e-mail remplacé, mot de passe aléatoire, compte bloqué). Refusé au propriétaire de restaurants encore actifs et à l'équipe Restoeat.
+- Demandes RGPD (accès, rectification, effacement, opposition, portabilité) : 3 par jour et par e-mail au plus, traitées et journalisées par le Super Admin.
+- Purge manuelle (Administration › Données personnelles), journalisée : tentatives de connexion 90 jours, codes d'appairage expirés 30 jours, fiches clients sans commande et coordonnées des commandes 3 ans, demandes clôturées 3 ans.
+- Pas de bandeau de consentement tant que seuls des cookies nécessaires sont utilisés ; si les rapports d'erreurs du navigateur sont activés, ils ne partent qu'après accord (bandeau ou page Cookies).
+- Les textes légaux sont des modèles à faire relire par un juriste avant l'ouverture au public.
 
 ---
 

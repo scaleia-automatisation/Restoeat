@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Alerte, Bouton, Champ } from "@/components/ui";
 import { sInscrire } from "../actions";
@@ -55,6 +56,34 @@ export function FormulaireInscription() {
         required
         erreur={erreurChamp(etat, "confirmation")}
       />
+      <div className="flex flex-col gap-1">
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="cgu"
+            defaultChecked={etat?.valeurs?.cgu === "on"}
+            aria-invalid={erreurChamp(etat, "cgu") ? true : undefined}
+            aria-describedby={erreurChamp(etat, "cgu") ? "erreur-cgu" : undefined}
+            className="mt-0.5 size-4"
+          />
+          <span>
+            J&apos;accepte les{" "}
+            <Link href="/cgu" target="_blank" className="text-marque hover:underline">
+              conditions d&apos;utilisation
+            </Link>{" "}
+            et la{" "}
+            <Link href="/confidentialite" target="_blank" className="text-marque hover:underline">
+              politique de confidentialité
+            </Link>
+            .
+          </span>
+        </label>
+        {erreurChamp(etat, "cgu") ? (
+          <p id="erreur-cgu" className="text-sm text-danger">
+            {erreurChamp(etat, "cgu")}
+          </p>
+        ) : null}
+      </div>
       <Bouton type="submit" taille="grande" enCours={enCours}>
         Créer mon compte
       </Bouton>

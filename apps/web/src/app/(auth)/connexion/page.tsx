@@ -11,6 +11,10 @@ export const metadata: Metadata = { title: "Connexion" };
 const messages: Record<string, { ton: "info" | "succes" | "danger"; texte: string }> = {
   deconnecte: { ton: "info", texte: "Vous êtes déconnecté." },
   "deconnecte-partout": { ton: "info", texte: "Vous êtes déconnecté de tous vos appareils." },
+  "compte-supprime": {
+    ton: "succes",
+    texte: "Votre compte est supprimé. Vos coordonnées ont été effacées.",
+  },
   "lien-invalide": {
     ton: "danger",
     texte: "Ce lien n'est plus valide. Il a peut-être déjà servi ou expiré.",

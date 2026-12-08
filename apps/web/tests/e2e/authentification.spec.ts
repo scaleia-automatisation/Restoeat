@@ -35,6 +35,10 @@ test.describe("authentification", () => {
 
     await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
     await page.getByLabel("Confirmer le mot de passe").fill(MOT_DE_PASSE);
+    await expect(
+      page.getByText("Acceptez les conditions d'utilisation et la politique de confidentialité."),
+    ).toBeVisible();
+    await page.getByRole("checkbox", { name: /J'accepte les conditions d'utilisation/ }).check();
     await page.getByRole("button", { name: "Créer mon compte" }).click();
     await expect(page.getByText(`Un e-mail de confirmation a été envoyé à ${email}`)).toBeVisible();
 

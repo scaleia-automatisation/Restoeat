@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { COOKIE_THEME, lireTheme } from "@/lib/theme";
+import { BandeauConsentement } from "@/modules/legal/composants/choix-cookies";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = lireTheme((await cookies()).get(COOKIE_THEME)?.value);
   return (
     <html lang="fr" data-theme={theme}>
-      <body className="min-h-dvh bg-fond font-sans text-texte">{children}</body>
+      <body className="min-h-dvh bg-fond font-sans text-texte">
+        {children}
+        {/* Rien de facultatif sans rapports d'erreurs du navigateur : pas de bandeau. */}
+        {process.env.NEXT_PUBLIC_SENTRY_DSN ? <BandeauConsentement /> : null}
+      </body>
     </html>
   );
 }

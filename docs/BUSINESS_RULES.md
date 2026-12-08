@@ -250,3 +250,11 @@ Assistant en 10 étapes, que l'on peut passer et reprendre : création du restau
 
 - R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, bip, et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
 - R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.
+
+## 23. Pages légales et données personnelles
+
+- R23.1 L'inscription exige d'accepter les CGU et la politique de confidentialité ; la version et la date sont gardées sur le profil.
+- R23.2 Les mentions légales, CGU, CGV, confidentialité et cookies sont publiques et liées depuis le pied de page ; les informations de l'éditeur manquantes apparaissent « à compléter ».
+- R23.3 Durées de conservation : coordonnées des clients 3 ans, écritures de caisse et journal 6 ans, tentatives de connexion 90 jours, demandes clôturées 3 ans. La purge est lancée par le Super Admin.
+- R23.4 Toute personne, même sans compte, peut déposer une demande sur ses données (3 par jour au plus). Réponse sous un mois, notée par le Super Admin et visible dans le compte.
+- R23.5 Un utilisateur peut télécharger ses données et supprimer son compte. La suppression anonymise le profil et les coordonnées de client, garde les montants, coupe les accès et bloque la connexion. Un propriétaire doit d'abord résilier ses restaurants.

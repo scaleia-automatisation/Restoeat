@@ -33,6 +33,10 @@ export const schemaInscription = z
     email: schemaEmail,
     motDePasse: schemaMotDePasse,
     confirmation: z.string(),
+    // Case « J'accepte les CGU et la politique de confidentialité » (B25).
+    cgu: z.literal("on", {
+      message: "Acceptez les conditions d'utilisation et la politique de confidentialité.",
+    }),
   })
   .refine((donnees) => donnees.motDePasse === donnees.confirmation, {
     path: ["confirmation"],
