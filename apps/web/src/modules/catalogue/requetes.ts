@@ -119,3 +119,112 @@ export function urlImage(chemin: string | null): string | null {
   if (!chemin) return null;
   return `${lireEnvPublic().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/${chemin}`;
 }
+
+export interface ChoixEtape {
+  id: string;
+  nom: string;
+  prixSupplement: number;
+  quantiteMax: number;
+  produitLieId: string | null;
+  actif: boolean;
+}
+
+export interface EtapeProduit {
+  id: string;
+  type: "supplements" | "composition";
+  titre: string;
+  description: string | null;
+  obligatoire: boolean;
+  choixMin: number;
+  choixMax: number | null;
+  position: number;
+  choix: ChoixEtape[];
+}
+
+export interface CompositionProduit {
+  etapes: EtapeProduit[];
+  variantes: { id: string; nom: string; prix: number; actif: boolean }[];
+  ingredients: { id: string; nom: string }[];
+}
+
+/** Étapes (avec leurs choix), variantes et ingrédients d'un produit. */
+export async function compositionProduit(produitId: string): Promise<CompositionProduit> {
+  const supabase = await creerClientServeur();
+  const [{ data: etapes }, { data: variantes }, { data: ingredients }] = await Promise.all([
+    supabase
+      .from("etapes_composition")
+      .select(
+        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, produit_lie_id, actif, position, cree_le)",
+      )
+      .eq("produit_id", produitId)
+      .order("position"),
+    supabase
+      .from("variantes_produits")
+      .select("id, nom, prix, actif")
+      .eq("produit_id", produitId)
+      .order("position")
+      .order("cree_le"),
+    supabase
+      .from("ingredients_produits")
+      .select("ingredients(id, nom)")
+      .eq("produit_id", produitId),
+  ]);
+  return {
+    etapes: (etapes ?? []).map((etape) => ({
+      id: etape.id,
+      type: etape.type,
+      titre: etape.titre,
+      description: etape.description,
+      obligatoire: etape.obligatoire,
+      choixMin: etape.choix_min,
+      choixMax: etape.choix_max,
+      position: etape.position,
+      choix: (
+        etape.choix_composition as {
+          id: string;
+          nom: string;
+          prix_supplement: number;
+          quantite_max: number;
+          produit_lie_id: string | null;
+          actif: boolean;
+          position: number;
+          cree_le: string;
+        }[]
+      )
+        .sort((a, b) => a.position - b.position || a.cree_le.localeCompare(b.cree_le))
+        .map((choix) => ({
+          id: choix.id,
+          nom: choix.nom,
+          prixSupplement: choix.prix_supplement,
+          quantiteMax: choix.quantite_max,
+          produitLieId: choix.produit_lie_id,
+          actif: choix.actif,
+        })),
+    })),
+    variantes: (variantes ?? []).map((variante) => ({
+      id: variante.id,
+      nom: variante.nom,
+      prix: variante.prix,
+      actif: variante.actif,
+    })),
+    ingredients: (ingredients ?? [])
+      .map((ligne) => ligne.ingredients as unknown as { id: string; nom: string } | null)
+      .filter((ingredient): ingredient is { id: string; nom: string } => ingredient !== null),
+  };
+}
+
+export async function modelesConfiguration(
+  restaurantId: string,
+): Promise<{ id: string; nom: string; nombreEtapes: number }[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("configurations_produits")
+    .select("id, nom, contenu")
+    .eq("restaurant_id", restaurantId)
+    .order("nom");
+  return (data ?? []).map((modele) => ({
+    id: modele.id,
+    nom: modele.nom,
+    nombreEtapes: Array.isArray(modele.contenu) ? modele.contenu.length : 0,
+  }));
+}

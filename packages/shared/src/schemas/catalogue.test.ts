@@ -66,3 +66,42 @@ describe("catalogue", () => {
     ).toBe(false);
   });
 });
+
+import { schemaChoix, schemaEtape } from "./catalogue";
+
+describe("étapes et choix", () => {
+  it("vérifie le minimum et le maximum", () => {
+    const base = {
+      titre: "Sauces",
+      description: "",
+      type: "supplements",
+      choixMin: "",
+      choixMax: "",
+    };
+    expect(schemaEtape.parse(base)).toMatchObject({
+      choixMin: null,
+      choixMax: null,
+      obligatoire: false,
+    });
+    expect(schemaEtape.safeParse({ ...base, choixMin: "3", choixMax: "2" }).success).toBe(false);
+    expect(schemaEtape.safeParse({ ...base, choixMax: "0" }).success).toBe(false);
+  });
+
+  it("lit le supplément d'un choix, gratuit par défaut", () => {
+    const choix = schemaChoix("XOF").parse({
+      nom: "Bacon",
+      prixSupplement: "",
+      quantiteMax: "3",
+      produitLieId: "",
+    });
+    expect(choix).toEqual({ nom: "Bacon", prixSupplement: 0, quantiteMax: 3, produitLieId: null });
+    expect(
+      schemaChoix("XOF").safeParse({
+        nom: "X",
+        prixSupplement: "1",
+        quantiteMax: "21",
+        produitLieId: "",
+      }).success,
+    ).toBe(false);
+  });
+});

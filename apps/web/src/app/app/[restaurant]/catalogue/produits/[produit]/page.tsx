@@ -5,7 +5,16 @@ import { DEVISES, formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
-import { categoriesRestaurant, produitParId, urlImage } from "@/modules/catalogue/requetes";
+import { SectionComposition } from "@/modules/catalogue/composants/section-composition";
+import {
+  categoriesRestaurant,
+  compositionProduit,
+  modelesConfiguration,
+  produitParId,
+  produitsRestaurant,
+  urlImage,
+} from "@/modules/catalogue/requetes";
+import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Produit" };
@@ -27,6 +36,14 @@ export default async function PageProduit({
     searchParams,
   ]);
   if (!produit) notFound();
+  const [composition, produits, modeles, fonctionnalites] = await Promise.all([
+    compositionProduit(produit.id),
+    produitsRestaurant(restaurant.id),
+    modelesConfiguration(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
+  ]);
+  const active = (code: string) =>
+    fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
 
   return (
     <>
@@ -69,6 +86,19 @@ export default async function PageProduit({
           }}
         />
       </Carte>
+      <SectionComposition
+        restaurantId={restaurant.id}
+        produitId={produit.id}
+        devise={restaurant.devise}
+        composition={composition}
+        autresProduits={produits
+          .filter((autre) => autre.id !== produit.id)
+          .map((autre) => ({ valeur: autre.id, libelle: autre.nom }))}
+        modeles={modeles}
+        avance={active("compositions_avancees")}
+        variantesIngredients={active("variantes_ingredients")}
+        modelesActifs={active("duplication_avancee")}
+      />
       <Carte className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <TitreCarte>Dupliquer ou archiver</TitreCarte>

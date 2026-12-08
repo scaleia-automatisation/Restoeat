@@ -1,0 +1,102 @@
+"use client";
+
+import { useActionState } from "react";
+import { Bouton, Champ, Selection } from "@/components/ui";
+import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
+import type { EtatFormulaire } from "@/lib/formulaire";
+import { CaseACocher } from "./case-a-cocher";
+
+export type ChampSimple =
+  | {
+      type: "texte";
+      name: string;
+      libelle: string;
+      aide?: string;
+      inputMode?: "numeric" | "decimal";
+      defaut?: string;
+    }
+  | {
+      type: "liste";
+      name: string;
+      libelle: string;
+      options: { valeur: string; libelle: string }[];
+      defaut?: string;
+    }
+  | { type: "case"; name: string; libelle: string; defaut?: boolean }
+  | { type: "cache"; name: string; valeur: string };
+
+/** Petit formulaire d'ajout sur une ligne (étape, choix, variante, ingrédient, modèle). */
+export function FormulaireSimple({
+  action: actionServeur,
+  champs,
+  libelleBouton,
+  nom,
+}: {
+  action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
+  champs: ChampSimple[];
+  libelleBouton: string;
+  /** Nom accessible du formulaire. */
+  nom: string;
+}) {
+  const [etat, action, enCours] = useActionState(actionServeur, null);
+  const saisies = etat && !etat.ok ? etat.valeurs : undefined;
+  return (
+    <form
+      action={action}
+      className="flex flex-col gap-3"
+      noValidate
+      aria-label={nom}
+      key={etat ? JSON.stringify(etat) : "initial"}
+    >
+      <RetourFormulaire etat={etat} />
+      <div className="flex flex-wrap items-end gap-3">
+        {champs.map((champ) => {
+          if (champ.type === "cache") {
+            return <input key={champ.name} type="hidden" name={champ.name} value={champ.valeur} />;
+          }
+          if (champ.type === "case") {
+            return (
+              <div key={champ.name} className="pb-3">
+                <CaseACocher
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  defaultChecked={saisies ? saisies[champ.name] === "on" : champ.defaut}
+                />
+              </div>
+            );
+          }
+          if (champ.type === "liste") {
+            return (
+              <div key={champ.name} className="min-w-40">
+                <Selection
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  options={champ.options}
+                  defaultValue={saisies?.[champ.name] ?? champ.defaut}
+                  erreur={erreurChamp(etat, champ.name)}
+                />
+              </div>
+            );
+          }
+          return (
+            <div key={champ.name} className={champ.inputMode ? "w-32" : "min-w-40 flex-1"}>
+              <Champ
+                libelle={champ.libelle}
+                name={champ.name}
+                inputMode={champ.inputMode}
+                aide={champ.aide}
+                defaultValue={saisies?.[champ.name] ?? champ.defaut}
+                erreur={erreurChamp(etat, champ.name)}
+              />
+            </div>
+          );
+        })}
+        <div className="pb-0.5">
+          <Bouton type="submit" variante="secondaire" enCours={enCours}>
+            {libelleBouton}
+          </Bouton>
+        </div>
+      </div>
+    </form>
+  );
+}

@@ -7,3 +7,4 @@ export * from "./schemas/admin";
 export * from "./schemas/abonnement";
 export * from "./schemas/equipe";
 export * from "./schemas/catalogue";
+export * from "./composition";

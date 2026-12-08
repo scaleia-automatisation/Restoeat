@@ -130,3 +130,86 @@ export function schemaProduit(devise: Devise) {
 /** Images acceptées pour les produits et catégories. */
 export const IMAGES_ACCEPTEES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;
+
+const entierFacultatif = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{0,3}$/, message)
+    .transform((valeur) => (valeur === "" ? null : Number(valeur)))
+    .refine((valeur) => valeur === null || valeur <= max, message);
+
+export const schemaEtape = z
+  .object({
+    titre: z
+      .string()
+      .trim()
+      .min(1, "Le titre est obligatoire.")
+      .max(80, "80 caractères au maximum."),
+    description: z.string().trim().max(300, "300 caractères au maximum."),
+    type: z.enum(["supplements", "composition"], "Type inconnu."),
+    obligatoire: caseCochee,
+    choixMin: entierFacultatif(50, "Entre 0 et 50."),
+    choixMax: entierFacultatif(50, "Entre 1 et 50."),
+  })
+  .refine((etape) => etape.choixMax === null || etape.choixMax >= 1, {
+    path: ["choixMax"],
+    message: "Au moins 1, ou laissez vide pour ne pas limiter.",
+  })
+  .refine(
+    (etape) =>
+      etape.choixMax === null ||
+      Math.max(etape.choixMin ?? 0, etape.obligatoire ? 1 : 0) <= etape.choixMax,
+    { path: ["choixMax"], message: "Le maximum doit être au moins égal au minimum." },
+  );
+
+/** Un choix d'étape : son supplément est saisi dans la devise du restaurant. */
+export function schemaChoix(devise: Devise) {
+  return z.object({
+    nom: z.string().trim().min(1, "Le nom est obligatoire.").max(80, "80 caractères au maximum."),
+    prixSupplement: z
+      .string()
+      .trim()
+      .transform((valeur, contexte) => {
+        if (valeur === "") return 0;
+        const montant = analyserMontant(valeur, devise);
+        if (montant === null || montant < 0) {
+          contexte.addIssue({ code: "custom", message: "Prix invalide." });
+          return z.NEVER;
+        }
+        return montant;
+      }),
+    quantiteMax: z
+      .string()
+      .trim()
+      .transform((valeur) => (valeur === "" ? 1 : Number(valeur)))
+      .pipe(z.number().int("Nombre entier.").min(1, "Au moins 1.").max(20, "20 au maximum.")),
+    produitLieId: z
+      .string()
+      .trim()
+      .transform((valeur) => (valeur === "" ? null : valeur))
+      .pipe(z.uuid("Produit inconnu.").nullable()),
+  });
+}
+
+export function schemaVariante(devise: Devise) {
+  return z.object({
+    nom: z.string().trim().min(1, "Le nom est obligatoire.").max(60, "60 caractères au maximum."),
+    prix: z
+      .string()
+      .trim()
+      .min(1, "Indiquez le prix.")
+      .transform((valeur, contexte) => {
+        const montant = analyserMontant(valeur, devise);
+        if (montant === null || montant < 0) {
+          contexte.addIssue({ code: "custom", message: "Prix invalide." });
+          return z.NEVER;
+        }
+        return montant;
+      }),
+  });
+}
+
+export const schemaNomSimple = z.object({
+  nom: z.string().trim().min(1, "Le nom est obligatoire.").max(80, "80 caractères au maximum."),
+});
