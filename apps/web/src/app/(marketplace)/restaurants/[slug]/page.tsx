@@ -1,0 +1,249 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Clock, MapPin, Phone } from "lucide-react";
+import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
+import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
+import { vitrine, type ModeEnLigne, type Vitrine } from "@/modules/marketplace/requetes";
+
+const LIBELLES_MODES: Record<ModeEnLigne, string> = {
+  sur_place: "Sur place",
+  emporter: "À emporter",
+  click_collect: "Click & collect",
+  livraison: "Livraison",
+};
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const donnees = await vitrine((await params).slug);
+  return { title: donnees?.restaurant.nom ?? "Restaurant introuvable" };
+}
+
+function horairesParJour(horaires: Vitrine["horaires"], mode: ModeEnLigne) {
+  return JOURS_SEMAINE.map((jour) => ({
+    jour: jour.libelle,
+    plages: horaires
+      .filter((h) => h.mode === mode && h.jour === jour.valeur)
+      .map((h) => `${h.ouverture} – ${h.fermeture}`),
+  }));
+}
+
+export default async function PageVitrine({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const donnees = await vitrine(slug);
+  if (!donnees) notFound();
+  const { restaurant } = donnees;
+  const montant = (valeur: number) => formaterMontant(valeur, restaurant.devise);
+  const modeHoraires = (["sur_place", "click_collect", "emporter", "livraison"] as const).find(
+    (mode) => donnees.horaires.some((h) => h.mode === mode),
+  );
+  const adresse = [restaurant.adresse, restaurant.code_postal, restaurant.ville]
+    .filter(Boolean)
+    .join(", ");
+  const lienCarte =
+    restaurant.latitude !== null && restaurant.longitude !== null
+      ? `https://www.openstreetmap.org/?mlat=${restaurant.latitude}&mlon=${restaurant.longitude}#map=17/${restaurant.latitude}/${restaurant.longitude}`
+      : adresse
+        ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(adresse)}`
+        : null;
+  const enLigne = donnees.modes.filter((m) => m.mode === "click_collect" || m.mode === "livraison");
+  const sansCategorie = donnees.produits.filter(
+    (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
+  );
+  const sections = [
+    ...donnees.categories.map((categorie) => ({
+      id: categorie.id,
+      nom: categorie.nom,
+      description: categorie.description,
+      produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
+    })),
+    ...(sansCategorie.length > 0
+      ? [{ id: "autres", nom: "Autres", description: null, produits: sansCategorie }]
+      : []),
+  ].filter((section) => section.produits.length > 0);
+
+  return (
+    <>
+      <section className="overflow-hidden rounded-2xl border border-bordure bg-surface">
+        <div className="relative h-40 bg-surface-relief sm:h-56">
+          <ImagePublique chemin={restaurant.couverture} className="h-full w-full" />
+        </div>
+        <div className="flex flex-wrap items-start gap-4 p-5">
+          <ImagePublique
+            chemin={restaurant.logo}
+            className="-mt-14 size-20 rounded-2xl border-4 border-surface bg-white object-contain"
+          />
+          <div className="flex flex-1 flex-col gap-1">
+            <h1 className="text-2xl font-bold">{restaurant.nom}</h1>
+            {donnees.cuisines.length > 0 ? (
+              <p className="text-sm text-texte-doux">
+                {donnees.cuisines.map((c) => c.nom).join(" · ")}
+              </p>
+            ) : null}
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+              {restaurant.ouvert ? <Badge ton="succes">Ouvert</Badge> : <Badge>Fermé</Badge>}
+              {restaurant.presence === "commande" && enLigne.length > 0 ? (
+                <Badge ton="info">Commande en ligne</Badge>
+              ) : null}
+              {restaurant.commandes_fermees_jusqu_au ? (
+                <Badge ton="alerte">Commandes en ligne suspendues</Badge>
+              ) : null}
+            </p>
+          </div>
+        </div>
+        {restaurant.description ? (
+          <p className="whitespace-pre-line px-5 pb-5 text-texte-doux">{restaurant.description}</p>
+        ) : null}
+      </section>
+
+      {donnees.photos.length > 0 ? (
+        <ul className="flex gap-3 overflow-x-auto pb-2" aria-label="Photos du restaurant">
+          {donnees.photos.map((photo) => (
+            <li key={photo.chemin} className="shrink-0">
+              <ImagePublique
+                chemin={photo.chemin}
+                alt={photo.legende ?? ""}
+                className="h-36 w-52 rounded-xl"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <section aria-labelledby="titre-carte" className="flex flex-col gap-4">
+          <h2 id="titre-carte" className="text-xl font-semibold">
+            La carte
+          </h2>
+          {sections.length === 0 ? (
+            <p className="text-texte-doux">La carte n&apos;est pas encore publiée.</p>
+          ) : (
+            sections.map((section) => (
+              <Carte key={section.id}>
+                <TitreCarte>{section.nom}</TitreCarte>
+                {section.description ? (
+                  <DescriptionCarte>{section.description}</DescriptionCarte>
+                ) : null}
+                <ul
+                  className="mt-3 divide-y divide-bordure"
+                  aria-label={`Produits : ${section.nom}`}
+                >
+                  {section.produits.map((produit) => (
+                    <li key={produit.id}>
+                      <Link
+                        href={`/restaurants/${restaurant.slug}/produits/${produit.id}`}
+                        className="flex items-start gap-3 py-3 hover:text-marque"
+                      >
+                        <span className="flex flex-1 flex-col">
+                          <span className="font-medium">{produit.nom}</span>
+                          {produit.description ? (
+                            <span className="line-clamp-2 text-sm text-texte-doux">
+                              {produit.description}
+                            </span>
+                          ) : null}
+                          <span className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                            <span className="font-semibold text-texte">
+                              {montant(produit.prix)}
+                            </span>
+                            {produit.disponible ? null : <Badge ton="alerte">Indisponible</Badge>}
+                            {produit.personnalisable ? (
+                              <span className="text-texte-doux">Personnalisable</span>
+                            ) : null}
+                          </span>
+                        </span>
+                        <ImagePublique chemin={produit.image} className="size-20 rounded-xl" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Carte>
+            ))
+          )}
+        </section>
+
+        <aside className="flex flex-col gap-4">
+          <Carte>
+            <TitreCarte>Infos pratiques</TitreCarte>
+            <ul className="mt-3 flex flex-col gap-2 text-sm">
+              {adresse ? (
+                <li className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    {adresse}
+                    {lienCarte ? (
+                      <>
+                        {" · "}
+                        <a
+                          href={lienCarte}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-marque hover:underline"
+                        >
+                          Voir sur la carte
+                        </a>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              ) : null}
+              {restaurant.telephone ? (
+                <li className="flex items-center gap-2">
+                  <Phone className="size-4" aria-hidden />
+                  <a
+                    href={`tel:${restaurant.telephone.replace(/\s/g, "")}`}
+                    className="hover:underline"
+                  >
+                    {restaurant.telephone}
+                  </a>
+                </li>
+              ) : null}
+            </ul>
+            {donnees.modes.length > 0 ? (
+              <ul className="mt-3 flex flex-col gap-1 text-sm" aria-label="Modes de commande">
+                {donnees.modes.map((mode) => (
+                  <li key={mode.mode}>
+                    <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
+                    {mode.mode === "livraison"
+                      ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {donnees.moyens_paiement.length > 0 ? (
+              <p className="mt-3 text-sm text-texte-doux">
+                Paiement sur place : {donnees.moyens_paiement.join(", ")}.
+              </p>
+            ) : null}
+          </Carte>
+          {modeHoraires ? (
+            <Carte>
+              <TitreCarte className="flex items-center gap-2">
+                <Clock className="size-4" aria-hidden />
+                Horaires ({LIBELLES_MODES[modeHoraires].toLowerCase()})
+              </TitreCarte>
+              <table className="mt-3 w-full text-sm" aria-label="Horaires d'ouverture">
+                <tbody>
+                  {horairesParJour(donnees.horaires, modeHoraires).map((ligne) => (
+                    <tr key={ligne.jour}>
+                      <th scope="row" className="py-1 text-left font-medium">
+                        {ligne.jour}
+                      </th>
+                      <td className="py-1 text-right text-texte-doux">
+                        {ligne.plages.length > 0 ? ligne.plages.join(", ") : "Fermé"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Carte>
+          ) : null}
+        </aside>
+      </div>
+    </>
+  );
+}

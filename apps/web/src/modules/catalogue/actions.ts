@@ -1,14 +1,8 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import {
-  IMAGES_ACCEPTEES,
-  schemaCategorie,
-  schemaProduit,
-  TAILLE_MAX_IMAGE,
-} from "@restoeat/shared";
+import { schemaCategorie, schemaProduit } from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
   donneesFormulaire,
@@ -19,14 +13,10 @@ import {
 } from "@/lib/formulaire";
 import { deplacer } from "@/lib/ordre";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { envoyerImage } from "@/modules/catalogue/images";
 import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes";
 
 const REFUS = "Vous n'avez pas le droit de modifier le catalogue.";
-const EXTENSIONS: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 
 /** Restaurant accessible avec la permission « catalogue.modifier », sinon null. */
 async function restaurantModifiable(restaurantId: string) {
@@ -203,25 +193,6 @@ const CHAMPS_PRODUIT = [
   "actif",
   "imprimeEtiquette",
 ] as const;
-
-/** Envoie l'image choisie dans le dossier du restaurant ; null si aucune image n'a été choisie. */
-async function envoyerImage(
-  restaurantId: string,
-  fichier: FormDataEntryValue | null,
-): Promise<{ chemin: string | null } | { erreur: string }> {
-  if (!(fichier instanceof File) || fichier.size === 0) return { chemin: null };
-  if (!(IMAGES_ACCEPTEES as readonly string[]).includes(fichier.type)) {
-    return { erreur: "Image refusée : choisissez une photo JPEG, PNG ou WebP." };
-  }
-  if (fichier.size > TAILLE_MAX_IMAGE) return { erreur: "Image trop lourde : 2 Mo au maximum." };
-  const chemin = `${restaurantId}/produits/${randomUUID()}.${EXTENSIONS[fichier.type]}`;
-  const supabase = await creerClientServeur();
-  const { error } = await supabase.storage
-    .from("images")
-    .upload(chemin, fichier, { contentType: fichier.type, upsert: false });
-  if (error) return { erreur: "L'image n'a pas pu être envoyée. Réessayez." };
-  return { chemin };
-}
 
 export async function enregistrerProduit(
   restaurantId: string,

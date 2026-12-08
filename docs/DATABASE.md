@@ -524,6 +524,16 @@ Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 - `prive.contenu_etiquettes` : une entrée par unité (numéro, prénom, produit, variante, options, instructions, rang / total) ; clé de travail `auto:{commande}:{regle}:{ligne}:{unité}:{exemplaire}`.
 - `public.imprimer_etiquettes(commande, imprimante)` : toutes les unités de la commande, DUPLICATA si déjà imprimées. `pont_travaux` transmet le format des étiquettes.
 
+### 4.9 bis Marketplace (B17)
+
+- **categories_cuisine** : `nom`, `slug` (unique), `position`, `actif`. Lecture publique des catégories actives ; écriture Super Admin.
+- **restaurants_cuisines** : `restaurant_id`, `categorie_cuisine_id` (trois au plus, via `public.definir_cuisines_restaurant`).
+- `restaurants.description_vitrine` ; `presence_marketplace` et la description sont modifiables avec « parametres.modifier ».
+- **photos_vitrine** : `chemin` (dossier du restaurant), `legende`, `position` ; huit au plus.
+- **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin` (Super Admin).
+- Lecture publique (rôle `anon`) : `public.marketplace_accueil()`, `public.marketplace_restaurants(recherche, cuisine, ville, latitude, longitude, ouverts_seulement, limite)` (recherche sans accents, distance en km, à la une en premier), `public.vitrine_restaurant(slug)`, `public.produit_vitrine(slug, produit)`. Visibles : restaurants `actif` avec une présence autre que `aucune`.
+- `prive.elements_indisponibles` : même calcul que `public.elements_indisponibles`, sans filtre d'accès, réservé à ces fonctions.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

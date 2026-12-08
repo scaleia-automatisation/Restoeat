@@ -1,0 +1,273 @@
+import "server-only";
+import type { Devise } from "@restoeat/shared";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+
+/** Lecture publique de la marketplace : uniquement par les fonctions dédiées (R17.1). */
+
+export interface CuisineAccueil {
+  nom: string;
+  slug: string;
+  restaurants: number;
+}
+
+export interface RestaurantAvant {
+  slug: string;
+  nom: string;
+  ville: string | null;
+  titre: string | null;
+  logo: string | null;
+  couverture: string | null;
+  ouvert: boolean;
+}
+
+export interface AccueilMarketplace {
+  cuisines: CuisineAccueil[];
+  mis_en_avant: RestaurantAvant[];
+  villes: string[];
+}
+
+export async function accueilMarketplace(): Promise<AccueilMarketplace> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("marketplace_accueil");
+  return (data as AccueilMarketplace | null) ?? { cuisines: [], mis_en_avant: [], villes: [] };
+}
+
+export interface FiltresRecherche {
+  recherche?: string;
+  cuisine?: string;
+  ville?: string;
+  latitude?: number;
+  longitude?: number;
+  ouverts?: boolean;
+}
+
+export interface RestaurantTrouve {
+  slug: string;
+  nom: string;
+  ville: string | null;
+  logo_chemin: string | null;
+  couverture_chemin: string | null;
+  cuisines: string[];
+  ouvert: boolean;
+  commande_en_ligne: boolean;
+  distance_km: number | null;
+  mis_en_avant: boolean;
+}
+
+export async function rechercherRestaurants(
+  filtres: FiltresRecherche,
+): Promise<RestaurantTrouve[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("marketplace_restaurants", {
+    recherche: filtres.recherche ?? null,
+    cuisine: filtres.cuisine ?? null,
+    ville_cherchee: filtres.ville ?? null,
+    latitude_client: filtres.latitude ?? null,
+    longitude_client: filtres.longitude ?? null,
+    ouverts_seulement: filtres.ouverts ?? false,
+    limite: 60,
+  });
+  return ((data ?? []) as RestaurantTrouve[]).map((r) => ({
+    ...r,
+    distance_km: r.distance_km === null ? null : Number(r.distance_km),
+  }));
+}
+
+export type ModeEnLigne = "sur_place" | "emporter" | "click_collect" | "livraison";
+
+export interface Vitrine {
+  restaurant: {
+    id: string;
+    slug: string;
+    nom: string;
+    description: string | null;
+    adresse: string | null;
+    code_postal: string | null;
+    ville: string | null;
+    pays: string;
+    telephone: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    logo: string | null;
+    couverture: string | null;
+    couleur: string | null;
+    devise: Devise;
+    fuseau: string;
+    presence: "vitrine" | "commande";
+    ouvert: boolean;
+    commandes_fermees_jusqu_au: string | null;
+  };
+  cuisines: { nom: string; slug: string }[];
+  photos: { chemin: string; legende: string | null }[];
+  horaires: { mode: ModeEnLigne; jour: number; ouverture: string; fermeture: string }[];
+  modes: {
+    mode: ModeEnLigne;
+    delai_minimum: number;
+    frais_livraison: number;
+    minimum_commande: number;
+    zone_livraison: string | null;
+    ouvert: boolean;
+  }[];
+  moyens_paiement: string[];
+  categories: { id: string; nom: string; description: string | null; image: string | null }[];
+  produits: ProduitVitrine[];
+}
+
+export interface ProduitVitrine {
+  id: string;
+  nom: string;
+  description: string | null;
+  prix: number;
+  image: string | null;
+  categorie_id: string | null;
+  allergenes: string[];
+  disponible: boolean;
+  personnalisable: boolean;
+}
+
+export async function vitrine(slug: string): Promise<Vitrine | null> {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("vitrine_restaurant", { slug_restaurant: slug });
+  return (data as Vitrine | null) ?? null;
+}
+
+export interface DetailProduit {
+  id: string;
+  nom: string;
+  description: string | null;
+  prix: number;
+  image: string | null;
+  allergenes: string[];
+  disponible: boolean;
+  categorie: string | null;
+  variantes: { id: string; nom: string; prix: number; disponible: boolean }[];
+  etapes: {
+    id: string;
+    titre: string;
+    description: string | null;
+    obligatoire: boolean;
+    choix_min: number;
+    choix_max: number | null;
+    choix: {
+      id: string;
+      nom: string;
+      prix_supplement: number;
+      quantite_max: number;
+      disponible: boolean;
+    }[];
+  }[];
+}
+
+export async function detailProduit(
+  slug: string,
+  produitId: string,
+): Promise<DetailProduit | null> {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !/^[0-9a-f-]{36}$/.test(produitId)) return null;
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("produit_vitrine", {
+    slug_restaurant: slug,
+    produit: produitId,
+  });
+  return (data as DetailProduit | null) ?? null;
+}
+
+// -----------------------------------------------------------------------------
+// Espace restaurant et Super Admin
+// -----------------------------------------------------------------------------
+export interface ReglagesVitrine {
+  presence: "aucune" | "vitrine" | "commande";
+  description: string;
+  logo: string | null;
+  couverture: string | null;
+  cuisines: { id: string; nom: string; choisie: boolean }[];
+  photos: { id: string; chemin: string; legende: string | null }[];
+  modesEnLigne: string[];
+}
+
+export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVitrine | null> {
+  const supabase = await creerClientServeur();
+  const [
+    { data: restaurant },
+    { data: cuisines },
+    { data: choisies },
+    { data: photos },
+    { data: modes },
+  ] = await Promise.all([
+    supabase
+      .from("restaurants")
+      .select("presence_marketplace, description_vitrine, logo_chemin, couverture_chemin")
+      .eq("id", restaurantId)
+      .maybeSingle(),
+    supabase.from("categories_cuisine").select("id, nom").eq("actif", true).order("position"),
+    supabase
+      .from("restaurants_cuisines")
+      .select("categorie_cuisine_id")
+      .eq("restaurant_id", restaurantId),
+    supabase
+      .from("photos_vitrine")
+      .select("id, chemin, legende")
+      .eq("restaurant_id", restaurantId)
+      .order("position")
+      .order("cree_le"),
+    supabase
+      .from("modes_commande")
+      .select("mode")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .in("mode", ["click_collect", "livraison"]),
+  ]);
+  if (!restaurant) return null;
+  const ids = new Set((choisies ?? []).map((c) => c.categorie_cuisine_id as string));
+  return {
+    presence: restaurant.presence_marketplace as ReglagesVitrine["presence"],
+    description: restaurant.description_vitrine ?? "",
+    logo: restaurant.logo_chemin,
+    couverture: restaurant.couverture_chemin,
+    cuisines: (cuisines ?? []).map((c) => ({ id: c.id, nom: c.nom, choisie: ids.has(c.id) })),
+    photos: photos ?? [],
+    modesEnLigne: (modes ?? []).map((m) => m.mode as string),
+  };
+}
+
+export interface AdminMarketplace {
+  cuisines: { id: string; nom: string; slug: string; position: number; actif: boolean }[];
+  misesEnAvant: {
+    id: string;
+    titre: string | null;
+    debut: string;
+    fin: string | null;
+    active: boolean;
+    restaurant: { nom: string; slug: string } | null;
+  }[];
+}
+
+export async function adminMarketplace(): Promise<AdminMarketplace> {
+  const supabase = await creerClientServeur();
+  const [{ data: cuisines }, { data: misesEnAvant }] = await Promise.all([
+    supabase
+      .from("categories_cuisine")
+      .select("id, nom, slug, position, actif")
+      .order("position")
+      .order("nom"),
+    supabase
+      .from("mises_en_avant")
+      .select("id, titre, debut, fin, restaurants(nom, slug)")
+      .order("debut", { ascending: false })
+      .limit(100),
+  ]);
+  const maintenant = Date.now();
+  return {
+    cuisines: cuisines ?? [],
+    misesEnAvant: (misesEnAvant ?? []).map((m) => ({
+      id: m.id,
+      titre: m.titre,
+      debut: m.debut,
+      fin: m.fin,
+      active:
+        new Date(m.debut).getTime() <= maintenant &&
+        (!m.fin || new Date(m.fin).getTime() > maintenant),
+      restaurant: (m.restaurants as unknown as { nom: string; slug: string } | null) ?? null,
+    })),
+  };
+}

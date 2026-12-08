@@ -204,6 +204,9 @@ Dès la suspension, automatique ou manuelle :
 - R17.6 Une commande est impossible hors horaires (sauf commande programmée), sur un produit en rupture, ou quand les commandes en ligne sont fermées.
 - R17.7 Identification du client : commande possible en invité (prénom, téléphone) ou avec un compte **(à valider)**. Suivi par un lien unique.
 - R17.8 Une commande en ligne arrive en statut « Nouvelle » et doit être acceptée par le restaurant, ou passe directement « En attente » selon un réglage **(à valider)**.
+- R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
+- R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
+- R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Chaque action est journalisée.
 
 ## 18. Organisations (Premium)
 

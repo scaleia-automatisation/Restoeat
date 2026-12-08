@@ -1,0 +1,304 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { superAdminVerifie } from "@/lib/auth/super-admin";
+import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
+import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
+import { journaliser } from "@/lib/journal";
+import { adresseIp } from "@/lib/requete";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { envoyerImage } from "@/modules/catalogue/images";
+import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes";
+
+const REFUS = "Vous n'avez pas le droit de modifier la vitrine.";
+const REFUS_ADMIN = "Accès réservé au Super Admin avec double authentification.";
+const PRESENCES = ["aucune", "vitrine", "commande"] as const;
+
+async function restaurantModifiable(restaurantId: string) {
+  const utilisateur = await obtenirUtilisateur();
+  if (!utilisateur) return null;
+  const [restaurant, permissions] = await Promise.all([
+    restaurantParId(restaurantId),
+    mesPermissions(restaurantId),
+  ]);
+  if (!restaurant || !(permissions as string[]).includes("parametres.modifier")) return null;
+  return restaurant;
+}
+
+function rafraichir(slug: string) {
+  revalidatePath(`/app/${slug}/marketplace`);
+  revalidatePath(`/restaurants/${slug}`);
+  revalidatePath("/restaurants");
+  revalidatePath("/");
+}
+
+// -----------------------------------------------------------------------------
+// Vitrine du restaurant (R17.9)
+// -----------------------------------------------------------------------------
+export async function enregistrerVitrine(
+  restaurantId: string,
+  cuisinesProposees: string[],
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(
+    formData,
+    ["presence", "description"],
+    cuisinesProposees.map((id) => `cuisine_${id}`),
+  );
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
+  const presence = String(formData.get("presence") ?? "");
+  if (!(PRESENCES as readonly string[]).includes(presence)) {
+    return erreurSimple("DONNEES_INVALIDES", "Choisissez la présence sur la marketplace.", valeurs);
+  }
+  const description = String(formData.get("description") ?? "").trim();
+  if (description.length > 1000) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      "Description trop longue (1 000 caractères).",
+      valeurs,
+    );
+  }
+  const cuisines = cuisinesProposees.filter((id) => formData.get(`cuisine_${id}`) === "on");
+  if (cuisines.length > 3) {
+    return erreurSimple("DONNEES_INVALIDES", "Choisissez trois cuisines au maximum.", valeurs);
+  }
+  const [logo, couverture] = await Promise.all([
+    envoyerImage(restaurantId, formData.get("logo"), "vitrine"),
+    envoyerImage(restaurantId, formData.get("couverture"), "vitrine"),
+  ]);
+  if ("erreur" in logo) return erreurSimple("DONNEES_INVALIDES", logo.erreur, valeurs);
+  if ("erreur" in couverture) return erreurSimple("DONNEES_INVALIDES", couverture.erreur, valeurs);
+
+  const supabase = await creerClientServeur();
+  const { error } = await supabase
+    .from("restaurants")
+    .update({
+      presence_marketplace: presence,
+      description_vitrine: description || null,
+      ...(logo.chemin ? { logo_chemin: logo.chemin } : {}),
+      ...(couverture.chemin ? { couverture_chemin: couverture.chemin } : {}),
+    })
+    .eq("id", restaurantId);
+  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
+  const { error: erreurCuisines } = await supabase.rpc("definir_cuisines_restaurant", {
+    restaurant: restaurantId,
+    cuisines,
+  });
+  if (erreurCuisines) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      erreurCuisines.code === "22023" ? erreurCuisines.message : "Cuisines non enregistrées.",
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Vitrine enregistrée." };
+}
+
+export async function ajouterPhotoVitrine(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["legende"]);
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
+  const legende = String(formData.get("legende") ?? "").trim();
+  if (legende.length > 120) {
+    return erreurSimple("DONNEES_INVALIDES", "Légende trop longue (120 caractères).", valeurs);
+  }
+  const photo = await envoyerImage(restaurantId, formData.get("photo"), "vitrine");
+  if ("erreur" in photo) return erreurSimple("DONNEES_INVALIDES", photo.erreur, valeurs);
+  if (!photo.chemin) return erreurSimple("DONNEES_INVALIDES", "Choisissez une photo.", valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.from("photos_vitrine").insert({
+    restaurant_id: restaurantId,
+    chemin: photo.chemin,
+    legende: legende || null,
+  });
+  if (error) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      error.code === "22023" ? error.message : "Photo non enregistrée.",
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Photo ajoutée." };
+}
+
+export async function supprimerPhotoVitrine(restaurantId: string, photoId: string): Promise<void> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return;
+  const supabase = await creerClientServeur();
+  await supabase
+    .from("photos_vitrine")
+    .delete()
+    .eq("id", photoId)
+    .eq("restaurant_id", restaurantId);
+  rafraichir(restaurant.slug);
+}
+
+// -----------------------------------------------------------------------------
+// Super Admin : catégories de cuisine et mises en avant (R17.11)
+// -----------------------------------------------------------------------------
+function slugDepuis(nom: string): string {
+  return nom
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+const schemaCuisine = z.object({
+  nom: z.string().trim().min(1, "Indiquez le nom.").max(60, "60 caractères au maximum."),
+  position: z.coerce.number().int().min(0).max(999).default(0),
+});
+
+export async function ajouterCategorieCuisine(
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["nom", "position"]);
+  const administrateur = await superAdminVerifie();
+  if (!administrateur) return erreurSimple("ACCES_REFUSE", REFUS_ADMIN, valeurs);
+  const analyse = schemaCuisine.safeParse({
+    nom: formData.get("nom"),
+    position: formData.get("position") || undefined,
+  });
+  if (!analyse.success) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      analyse.error.issues[0]?.message ?? "Saisie invalide.",
+      valeurs,
+    );
+  }
+  const slug = slugDepuis(analyse.data.nom);
+  if (!slug) return erreurSimple("DONNEES_INVALIDES", "Nom invalide.", valeurs);
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("categories_cuisine")
+    .insert({ nom: analyse.data.nom, slug, position: analyse.data.position })
+    .select("id")
+    .single();
+  if (error) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      error.code === "23505" ? "Cette catégorie existe déjà." : "Ajout impossible.",
+      valeurs,
+    );
+  }
+  await journaliser({
+    action: "marketplace.cuisine_ajoutee",
+    acteurId: administrateur.id,
+    acteurType: "super_admin",
+    cibleTable: "categories_cuisine",
+    cibleId: data.id,
+    details: { nom: analyse.data.nom },
+    adresseIp: await adresseIp(),
+  });
+  revalidatePath("/admin/marketplace");
+  revalidatePath("/");
+  return { ok: true, message: `Catégorie « ${analyse.data.nom} » ajoutée.` };
+}
+
+export async function basculerCategorieCuisine(id: string, actif: boolean): Promise<void> {
+  const administrateur = await superAdminVerifie();
+  if (!administrateur) return;
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.from("categories_cuisine").update({ actif }).eq("id", id);
+  if (!error) {
+    await journaliser({
+      action: actif ? "marketplace.cuisine_activee" : "marketplace.cuisine_desactivee",
+      acteurId: administrateur.id,
+      acteurType: "super_admin",
+      cibleTable: "categories_cuisine",
+      cibleId: id,
+      adresseIp: await adresseIp(),
+    });
+  }
+  revalidatePath("/admin/marketplace");
+  revalidatePath("/");
+}
+
+const schemaMiseEnAvant = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Indiquez l'adresse du restaurant (ex. chez-awa)."),
+  titre: z.string().trim().max(80, "80 caractères au maximum.").default(""),
+  jours: z.coerce.number().int().min(1, "Au moins 1 jour.").max(365, "365 jours au maximum."),
+});
+
+export async function ajouterMiseEnAvant(
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["slug", "titre", "jours"]);
+  const administrateur = await superAdminVerifie();
+  if (!administrateur) return erreurSimple("ACCES_REFUSE", REFUS_ADMIN, valeurs);
+  const analyse = schemaMiseEnAvant.safeParse({
+    slug: formData.get("slug"),
+    titre: formData.get("titre") ?? "",
+    jours: formData.get("jours"),
+  });
+  if (!analyse.success) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      analyse.error.issues[0]?.message ?? "Saisie invalide.",
+      valeurs,
+    );
+  }
+  const supabase = await creerClientServeur();
+  const { data: restaurant } = await supabase
+    .from("restaurants")
+    .select("id, nom")
+    .eq("slug", analyse.data.slug)
+    .maybeSingle();
+  if (!restaurant) return erreurSimple("DONNEES_INVALIDES", "Restaurant introuvable.", valeurs);
+  const fin = new Date(Date.now() + analyse.data.jours * 86_400_000).toISOString();
+  const { data, error } = await supabase
+    .from("mises_en_avant")
+    .insert({ restaurant_id: restaurant.id, titre: analyse.data.titre || null, fin })
+    .select("id")
+    .single();
+  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Ajout impossible.", valeurs);
+  await journaliser({
+    action: "marketplace.mise_en_avant",
+    acteurId: administrateur.id,
+    acteurType: "super_admin",
+    restaurantId: restaurant.id,
+    cibleTable: "mises_en_avant",
+    cibleId: data.id,
+    details: { jours: analyse.data.jours },
+    adresseIp: await adresseIp(),
+  });
+  revalidatePath("/admin/marketplace");
+  revalidatePath("/");
+  return { ok: true, message: `${restaurant.nom} est à la une.` };
+}
+
+export async function retirerMiseEnAvant(id: string): Promise<void> {
+  const administrateur = await superAdminVerifie();
+  if (!administrateur) return;
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.from("mises_en_avant").delete().eq("id", id);
+  if (!error) {
+    await journaliser({
+      action: "marketplace.mise_en_avant_retiree",
+      acteurId: administrateur.id,
+      acteurType: "super_admin",
+      cibleTable: "mises_en_avant",
+      cibleId: id,
+      adresseIp: await adresseIp(),
+    });
+  }
+  revalidatePath("/admin/marketplace");
+  revalidatePath("/");
+}

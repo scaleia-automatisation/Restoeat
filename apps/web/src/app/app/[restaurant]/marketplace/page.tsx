@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import {
+  ajouterPhotoVitrine,
+  enregistrerVitrine,
+  supprimerPhotoVitrine,
+} from "@/modules/marketplace/actions";
+import { FormulairePhoto } from "@/modules/marketplace/composants/formulaire-photo";
+import { FormulaireVitrine } from "@/modules/marketplace/composants/formulaire-vitrine";
+import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
+import { reglagesVitrine } from "@/modules/marketplace/requetes";
+import { exigerContexte } from "@/modules/restaurants/requetes";
+
+export const metadata: Metadata = { title: "Marketplace" };
+
+export default async function PageMarketplace({
+  params,
+}: {
+  params: Promise<{ restaurant: string }>;
+}) {
+  const { restaurant: slug } = await params;
+  const contexte = await exigerContexte(slug, "parametres.modifier");
+  if (!contexte) return null;
+  const { restaurant } = contexte;
+  const reglages = await reglagesVitrine(restaurant.id);
+  if (!reglages) return null;
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold">Marketplace</h1>
+      <Carte>
+        <TitreCarte>Votre vitrine</TitreCarte>
+        <DescriptionCarte>
+          Les clients trouvent votre restaurant par son nom, sa cuisine ou sa ville, voient votre
+          carte et vos horaires. Seuls les produits « visibles sur la marketplace » y figurent.
+        </DescriptionCarte>
+        {reglages.presence !== "aucune" ? (
+          <p className="mt-3 text-sm">
+            <Link
+              href={`/restaurants/${slug}`}
+              target="_blank"
+              className="font-medium text-marque hover:underline"
+            >
+              Voir ma vitrine
+            </Link>
+          </p>
+        ) : null}
+        {reglages.presence === "commande" && reglages.modesEnLigne.length === 0 ? (
+          <p className="mt-3 text-sm text-alerte">
+            Activez le click &amp; collect ou la livraison dans{" "}
+            <Link href={`/app/${slug}/parametres`} className="underline">
+              Paramètres
+            </Link>{" "}
+            pour recevoir des commandes en ligne.
+          </p>
+        ) : null}
+        <div className="mt-3 flex flex-wrap gap-4">
+          {reglages.logo ? (
+            <ImagePublique
+              chemin={reglages.logo}
+              alt="Logo actuel"
+              className="size-20 rounded-xl"
+            />
+          ) : null}
+          {reglages.couverture ? (
+            <ImagePublique
+              chemin={reglages.couverture}
+              alt="Couverture actuelle"
+              className="h-20 w-40 rounded-xl"
+            />
+          ) : null}
+        </div>
+        <div className="mt-4">
+          <FormulaireVitrine
+            action={enregistrerVitrine.bind(
+              null,
+              restaurant.id,
+              reglages.cuisines.map((c) => c.id),
+            )}
+            presence={reglages.presence}
+            description={reglages.description}
+            cuisines={reglages.cuisines}
+            logo={reglages.logo}
+            couverture={reglages.couverture}
+          />
+        </div>
+      </Carte>
+      <Carte>
+        <TitreCarte>Photos</TitreCarte>
+        <DescriptionCarte>
+          Jusqu&apos;à huit photos de la salle, de l&apos;équipe ou des plats.
+        </DescriptionCarte>
+        {reglages.photos.length > 0 ? (
+          <ul className="mt-4 flex flex-wrap gap-3" aria-label="Photos de la vitrine">
+            {reglages.photos.map((photo) => (
+              <li key={photo.id} className="flex flex-col gap-2">
+                <ImagePublique
+                  chemin={photo.chemin}
+                  alt={photo.legende ?? ""}
+                  className="h-24 w-36 rounded-xl"
+                />
+                <form action={supprimerPhotoVitrine.bind(null, restaurant.id, photo.id)}>
+                  <Bouton type="submit" variante="secondaire" taille="petite">
+                    Retirer
+                  </Bouton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {reglages.photos.length < 8 ? (
+          <div className="mt-4">
+            <FormulairePhoto action={ajouterPhotoVitrine.bind(null, restaurant.id)} />
+          </div>
+        ) : null}
+      </Carte>
+    </>
+  );
+}
