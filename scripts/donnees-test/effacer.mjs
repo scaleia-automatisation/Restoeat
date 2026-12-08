@@ -21,8 +21,10 @@ try {
   console.error(`Échec : ${erreur.message}`);
   process.exit(1);
 }
-const fiche = join(dirname(cheminEnv), "comptes-test.txt");
-if (existsSync(fiche)) {
-  rmSync(fiche);
-  console.log("Fichier comptes-test.txt supprimé.");
+for (const nom of ["comptes-test.txt", "comptes-test.html", "comptes-test.csv"]) {
+  const fiche = join(dirname(cheminEnv), nom);
+  if (existsSync(fiche)) {
+    rmSync(fiche);
+    console.log(`Fichier ${nom} supprimé.`);
+  }
 }
