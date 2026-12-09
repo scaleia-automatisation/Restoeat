@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Bouton, Champ } from "@/components/ui";
+import { Bouton, Champ, ChampMotDePasse } from "@/components/ui";
 import { seConnecter } from "../actions";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
@@ -21,10 +21,9 @@ export function FormulaireConnexion({ suivant }: { suivant?: string }) {
         defaultValue={etat?.valeurs?.identifiant}
         erreur={erreurChamp(etat, "identifiant")}
       />
-      <Champ
+      <ChampMotDePasse
         libelle="Mot de passe"
         name="motDePasse"
-        type="password"
         autoComplete="current-password"
         required
         erreur={erreurChamp(etat, "motDePasse")}

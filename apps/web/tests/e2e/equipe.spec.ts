@@ -49,7 +49,7 @@ test.describe("équipe", () => {
     const compte = page.getByRole("form", { name: "Créer un compte sans e-mail" });
     await compte.getByLabel("Prénom").fill("Fatou");
     await compte.getByLabel("Identifiant de connexion").fill(identifiant);
-    await compte.getByLabel("Mot de passe").fill(MOT_DE_PASSE);
+    await compte.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
     await compte.getByLabel("Rôle").selectOption({ label: "Cuisinier" });
     await compte.getByRole("button", { name: "Créer le compte" }).click();
     await expect(page.getByText(`l'identifiant « ${identifiant} »`)).toBeVisible();
@@ -78,7 +78,7 @@ test.describe("équipe", () => {
     await expect(pageNouvelle).toHaveURL(/\/nouveau-mot-de-passe/);
     await pageNouvelle.getByLabel("Nouveau mot de passe").fill(MOT_DE_PASSE);
     await pageNouvelle.getByLabel("Confirmer le mot de passe").fill(MOT_DE_PASSE);
-    await pageNouvelle.getByRole("button", { name: /mot de passe/i }).click();
+    await pageNouvelle.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
     await expect(pageNouvelle).toHaveURL(/\/app$/);
     await expect(pageNouvelle.getByText("Maquis Équipe")).toBeVisible();
     await pageNouvelle.getByRole("button", { name: "Rejoindre l'équipe" }).click();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { Bouton, Champ, ChampMotDePasse, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import type { OptionRole } from "./formulaire-invitation";
@@ -45,10 +45,9 @@ export function FormulaireCompteIdentifiant({
           defaultValue={valeurs.identifiant}
           erreur={erreurChamp(etat, "identifiant")}
         />
-        <Champ
+        <ChampMotDePasse
           libelle="Mot de passe"
           name="motDePasse"
-          type="password"
           autoComplete="new-password"
           aide="Au moins 10 caractères, avec des lettres et des chiffres."
           erreur={erreurChamp(etat, "motDePasse")}

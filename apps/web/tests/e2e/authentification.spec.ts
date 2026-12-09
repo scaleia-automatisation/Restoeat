@@ -177,3 +177,25 @@ test.describe("authentification", () => {
     );
   });
 });
+
+// Le bouton « œil » ne dépend pas de la base : testé sur tous les formats d'écran.
+test("l'œil affiche puis masque le mot de passe, au clic comme au clavier", async ({ page }) => {
+  await page.goto("/connexion");
+  const champ = page.getByLabel("Mot de passe", { exact: true });
+  await champ.fill("MonSecret2026");
+  await expect(champ).toHaveAttribute("type", "password");
+
+  const afficher = page.getByRole("button", { name: "Afficher le mot de passe" });
+  await expect(afficher).toHaveAttribute("aria-pressed", "false");
+  await afficher.click();
+  await expect(champ).toHaveAttribute("type", "text");
+  await expect(champ).toHaveValue("MonSecret2026");
+
+  const masquer = page.getByRole("button", { name: "Masquer le mot de passe" });
+  await expect(masquer).toHaveAttribute("aria-pressed", "true");
+  await masquer.focus();
+  await page.keyboard.press("Enter");
+  await expect(champ).toHaveAttribute("type", "password");
+  // Le bouton ne soumet pas le formulaire.
+  await expect(page).toHaveURL(/\/connexion/);
+});
