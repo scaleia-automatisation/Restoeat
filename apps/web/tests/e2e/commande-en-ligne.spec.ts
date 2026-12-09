@@ -70,6 +70,11 @@ test.describe("marketplace : panier et click & collect", () => {
     await client.getByRole("button", { name: "Ajouter Bissap" }).click();
     await client.getByRole("button", { name: "Ajouter Bissap" }).click();
     await expect(client.getByRole("link", { name: /Voir le panier \(2 articles\)/ })).toBeVisible();
+    // Le récapitulatif de la commande ouvre la colonne latérale, avant les infos pratiques.
+    const recap = client.getByRole("region", { name: "Votre commande" });
+    await expect(recap).toContainText("2 × Bissap");
+    const titres = await client.locator("aside h2").allTextContents();
+    expect(titres.indexOf("Votre commande")).toBeLessThan(titres.indexOf("Infos pratiques"));
 
     await client.getByRole("link", { name: /Thiéboudienne/ }).click();
     await client.getByRole("button", { name: "Choisir et ajouter au panier" }).click();
