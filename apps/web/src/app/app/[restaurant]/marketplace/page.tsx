@@ -6,6 +6,7 @@ import {
   enregistrerVitrine,
   supprimerPhotoVitrine,
 } from "@/modules/marketplace/actions";
+import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
 import { FormulairePhoto } from "@/modules/marketplace/composants/formulaire-photo";
 import { FormulaireVitrine } from "@/modules/marketplace/composants/formulaire-vitrine";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
@@ -55,21 +56,15 @@ export default async function PageMarketplace({
             pour recevoir des commandes en ligne.
           </p>
         ) : null}
-        <div className="mt-3 flex flex-wrap gap-4">
-          {reglages.logo ? (
-            <ImagePublique
-              chemin={reglages.logo}
-              alt="Logo actuel"
-              className="size-20 rounded-xl"
-            />
-          ) : null}
-          {reglages.couverture ? (
-            <ImagePublique
-              chemin={reglages.couverture}
-              alt="Couverture actuelle"
-              className="h-20 w-40 rounded-xl"
-            />
-          ) : null}
+        <div className="mt-4 flex flex-col gap-2">
+          <p className="text-sm font-medium text-texte-doux">Aperçu de l&apos;en-tête</p>
+          <BanniereProfil
+            compacte
+            nom={restaurant.nom}
+            logo={reglages.logo}
+            couverture={reglages.couverture}
+            className="max-w-2xl overflow-hidden rounded-2xl border border-bordure bg-surface"
+          />
         </div>
         <div className="mt-4">
           <FormulaireVitrine

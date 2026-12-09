@@ -5,6 +5,7 @@ import { Clock, MapPin, Phone } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
+import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
 import {
@@ -82,32 +83,26 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
   return (
     <>
       <section className="overflow-hidden rounded-2xl border border-bordure bg-surface">
-        <div className="relative h-40 bg-surface-relief sm:h-56">
-          <ImagePublique chemin={restaurant.couverture} className="h-full w-full" />
-        </div>
-        <div className="flex flex-wrap items-start gap-4 p-5">
-          <ImagePublique
-            chemin={restaurant.logo}
-            className="-mt-14 size-20 rounded-2xl border-4 border-surface bg-white object-contain"
-          />
-          <div className="flex flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold">{restaurant.nom}</h1>
-            {donnees.cuisines.length > 0 ? (
-              <p className="text-sm text-texte-doux">
-                {donnees.cuisines.map((c) => c.nom).join(" · ")}
-              </p>
-            ) : null}
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-              {restaurant.ouvert ? <Badge ton="succes">Ouvert</Badge> : <Badge>Fermé</Badge>}
-              {restaurant.presence === "commande" && enLigne.length > 0 ? (
-                <Badge ton="info">Commande en ligne</Badge>
-              ) : null}
-              {restaurant.commandes_fermees_jusqu_au ? (
-                <Badge ton="alerte">Commandes en ligne suspendues</Badge>
-              ) : null}
+        <BanniereProfil
+          nom={restaurant.nom}
+          logo={restaurant.logo}
+          couverture={restaurant.couverture}
+        >
+          {donnees.cuisines.length > 0 ? (
+            <p className="text-sm text-texte-doux">
+              {donnees.cuisines.map((c) => c.nom).join(" · ")}
             </p>
-          </div>
-        </div>
+          ) : null}
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            {restaurant.ouvert ? <Badge ton="succes">Ouvert</Badge> : <Badge>Fermé</Badge>}
+            {restaurant.presence === "commande" && enLigne.length > 0 ? (
+              <Badge ton="info">Commande en ligne</Badge>
+            ) : null}
+            {restaurant.commandes_fermees_jusqu_au ? (
+              <Badge ton="alerte">Commandes en ligne suspendues</Badge>
+            ) : null}
+          </p>
+        </BanniereProfil>
         {restaurant.description ? (
           <p className="whitespace-pre-line px-5 pb-5 text-texte-doux">{restaurant.description}</p>
         ) : null}
