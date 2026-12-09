@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChefHat } from "lucide-react";
+import { Logo } from "@/components/marque/logo";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
 import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
@@ -15,10 +15,9 @@ export default async function Accueil() {
   return (
     <>
       <section className="flex flex-col items-center gap-4 py-6 text-center">
-        <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-marque text-sur-marque shadow-lg">
-          <ChefHat className="size-7" aria-hidden />
-        </span>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Restoeat</h1>
+        <h1>
+          <Logo variante="empile" className="h-32 sm:h-40" prioritaire />
+        </h1>
         <p className="max-w-xl text-lg text-texte-doux">
           Trouvez un restaurant près de chez vous, consultez sa carte et commandez à retirer ou en
           livraison.

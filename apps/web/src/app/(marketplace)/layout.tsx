@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/marque/logo";
 import { LiensLegaux } from "@/modules/legal/composants/page-legale";
 import { EnTetePublic } from "@/modules/marketplace/composants/en-tete-public";
 
@@ -9,9 +10,10 @@ export default function LayoutMarketplace({ children }: { children: React.ReactN
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6">
         {children}
       </main>
-      <footer className="flex flex-col gap-3 border-t border-bordure px-4 py-6 text-center text-sm text-texte-doux">
+      <footer className="flex flex-col items-center gap-3 border-t border-bordure px-4 py-6 text-center text-sm text-texte-doux">
+        <Logo className="h-8" />
         <p>
-          Restoeat · Paiement au restaurant ou à la livraison, aucun paiement en ligne.{" "}
+          Paiement au restaurant ou à la livraison, aucun paiement en ligne.{" "}
           <Link href="/inscription" className="text-marque hover:underline">
             Inscrire mon restaurant
           </Link>

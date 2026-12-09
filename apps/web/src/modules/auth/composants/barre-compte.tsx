@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ChefHat, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { Logo } from "@/components/marque/logo";
 import { Bouton } from "@/components/ui";
 import type { UtilisateurConnecte } from "@/lib/auth/utilisateur";
 import { seDeconnecter } from "../actions";
@@ -10,11 +11,8 @@ export function BarreCompte({ utilisateur }: { utilisateur: UtilisateurConnecte 
   return (
     <header className="border-b border-bordure bg-surface">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="inline-flex items-center gap-2 font-bold">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-marque text-sur-marque">
-            <ChefHat className="size-4" aria-hidden />
-          </span>
-          Restoeat
+        <Link href="/" className="inline-flex shrink-0 items-center" aria-label="Accueil">
+          <Logo className="h-8 sm:h-9" prioritaire />
         </Link>
         <nav className="flex items-center gap-1 text-sm" aria-label="Navigation du compte">
           {utilisateur.roles.includes("super_admin") ? (
