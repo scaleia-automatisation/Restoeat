@@ -20,6 +20,12 @@ export default function PageInscription() {
           Se connecter
         </Link>
       </p>
+      <p className="text-center text-sm text-texte-doux">
+        Une question avant d&apos;inscrire votre restaurant ?{" "}
+        <Link href="/contact?objet=restaurant" className="font-medium text-marque hover:underline">
+          Écrivez à notre équipe
+        </Link>
+      </p>
     </div>
   );
 }

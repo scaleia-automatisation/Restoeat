@@ -122,15 +122,9 @@ export default async function PageConfidentialite() {
         en limiter l&apos;usage et les récupérer dans un format lisible. Depuis votre compte, vous
         pouvez télécharger vos données et supprimer votre compte vous-même :{" "}
         <Link href="/compte/donnees">Mon compte › Mes données</Link>. Sans compte, utilisez le{" "}
-        <Link href="/donnees-personnelles">formulaire de demande</Link>
-        {adresse ? (
-          <>
-            {" "}
-            ou écrivez à <a href={`mailto:${adresse}`}>{adresse}</a>
-          </>
-        ) : null}
-        . Nous répondons dans un délai d&apos;un mois. Vous pouvez aussi saisir l&apos;autorité de
-        protection des données de votre pays.
+        <Link href="/donnees-personnelles">formulaire de demande</Link> ou écrivez à{" "}
+        <a href={`mailto:${adresse}`}>{adresse}</a>. Nous répondons dans un délai d&apos;un mois.
+        Vous pouvez aussi saisir l&apos;autorité de protection des données de votre pays.
       </p>
       <h2>6. Sécurité</h2>
       <p>

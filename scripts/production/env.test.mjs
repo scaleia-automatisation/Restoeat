@@ -39,8 +39,34 @@ test("accepte une configuration de production complète", () => {
     SUPABASE_SECRET_KEY: "sb_secret_x",
     NEXT_PUBLIC_APP_URL: "https://restoeat.app",
     RESEND_API_KEY: "re_x",
-    EMAIL_FROM: "Restoeat <bonjour@restoeat.app>",
+    EMAIL_FROM: "Restoeat <bonjour@eatresto.com>",
   });
   assert.deepEqual(problemes, []);
   assert.ok(avertissements.length > 0);
+});
+
+test("EMAIL_FROM doit être sur le domaine des e-mails", () => {
+  const base = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefgh.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+    NEXT_PUBLIC_APP_URL: "https://eatresto.com",
+    RESEND_API_KEY: "re_x",
+  };
+  assert.deepEqual(verifierProduction(base).problemes, []);
+  assert.ok(
+    verifierProduction({ ...base, EMAIL_FROM: "Restoeat <bonjour@autre.com>" }).problemes.some(
+      (p) => p.startsWith("EMAIL_FROM n'utilise pas"),
+    ),
+  );
+  assert.deepEqual(
+    verifierProduction({ ...base, EMAIL_DOMAINE: "autre.com", EMAIL_FROM: "bonjour@autre.com" })
+      .problemes,
+    [],
+  );
+  assert.ok(
+    verifierProduction({ ...base, EMAIL_FROM: "onboarding@resend.dev" }).problemes.some((p) =>
+      p.startsWith("EMAIL_FROM doit"),
+    ),
+  );
 });

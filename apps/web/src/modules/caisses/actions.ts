@@ -7,7 +7,7 @@ import { analyserMontant } from "@restoeat/shared";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { restaurantParId } from "@/modules/restaurants/requetes";
-import { envoyerEmail } from "@/lib/email";
+import { adresseRestoeat, envoyerEmail } from "@/lib/email";
 import { texteDuJour } from "./rapport";
 import { responsablesRestaurant } from "./requetes";
 
@@ -289,6 +289,7 @@ export async function envoyerChiffreEmail(
     return erreurSimple("DONNEES_INVALIDES", "Ce responsable n'a pas d'e-mail.");
   const envoi = await envoyerEmail({
     a: responsable.email,
+    repondreA: adresseRestoeat("restaurants"),
     sujet: `${donnees.restaurant.nom} : chiffre du ${donnees.globale.jour.split("-").reverse().join("/")}`,
     texte: donnees.texte,
   });

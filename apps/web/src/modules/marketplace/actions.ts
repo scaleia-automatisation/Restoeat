@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { schemaCommandeEnLigne, type CommandeEnLigne } from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
-import { envoyerEmail } from "@/lib/email";
+import { adresseRestoeat, envoyerEmail } from "@/lib/email";
 import { lireEnvPublic } from "@/lib/env";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
@@ -378,12 +378,16 @@ async function confirmerParEmail(resultat: {
   const lien = `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/suivi/${resultat.code_suivi}`;
   await envoyerEmail({
     a: resultat.email,
+    de: "commande",
+    repondreA: adresseRestoeat("commande"),
     sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant}`,
     texte: [
       "Bonjour,",
       "",
       `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue.`,
       `Suivez sa préparation ici : ${lien}`,
+      "",
+      `Une question sur cette commande ? Répondez à cet e-mail ou écrivez à ${adresseRestoeat("commande")}.`,
       "",
       "Merci et à bientôt sur Restoeat.",
     ].join("\n"),
