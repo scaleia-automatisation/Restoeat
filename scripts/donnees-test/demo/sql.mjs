@@ -91,11 +91,13 @@ function sqlRestaurant(r, position) {
   -- Assistant de mise en service : commande de test, puis restaurant mis en service.
   perform public.creer_commande_test(resto);
   perform public.terminer_mise_en_service(resto);
+  -- Le restaurateur choisit son produit vedette (« ${vedette.nom} ») pour la bannière « à la une ».
+  update public.restaurants set produit_vedette_id = vedette where id = resto;
 
-  -- Bannière de la marketplace : le restaurant et son produit vedette (« ${vedette.nom} »).
+  -- Bannière de la marketplace : le restaurant à la une (son produit vedette est celui qu'il a choisi).
   reset role;
-  insert into public.mises_en_avant (restaurant_id, produit_id, titre, position, cree_par)
-  values (resto, vedette, ${texteSql(r.accroche)}, ${position}, admin);
+  insert into public.mises_en_avant (restaurant_id, titre, position, cree_par)
+  values (resto, ${texteSql(r.accroche)}, ${position}, admin);
 
   -- Abonnement payé un an (paiement fictif « TEST ») si le Super Admin de test existe.
   if admin is not null then`);
@@ -141,8 +143,7 @@ $demo$;
 export const SQL_BILAN_DEMO = `select coalesce(json_agg(x order by x.nom), '[]'::json) as restaurants from (
   select r.id, r.nom, r.slug, r.ville, r.devise, a.statut as abonnement,
     (select count(*) from public.produits p where p.restaurant_id = r.id) as produits,
-    (select p.nom from public.mises_en_avant m join public.produits p on p.id = m.produit_id
-     where m.restaurant_id = r.id limit 1) as vedette,
+    (select p.nom from public.produits p where p.id = r.produit_vedette_id) as vedette,
     u.email as proprietaire
   from public.restaurants r
   join auth.users u on u.id = r.cree_par

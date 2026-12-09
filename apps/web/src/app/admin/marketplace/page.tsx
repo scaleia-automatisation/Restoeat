@@ -69,7 +69,8 @@ export default async function PageAdminMarketplace() {
         <TitreCarte>Restaurants à la une</TitreCarte>
         <DescriptionCarte>
           Affichés en tête de l&apos;accueil et des résultats de recherche pendant la durée choisie.
-          Avec un produit vedette, le restaurant apparaît dans la bannière « Les plats à la une ».
+          La bannière « Les plats à la une » montre le produit vedette choisi par le restaurant ;
+          sinon celui indiqué ici ; sinon son premier produit en ligne avec photo.
         </DescriptionCarte>
         {misesEnAvant.length > 0 ? (
           <ul className="mt-4 divide-y divide-bordure" aria-label="Mises en avant">
@@ -123,7 +124,7 @@ export default async function PageAdminMarketplace() {
                 type: "texte",
                 name: "produit",
                 libelle: "Produit vedette (facultatif)",
-                aide: "Nom d'un produit de sa carte en ligne, par exemple Thiéboudienne : il s'affiche dans la bannière de la marketplace avec sa photo et son prix.",
+                aide: "Nom d'un produit de sa carte en ligne, par exemple Thiéboudienne. Utilisé seulement si le restaurant n'a pas choisi son produit vedette.",
               },
               {
                 type: "texte",

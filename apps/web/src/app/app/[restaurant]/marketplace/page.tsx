@@ -3,10 +3,13 @@ import Link from "next/link";
 import { Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import {
   ajouterPhotoVitrine,
+  choisirProduitVedette,
   enregistrerVitrine,
   supprimerPhotoVitrine,
 } from "@/modules/marketplace/actions";
 import { FormulairePhoto } from "@/modules/marketplace/composants/formulaire-photo";
+import { FormulaireProduitVedette } from "@/modules/marketplace/composants/formulaire-produit-vedette";
+import { urlImage } from "@/modules/catalogue/requetes";
 import { FormulaireVitrine } from "@/modules/marketplace/composants/formulaire-vitrine";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { reglagesVitrine } from "@/modules/marketplace/requetes";
@@ -84,6 +87,40 @@ export default async function PageMarketplace({
             logo={reglages.logo}
             couverture={reglages.couverture}
           />
+        </div>
+      </Carte>
+      <Carte>
+        <TitreCarte>Produit vedette</TitreCarte>
+        <DescriptionCarte>
+          Quand votre restaurant est à la une, la bannière « Les plats à la une » de la marketplace
+          montre ce produit avec sa photo et son prix. Choisissez un plat avec une belle photo.
+        </DescriptionCarte>
+        <div className="mt-4">
+          {reglages.produitsEnLigne.length > 0 ? (
+            <FormulaireProduitVedette
+              action={choisirProduitVedette.bind(
+                null,
+                restaurant.id,
+                reglages.produitsEnLigne.map((p) => p.id),
+              )}
+              produits={reglages.produitsEnLigne.map((p) => ({ ...p, image: urlImage(p.image) }))}
+              choisi={
+                reglages.produitsEnLigne.some((p) => p.id === reglages.produitVedette)
+                  ? reglages.produitVedette
+                  : null
+              }
+              devise={reglages.devise}
+            />
+          ) : (
+            <p className="text-sm text-texte-doux">
+              Aucun produit visible sur la marketplace pour l&apos;instant : rendez des produits
+              visibles dans{" "}
+              <Link href={`/app/${slug}/catalogue`} className="underline">
+                Catalogue
+              </Link>
+              .
+            </p>
+          )}
         </div>
       </Carte>
       <Carte>

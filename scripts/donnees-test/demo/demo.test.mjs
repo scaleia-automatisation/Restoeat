@@ -44,6 +44,11 @@ test("les textes sont échappés dans le SQL", () => {
   assert.ok(sql.trimEnd().endsWith("$demo$;"), "un seul bloc");
   assert.ok(sql.includes("'Le Cèdre de Lomé'"));
   assert.equal((sql.match(/insert into public\.mises_en_avant/g) ?? []).length, 4);
+  assert.equal(
+    (sql.match(/set produit_vedette_id = vedette/g) ?? []).length,
+    4,
+    "choisi par le restaurant",
+  );
 });
 
 test("le SQL refuse un prix qui n'est pas un entier", () => {
