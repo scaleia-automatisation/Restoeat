@@ -4,7 +4,14 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tableauCsvDemo, tableauHtmlDemo } from "./fiche.mjs";
-import { DOMAINE_DEMO, produitVedette, RESTAURANTS_DEMO } from "./restaurants.mjs";
+import { invite } from "./invites.mjs";
+import {
+  cleProduit,
+  DOMAINE_DEMO,
+  produitVedette,
+  RESTAURANTS_DEMO,
+  visuelsDemo,
+} from "./restaurants.mjs";
 import { sqlCreationDemo, texteSql } from "./sql.mjs";
 
 const ici = dirname(fileURLToPath(import.meta.url));
@@ -27,11 +34,33 @@ test("un produit vedette par restaurant, à prix entier positif", () => {
   }
 });
 
-test("chaque restaurant a son logo, sa couverture et son visuel vedette en PNG", () => {
+test("visuels : profil, bannière et une photo par produit, chemins uniques", () => {
+  const fichiers = RESTAURANTS_DEMO.flatMap(visuelsDemo).map((v) => v.fichier);
+  assert.equal(new Set(fichiers).size, fichiers.length);
   for (const r of RESTAURANTS_DEMO) {
-    for (const image of ["logo", "couverture", "vedette"]) {
-      assert.ok(existsSync(join(ici, "images", `${r.cle}-${image}.png`)), `${r.cle}-${image}.png`);
-    }
+    const visuels = visuelsDemo(r);
+    const produits = r.carte.flatMap((c) => c.produits);
+    assert.equal(visuels.filter((v) => v.type === "profil").length, 1);
+    assert.equal(visuels.filter((v) => v.type === "banniere").length, 1);
+    assert.equal(visuels.filter((v) => v.type === "produit").length, produits.length);
+    for (const v of visuels) assert.match(v.depot, /^[a-z0-9/-]+\.jpg$/, v.depot);
+  }
+  assert.equal(cleProduit("Thiéboudienne"), "thieboudienne");
+  assert.equal(cleProduit("Jus d'ananas frais"), "jus-d-ananas-frais");
+});
+
+test("les descriptions d'images nomment le plat et interdisent le texte", () => {
+  const r = RESTAURANTS_DEMO[0];
+  for (const v of visuelsDemo(r)) {
+    const texte = invite(r, v);
+    assert.match(texte, /no text/i);
+    if (v.type === "produit") assert.ok(texte.includes(v.nom));
+  }
+});
+
+test("chaque visuel est présent dans images/ (generer-photos.mjs)", () => {
+  for (const v of RESTAURANTS_DEMO.flatMap(visuelsDemo)) {
+    assert.ok(existsSync(join(ici, "images", v.fichier)), `${v.fichier} manquant`);
   }
 });
 
@@ -43,6 +72,7 @@ test("les textes sont échappés dans le SQL", () => {
   assert.ok(sql.startsWith("do $demo$"));
   assert.ok(sql.trimEnd().endsWith("$demo$;"), "un seul bloc");
   assert.ok(sql.includes("'Le Cèdre de Lomé'"));
+  assert.ok(sql.includes("resto || '/produits/thieboudienne.jpg'"), "photo de chaque produit");
   assert.equal((sql.match(/insert into public\.mises_en_avant/g) ?? []).length, 4);
   assert.equal(
     (sql.match(/set produit_vedette_id = vedette/g) ?? []).length,

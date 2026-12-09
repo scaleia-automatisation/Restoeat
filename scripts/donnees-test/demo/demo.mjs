@@ -6,15 +6,15 @@
 // Aucune clé n'est affichée. Les mots de passe sont écrits UNIQUEMENT dans comptes-demo.txt
 // (et .csv, .html), à côté de restoeat.env, hors du dépôt.
 // Usage : node scripts/donnees-test/demo/demo.mjs <chemin vers restoeat.env>
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lireFichierEnv } from "../../production/env.mjs";
 import { motDePasse } from "../comptes.mjs";
-import { deposerPng, viderDossier } from "../stockage.mjs";
+import { deposerImage, viderDossier } from "../stockage.mjs";
 import { executerSql, lireConfiguration } from "../supabase.mjs";
 import { ficheDemo, tableauCsvDemo, tableauHtmlDemo } from "./fiche.mjs";
-import { RESTAURANTS_DEMO } from "./restaurants.mjs";
+import { RESTAURANTS_DEMO, visuelsDemo } from "./restaurants.mjs";
 import { SQL_BILAN_DEMO, sqlCreationDemo } from "./sql.mjs";
 
 const ici = dirname(fileURLToPath(import.meta.url));
@@ -38,6 +38,18 @@ async function effacerDemo() {
   for (const id of ids ?? []) await viderDossier(config, id);
   await executerSql(config, readFileSync(join(ici, "effacer-demo.sql"), "utf8"));
   return (ids ?? []).length;
+}
+
+// Tous les visuels doivent exister avant de toucher à la base (generer-photos.mjs).
+const dossierImages = join(ici, "images");
+const manquants = RESTAURANTS_DEMO.flatMap(visuelsDemo).filter(
+  (v) => !existsSync(join(dossierImages, v.fichier)),
+);
+if (manquants.length) {
+  console.error(
+    `${manquants.length} visuel(s) manquant(s), dont ${manquants[0].fichier} : lancez d'abord generer-photos.mjs.`,
+  );
+  process.exit(1);
 }
 
 const comptes = RESTAURANTS_DEMO.map((r) => ({
@@ -86,14 +98,9 @@ try {
   for (const r of RESTAURANTS_DEMO) {
     const cree = restaurants.find((x) => x.nom === r.nom);
     if (!cree) throw new Error(`${r.nom} n'a pas été créé.`);
-    const images = join(ici, "images");
-    await deposerPng(config, `${cree.id}/logo.png`, join(images, `${r.cle}-logo.png`));
-    await deposerPng(config, `${cree.id}/couverture.png`, join(images, `${r.cle}-couverture.png`));
-    await deposerPng(
-      config,
-      `${cree.id}/produits/vedette.png`,
-      join(images, `${r.cle}-vedette.png`),
-    );
+    for (const visuel of visuelsDemo(r)) {
+      await deposerImage(config, `${cree.id}/${visuel.depot}`, join(dossierImages, visuel.fichier));
+    }
     console.log(
       `  ${cree.nom} (${cree.ville}, ${cree.devise}) : ${cree.produits} produits, vedette « ${cree.vedette} », abonnement ${cree.abonnement}, /restaurants/${cree.slug}`,
     );

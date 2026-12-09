@@ -1,7 +1,7 @@
 // Construit le SQL (un seul bloc « do ») qui crée les restaurants de démonstration.
 // Chaque action passe par le compte qui la ferait dans l'application (le propriétaire,
 // puis le Super Admin de test s'il existe) : les règles de sécurité de la base s'appliquent.
-import { produitVedette } from "./restaurants.mjs";
+import { cleProduit, produitVedette } from "./restaurants.mjs";
 
 /** Littéral SQL sûr (texte entre apostrophes doublées). */
 export function texteSql(valeur) {
@@ -46,8 +46,8 @@ function sqlRestaurant(r, position) {
     ${texteSql(r.pays)}, ${texteSql(r.devise)}, ${texteSql(r.fuseau)});
   update public.restaurants set adresse = ${texteSql(r.adresse)}, telephone = ${texteSql(r.telephone)},
     email_contact = ${texteSql(r.proprietaire.email)}, latitude = ${r.latitude}, longitude = ${r.longitude},
-    couleur_principale = ${texteSql(r.couleur)}, logo_chemin = resto || '/logo.png',
-    couverture_chemin = resto || '/couverture.png', presence_marketplace = 'commande',
+    couleur_principale = ${texteSql(r.couleur)}, logo_chemin = resto || '/profil.jpg',
+    couverture_chemin = resto || '/banniere.jpg', presence_marketplace = 'commande',
     description_vitrine = ${texteSql(r.description)}
   where id = resto;
   update public.parametres_restaurants set commandes_programmees_actives = true,
@@ -78,7 +78,7 @@ function sqlRestaurant(r, position) {
   insert into public.produits (restaurant_id, categorie_id, nom, description, prix, tva_sur_place_pdm,
     tva_emporter_pdm, image_chemin, position)
   values (resto, categorie, ${texteSql(nom)}, ${texteSql(description)}, ${verifierEntier(prix, nom)},
-    ${verifierEntier(r.tvaPdm, "tva")}, ${r.tvaPdm}, ${estVedette ? "resto || '/produits/vedette.png'" : "null"},
+    ${verifierEntier(r.tvaPdm, "tva")}, ${r.tvaPdm}, resto || ${texteSql(`/produits/${cleProduit(nom)}.jpg`)},
     ${indexProduit + 1}) returning id into produit;${estVedette ? "\n  vedette := produit;" : ""}`);
     });
   });
