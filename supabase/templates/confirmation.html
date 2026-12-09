@@ -1,4 +1,13 @@
-<h2>Bienvenue sur Restoeat</h2>
+<p>
+  <img
+    src="{{ .SiteURL }}/marque/logo-eatresto-email.png"
+    alt="Eatresto"
+    width="123"
+    height="80"
+    style="display: block; border: 0; height: 80px; width: auto"
+  />
+</p>
+<h2>Bienvenue sur Eatresto</h2>
 <p>Pour activer votre compte, confirmez votre adresse e-mail :</p>
 <p>
   <a href="{{ .SiteURL }}/auth/confirmation?token_hash={{ .TokenHash }}&type=email&suivant=/compte">

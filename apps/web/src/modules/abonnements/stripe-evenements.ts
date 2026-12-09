@@ -15,7 +15,7 @@ export interface PaiementStripe {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Lit une facture payée. Renvoie null si elle ne concerne pas un abonnement Restoeat
+ * Lit une facture payée. Renvoie null si elle ne concerne pas un abonnement Eatresto
  * (pas de restaurant dans les métadonnées de l'abonnement Stripe) ou si elle est incomplète.
  */
 export function paiementDepuisFacture(facture: Stripe.Invoice): PaiementStripe | null {

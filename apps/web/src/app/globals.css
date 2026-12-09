@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Design system Restoeat.
+ * Design system Eatresto.
  * Les composants utilisent uniquement ces jetons sémantiques (fond, surface, texte, marque…),
  * jamais de couleurs codées en dur : le mode sombre et la personnalisation restent possibles.
  * Thème : <html data-theme="clair|sombre|systeme">.

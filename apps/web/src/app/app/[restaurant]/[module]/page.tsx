@@ -22,7 +22,7 @@ export default async function PageModuleAVenir({
       <Carte>
         <TitreCarte>Bientôt disponible</TitreCarte>
         <DescriptionCarte>
-          Ce module arrive à l&apos;étape {entree.blocAVenir} de la construction de Restoeat.
+          Ce module arrive à l&apos;étape {entree.blocAVenir} de la construction de Eatresto.
         </DescriptionCarte>
       </Carte>
     </>

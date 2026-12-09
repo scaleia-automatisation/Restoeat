@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { ChefHat } from "lucide-react";
+import { Logo } from "@/components/marque/logo";
 
 /** En-tête des pages publiques de la marketplace. */
 export function EnTetePublic() {
   return (
     <header className="border-b border-bordure bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-bold">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-marque text-sur-marque">
-            <ChefHat className="size-5" aria-hidden />
-          </span>
-          Restoeat
+        <Link href="/" className="flex items-center" aria-label="Accueil">
+          <Logo className="h-9 sm:h-10" prioritaire />
         </Link>
         <nav
           aria-label="Navigation publique"

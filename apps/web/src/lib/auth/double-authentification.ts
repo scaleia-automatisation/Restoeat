@@ -57,17 +57,17 @@ export async function envoyerCodeDoubleAuthentification(): Promise<EnvoiCode> {
 
   const envoi = await envoyerEmail({
     a: email,
-    sujet: "Votre code de connexion Restoeat",
+    sujet: "Votre code de connexion Eatresto",
     texte: [
       "Bonjour,",
       "",
-      `Votre code de connexion à Restoeat : ${code}`,
+      `Votre code de connexion à Eatresto : ${code}`,
       "",
-      `Il est valable ${DUREE_CODE_MINUTES} minutes et ne sert qu'une fois. Ne le communiquez à personne : l'équipe Restoeat ne vous le demandera jamais.`,
+      `Il est valable ${DUREE_CODE_MINUTES} minutes et ne sert qu'une fois. Ne le communiquez à personne : l'équipe Eatresto ne vous le demandera jamais.`,
       "",
       "Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe sans attendre.",
       "",
-      "L'équipe Restoeat",
+      "L'équipe Eatresto",
     ].join("\n"),
   });
   if (!envoi.ok) {

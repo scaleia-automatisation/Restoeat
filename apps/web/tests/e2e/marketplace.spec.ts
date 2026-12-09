@@ -80,7 +80,7 @@ test.describe("marketplace : découverte et vitrines", () => {
 
     // 3. Un visiteur le trouve par son nom (sans accents), puis par sa cuisine.
     await visiteur.goto("/");
-    await expect(visiteur.getByRole("heading", { level: 1, name: "Restoeat" })).toBeVisible();
+    await expect(visiteur.getByRole("heading", { level: 1, name: "Eatresto" })).toBeVisible();
     const recherche = visiteur.getByRole("search", { name: "Rechercher un restaurant" });
     await recherche.getByLabel("Restaurant ou cuisine").fill(`chez thieb ${suffixe}`);
     await recherche.getByRole("button", { name: "Rechercher" }).click();

@@ -194,7 +194,7 @@ export const parametresPlateforme = cache(async (): Promise<ParametresPlateforme
   >;
   return {
     contact: {
-      nom: contact.nom ?? "Restoeat",
+      nom: contact.nom ?? "Eatresto",
       email: contact.email ?? null,
       telephone: contact.telephone ?? null,
     },

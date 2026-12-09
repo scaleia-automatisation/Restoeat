@@ -108,7 +108,7 @@ select is((select array_agg(cle order by cle) from public.parametres_plateforme)
   'Il ne lit que les coordonnées publiques (support et paiement)');
 update public.parametres_plateforme set valeur = '"pirate"';
 reset role;
-select is((select valeur from public.parametres_plateforme where cle = 'contact_support') ->> 'nom', 'Restoeat',
+select is((select valeur from public.parametres_plateforme where cle = 'contact_support') ->> 'nom', 'Eatresto',
   'Il ne peut pas modifier les paramètres de la plateforme');
 
 set local role anon;

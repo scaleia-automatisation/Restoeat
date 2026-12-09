@@ -47,7 +47,7 @@ export async function GET(
   ]);
 
   const lignes: string[] = [];
-  lignes.push(`Restoeat — ${restaurant.nom} — archives du ${du} au ${au} (${restaurant.devise})`);
+  lignes.push(`Eatresto — ${restaurant.nom} — archives du ${du} au ${au} (${restaurant.devise})`);
   lignes.push("");
   lignes.push(
     [

@@ -9,8 +9,8 @@ import { traiterFile, type Base, type TravailReserve } from "./traitement";
 import type { ImprimantePont } from "./transports";
 
 /**
- * Print Bridge Restoeat.
- *   restoeat-pont appairer <CODE> [--serveur https://app.restoeat.com]
+ * Print Bridge Eatresto.
+ *   restoeat-pont appairer <CODE> [--serveur https://eatresto.com]
  *   restoeat-pont            (démarre et imprime en continu)
  * Matériel réel non testé à ce stade (risque R4) : voir README.
  */
@@ -164,7 +164,7 @@ async function principal(argv: string[]): Promise<void> {
     const serveur =
       (indexServeur >= 0 ? reste[indexServeur + 1] : undefined) ??
       process.env.RESTOEAT_SERVEUR ??
-      "https://app.restoeat.com";
+      "https://eatresto.com";
     if (!code) throw new Error("Indiquez le code affiché dans l'espace restaurant.");
     await appairer(code, serveur);
     return;

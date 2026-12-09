@@ -34,7 +34,7 @@ export default async function PageConfidentialite() {
   return (
     <PageLegale titre="Politique de confidentialité">
       <p>
-        Cette politique explique quelles données Restoeat utilise, pourquoi, combien de temps, et
+        Cette politique explique quelles données Eatresto utilise, pourquoi, combien de temps, et
         comment exercer vos droits. Elle suit la réglementation sur les données personnelles du pays
         de l&apos;utilisateur (par exemple la loi sénégalaise n° 2008-12 et la Commission de
         protection des données personnelles) et le RGPD pour les personnes situées dans l&apos;Union
@@ -49,7 +49,7 @@ export default async function PageConfidentialite() {
         </li>
         <li>
           Pour les commandes et le fichier clients d&apos;un restaurant : le restaurant lui-même.
-          Restoeat agit alors comme sous-traitant, sur ses instructions.
+          Eatresto agit alors comme sous-traitant, sur ses instructions.
         </li>
       </ul>
       <h2>2. Données utilisées et finalités</h2>
@@ -79,14 +79,14 @@ export default async function PageConfidentialite() {
         </li>
       </ul>
       <p>
-        Restoeat ne vend aucune donnée et ne fait pas de publicité ciblée. Aucun paiement de
-        commande ne passe par Restoeat.
+        Eatresto ne vend aucune donnée et ne fait pas de publicité ciblée. Aucun paiement de
+        commande ne passe par Eatresto.
       </p>
       <h2>3. Destinataires</h2>
       <ul>
         <li>Le restaurant auprès duquel vous commandez, et son équipe habilitée.</li>
         <li>
-          Les prestataires techniques de Restoeat : hébergement de l&apos;application (
+          Les prestataires techniques de Eatresto : hébergement de l&apos;application (
           <Valeur valeur={infos.hebergeur} />
           ), base de données (
           <Valeur valeur={infos.hebergeurDonnees} />
@@ -135,7 +135,7 @@ export default async function PageConfidentialite() {
       <h2>6. Sécurité</h2>
       <p>
         Les données de chaque restaurant sont isolées, les échanges sont chiffrés (HTTPS), les mots
-        de passe ne sont jamais stockés en clair, les accès de l&apos;équipe Restoeat sont limités,
+        de passe ne sont jamais stockés en clair, les accès de l&apos;équipe Eatresto sont limités,
         protégés par double authentification et journalisés, et les données sont sauvegardées chaque
         jour.
       </p>

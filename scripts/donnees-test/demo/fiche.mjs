@@ -69,12 +69,12 @@ export function tableauHtmlDemo(comptes, adresseApp) {
         `<tr><td>${i + 1}</td><td>${ROLE}</td><td class="m">${html(c.email)}</td><td class="m">${html(c.motDePasse)}</td><td><a href="${html(`${adresseApp}/restaurants/${c.slug ?? ""}`)}">${html(c.restaurant.nom)}</a></td><td>${html(c.restaurant.ville)}</td><td>${html(prixVedette(c.restaurant))}</td></tr>`,
     )
     .join("\n");
-  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Restoeat – comptes de démonstration</title>
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Eatresto – comptes de démonstration</title>
 <style>body{font-family:system-ui,Segoe UI,sans-serif;margin:32px;color:#1c1c1c}h1{font-size:20px}
 p{color:#555;font-size:14px}table{border-collapse:collapse;font-size:16px}
 th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f4f1ec}
 td.m{font-family:Consolas,monospace}tr:nth-child(even) td{background:#fafafa}</style></head><body>
-<h1>Restoeat – comptes des restaurants de démonstration</h1>
+<h1>Eatresto – comptes des restaurants de démonstration</h1>
 <p>Connexion : <a href="${html(adresseApp)}/connexion">${html(adresseApp)}/connexion</a><br><strong>Données de test, ne pas partager.</strong></p>
 <table><thead><tr><th>#</th><th>Rôle</th><th>Se connecter avec</th><th>Mot de passe</th><th>Restaurant</th><th>Ville</th><th>Produit vedette</th></tr></thead><tbody>
 ${lignes}

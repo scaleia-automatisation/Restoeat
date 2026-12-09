@@ -10,17 +10,17 @@ export default async function PageCgu() {
   return (
     <PageLegale titre="Conditions générales d'utilisation">
       <p>
-        Les présentes conditions encadrent l&apos;utilisation de Restoeat, édité par{" "}
+        Les présentes conditions encadrent l&apos;utilisation de Eatresto, édité par{" "}
         {infos.raisonSociale}, par toute personne : client qui commande auprès d&apos;un restaurant,
         membre de l&apos;équipe d&apos;un restaurant, ou visiteur. Créer un compte ou passer une
         commande vaut acceptation de ces conditions.
       </p>
       <h2>1. Le service</h2>
       <p>
-        Restoeat permet aux restaurants de gérer leurs commandes (caisse, cuisine, écrans,
+        Eatresto permet aux restaurants de gérer leurs commandes (caisse, cuisine, écrans,
         impression) et de recevoir des commandes en ligne ou par QR code. Les clients consultent les
         cartes, passent commande et suivent leur commande. Le paiement d&apos;une commande se fait
-        directement au restaurant ou à la livraison : Restoeat n&apos;encaisse jamais l&apos;argent
+        directement au restaurant ou à la livraison : Eatresto n&apos;encaisse jamais l&apos;argent
         des clients.
       </p>
       <h2>2. Compte</h2>
@@ -31,7 +31,7 @@ export default async function PageCgu() {
           titulaire. Signalez sans attendre toute utilisation suspecte.
         </li>
         <li>
-          Les comptes de l&apos;équipe Restoeat sont protégés par une double authentification.
+          Les comptes de l&apos;équipe Eatresto sont protégés par une double authentification.
         </li>
         <li>
           Vous pouvez supprimer votre compte à tout moment depuis{" "}
@@ -61,8 +61,8 @@ export default async function PageCgu() {
       </p>
       <h2>5. Disponibilité et responsabilité</h2>
       <p>
-        Restoeat met tout en œuvre pour que le service soit disponible et sécurisé, sans pouvoir
-        garantir une absence totale d&apos;interruption. Restoeat n&apos;est pas responsable des
+        Eatresto met tout en œuvre pour que le service soit disponible et sécurisé, sans pouvoir
+        garantir une absence totale d&apos;interruption. Eatresto n&apos;est pas responsable des
         prestations des restaurants (repas, livraison, encaissement).
       </p>
       <h2>6. Données personnelles</h2>

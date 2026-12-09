@@ -32,7 +32,7 @@ export async function GET(
     });
   }
   const lignes = [
-    ligneCsv([`Restoeat — ${restaurant.nom} — commandes du ${du} au ${au} (${restaurant.devise})`]),
+    ligneCsv([`Eatresto — ${restaurant.nom} — commandes du ${du} au ${au} (${restaurant.devise})`]),
     ligneCsv([
       "Journée",
       "Numéro",

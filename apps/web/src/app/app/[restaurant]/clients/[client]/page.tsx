@@ -78,7 +78,7 @@ export default async function PageFicheClient({
           <TitreCarte>Coordonnées et préférences</TitreCarte>
           <DescriptionCarte>
             Téléphone : {client.telephone ?? "—"}
-            {client.compte_connecte ? " · compte Restoeat" : ""}
+            {client.compte_connecte ? " · compte Eatresto" : ""}
           </DescriptionCarte>
           <div className="mt-4">
             <FormulaireSimple

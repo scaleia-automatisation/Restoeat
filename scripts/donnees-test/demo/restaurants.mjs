@@ -23,7 +23,7 @@ export const RESTAURANTS_DEMO = [
     tvaPdm: 1800,
     cuisines: ["senegalaise", "africaine"],
     description:
-      "Cuisine sénégalaise familiale au cœur du Plateau : thiéboudienne du jour, yassa et mafé mijotés comme à la maison. Restaurant de démonstration Restoeat.",
+      "Cuisine sénégalaise familiale au cœur du Plateau : thiéboudienne du jour, yassa et mafé mijotés comme à la maison. Restaurant de démonstration Eatresto.",
     proprietaire: { prenom: "Fatou", nom: "Ndiaye", email: `fatou.ndiaye@${DOMAINE_DEMO}` },
     livraison: { frais: 1000, minimum: 5000, zone: "Plateau, Médina, Fann" },
     carte: [
@@ -77,7 +77,7 @@ export const RESTAURANTS_DEMO = [
     tvaPdm: 1800,
     cuisines: ["ivoirienne", "grillades", "poissons"],
     description:
-      "Le maquis des Deux-Plateaux : poisson braisé, poulet piqué, alloco et attiéké, sous le grand baobab. Restaurant de démonstration Restoeat.",
+      "Le maquis des Deux-Plateaux : poisson braisé, poulet piqué, alloco et attiéké, sous le grand baobab. Restaurant de démonstration Eatresto.",
     proprietaire: { prenom: "Koffi", nom: "Kouassi", email: `koffi.kouassi@${DOMAINE_DEMO}` },
     livraison: { frais: 1000, minimum: 4000, zone: "Cocody, Deux-Plateaux, Riviera" },
     carte: [
@@ -131,7 +131,7 @@ export const RESTAURANTS_DEMO = [
     tvaPdm: 1925,
     cuisines: ["africaine", "grillades"],
     description:
-      "Cuisine camerounaise généreuse : poulet DG, ndolé aux crevettes, soya et poisson braisé façon Youpwé. Restaurant de démonstration Restoeat.",
+      "Cuisine camerounaise généreuse : poulet DG, ndolé aux crevettes, soya et poisson braisé façon Youpwé. Restaurant de démonstration Eatresto.",
     proprietaire: { prenom: "Brice", nom: "Mbarga", email: `brice.mbarga@${DOMAINE_DEMO}` },
     livraison: { frais: 1000, minimum: 5000, zone: "Bonapriso, Bonanjo, Akwa" },
     carte: [
@@ -184,7 +184,7 @@ export const RESTAURANTS_DEMO = [
     tvaPdm: 1800,
     cuisines: ["libanaise", "fast-food", "grillades"],
     description:
-      "Snack libanais du boulevard : shawarmas grillés minute, falafels, houmous et assiettes mixtes. Restaurant de démonstration Restoeat.",
+      "Snack libanais du boulevard : shawarmas grillés minute, falafels, houmous et assiettes mixtes. Restaurant de démonstration Eatresto.",
     proprietaire: { prenom: "Rami", nom: "Haddad", email: `rami.haddad@${DOMAINE_DEMO}` },
     livraison: { frais: 800, minimum: 3000, zone: "Nyékonakpoè, Tokoin, Bè" },
     carte: [

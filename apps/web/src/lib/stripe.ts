@@ -14,7 +14,7 @@ let client: Stripe | null = null;
 export function clientStripe(): Stripe {
   const cle = process.env.STRIPE_SECRET_KEY;
   if (!cle) throw new Error("Stripe n'est pas configuré (STRIPE_SECRET_KEY manquante).");
-  client ??= new Stripe(cle, { appInfo: { name: "Restoeat" } });
+  client ??= new Stripe(cle, { appInfo: { name: "Eatresto" } });
   return client;
 }
 

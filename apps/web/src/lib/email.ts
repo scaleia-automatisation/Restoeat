@@ -53,7 +53,7 @@ async function envoyerVersMailpit(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        From: { Email: "bonjour@restoeat.local", Name: "Restoeat" },
+        From: { Email: "bonjour@restoeat.local", Name: "Eatresto" },
         To: [{ Email: message.a }],
         Subject: message.sujet,
         Text: message.texte,

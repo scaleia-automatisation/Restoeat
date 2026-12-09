@@ -12,7 +12,7 @@ export default async function PageAdminAVenir({ params }: { params: Promise<{ pa
       <Carte>
         <TitreCarte>Bientôt disponible</TitreCarte>
         <DescriptionCarte>
-          Cette page arrive à l&apos;étape {page.bloc} de la construction de Restoeat.
+          Cette page arrive à l&apos;étape {page.bloc} de la construction de Eatresto.
         </DescriptionCarte>
       </Carte>
     </>

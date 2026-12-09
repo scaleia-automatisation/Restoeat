@@ -27,7 +27,7 @@ export const informationsLegales = cache(async (): Promise<InformationsLegales> 
   const v = (data ?? {}) as Record<string, unknown>;
   const contact = (v.contact_support ?? {}) as Record<string, unknown>;
   return {
-    raisonSociale: texte(v.raison_sociale) ?? "Restoeat",
+    raisonSociale: texte(v.raison_sociale) ?? "Eatresto",
     formeJuridique: texte(v.forme_juridique),
     capital: texte(v.capital),
     siege: texte(v.siege),
@@ -39,7 +39,7 @@ export const informationsLegales = cache(async (): Promise<InformationsLegales> 
     hebergeur: texte(v.hebergeur),
     hebergeurDonnees: texte(v.hebergeur_donnees),
     contactSupport: {
-      nom: texte(contact.nom) ?? "Restoeat",
+      nom: texte(contact.nom) ?? "Eatresto",
       email: texte(contact.email),
       telephone: texte(contact.telephone),
     },

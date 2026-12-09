@@ -5,7 +5,9 @@ import { BandeauConsentement } from "@/modules/legal/composants/choix-cookies";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Restoeat", template: "%s · Restoeat" },
+  // Adresse absolue des images de partage (og:image) : le site public est eatresto.com.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://eatresto.com"),
+  title: { default: "Eatresto", template: "%s · Eatresto" },
   description: "Gestion des commandes et des opérations des restaurants.",
 };
 

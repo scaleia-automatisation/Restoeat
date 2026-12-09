@@ -32,7 +32,7 @@ export default async function SystemeDesign() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Système de design</h1>
-          <p className="text-texte-doux">Composants de base de Restoeat (page interne).</p>
+          <p className="text-texte-doux">Composants de base de Eatresto (page interne).</p>
         </div>
         <SelecteurTheme initial={theme} />
       </header>
