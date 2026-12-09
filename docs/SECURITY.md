@@ -48,7 +48,7 @@ create policy produits_modification on produits for update to authenticated
 | `super_admin` | Tout l'espace `/admin` et les actions sensibles : suspendre, réactiver, gérer les plans et les modules |
 | `support_plateforme` | Lecture dans `/admin`, plus les accès support temporaires |
 
-- Le Super Admin doit être connecté **avec la double authentification (TOTP)**. La fonction `prive.est_super_admin()` exige le niveau `aal2` dans le jeton.
+- Le Super Admin doit être connecté **avec la double authentification par e-mail** : à chaque connexion, un code à 6 chiffres (usage unique, 10 minutes, 5 essais, 5 envois par quart d'heure) est envoyé à l'adresse du compte. La base ne garde que l'empreinte du code (`codes_double_authentification`) ; une fois le code validé, la session de connexion est inscrite dans `sessions_double_authentification` (effacée à la déconnexion). La fonction `prive.est_super_admin()` exige cette session validée (`session_id` du jeton).
 - Ses lectures transverses (toutes les cartes, toutes les commandes) passent par l'espace `/admin`, côté serveur. Les données ne sont jamais mélangées entre restaurants dans l'interface.
 - **Accès support temporaire :** pour entrer dans l'espace d'un restaurant, l'administrateur crée un `acces_support` avec un motif et une durée limitée. Pendant cette durée, `prive.restaurants_accessibles()` inclut ce restaurant pour lui seul. Un bandeau signale l'accès et chaque action est journalisée avec la référence de l'accès.
 

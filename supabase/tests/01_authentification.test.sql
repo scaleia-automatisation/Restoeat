@@ -12,6 +12,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
 
 insert into public.utilisateurs_roles (utilisateur_id, role)
 values ('11111111-1111-1111-1111-111111111111', 'super_admin');
+-- Session de connexion dont le code de double authentification (e-mail) a été validé.
+insert into auth.sessions (id, user_id) values ('11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111');
+insert into public.sessions_double_authentification (session_id, utilisateur_id)
+values ('11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111');
 
 -- Profil créé automatiquement
 select is((select prenom from public.utilisateurs where id = '11111111-1111-1111-1111-111111111111'),
@@ -82,7 +86,7 @@ select is(prive.est_super_admin(), false,
 select is((select count(*)::int from public.utilisateurs), 1,
   'Sans double authentification, le Super Admin ne voit que son profil');
 
-set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","aal":"aal1","session_id":"11111111-1111-1111-1111-111111111111"}';
 select is(prive.est_super_admin(), true, 'Avec double authentification, le Super Admin est reconnu');
 select is((select count(*)::int from public.utilisateurs), 2,
   'Avec double authentification, le Super Admin voit tous les profils');

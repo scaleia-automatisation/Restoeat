@@ -28,7 +28,7 @@ Les deux projets Supabase sont séparés : aucune clé de production n'est utili
 4. Authentification (tableau de bord Supabase > Authentication) :
    - Site URL : `https://<domaine>` ; URL de redirection autorisées : `https://<domaine>/**`.
    - Confirmation de l'e-mail obligatoire ; mot de passe de 10 caractères au moins avec lettres et chiffres.
-   - Double authentification (TOTP) activée.
+   - Double authentification : code à 6 chiffres envoyé par e-mail (Resend) à chaque connexion, obligatoire.
    - Envoi des e-mails par SMTP Resend (section 5) ; reprendre les modèles de `supabase/templates/` (confirmation, réinitialisation, invitation) en remplaçant `{{ .SiteURL }}`.
 5. Stockage : vérifier que le compartiment « images » créé par les migrations existe (photos des produits et de la vitrine, lecture publique).
 6. Vérifier dans Advisors (Security et Performance) qu'aucune alerte n'est ouverte.
@@ -67,7 +67,7 @@ Créer un projet Next.js dans Sentry (région UE), puis `SENTRY_DSN`, `NEXT_PUBL
 node scripts/production/creer-super-admin.mjs <email> <prénom> <nom> restoeat.env
 ```
 
-Puis, sur le site : « Mot de passe oublié » pour choisir le mot de passe, et activation de la double authentification à la première connexion (obligatoire). Compléter ensuite **Administration > Paramètres** : contact du support, coordonnées de paiement, **informations légales** (raison sociale, siège, registre, identifiant fiscal, directeur de la publication).
+Puis, sur le site : « Mot de passe oublié » pour choisir le mot de passe, puis connexion avec le code à 6 chiffres reçu par e-mail (double authentification obligatoire, rien à activer). Compléter ensuite **Administration > Paramètres** : contact du support, coordonnées de paiement, **informations légales** (raison sociale, siège, registre, identifiant fiscal, directeur de la publication).
 
 ## 8. Sauvegardes
 

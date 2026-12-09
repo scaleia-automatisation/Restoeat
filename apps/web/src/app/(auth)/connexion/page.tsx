@@ -32,7 +32,10 @@ export default async function PageConnexion({
 }) {
   const { suivant, message } = await searchParams;
   const utilisateur = await obtenirUtilisateur();
-  if (utilisateur && (!utilisateur.doubleAuthentificationActive || utilisateur.niveau === "aal2")) {
+  if (
+    utilisateur &&
+    (!utilisateur.doubleAuthentificationActive || utilisateur.doubleAuthentificationValidee)
+  ) {
     redirect(cheminRedirectionSur(suivant, accueilApresConnexion(utilisateur)));
   }
   const info = message ? messages[message] : undefined;

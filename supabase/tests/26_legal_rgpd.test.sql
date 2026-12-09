@@ -12,6 +12,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('eeeeeeee-0000-0000-0000-000000000005', 'admin@test.local', '{"prenom":"Admin"}');
 insert into public.utilisateurs_roles (utilisateur_id, role)
 values ('eeeeeeee-0000-0000-0000-000000000005', 'super_admin');
+-- Session de connexion dont le code de double authentification (e-mail) a été validé.
+insert into auth.sessions (id, user_id) values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
+insert into public.sessions_double_authentification (session_id, utilisateur_id)
+values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
 
 -- 1. CGU acceptées à l'inscription.
 select is((select cgu_version from public.utilisateurs where id = 'aaaaaaaa-0000-0000-0000-000000000001'),
@@ -75,7 +79,7 @@ select is((select email from public.demandes_rgpd), 'fatou@test.local',
 select throws_ok($$ select public.admin_traiter_demande_rgpd((select id from public.demandes_rgpd), 'traitee') $$,
   '42501', 'Accès refusé', 'Seul le Super Admin traite les demandes');
 
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select is((select count(*)::integer from public.demandes_rgpd), 4, 'Le Super Admin voit toutes les demandes');
 select throws_ok($$ select public.admin_traiter_demande_rgpd(
     (select id from public.demandes_rgpd where type = 'opposition'), 'refusee') $$,
@@ -93,7 +97,7 @@ select is(public.mes_donnees() #>> '{demandes_rgpd,0,reponse}', 'Export envoyé'
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select throws_ok($$ select public.supprimer_mon_compte() $$, '55000', null,
   'Awa, propriétaire d''un restaurant actif, ne peut pas supprimer son compte');
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select throws_ok($$ select public.supprimer_mon_compte() $$, '42501', null, 'Ni le Super Admin');
 
 set local request.jwt.claims = '{"sub":"cccccccc-0000-0000-0000-000000000003"}';
@@ -119,7 +123,7 @@ insert into public.tentatives_connexion (cle_empreinte, reussie, cree_le) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"dddddddd-0000-0000-0000-000000000004"}';
 select throws_ok($$ select public.admin_purger_donnees() $$, '42501', 'Accès refusé', 'Purge réservée au Super Admin');
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select is(public.admin_purger_donnees() ->> 'tentatives_connexion', '1', 'Seules les tentatives de plus de 90 jours partent');
 reset role;
 select is((select cle_empreinte from public.tentatives_connexion), 'recente', 'La tentative récente reste');

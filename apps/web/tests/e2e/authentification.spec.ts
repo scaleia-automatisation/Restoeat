@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   clientAdmin,
-  codeTotp,
+  codeRecu,
   emailUnique,
   lienRecu,
   MOT_DE_PASSE,
@@ -119,7 +119,7 @@ test.describe("authentification", () => {
     await expect(page.getByText("Trop de tentatives de connexion.")).toBeVisible();
   });
 
-  test("le Super Admin doit activer puis utiliser la double authentification", async ({ page }) => {
+  test("le Super Admin valide un code reçu par e-mail à chaque connexion", async ({ page }) => {
     test.setTimeout(120_000);
     const email = emailUnique("superadmin");
     const admin = clientAdmin();
@@ -135,32 +135,46 @@ test.describe("authentification", () => {
       .insert({ utilisateur_id: data.user!.id, role: "super_admin" });
     expect(erreurRole).toBeNull();
 
-    // Première connexion : l'administration exige l'activation.
+    // Connexion : un code part par e-mail, l'administration reste fermée sans lui.
     await seConnecter(page, email);
-    await expect(page).toHaveURL(/\/compte\/securite\?obligatoire=1/);
-    await expect(
-      page.getByText("L'espace d'administration exige la double authentification."),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/connexion\/double-authentification/);
+    await expect(page.getByText("Saisissez le code à 6 chiffres envoyé à")).toBeVisible();
+    const premierCode = await codeRecu(email);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/connexion\/double-authentification/);
 
-    await page.getByRole("button", { name: "Activer la double authentification" }).click();
-    const secret = (await page.getByTestId("cle-totp").textContent())!.trim();
-    await page.getByLabel("Code à 6 chiffres").fill("000000");
-    await page.getByRole("button", { name: "Confirmer l'activation" }).click();
+    await page.getByLabel("Code à 6 chiffres").fill(premierCode === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Valider" }).click();
     await expect(page.getByText("Code incorrect.")).toBeVisible();
-    await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
-    await page.getByRole("button", { name: "Confirmer l'activation" }).click();
+
+    // Pas de renvoi en rafale, puis un nouveau code remplace l'ancien.
+    await page.getByRole("button", { name: "Renvoyer un code" }).click();
+    await expect(page.getByText("Patientez une minute")).toBeVisible();
+    await page.waitForTimeout(31_000);
+    await page.getByRole("button", { name: "Renvoyer un code" }).click();
+    await expect(page.getByText("Un nouveau code vient de vous être envoyé.")).toBeVisible();
+    const nouveauCode = await codeRecu(email);
+    if (nouveauCode !== premierCode) {
+      // Le message « Code incorrect » est encore affiché depuis le premier essai : on attend la
+      // réponse du serveur avant de saisir le bon code.
+      await page.getByLabel("Code à 6 chiffres").fill(premierCode);
+      await Promise.all([
+        page.waitForResponse((reponse) => reponse.request().method() === "POST"),
+        page.getByRole("button", { name: "Valider" }).click(),
+      ]);
+      await expect(page.getByText("Code incorrect.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Valider" })).toBeEnabled();
+    }
+    await page.getByLabel("Code à 6 chiffres").fill(nouveauCode);
+    await page.getByRole("button", { name: "Valider" }).click();
     await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
 
-    // Reconnexion : le code est demandé avant d'entrer.
+    // Reconnexion : nouvelle session, nouveau code.
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await seConnecter(page, email);
     await expect(page).toHaveURL(/\/connexion\/double-authentification/);
-    await page.goto("/admin");
-    await expect(page).toHaveURL(/\/connexion\/double-authentification/);
-    // Attendre la période suivante pour éviter la réutilisation du même code.
-    await page.waitForTimeout(31_000);
-    await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
+    await page.getByLabel("Code à 6 chiffres").fill(await codeRecu(email));
     await page.getByRole("button", { name: "Valider" }).click();
     await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
 
@@ -170,10 +184,7 @@ test.describe("authentification", () => {
       .select("action")
       .eq("acteur_id", data.user!.id);
     expect(journal?.map((ligne) => ligne.action)).toEqual(
-      expect.arrayContaining([
-        "auth.double_authentification_activee",
-        "auth.connexion_super_admin",
-      ]),
+      expect.arrayContaining(["auth.connexion_super_admin"]),
     );
   });
 });

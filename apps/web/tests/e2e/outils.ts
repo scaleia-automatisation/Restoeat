@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -49,20 +49,38 @@ export async function lienRecu(email: string, sujetContient: string): Promise<st
   return `${url.pathname}${url.search}`;
 }
 
-/** Code TOTP (RFC 6238) à partir d'une clé en base32, comme le ferait une application d'authentification. */
-export function codeTotp(secretBase32: string, instant = Date.now()): string {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "";
-  for (const caractere of secretBase32.replace(/=+$/, "").toUpperCase()) {
-    bits += alphabet.indexOf(caractere).toString(2).padStart(5, "0");
-  }
-  const octets = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
-  const compteur = Buffer.alloc(8);
-  compteur.writeBigUInt64BE(BigInt(Math.floor(instant / 1000 / 30)));
-  const hmac = createHmac("sha1", octets).update(compteur).digest();
-  const decalage = hmac[hmac.length - 1]! & 0xf;
-  const valeur = (hmac.readUInt32BE(decalage) & 0x7fffffff) % 1_000_000;
-  return valeur.toString().padStart(6, "0");
+const messagesDejaLus = new Set<string>();
+
+/**
+ * Attend l'e-mail « code de connexion » le plus récent reçu par une adresse (Mailpit) et renvoie
+ * le code à 6 chiffres. Chaque e-mail n'est lu qu'une fois : un renvoi donne bien le nouveau code.
+ */
+export async function codeRecu(email: string): Promise<string> {
+  const base = process.env.MAILPIT_URL!;
+  let code: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const recherche = await fetch(
+          `${base}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+        );
+        const { messages } = (await recherche.json()) as {
+          messages: { ID: string; Subject: string }[];
+        };
+        const message = messages.find(
+          (m) => m.Subject.includes("code de connexion") && !messagesDejaLus.has(m.ID),
+        );
+        if (!message) return null;
+        const detail = await fetch(`${base}/api/v1/message/${message.ID}`);
+        const { Text } = (await detail.json()) as { Text: string };
+        code = Text.match(/\b(\d{6})\b/)?.[1] ?? null;
+        if (code) messagesDejaLus.add(message.ID);
+        return code;
+      },
+      { timeout: 15_000, message: `Code de connexion pour ${email}` },
+    )
+    .not.toBeNull();
+  return code!;
 }
 
 export async function seConnecter(page: Page, identifiant: string, motDePasse = MOT_DE_PASSE) {
@@ -113,8 +131,8 @@ export async function creerRestaurantPour(
 }
 
 /**
- * Crée un Super Admin, le connecte et active sa double authentification par l'interface.
- * La page se retrouve dans l'administration avec une session vérifiée (aal2).
+ * Crée un Super Admin, le connecte et saisit le code reçu par e-mail.
+ * La page se retrouve dans l'administration avec une session vérifiée.
  */
 export async function connecterSuperAdmin(page: Page): Promise<{ id: string; email: string }> {
   const email = emailUnique("superadmin");
@@ -132,12 +150,10 @@ export async function connecterSuperAdmin(page: Page): Promise<{ id: string; ema
   expect(erreurRole).toBeNull();
 
   await seConnecter(page, email);
-  await expect(page).toHaveURL(/\/compte\/securite\?obligatoire=1/);
-  await page.getByRole("button", { name: "Activer la double authentification" }).click();
-  const secret = (await page.getByTestId("cle-totp").textContent())!.trim();
-  await page.getByLabel("Code à 6 chiffres").fill(codeTotp(secret));
-  await page.getByRole("button", { name: "Confirmer l'activation" }).click();
-  // Le chemin seul : l'adresse de la page d'activation se termine aussi par « suivant=/admin ».
+  await expect(page).toHaveURL(/\/connexion\/double-authentification/);
+  await page.getByLabel("Code à 6 chiffres").fill(await codeRecu(email));
+  await page.getByRole("button", { name: "Valider" }).click();
+  // Le chemin seul : l'adresse de la page du code se termine aussi par « suivant=/admin ».
   await expect(page).toHaveURL((adresse) => adresse.pathname === "/admin");
   return { id: data.user!.id, email };
 }

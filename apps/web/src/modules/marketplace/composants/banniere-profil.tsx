@@ -45,7 +45,11 @@ export function BanniereProfil({
         )}
       >
         {logo ? (
-          <ImagePublique chemin={logo} alt={`Logo de ${nom}`} className="size-full object-contain" />
+          <ImagePublique
+            chemin={logo}
+            alt={`Logo de ${nom}`}
+            className="size-full object-contain"
+          />
         ) : (
           <span
             aria-hidden

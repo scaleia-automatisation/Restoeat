@@ -15,7 +15,12 @@ import {
   schemaProfil,
 } from "@restoeat/shared";
 import { connexionBloquee, enregistrerTentative } from "@/lib/auth/limitation";
-import { accueilApresConnexion, obtenirUtilisateur } from "@/lib/auth/utilisateur";
+import { envoyerCodeDoubleAuthentification } from "@/lib/auth/double-authentification";
+import {
+  accueilApresConnexion,
+  doubleAuthentificationRequise,
+  obtenirUtilisateur,
+} from "@/lib/auth/utilisateur";
 import { lireEnvPublic } from "@/lib/env";
 import {
   donneesFormulaire,
@@ -88,8 +93,11 @@ export async function seConnecter(
   const roles = (rolesData ?? []).map((ligne: { role: string }) => ligne.role);
   const suivant = cheminRedirectionSur(formData.get("suivant"), accueilApresConnexion({ roles }));
 
-  const { data: niveau } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (niveau?.nextLevel === "aal2" && niveau.currentLevel !== "aal2") {
+  if (doubleAuthentificationRequise(roles)) {
+    // Le code part tout de suite ; s'il n'a pas pu partir, la page propose d'en demander un.
+    const envoi = await envoyerCodeDoubleAuthentification();
+    if (!envoi.ok)
+      console.error("Envoi du code de double authentification impossible", envoi.raison);
     redirect(`/connexion/double-authentification?suivant=${encodeURIComponent(suivant)}`);
   }
   redirect(suivant);
@@ -109,26 +117,31 @@ export async function verifierDoubleAuthentification(
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion");
 
-  const { data: facteurs } = await supabase.auth.mfa.listFactors();
-  const facteur = facteurs?.totp.find((f) => f.status === "verified");
-  if (!facteur)
-    return erreurSimple("INTROUVABLE", "Aucune double authentification n'est configurée.");
-
   const ip = await adresseIp();
   const cle = `mfa:${utilisateur.id}`;
   if (await connexionBloquee(cle, ip)) {
     return erreurSimple("LIMITE_ATTEINTE", "Trop de codes incorrects. Réessayez dans 15 minutes.");
   }
 
-  const { error } = await supabase.auth.mfa.challengeAndVerify({
-    factorId: facteur.id,
-    code: analyse.data.code,
+  // La base compare l'empreinte, compte les essais et valide la session en cours.
+  const { data: resultat, error } = await supabase.rpc("valider_code_double_authentification", {
+    code_saisi: analyse.data.code,
   });
   if (error) {
+    console.error("Validation du code impossible", { code: error.code });
+    return erreurSimple("SERVICE_INDISPONIBLE", "Le code n'a pas pu être vérifié. Réessayez.");
+  }
+  if (resultat !== "ok") {
     await enregistrerTentative(cle, ip, false);
+    const messages: Record<string, string> = {
+      incorrect: "Code incorrect. Vérifiez le dernier e-mail reçu et réessayez.",
+      expire: "Ce code a expiré. Demandez-en un nouveau.",
+      bloque: "Trop d'essais pour ce code. Demandez-en un nouveau.",
+      aucun_code: "Aucun code en cours. Demandez-en un nouveau.",
+    };
     return erreurSimple(
       "NON_AUTHENTIFIE",
-      "Code incorrect ou expiré. Vérifiez l'heure de votre téléphone.",
+      messages[String(resultat)] ?? "Code incorrect. Demandez-en un nouveau.",
     );
   }
   await enregistrerTentative(cle, ip, true);

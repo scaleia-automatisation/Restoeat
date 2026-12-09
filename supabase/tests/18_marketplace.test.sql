@@ -12,6 +12,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('eeeeeeee-0000-0000-0000-000000000005', 'admin@test.local', '{"prenom":"Admin"}');
 insert into public.utilisateurs_roles (utilisateur_id, role)
 values ('eeeeeeee-0000-0000-0000-000000000005', 'super_admin');
+-- Session de connexion dont le code de double authentification (e-mail) a été validé.
+insert into auth.sessions (id, user_id) values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
+insert into public.sessions_double_authentification (session_id, utilisateur_id)
+values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
@@ -78,7 +82,7 @@ select lives_ok($$ update public.restaurants set presence_marketplace = 'vitrine
 select throws_ok($$ update public.restaurants set statut = 'suspendu' where id = pg_temp.id('awa') $$,
   '42501', null, 'Le statut reste hors de portée du restaurant');
 
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select lives_ok($$ insert into public.categories_cuisine (nom, slug, position) values ('Fusion', 'fusion', 99) $$,
   'Le Super Admin crée une catégorie de cuisine');
 set local request.jwt.claims = '{"sub":"cccccccc-0000-0000-0000-000000000003"}';
@@ -87,7 +91,7 @@ select lives_ok($$ select public.definir_cuisines_restaurant(pg_temp.id('ines'),
 update public.restaurants set presence_marketplace = 'commande' where id = pg_temp.id('ines');
 select throws_ok($$ insert into public.mises_en_avant (restaurant_id) values (pg_temp.id('ines')) $$,
   '42501', null, 'Un restaurateur ne se met pas en avant lui-même');
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select lives_ok($$ insert into public.mises_en_avant (restaurant_id, titre) values (pg_temp.id('ines'), 'Nouveau') $$,
   'Le Super Admin met un restaurant en avant');
 

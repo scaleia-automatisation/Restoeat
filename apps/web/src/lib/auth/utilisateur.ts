@@ -10,10 +10,15 @@ export interface UtilisateurConnecte {
   nom: string;
   telephone: string | null;
   roles: string[];
-  /** Niveau d'authentification de la session : aal1 (mot de passe) ou aal2 (double authentification). */
-  niveau: "aal1" | "aal2";
-  /** Vrai si l'utilisateur a une double authentification active. */
+  /** Vrai si le compte exige un code par e-mail à chaque connexion (comptes Super Admin). */
   doubleAuthentificationActive: boolean;
+  /** Vrai si le code e-mail a été validé pendant cette session de connexion. */
+  doubleAuthentificationValidee: boolean;
+}
+
+/** Les comptes d'administration de la plateforme doivent valider un code reçu par e-mail. */
+export function doubleAuthentificationRequise(roles: string[]): boolean {
+  return roles.includes("super_admin");
 }
 
 /**
@@ -26,11 +31,19 @@ export const obtenirUtilisateur = cache(async (): Promise<UtilisateurConnecte | 
   if (error || !authData.user) return null;
   const user = authData.user;
 
-  const [{ data: profil }, { data: roles }, { data: niveau }] = await Promise.all([
+  const [{ data: profil }, { data: rolesData }] = await Promise.all([
     supabase.from("utilisateurs").select("prenom, nom, telephone").eq("id", user.id).maybeSingle(),
     supabase.from("utilisateurs_roles").select("role").eq("utilisateur_id", user.id),
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
   ]);
+  const roles = (rolesData ?? []).map((ligne: { role: string }) => ligne.role);
+  const doubleAuthentificationActive = doubleAuthentificationRequise(roles);
+
+  // La base décide (session validée par code e-mail) : même règle que les politiques RLS.
+  let doubleAuthentificationValidee = false;
+  if (doubleAuthentificationActive) {
+    const { data } = await supabase.rpc("double_authentification_validee");
+    doubleAuthentificationValidee = data === true;
+  }
 
   return {
     id: user.id,
@@ -38,9 +51,9 @@ export const obtenirUtilisateur = cache(async (): Promise<UtilisateurConnecte | 
     prenom: profil?.prenom ?? "",
     nom: profil?.nom ?? "",
     telephone: profil?.telephone ?? null,
-    roles: (roles ?? []).map((ligne: { role: string }) => ligne.role),
-    niveau: niveau?.currentLevel === "aal2" ? "aal2" : "aal1",
-    doubleAuthentificationActive: niveau?.nextLevel === "aal2",
+    roles,
+    doubleAuthentificationActive,
+    doubleAuthentificationValidee,
   };
 });
 
@@ -48,8 +61,8 @@ export const obtenirUtilisateur = cache(async (): Promise<UtilisateurConnecte | 
 export async function exigerUtilisateur(cheminRetour: string): Promise<UtilisateurConnecte> {
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect(`/connexion?suivant=${encodeURIComponent(cheminRetour)}`);
-  // Une session avec double authentification active mais non validée doit d'abord la valider.
-  if (utilisateur.doubleAuthentificationActive && utilisateur.niveau !== "aal2") {
+  // Une session avec double authentification exigée mais non validée doit d'abord saisir le code.
+  if (utilisateur.doubleAuthentificationActive && !utilisateur.doubleAuthentificationValidee) {
     redirect(`/connexion/double-authentification?suivant=${encodeURIComponent(cheminRetour)}`);
   }
   return utilisateur;

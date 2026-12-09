@@ -69,28 +69,23 @@ export default async function PageCompte({
         </div>
       </Carte>
 
-      <Carte>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <TitreCarte>Double authentification</TitreCarte>
-            <DescriptionCarte>
-              Un code temporaire sur votre téléphone, en plus du mot de passe.
-            </DescriptionCarte>
+      {utilisateur.doubleAuthentificationActive ? (
+        <Carte>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <TitreCarte>Double authentification</TitreCarte>
+              <DescriptionCarte>
+                À chaque connexion, un code à 6 chiffres est envoyé à {utilisateur.email}. Il est
+                obligatoire pour l&apos;espace d&apos;administration.
+              </DescriptionCarte>
+            </div>
+            <Badge ton="succes">
+              <ShieldCheck className="size-3.5" aria-hidden />
+              Active
+            </Badge>
           </div>
-          {utilisateur.doubleAuthentificationActive ? (
-            <Badge ton="succes">Active</Badge>
-          ) : (
-            <Badge>Inactive</Badge>
-          )}
-        </div>
-        <Link
-          href="/compte/securite"
-          className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-marque hover:underline"
-        >
-          <ShieldCheck className="size-4" aria-hidden />
-          Gérer la double authentification
-        </Link>
-      </Carte>
+        </Carte>
+      ) : null}
 
       {codesPin.length > 0 ? (
         <Carte>

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Crée le premier compte Super Admin de la production (à lancer une seule fois).
 // Les clés sont lues dans restoeat.env et ne sont jamais affichées. Aucun mot de passe n'est créé :
-// la personne choisit le sien avec « Mot de passe oublié », puis active la double authentification
-// à sa première connexion (obligatoire pour l'administration).
+// la personne choisit le sien avec « Mot de passe oublié », puis se connecte avec le code
+// à 6 chiffres reçu par e-mail (double authentification obligatoire pour l'administration).
 // Usage : node scripts/production/creer-super-admin.mjs <email> <prénom> <nom> [chemin vers restoeat.env]
 import { lireFichierEnv } from "./env.mjs";
 
@@ -53,5 +53,5 @@ if (!role.ok) {
 }
 console.log(`Super Admin créé : ${email.toLowerCase()}`);
 console.log(
-  "Étapes suivantes : « Mot de passe oublié » sur la page de connexion, puis activer la double authentification.",
+  "Étapes suivantes : « Mot de passe oublié » sur la page de connexion, puis saisir le code reçu par e-mail à chaque connexion.",
 );
