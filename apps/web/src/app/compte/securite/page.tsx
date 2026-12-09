@@ -35,7 +35,7 @@ export default async function PageSecurite({
       <Carte>
         <TitreCarte>Application d&apos;authentification</TitreCarte>
         <DescriptionCarte>
-          À chaque connexion, Restoeat vous demandera un code à 6 chiffres affiché par votre
+          À chaque connexion, Eatresto vous demandera un code à 6 chiffres affiché par votre
           téléphone.
         </DescriptionCarte>
         <div className="mt-4">

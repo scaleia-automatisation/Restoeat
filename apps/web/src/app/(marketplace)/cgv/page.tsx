@@ -10,7 +10,7 @@ export default async function PageCgv() {
   return (
     <PageLegale titre="Conditions générales de vente (abonnements restaurants)">
       <p>
-        Ces conditions s&apos;appliquent aux abonnements Restoeat souscrits par les restaurants
+        Ces conditions s&apos;appliquent aux abonnements Eatresto souscrits par les restaurants
         (professionnels) auprès de {infos.raisonSociale}. Elles complètent les{" "}
         <Link href="/cgu">conditions générales d&apos;utilisation</Link>.
       </p>
@@ -38,7 +38,7 @@ export default async function PageCgv() {
         <li>
           Le paiement se fait par carte bancaire avec renouvellement automatique (abonnements en
           euros), ou manuellement par Mobile Money (Orange Money, Wave) ou virement. Un paiement
-          manuel n&apos;est pris en compte qu&apos;après sa confirmation par Restoeat.
+          manuel n&apos;est pris en compte qu&apos;après sa confirmation par Eatresto.
         </li>
       </ul>
       <h2>3. Retard de paiement et suspension</h2>
@@ -66,13 +66,13 @@ export default async function PageCgv() {
           messages promotionnels qu&apos;aux clients qui y ont consenti.
         </li>
         <li>
-          Restoeat n&apos;est pas un logiciel de caisse certifié : le restaurant vérifie les
+          Eatresto n&apos;est pas un logiciel de caisse certifié : le restaurant vérifie les
           exigences fiscales de son pays.
         </li>
       </ul>
-      <h2>6. Engagements de Restoeat</h2>
+      <h2>6. Engagements de Eatresto</h2>
       <p>
-        Restoeat héberge les données de manière sécurisée, les sauvegarde chaque jour, isole
+        Eatresto héberge les données de manière sécurisée, les sauvegarde chaque jour, isole
         strictement les données de chaque restaurant et assure un support aux heures ouvrées. Sa
         responsabilité est limitée au montant payé par le restaurant au cours des douze derniers
         mois, sauf faute lourde.

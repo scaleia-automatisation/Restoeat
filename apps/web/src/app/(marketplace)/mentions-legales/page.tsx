@@ -52,14 +52,14 @@ export default async function PageMentionsLegales() {
       </ul>
       <h2>Restaurants présents sur la marketplace</h2>
       <p>
-        Chaque restaurant présenté sur Restoeat est une entreprise indépendante. Il est seul
+        Chaque restaurant présenté sur Eatresto est une entreprise indépendante. Il est seul
         responsable de sa carte, de ses prix, de la préparation, de la livraison éventuelle et de
-        l&apos;encaissement de ses commandes. Restoeat fournit l&apos;outil de commande et
+        l&apos;encaissement de ses commandes. Eatresto fournit l&apos;outil de commande et
         n&apos;intervient pas dans le paiement.
       </p>
       <h2>Propriété intellectuelle</h2>
       <p>
-        Le logiciel Restoeat, sa marque et ses contenus sont protégés. Les photos, logos et textes
+        Le logiciel Eatresto, sa marque et ses contenus sont protégés. Les photos, logos et textes
         des restaurants restent la propriété de chaque restaurant, qui garantit en avoir les droits.
       </p>
     </PageLegale>

@@ -42,7 +42,7 @@ export async function demarrerActivation(): Promise<Resultat<ActivationEnCours>>
 
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
-    friendlyName: `Restoeat ${new Date().toISOString().slice(0, 10)}`,
+    friendlyName: `Eatresto ${new Date().toISOString().slice(0, 10)}`,
   });
   if (error || !data)
     return echec("SERVICE_INDISPONIBLE", "L'activation n'a pas pu démarrer. Réessayez.");

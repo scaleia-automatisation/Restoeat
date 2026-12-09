@@ -385,7 +385,7 @@ async function confirmerParEmail(resultat: {
       `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue.`,
       `Suivez sa préparation ici : ${lien}`,
       "",
-      "Merci et à bientôt sur Restoeat.",
+      "Merci et à bientôt sur Eatresto.",
     ].join("\n"),
   });
 }

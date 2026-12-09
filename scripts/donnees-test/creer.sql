@@ -204,7 +204,7 @@ insert into public.regles_impression (restaurant_id, imprimante_id, document, de
 
 -- Vitrine et commande en ligne sur la marketplace.
 update public.restaurants set presence_marketplace = 'commande',
-  description_vitrine = 'Restaurant de démonstration pour les tests Restoeat. Ne pas commander pour de vrai.'
+  description_vitrine = 'Restaurant de démonstration pour les tests Eatresto. Ne pas commander pour de vrai.'
 where id = pg_temp.id('bistrot');
 select public.definir_cuisines_restaurant(pg_temp.id('bistrot'),
   array(select id from public.categories_cuisine order by position, nom limit 2));

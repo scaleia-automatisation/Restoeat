@@ -28,7 +28,7 @@ export default async function PageMesCommandes() {
         </Link>
         <h1 className="text-2xl font-bold">Mes commandes</h1>
         <p className="mt-1 text-texte-doux">
-          Les commandes passées sur Restoeat en étant connecté, en ligne ou depuis une table.
+          Les commandes passées sur Eatresto en étant connecté, en ligne ou depuis une table.
         </p>
       </div>
       {commandes.length === 0 ? (

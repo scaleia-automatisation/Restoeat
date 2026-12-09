@@ -42,7 +42,7 @@ export async function creerRestaurant(
     if (error?.message.includes("Nombre maximal")) {
       return erreurSimple(
         "LIMITE_ATTEINTE",
-        "Vous avez atteint le nombre maximal de restaurants. Contactez le support Restoeat.",
+        "Vous avez atteint le nombre maximal de restaurants. Contactez le support Eatresto.",
         valeurs,
       );
     }

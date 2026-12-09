@@ -26,7 +26,7 @@ export function CodeAppairage({
           </p>
           <p className="mt-2 text-sm text-texte-doux">
             Sur la tablette ou la télévision, ouvrez l&apos;adresse <strong>/appareil</strong> de
-            Restoeat. Ce code est valable 10 minutes et ne sert qu&apos;une fois.
+            Eatresto. Ce code est valable 10 minutes et ne sert qu&apos;une fois.
           </p>
         </div>
       ) : null}

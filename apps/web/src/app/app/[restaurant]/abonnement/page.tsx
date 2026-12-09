@@ -92,7 +92,7 @@ export default async function PageAbonnement({
           </DescriptionCarte>
         </Carte>
       ) : (
-        <Alerte ton="danger">Aucun abonnement trouvé. Contactez le support Restoeat.</Alerte>
+        <Alerte ton="danger">Aucun abonnement trouvé. Contactez le support Eatresto.</Alerte>
       )}
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -127,7 +127,7 @@ export default async function PageAbonnement({
         <TitreCarte>Payer par Mobile Money ou virement</TitreCarte>
         <DescriptionCarte>
           Indiquez le nom de votre restaurant en référence. L&apos;abonnement est prolongé dès que
-          l&apos;équipe Restoeat a confirmé la réception du paiement.
+          l&apos;équipe Eatresto a confirmé la réception du paiement.
         </DescriptionCarte>
         {coordonnees.orangeMoney || coordonnees.wave || coordonnees.virement ? (
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
@@ -152,7 +152,7 @@ export default async function PageAbonnement({
           </dl>
         ) : (
           <p className="mt-4 text-sm text-texte-doux">
-            Les coordonnées de paiement seront bientôt affichées ici. Contactez le support Restoeat
+            Les coordonnées de paiement seront bientôt affichées ici. Contactez le support Eatresto
             pour payer votre abonnement.
           </p>
         )}

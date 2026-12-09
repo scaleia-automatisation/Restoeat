@@ -50,7 +50,7 @@ insert into public.commandes (restaurant_id, numero, jour_service, mode, origine
 -- 2. Informations légales : lisibles par tous.
 set local role anon;
 set local request.jwt.claims = '{}';
-select is(public.informations_legales() ->> 'raison_sociale', 'Restoeat', 'Les mentions légales sont publiques');
+select is(public.informations_legales() ->> 'raison_sociale', 'Eatresto', 'Les mentions légales sont publiques');
 select ok(public.informations_legales() ? 'contact_support', 'Avec le contact du support');
 
 -- 3. Demandes RGPD : dépôt public, limité, suivi par le Super Admin.

@@ -41,7 +41,7 @@ export default async function PageConnexion({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Connexion</h1>
-        <p className="mt-1 text-texte-doux">Accédez à votre espace Restoeat.</p>
+        <p className="mt-1 text-texte-doux">Accédez à votre espace Eatresto.</p>
       </div>
       {info ? <Alerte ton={info.ton}>{info.texte}</Alerte> : null}
       <FormulaireConnexion

@@ -71,7 +71,7 @@ export function BandeauConsentement() {
       className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-2xl flex-col gap-3 rounded-2xl border border-bordure bg-surface p-4 text-sm shadow-lg sm:flex-row sm:items-center"
     >
       <p className="flex-1">
-        Restoeat n&apos;utilise que des cookies nécessaires. Acceptez-vous que votre navigateur nous
+        Eatresto n&apos;utilise que des cookies nécessaires. Acceptez-vous que votre navigateur nous
         envoie des rapports d&apos;erreurs anonymes ?{" "}
         <Link href="/cookies" className="text-marque hover:underline">
           En savoir plus

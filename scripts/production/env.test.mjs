@@ -37,9 +37,9 @@ test("accepte une configuration de production complète", () => {
     NEXT_PUBLIC_SUPABASE_URL: "https://abcdefgh.supabase.co",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
     SUPABASE_SECRET_KEY: "sb_secret_x",
-    NEXT_PUBLIC_APP_URL: "https://restoeat.app",
+    NEXT_PUBLIC_APP_URL: "https://eatresto.com",
     RESEND_API_KEY: "re_x",
-    EMAIL_FROM: "Restoeat <bonjour@restoeat.app>",
+    EMAIL_FROM: "Eatresto <bonjour@eatresto.com>",
   });
   assert.deepEqual(problemes, []);
   assert.ok(avertissements.length > 0);

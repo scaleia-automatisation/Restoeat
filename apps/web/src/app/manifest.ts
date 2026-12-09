@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** Manifeste d'application (ajout à l'écran d'accueil) avec les icônes Eatresto. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Restoeat",
-    short_name: "Restoeat",
+    name: "Eatresto",
+    short_name: "Eatresto",
     description: "Gestion des commandes et des opérations des restaurants.",
     start_url: "/",
     display: "standalone",

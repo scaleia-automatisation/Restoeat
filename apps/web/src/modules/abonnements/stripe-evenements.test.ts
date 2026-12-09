@@ -20,7 +20,7 @@ function facture(modifs: Record<string, unknown> = {}): Stripe.Invoice {
 }
 
 describe("paiementDepuisFacture", () => {
-  it("lit une facture d'abonnement Restoeat payée", () => {
+  it("lit une facture d'abonnement Eatresto payée", () => {
     expect(paiementDepuisFacture(facture())).toEqual({
       restaurantId: RESTAURANT,
       factureId: "in_123",

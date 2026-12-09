@@ -24,7 +24,7 @@ export default function PageCookies() {
   return (
     <PageLegale titre="Cookies et consentement">
       <p>
-        Restoeat n&apos;utilise ni cookie publicitaire, ni mesure d&apos;audience, ni réseau social.
+        Eatresto n&apos;utilise ni cookie publicitaire, ni mesure d&apos;audience, ni réseau social.
         Les cookies ci-dessous sont nécessaires au fonctionnement du service et ne demandent pas de
         consentement. Le panier et les préférences d&apos;affichage sont gardés dans votre
         navigateur (stockage local) et ne sont pas transmis.

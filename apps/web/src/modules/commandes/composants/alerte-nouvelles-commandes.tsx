@@ -116,7 +116,7 @@ export function AlerteNouvellesCommandes({
           arrivees.length === 1
             ? `Nouvelle commande n° ${arrivees[0]!.numero}`
             : `${arrivees.length} nouvelles commandes`,
-          { body: "Ouvrez Restoeat pour la prendre en charge.", tag: `restoeat-${restaurantId}` },
+          { body: "Ouvrez Eatresto pour la prendre en charge.", tag: `restoeat-${restaurantId}` },
         );
       }
     }
