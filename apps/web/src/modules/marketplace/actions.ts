@@ -103,6 +103,50 @@ export async function enregistrerVitrine(
   return { ok: true, message: "Vitrine enregistrée." };
 }
 
+// -----------------------------------------------------------------------------
+// Produit vedette de la bannière « à la une » (R17.11) : choisi par le restaurant
+// -----------------------------------------------------------------------------
+export async function choisirProduitVedette(
+  restaurantId: string,
+  produitsProposes: string[],
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["produit_vedette"]);
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
+  const choix = String(formData.get("produit_vedette") ?? "");
+  // « » : choix automatique. Sinon, un des produits en ligne proposés (la base revérifie
+  // qu'il appartient bien au restaurant).
+  if (choix !== "" && !produitsProposes.includes(choix)) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      "Choisissez un produit de votre carte en ligne.",
+      valeurs,
+    );
+  }
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("restaurants")
+    .update({ produit_vedette_id: choix || null })
+    .eq("id", restaurantId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple(
+      error?.code === "22023" ? "DONNEES_INVALIDES" : "SERVICE_INDISPONIBLE",
+      error?.code === "22023" ? error.message : "Enregistrement impossible.",
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return {
+    ok: true,
+    message: choix
+      ? "Produit vedette enregistré."
+      : "Produit vedette choisi automatiquement (premier produit en ligne avec photo).",
+  };
+}
+
 export async function ajouterPhotoVitrine(
   restaurantId: string,
   _etat: EtatFormulaire,

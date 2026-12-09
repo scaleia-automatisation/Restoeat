@@ -41,6 +41,12 @@ test.describe("marketplace : découverte et vitrines", () => {
         {
           restaurant_id: restaurant.id,
           categorie_id: categorie!.id,
+          nom: "Yassa poulet",
+          prix: 3000,
+        },
+        {
+          restaurant_id: restaurant.id,
+          categorie_id: categorie!.id,
           nom: "Repas du personnel",
           prix: 500,
           visible_marketplace: false,
@@ -77,6 +83,18 @@ test.describe("marketplace : découverte et vitrines", () => {
     await expect(vitrine.getByText("Vitrine enregistrée.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Voir ma vitrine" })).toBeVisible();
     await expect(page.getByText("Activez le click & collect ou la livraison")).toBeVisible();
+
+    // 2 bis. Il choisit son produit vedette pour la bannière « à la une » (produits en ligne seulement).
+    const vedette = page.getByRole("form", { name: "Produit vedette" });
+    await expect(vedette.getByLabel("Automatique")).toBeChecked();
+    await expect(vedette).not.toContainText("Repas du personnel");
+    await vedette.getByLabel(/Yassa poulet/).check();
+    await vedette.getByRole("button", { name: "Enregistrer le produit vedette" }).click();
+    await expect(vedette.getByText("Produit vedette enregistré.")).toBeVisible();
+    await page.reload();
+    await expect(
+      page.getByRole("form", { name: "Produit vedette" }).getByLabel(/Yassa poulet/),
+    ).toBeChecked();
 
     // 3. Un visiteur le trouve par son nom (sans accents), puis par sa cuisine.
     await visiteur.goto("/");
@@ -134,6 +152,13 @@ test.describe("marketplace : découverte et vitrines", () => {
     await expect(une.getByText(`${nom} est à la une.`)).toBeVisible();
 
     await visiteur.goto("/");
-    await expect(visiteur.getByRole("list", { name: "Restaurants à la une" })).toContainText(nom);
+    // Avec un produit en ligne, le restaurant à la une est dans la bannière « Les plats à la une »,
+    // avec le produit vedette qu'il a choisi ; la bannière mène à la fiche du produit.
+    const banniere = visiteur.getByRole("list", { name: "Produits à la une" });
+    const carte = banniere.getByRole("link", { name: new RegExp(nom) });
+    await expect(carte).toContainText("Yassa poulet");
+    await expect(carte).toContainText(/3\s000\sFCFA/);
+    await carte.click();
+    await expect(visiteur.getByRole("heading", { level: 1, name: "Yassa poulet" })).toBeVisible();
   });
 });

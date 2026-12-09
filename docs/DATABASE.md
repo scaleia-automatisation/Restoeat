@@ -165,6 +165,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | logo_chemin, couverture_chemin | text | |
 | couleur_principale | text | personnalisation |
 | presence_marketplace | enum `aucune`, `vitrine`, `commande` | |
+| produit_vedette_id | uuid null | produit de la bannière « à la une », choisi par le restaurant (forcément le sien) |
 | commandes_en_ligne_fermees_jusqu_au | timestamptz null | fermeture immédiate sans fermer la vitrine |
 
 **parametres_restaurants** : un par restaurant, colonnes typées
@@ -530,7 +531,7 @@ Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 - **restaurants_cuisines** : `restaurant_id`, `categorie_cuisine_id` (trois au plus, via `public.definir_cuisines_restaurant`).
 - `restaurants.description_vitrine` ; `presence_marketplace` et la description sont modifiables avec « parametres.modifier ».
 - **photos_vitrine** : `chemin` (dossier du restaurant), `legende`, `position` ; huit au plus.
-- **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin`, `produit_id` (produit vedette de la bannière, forcément du même restaurant ; facultatif) (Super Admin).
+- **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin`, `produit_id` (produit vedette de la bannière, forcément du même restaurant ; facultatif, utilisé seulement si le restaurant n'a pas choisi le sien dans `restaurants.produit_vedette_id`) (Super Admin).
 - Lecture publique (rôle `anon`) : `public.marketplace_accueil()`, `public.marketplace_restaurants(recherche, cuisine, ville, latitude, longitude, ouverts_seulement, limite)` (recherche sans accents, distance en km, à la une en premier), `public.vitrine_restaurant(slug)`, `public.produit_vitrine(slug, produit)`. Visibles : restaurants `actif` avec une présence autre que `aucune`.
 - `prive.elements_indisponibles` : même calcul que `public.elements_indisponibles`, sans filtre d'accès, réservé à ces fonctions.
 
