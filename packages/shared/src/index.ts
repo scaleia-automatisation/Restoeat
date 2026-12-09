@@ -18,3 +18,4 @@ export * from "./impression/escpos";
 export * from "./impression/etiquettes";
 export * from "./rapport";
 export * from "./schemas/legal";
+export * from "./emails";

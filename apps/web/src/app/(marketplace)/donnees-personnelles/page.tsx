@@ -36,11 +36,9 @@ export default async function PageDonneesPersonnelles() {
       <Carte>
         <FormulaireDemandeRgpd connecte={Boolean(utilisateur)} />
       </Carte>
-      {adresse ? (
-        <p className="text-sm text-texte-doux">
-          Vous pouvez aussi écrire à <a href={`mailto:${adresse}`}>{adresse}</a>.
-        </p>
-      ) : null}
+      <p className="text-sm text-texte-doux">
+        Vous pouvez aussi écrire à <a href={`mailto:${adresse}`}>{adresse}</a>.
+      </p>
     </PageLegale>
   );
 }

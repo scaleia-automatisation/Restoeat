@@ -53,9 +53,19 @@ Sans clés Stripe, seul le paiement manuel (Orange Money, Wave, virement) est pr
 
 ## 5. E-mails (Resend)
 
-1. Ajouter le domaine d'envoi dans Resend et créer chez le registraire les enregistrements SPF, DKIM et DMARC indiqués.
-2. `RESEND_API_KEY` et `EMAIL_FROM` (par exemple `Restoeat <bonjour@<domaine>>`).
-3. Configurer le SMTP de Supabase avec Resend (hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API).
+1. Le domaine des e-mails est **eatresto.com** (déjà vérifié dans Resend, région UE). Il est défini à un seul endroit, `DOMAINE_EMAIL_PAR_DEFAUT` dans `packages/shared/src/emails.ts`, et peut être remplacé sans toucher au code par la variable `EMAIL_DOMAINE`.
+2. `RESEND_API_KEY` (obligatoire). `EMAIL_FROM` est facultative : sans elle, l'expéditeur est `Restoeat <bonjour@eatresto.com>` (nom affiché réglable avec `EMAIL_FROM_NAME`). Si elle est définie, elle doit utiliser le même domaine.
+3. Configurer le SMTP de Supabase avec Resend (hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API, expéditeur `bonjour@eatresto.com`, nom `Restoeat`) : les e-mails de confirmation, d'invitation et de mot de passe partent alors de la même adresse.
+4. Boîtes de réception (à créer chez votre hébergeur de messagerie ou en redirection) :
+
+| Adresse | Reçoit |
+| --- | --- |
+| `bonjour@eatresto.com` | adresse générale, expéditeur par défaut, messages des clients |
+| `restaurants@eatresto.com` | messages des restaurants, réponses au chiffre du jour, support de l'espace restaurant |
+| `recrutement@eatresto.com` | candidatures |
+| `commande@eatresto.com` | questions sur une commande (expéditeur et « Répondre à » des confirmations de commande) |
+
+Le formulaire public `/contact` envoie chaque message à la bonne boîte selon l'objet choisi, avec l'adresse du visiteur en « Répondre à » (au plus 3 messages par adresse et par jour, 60 par heure au total).
 
 ## 6. Suivi des erreurs (Sentry, facultatif)
 

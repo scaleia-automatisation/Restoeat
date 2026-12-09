@@ -15,6 +15,10 @@ export default function LayoutMarketplace({ children }: { children: React.ReactN
           <Link href="/inscription" className="text-marque hover:underline">
             Inscrire mon restaurant
           </Link>
+          {" · "}
+          <Link href="/contact" className="text-marque hover:underline">
+            Nous contacter
+          </Link>
         </p>
         <LiensLegaux />
       </footer>

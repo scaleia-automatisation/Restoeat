@@ -44,6 +44,9 @@ export function lireFichierEnv(chemin) {
   return valeurs;
 }
 
+/** Domaine des e-mails par défaut (même valeur que DOMAINE_EMAIL_PAR_DEFAUT dans packages/shared). */
+export const DOMAINE_EMAIL_PAR_DEFAUT = "eatresto.com";
+
 /**
  * Règles de la production. Chaque règle renvoie null si tout va bien, sinon un message
  * qui ne contient jamais la valeur elle-même.
@@ -87,8 +90,16 @@ export const REGLES_PRODUCTION = [
     (v) => (v.startsWith("re_") ? null : "ne ressemble pas à une clé Resend (re_…)"),
   ],
   [
+    "EMAIL_DOMAINE",
+    false,
+    (v) =>
+      /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v.toLowerCase())
+        ? null
+        : "doit être un nom de domaine (ex. eatresto.com)",
+  ],
+  [
     "EMAIL_FROM",
-    true,
+    false,
     (v) =>
       /@/.test(v) && !/resend\.dev/.test(v)
         ? null
@@ -139,6 +150,11 @@ export function verifierProduction(valeurs) {
     }
     const message = regle(valeur);
     if (message) problemes.push(`${cle} ${message}`);
+  }
+  const domaine = (valeurs.EMAIL_DOMAINE || DOMAINE_EMAIL_PAR_DEFAUT).toLowerCase();
+  const domaineExpediteur = /@([^>\s]+)>?\s*$/.exec(valeurs.EMAIL_FROM ?? "")?.[1]?.toLowerCase();
+  if (domaineExpediteur && domaineExpediteur !== domaine) {
+    problemes.push(`EMAIL_FROM n'utilise pas le domaine des e-mails (${domaine})`);
   }
   if (Boolean(valeurs.STRIPE_SECRET_KEY) !== Boolean(valeurs.STRIPE_WEBHOOK_SECRET)) {
     problemes.push("STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET vont ensemble");

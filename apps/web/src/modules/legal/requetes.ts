@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { adresseRestoeat } from "@/lib/email";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 /** Informations de l'éditeur affichées dans les pages légales (modifiables par le Super Admin). */
@@ -15,7 +16,8 @@ export interface InformationsLegales {
   emailDonnees: string | null;
   hebergeur: string | null;
   hebergeurDonnees: string | null;
-  contactSupport: { nom: string; email: string | null; telephone: string | null };
+  /** E-mail du support : celui des paramètres, sinon bonjour@ sur le domaine Restoeat. */
+  contactSupport: { nom: string; email: string; telephone: string | null };
 }
 
 const texte = (valeur: unknown): string | null =>
@@ -40,14 +42,14 @@ export const informationsLegales = cache(async (): Promise<InformationsLegales> 
     hebergeurDonnees: texte(v.hebergeur_donnees),
     contactSupport: {
       nom: texte(contact.nom) ?? "Restoeat",
-      email: texte(contact.email),
+      email: texte(contact.email) ?? adresseRestoeat("bonjour"),
       telephone: texte(contact.telephone),
     },
   };
 });
 
 /** Adresse à laquelle écrire pour les données personnelles. */
-export function adresseDonnees(infos: InformationsLegales): string | null {
+export function adresseDonnees(infos: InformationsLegales): string {
   return infos.emailDonnees ?? infos.emailContact ?? infos.contactSupport.email;
 }
 
