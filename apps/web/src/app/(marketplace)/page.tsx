@@ -3,12 +3,14 @@ import { ChefHat } from "lucide-react";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
 import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
+import { FiltresCuisines } from "@/modules/marketplace/composants/filtres-cuisines";
 import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
-import { accueilMarketplace } from "@/modules/marketplace/requetes";
+import { lienListe } from "@/modules/marketplace/pagination";
+import { accueilMarketplace, rechercherRestaurants } from "@/modules/marketplace/requetes";
 
 export default async function Accueil() {
-  const accueil = await accueilMarketplace();
+  const [accueil, tous] = await Promise.all([accueilMarketplace(), rechercherRestaurants({})]);
   const cuisines = accueil.cuisines.filter((cuisine) => cuisine.restaurants > 0);
   // Les restaurants à la une avec un produit vedette sont dans la bannière ; les autres, dans la liste.
   const aLaUne = accueil.mis_en_avant.filter((restaurant) => restaurant.produit === null);
@@ -77,17 +79,11 @@ export default async function Accueil() {
           <h2 id="titre-cuisines" className="text-xl font-semibold">
             Cuisines
           </h2>
-          <nav aria-label="Cuisines" className="flex flex-wrap gap-2">
-            {cuisines.map((cuisine) => (
-              <Link
-                key={cuisine.slug}
-                href={`/restaurants?cuisine=${cuisine.slug}`}
-                className="rounded-full border border-bordure bg-surface px-4 py-2 text-sm hover:border-marque"
-              >
-                {cuisine.nom} <span className="text-texte-doux">({cuisine.restaurants})</span>
-              </Link>
-            ))}
-          </nav>
+          <FiltresCuisines
+            cuisines={cuisines}
+            total={tous.length}
+            lien={(slug) => lienListe({ cuisine: slug })}
+          />
         </section>
       ) : null}
 

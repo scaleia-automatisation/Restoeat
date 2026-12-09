@@ -4,7 +4,16 @@ import { Carte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
 import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
 import { CarteRestaurant } from "@/modules/marketplace/composants/carte-restaurant";
+import { FiltresCuisines } from "@/modules/marketplace/composants/filtres-cuisines";
 import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
+import { PaginationListe } from "@/modules/marketplace/composants/pagination-liste";
+import {
+  RESTAURANTS_PAR_PAGE,
+  lienListe,
+  nombreDePages,
+  pageCourante,
+  type ParametresListe,
+} from "@/modules/marketplace/pagination";
 import { accueilMarketplace, rechercherRestaurants } from "@/modules/marketplace/requetes";
 
 export const metadata: Metadata = { title: "Restaurants" };
@@ -35,7 +44,8 @@ export default async function PageRestaurants({
   const longitude = coordonnee(parametres.lng, 180);
   const position = latitude !== undefined && longitude !== undefined;
 
-  const [accueil, restaurants] = await Promise.all([
+  const filtre = Boolean(cuisine || recherche || ville || ouverts || position);
+  const [accueil, restaurants, tous] = await Promise.all([
     accueilMarketplace(),
     rechercherRestaurants({
       recherche,
@@ -45,9 +55,25 @@ export default async function PageRestaurants({
       latitude: position ? latitude : undefined,
       longitude: position ? longitude : undefined,
     }),
+    // Nombre total pour la puce « Tous » : la liste elle-même quand rien n'est filtré.
+    filtre ? rechercherRestaurants({}) : null,
   ]);
   const cuisineChoisie = accueil.cuisines.find((c) => c.slug === cuisine);
-  const filtre = Boolean(cuisine || recherche || ville || ouverts || position);
+  const total = (tous ?? restaurants).length;
+
+  // Filtres conservés dans les liens (puces de cuisine et pagination).
+  const filtres: ParametresListe = {
+    q: recherche,
+    ville,
+    cuisine,
+    ouvert: ouverts,
+    lat: position ? latitude : undefined,
+    lng: position ? longitude : undefined,
+  };
+  const pages = nombreDePages(restaurants.length);
+  const page = pageCourante(texte(parametres.page, 6), restaurants.length);
+  const debut = (page - 1) * RESTAURANTS_PAR_PAGE;
+  const affiches = restaurants.slice(debut, debut + RESTAURANTS_PAR_PAGE);
 
   return (
     <>
@@ -74,7 +100,13 @@ export default async function PageRestaurants({
           ) : null}
         </div>
       </Carte>
-      {filtre ? null : <BanniereVedettes restaurants={accueil.mis_en_avant} />}
+      <FiltresCuisines
+        cuisines={accueil.cuisines}
+        total={total}
+        active={cuisineChoisie ? cuisine : ""}
+        lien={(slug) => lienListe({ ...filtres, cuisine: slug })}
+      />
+      {filtre || page > 1 ? null : <BanniereVedettes restaurants={accueil.mis_en_avant} />}
       <div aria-live="polite">
         {restaurants.length === 0 ? (
           <p className="text-sm text-texte-doux">
@@ -84,18 +116,28 @@ export default async function PageRestaurants({
           // Même style de titre que « Les plats à la une » (bannière des vedettes).
           <h2 className="text-xl font-semibold">
             {`${restaurants.length} restaurant${restaurants.length > 1 ? "s" : ""}`}
+            {pages > 1 ? (
+              <span className="ml-2 text-sm font-normal text-texte-doux">
+                {`· page ${page} sur ${pages}`}
+              </span>
+            ) : null}
           </h2>
         )}
       </div>
       {restaurants.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Résultats">
-          {restaurants.map((restaurant) => (
+        // 2 par rangée sur téléphone, 3 sur tablette, 4 sur ordinateur (16 = 4 rangées de 4).
+        <ul
+          className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+          aria-label="Résultats"
+        >
+          {affiches.map((restaurant) => (
             <li key={restaurant.slug}>
               <CarteRestaurant restaurant={restaurant} />
             </li>
           ))}
         </ul>
       ) : null}
+      <PaginationListe page={page} pages={pages} lien={(n) => lienListe({ ...filtres, page: n })} />
     </>
   );
 }

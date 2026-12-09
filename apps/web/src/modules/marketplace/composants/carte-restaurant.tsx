@@ -9,21 +9,25 @@ export function CarteRestaurant({ restaurant }: { restaurant: RestaurantTrouve }
   return (
     <Link
       href={`/restaurants/${restaurant.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-bordure bg-surface shadow-sm transition hover:shadow-md"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface shadow-sm transition hover:shadow-md"
     >
-      <div className="relative h-32 bg-surface-relief">
+      <div className="relative h-24 bg-surface-relief sm:h-32">
         <ImagePublique chemin={restaurant.couverture_chemin} className="h-full w-full" />
         <ImagePublique
           chemin={restaurant.logo_chemin}
-          className="absolute bottom-2 left-3 size-12 rounded-xl border-2 border-surface bg-white object-contain"
+          className="absolute bottom-2 left-2 size-10 rounded-xl sm:left-3 sm:size-12 border-2 border-surface bg-white object-contain"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <span className="text-base font-semibold group-hover:text-marque">{restaurant.nom}</span>
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+        <span className="text-sm font-semibold group-hover:text-marque sm:text-base">
+          {restaurant.nom}
+        </span>
         {restaurant.cuisines.length > 0 ? (
-          <span className="text-sm text-texte-doux">{restaurant.cuisines.join(" · ")}</span>
+          <span className="text-xs text-texte-doux sm:text-sm">
+            {restaurant.cuisines.join(" · ")}
+          </span>
         ) : null}
-        <span className="mt-auto flex flex-wrap items-center gap-2 text-sm">
+        <span className="mt-auto flex flex-wrap items-center gap-1.5 text-xs sm:gap-2 sm:text-sm">
           {restaurant.ouvert ? <Badge ton="succes">Ouvert</Badge> : <Badge>Fermé</Badge>}
           {restaurant.commande_en_ligne ? <Badge ton="info">Commande en ligne</Badge> : null}
           {restaurant.mis_en_avant ? <Badge ton="premium">À la une</Badge> : null}

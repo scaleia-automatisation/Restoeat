@@ -66,8 +66,12 @@ export interface RestaurantTrouve {
   mis_en_avant: boolean;
 }
 
+/** Plafond de la fonction marketplace_restaurants ; la page découpe ensuite par 16. */
+export const LIMITE_RECHERCHE = 200;
+
 export async function rechercherRestaurants(
   filtres: FiltresRecherche,
+  limite = LIMITE_RECHERCHE,
 ): Promise<RestaurantTrouve[]> {
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("marketplace_restaurants", {
@@ -77,7 +81,7 @@ export async function rechercherRestaurants(
     latitude_client: filtres.latitude ?? null,
     longitude_client: filtres.longitude ?? null,
     ouverts_seulement: filtres.ouverts ?? false,
-    limite: 60,
+    limite,
   });
   return ((data ?? []) as RestaurantTrouve[]).map((r) => ({
     ...r,
