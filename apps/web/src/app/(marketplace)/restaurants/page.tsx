@@ -75,11 +75,18 @@ export default async function PageRestaurants({
         </div>
       </Carte>
       {filtre ? null : <BanniereVedettes restaurants={accueil.mis_en_avant} />}
-      <p className="text-sm text-texte-doux" aria-live="polite">
-        {restaurants.length === 0
-          ? "Aucun restaurant ne correspond à votre recherche."
-          : `${restaurants.length} restaurant${restaurants.length > 1 ? "s" : ""}`}
-      </p>
+      <div aria-live="polite">
+        {restaurants.length === 0 ? (
+          <p className="text-sm text-texte-doux">
+            Aucun restaurant ne correspond à votre recherche.
+          </p>
+        ) : (
+          // Même style de titre que « Les plats à la une » (bannière des vedettes).
+          <h2 className="text-xl font-semibold">
+            {`${restaurants.length} restaurant${restaurants.length > 1 ? "s" : ""}`}
+          </h2>
+        )}
+      </div>
       {restaurants.length > 0 ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Résultats">
           {restaurants.map((restaurant) => (
