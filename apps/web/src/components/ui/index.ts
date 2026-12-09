@@ -6,3 +6,4 @@ export * from "./tableau";
 export * from "./modale";
 export * from "./alerte";
 export * from "./selection";
+export * from "./champ-mot-de-passe";

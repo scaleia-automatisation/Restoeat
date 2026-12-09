@@ -1,38 +1,51 @@
-import { forwardRef, useId, type InputHTMLAttributes } from "react";
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export interface ChampProps extends InputHTMLAttributes<HTMLInputElement> {
   libelle: string;
   aide?: string;
   erreur?: string;
+  /** Élément placé à droite, dans le champ (ex. bouton afficher/masquer le mot de passe). */
+  suffixe?: ReactNode;
 }
 
 /** Champ de formulaire avec libellé, aide et message d'erreur reliés pour l'accessibilité. */
 export const Champ = forwardRef<HTMLInputElement, ChampProps>(function Champ(
-  { libelle, aide, erreur, className, id, ...props },
+  { libelle, aide, erreur, suffixe, className, id, ...props },
   ref,
 ) {
   const idAuto = useId();
   const idChamp = id ?? idAuto;
   const idDescription = erreur ? `${idChamp}-erreur` : aide ? `${idChamp}-aide` : undefined;
+  const saisie = (
+    <input
+      ref={ref}
+      id={idChamp}
+      aria-invalid={erreur ? true : undefined}
+      aria-describedby={idDescription}
+      className={cn(
+        "h-11 rounded-xl border border-bordure bg-surface px-3.5 text-base text-texte",
+        "placeholder:text-texte-doux focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus",
+        erreur && "border-danger focus:border-danger",
+        suffixe && "w-full pr-12",
+        className,
+      )}
+      {...props}
+    />
+  );
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={idChamp} className="text-sm font-medium text-texte">
         {libelle}
       </label>
-      <input
-        ref={ref}
-        id={idChamp}
-        aria-invalid={erreur ? true : undefined}
-        aria-describedby={idDescription}
-        className={cn(
-          "h-11 rounded-xl border border-bordure bg-surface px-3.5 text-base text-texte",
-          "placeholder:text-texte-doux focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus",
-          erreur && "border-danger focus:border-danger",
-          className,
-        )}
-        {...props}
-      />
+      {suffixe ? (
+        <div className="relative">
+          {saisie}
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{suffixe}</div>
+        </div>
+      ) : (
+        saisie
+      )}
       {erreur ? (
         <p id={idDescription} className="text-sm text-danger">
           {erreur}

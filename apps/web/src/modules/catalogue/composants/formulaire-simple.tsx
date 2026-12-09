@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { Bouton, Champ, ChampMotDePasse, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
@@ -85,15 +85,26 @@ export function FormulaireSimple({
           }
           return (
             <div key={champ.name} className={champ.inputMode ? "w-32" : "min-w-40 flex-1"}>
-              <Champ
-                libelle={champ.libelle}
-                name={champ.name}
-                inputMode={champ.inputMode}
-                aide={champ.aide}
-                {...(champ.secret ? { type: "password", autoComplete: "off" } : {})}
-                defaultValue={champ.secret ? undefined : (saisies?.[champ.name] ?? champ.defaut)}
-                erreur={erreurChamp(etat, champ.name)}
-              />
+              {champ.secret ? (
+                <ChampMotDePasse
+                  nature="code"
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  inputMode={champ.inputMode}
+                  aide={champ.aide}
+                  autoComplete="off"
+                  erreur={erreurChamp(etat, champ.name)}
+                />
+              ) : (
+                <Champ
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  inputMode={champ.inputMode}
+                  aide={champ.aide}
+                  defaultValue={saisies?.[champ.name] ?? champ.defaut}
+                  erreur={erreurChamp(etat, champ.name)}
+                />
+              )}
             </div>
           );
         })}

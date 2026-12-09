@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Alerte, Bouton, Champ } from "@/components/ui";
+import { Alerte, Bouton, Champ, ChampMotDePasse } from "@/components/ui";
 import { sInscrire } from "../actions";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
@@ -39,19 +39,17 @@ export function FormulaireInscription() {
         defaultValue={etat?.valeurs?.email}
         erreur={erreurChamp(etat, "email")}
       />
-      <Champ
+      <ChampMotDePasse
         libelle="Mot de passe"
         name="motDePasse"
-        type="password"
         autoComplete="new-password"
         required
         aide="Au moins 10 caractères, avec des lettres et des chiffres."
         erreur={erreurChamp(etat, "motDePasse")}
       />
-      <Champ
+      <ChampMotDePasse
         libelle="Confirmer le mot de passe"
         name="confirmation"
-        type="password"
         autoComplete="new-password"
         required
         erreur={erreurChamp(etat, "confirmation")}

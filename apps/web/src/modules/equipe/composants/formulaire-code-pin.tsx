@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ } from "@/components/ui";
+import { Bouton, ChampMotDePasse } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
@@ -24,10 +24,10 @@ export function FormulaireCodePin({
     >
       <RetourFormulaire etat={etat} />
       <div className="flex flex-wrap items-end gap-3">
-        <Champ
+        <ChampMotDePasse
+          nature="code"
           libelle={`Code PIN pour ${restaurantNom}`}
           name="codePin"
-          type="password"
           inputMode="numeric"
           autoComplete="off"
           maxLength={6}
