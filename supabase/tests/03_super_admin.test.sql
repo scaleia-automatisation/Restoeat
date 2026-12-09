@@ -11,6 +11,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('eeeeeeee-0000-0000-0000-000000000005', 'admin@test.local', '{"prenom":"Admin"}');
 insert into public.utilisateurs_roles (utilisateur_id, role)
 values ('eeeeeeee-0000-0000-0000-000000000005', 'super_admin');
+-- Session de connexion dont le code de double authentification (e-mail) a été validé.
+insert into auth.sessions (id, user_id) values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
+insert into public.sessions_double_authentification (session_id, utilisateur_id)
+values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
@@ -31,7 +35,7 @@ select is((select count(*)::int from public.restaurants), 0,
 select throws_ok($$ select public.ouvrir_acces_support((select restaurant from ids), 'Assistance client', 'lecture', 30) $$,
   '42501', null, 'Sans double authentification, pas d''accès support');
 
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select is((public.admin_statistiques() ->> 'restaurants')::int, 1, 'Statistiques : 1 restaurant');
 select is((public.admin_statistiques() ->> 'utilisateurs')::int, 3, 'Statistiques : 3 utilisateurs');
 select is((select count(*)::int from public.restaurants), 1, 'Le Super Admin voit tous les restaurants');
@@ -78,7 +82,7 @@ set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","a
 select ok(not prive.a_permission((select restaurant from ids), 'parametres.modifier'),
   'Sans double authentification, l''accès support ne vaut rien');
 
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select lives_ok($$ select public.fermer_acces_support((select id from public.acces_support where revoque_le is null)) $$,
   'Il met fin à l''accès');
 select is((select count(*)::int from prive.restaurants_accessibles()), 0, 'Le restaurant n''est plus ouvert');
@@ -93,7 +97,7 @@ select is((select raison_sociale from public.restaurants), 'Chez Awa SARL',
 -- ---------------------------------------------------------------------------
 -- Un utilisateur ordinaire
 -- ---------------------------------------------------------------------------
-set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1","session_id":"bbbbbbbb-0000-0000-0000-000000000002"}';
 select throws_ok($$ select public.admin_statistiques() $$, '42501', null,
   'Un utilisateur ordinaire n''a pas accès aux statistiques');
 select is((select count(*)::int from public.acces_support), 0, 'Ni aux accès support');

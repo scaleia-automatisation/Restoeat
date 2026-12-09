@@ -63,7 +63,7 @@ Version : cadrage initial (décembre 2026). Ce document décrit l'architecture c
 | Icônes | lucide-react | Jeu d'icônes unique et cohérent. |
 | Validation | Zod | Mêmes schémas côté serveur, client et Print Bridge. |
 | Base de données | Supabase PostgreSQL | Relationnel solide, RLS natif, transactions, fonctions. |
-| Authentification | Supabase Auth (e-mail + mot de passe, lien magique, MFA TOTP pour le Super Admin) | Intégré aux politiques RLS. |
+| Authentification | Supabase Auth (e-mail + mot de passe, lien magique, code de double authentification envoyé par e-mail pour le Super Admin) | Intégré aux politiques RLS. |
 | Temps réel | Supabase Realtime **Broadcast sur canaux privés**, alimenté par des déclencheurs PostgreSQL | Plus robuste et plus scalable que l'écoute directe des tables ; un canal par restaurant, protégé par RLS. |
 | Fichiers | Supabase Storage | Images produits, logos. Chemins préfixés par l'identifiant du restaurant. |
 | Abonnements | Stripe Billing + Customer Portal | Factures, cartes, relances, impayés gérés par Stripe. |

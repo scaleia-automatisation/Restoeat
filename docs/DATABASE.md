@@ -558,7 +558,7 @@ Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_p
 
 | Fonction | Rôle |
 |---|---|
-| `prive.est_super_admin()` | Super Admin **et** double authentification active |
+| `prive.est_super_admin()` | Super Admin **et** session validée par le code envoyé par e-mail (`sessions_double_authentification`) |
 | `prive.restaurants_accessibles()` | Restaurants accessibles à l'utilisateur, hors restaurants suspendus ; inclut un accès support actif |
 | `prive.a_permission(restaurant_id, permission)` | Rôle + ajustements + fonctionnalité du plan |
 | `prive.fonctionnalite_active(restaurant_id, code)` | Plan + modules activés par le Super Admin |

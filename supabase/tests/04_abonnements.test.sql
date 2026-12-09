@@ -11,6 +11,10 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('eeeeeeee-0000-0000-0000-000000000005', 'admin@test.local', '{"prenom":"Admin"}');
 insert into public.utilisateurs_roles (utilisateur_id, role)
 values ('eeeeeeee-0000-0000-0000-000000000005', 'super_admin');
+-- Session de connexion dont le code de double authentification (e-mail) a été validé.
+insert into auth.sessions (id, user_id) values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
+insert into public.sessions_double_authentification (session_id, utilisateur_id)
+values ('eeeeeeee-0000-0000-0000-000000000005', 'eeeeeeee-0000-0000-0000-000000000005');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
@@ -61,7 +65,7 @@ set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","a
 select throws_ok($$ select public.admin_changer_formule((select awa from ids), 'essentielle') $$,
   '42501', null, 'Sans double authentification, le Super Admin ne change rien');
 
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select lives_ok($$ select public.admin_changer_formule((select awa from ids), 'essentielle') $$,
   'Le Super Admin passe le restaurant en Essentielle');
 select ok(not prive.fonctionnalite_active((select awa from ids), 'postes_preparation'),
@@ -105,7 +109,7 @@ select is((select count(*)::int from public.historique_suspensions where restaur
 
 -- Seul un paiement confirmé réactive (R2.6).
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal2"}';
+set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select throws_ok($$ select public.admin_changer_statut_restaurant((select bruno from ids), 'suspendu', '') $$,
   '22023', null, 'Suspendre exige un motif');
 select lives_ok($$ select public.admin_enregistrer_paiement((select bruno from ids), 32732, 'XAF', 'wave', 'W-9', 1) $$,

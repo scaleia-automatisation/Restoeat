@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cheminRedirectionSur } from "@restoeat/shared";
+import { DUREE_CODE_MINUTES, masquerEmail } from "@/lib/auth/double-authentification";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
+import { creerClientServeur } from "@/lib/supabase/serveur";
 import { FormulaireCodeDoubleAuthentification } from "@/modules/auth/composants/formulaire-code";
 
 export const metadata: Metadata = { title: "Double authentification" };
@@ -15,18 +17,37 @@ export default async function PageDoubleAuthentification({
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion");
   const destination = cheminRedirectionSur(suivant, "/compte");
-  if (!utilisateur.doubleAuthentificationActive || utilisateur.niveau === "aal2")
+  if (!utilisateur.doubleAuthentificationActive || utilisateur.doubleAuthentificationValidee)
     redirect(destination);
+
+  const supabase = await creerClientServeur();
+  const { data: codeEnCours } = await supabase.rpc("code_double_authentification_en_cours");
+  const adresse = utilisateur.email ? masquerEmail(utilisateur.email) : "votre adresse e-mail";
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Double authentification</h1>
         <p className="mt-1 text-texte-doux">
-          Saisissez le code affiché par votre application d&apos;authentification.
+          {codeEnCours ? (
+            <>
+              Saisissez le code à 6 chiffres envoyé à <strong>{adresse}</strong>. Il est valable{" "}
+              {DUREE_CODE_MINUTES} minutes.
+            </>
+          ) : (
+            <>
+              Pour terminer la connexion, recevez un code à 6 chiffres à <strong>{adresse}</strong>.
+            </>
+          )}
         </p>
       </div>
-      <FormulaireCodeDoubleAuthentification suivant={destination} />
+      <FormulaireCodeDoubleAuthentification
+        suivant={destination}
+        codeEnCours={codeEnCours === true}
+      />
+      <p className="text-sm text-texte-doux">
+        Pensez à regarder dans les courriers indésirables si l&apos;e-mail n&apos;arrive pas.
+      </p>
     </div>
   );
 }
