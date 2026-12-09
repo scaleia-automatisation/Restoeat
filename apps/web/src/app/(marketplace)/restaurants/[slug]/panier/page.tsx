@@ -5,6 +5,7 @@ import { Alerte } from "@/components/ui";
 import { formaterDateHeure } from "@/lib/dates";
 import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplace/actions";
 import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
+import { imagesProduits } from "@/modules/marketplace/images-produits";
 import { creneauxCommande, emplacementScanne, vitrine } from "@/modules/marketplace/requetes";
 
 export const metadata: Metadata = { title: "Panier" };
@@ -38,6 +39,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
     })),
   );
   const possible = modes.length > 0;
+  const images = imagesProduits(donnees.produits);
 
   return (
     <>
@@ -52,6 +54,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         <PanierEnLigne
           slug={slug}
           devise={restaurant.devise}
+          images={images}
           modes={[
             {
               mode: "sur_place",
@@ -71,6 +74,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         <PanierEnLigne
           slug={slug}
           devise={restaurant.devise}
+          images={images}
           modes={modes}
           passer={passerCommandeEnLigne.bind(null, slug)}
         />

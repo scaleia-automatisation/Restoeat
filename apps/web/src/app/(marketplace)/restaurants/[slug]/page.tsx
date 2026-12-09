@@ -7,7 +7,9 @@ import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
+import { RecapCommande } from "@/modules/marketplace/composants/recap-commande";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
+import { imagesProduits } from "@/modules/marketplace/images-produits";
 import {
   emplacementScanne,
   vitrine,
@@ -185,6 +187,13 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
         </section>
 
         <aside className="flex flex-col gap-4">
+          {commandeEnLigne ? (
+            <RecapCommande
+              slug={restaurant.slug}
+              devise={restaurant.devise}
+              images={imagesProduits(donnees.produits)}
+            />
+          ) : null}
           <Carte>
             <TitreCarte>Infos pratiques</TitreCarte>
             <ul className="mt-3 flex flex-col gap-2 text-sm">

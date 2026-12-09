@@ -11,6 +11,7 @@ import {
   usePanier,
   type LignePanier,
 } from "@/modules/marketplace/panier";
+import { VignettePlat } from "@/modules/marketplace/composants/vignette-plat";
 
 export type ResultatCommandeEnLigne = { ok: true; code: string } | { ok: false; message: string };
 
@@ -32,6 +33,7 @@ export function PanierEnLigne({
   devise,
   modes,
   emplacement = null,
+  images = {},
   passer,
 }: {
   slug: string;
@@ -39,6 +41,8 @@ export function PanierEnLigne({
   modes: ModeDisponible[];
   /** Table ou chevalet scanné (QR code). */
   emplacement?: string | null;
+  /** URL de l'image de chaque produit, par identifiant (vignettes du panier). */
+  images?: Record<string, string>;
   passer: (saisie: CommandeEnLigne) => Promise<ResultatCommandeEnLigne>;
 }) {
   const router = useRouter();
@@ -162,9 +166,10 @@ export function PanierEnLigne({
           {lignes.map((ligne) => (
             <li
               key={ligne.cleLocale}
-              className="flex flex-wrap items-start justify-between gap-3 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
             >
-              <span className="flex flex-col">
+              <VignettePlat url={images[ligne.produitId]} className="size-14 sm:size-16" />
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="font-medium">{ligne.nom}</span>
                 {ligne.details.length > 0 ? (
                   <span className="text-sm text-texte-doux">{ligne.details.join(", ")}</span>
