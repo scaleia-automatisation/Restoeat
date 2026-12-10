@@ -39,7 +39,7 @@ function rafraichir(slug: string) {
 const REFUS = "Vous n'avez pas le droit de gérer le matériel.";
 
 // -----------------------------------------------------------------------------
-// Postes de préparation (Premium)
+// Postes de préparation (Pro)
 // -----------------------------------------------------------------------------
 export async function ajouterPoste(
   restaurantId: string,

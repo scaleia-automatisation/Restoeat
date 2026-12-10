@@ -26,7 +26,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | organisations | `organisations` | |
 | restaurants | `restaurants` | |
 | utilisateurs | `utilisateurs` | Profil lié au compte Supabase Auth |
-| roles, permissions | `roles`, `permissions`, `roles_permissions` | 7 rôles système + rôles personnalisés (Premium) |
+| roles, permissions | `roles`, `permissions`, `roles_permissions` | 7 rôles système + rôles personnalisés (Pro) |
 | utilisateurs_roles | `utilisateurs_roles` | Rôles **plateforme** et **organisation** |
 | employes, permissions_employes | `employes`, `permissions_employes` | Appartenance d'une personne à un restaurant |
 | abonnements, plans_tarifaires | `abonnements`, `plans_tarifaires` | |
@@ -197,7 +197,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | actif | boolean | |
 | | unique (restaurant_id, utilisateur_id) | |
 
-**permissions_employes** : ajustements individuels (Premium) : `employe_id`, `permission_code`, `accordee boolean`.
+**permissions_employes** : ajustements individuels (Pro) : `employe_id`, `permission_code`, `accordee boolean`.
 
 **invitations** : `id`, `restaurant_id`, `email`, `role_id`, `jeton_empreinte` (SHA-256 du jeton, jamais le jeton en clair), `expire_le` (7 jours), `acceptee_le`, `annulee_le`, `invite_par`. Les comptes sans e-mail ont une adresse technique `<identifiant>@employes.restoeat.local`, jamais affichée.
 
@@ -216,11 +216,11 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 
 ### 4.3 Abonnements
 
-**plans_tarifaires** : `id`, `code` unique (`essentielle`, `premium`), `nom`, `prix_mensuel` (4990, 9990), `devise` (décision D13 : `EUR` par Stripe ou `XOF`/`XAF`), `stripe_price_id`, `actif`, `position`.
+**plans_tarifaires** : `id`, `code` unique (`essentielle`, `premium`), `nom` (« Basic », « Pro » ; codes internes inchangés), prix dans `prix_plans` (24 900 et 39 900 FCFA par mois, euro à la parité fixe), `stripe_price_id`, `actif`, `position`.
 
 **fonctionnalites** : `code text PK` (ex. `postes_preparation`, `fusion_commandes`, `chevalets_tables`), `libelle`, `description`, `module`.
 
-**plans_fonctionnalites** : `plan_id`, `fonctionnalite_code`, `limite integer null` (null = illimité ; ex. `ecrans` → 1 en Essentielle).
+**plans_fonctionnalites** : `plan_id`, `fonctionnalite_code`, `limite integer null` (null = illimité ; ex. `ecrans` → 1 en Basic).
 
 **fonctionnalites_restaurants** : modules activés ou désactivés par le Super Admin, dérogations et options payantes : `restaurant_id`, `fonctionnalite_code`, `active`, `limite`, `jusqu_au`.
 
@@ -247,7 +247,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 |---|---|---|
 | id | uuid PK | |
 | restaurant_id | uuid | |
-| organisation_id | uuid null | produit du catalogue central de l'organisation (Premium) |
+| organisation_id | uuid null | produit du catalogue central de l'organisation (Pro) |
 | categorie_id | uuid **null** | catégorie facultative |
 | nom, description | text | |
 | prix | integer ≥ 0 | 0 autorisé |
@@ -261,7 +261,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | position | integer | |
 | archive_le | timestamptz null | |
 
-**variantes_produits** (Premium) : `id`, `produit_id`, `restaurant_id`, `nom` (« Petit », « Grand »), `prix`, `position`, `actif`.
+**variantes_produits** (Pro) : `id`, `produit_id`, `restaurant_id`, `nom` (« Petit », « Grand »), `prix`, `position`, `actif`.
 
 **etapes_composition** : appartiennent à **un seul** produit (pas de partage caché entre produits)
 | colonne | type | note |
@@ -279,7 +279,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 
 **configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 
-**ingredients** (Premium) : `id`, `restaurant_id`, `nom`, `actif`. **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
+**ingredients** (Pro) : `id`, `restaurant_id`, `nom`, `actif`. **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
 
 **ruptures_stock** : historique et état des ruptures
 | colonne | type | note |
@@ -304,7 +304,7 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 ### 4.5 Salle
 
-**tables_restaurant** : `id`, `restaurant_id`, `nom` (unique sans tenir compte de la casse), `places`, `zone`, `actif`, `qr_jeton` (aléatoire, 32 caractères). Création réservée à la formule Premium. `public.etat_tables(restaurant)` donne le plan libre ou occupé.
+**tables_restaurant** : `id`, `restaurant_id`, `nom` (unique sans tenir compte de la casse), `places`, `zone`, `actif`, `qr_jeton` (aléatoire, 32 caractères). Création réservée à la formule Pro. `public.etat_tables(restaurant)` donne le plan libre ou occupé.
 
 **chevalets** : `id`, `restaurant_id`, `numero`, `actif`, `qr_jeton`.
 
@@ -331,7 +331,7 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 Livré au bloc B13 (migration `20261208140000_preparation.sql`) :
 - `affectations_ecrans` vise un poste **ou** une catégorie ; un écran de préparation sans affectation montre tout.
-- `taches_preparation` garde aussi `categorie_id` (filtre des écrans) et `maj_le` (signal temps réel quand la commande change). Une tâche par ligne et par poste (`unique (ligne_id, poste_id) nulls not distinct`). Les tâches naissent quand la commande part en cuisine (statut « nouvelle », à la création ou au paiement selon la politique), par un déclencheur sur `historique_commandes`. Le poste d'un produit choisi dans un menu (`options_lignes_commande.produit_lie_id`) reçoit aussi la tâche (R5.7). Sans la formule Premium, toutes les tâches vont sans poste.
+- `taches_preparation` garde aussi `categorie_id` (filtre des écrans) et `maj_le` (signal temps réel quand la commande change). Une tâche par ligne et par poste (`unique (ligne_id, poste_id) nulls not distinct`). Les tâches naissent quand la commande part en cuisine (statut « nouvelle », à la création ou au paiement selon la politique), par un déclencheur sur `historique_commandes`. Le poste d'un produit choisi dans un menu (`options_lignes_commande.produit_lie_id`) reçoit aussi la tâche (R5.7). Sans la formule Pro, toutes les tâches vont sans poste.
 - `validations_preparation` : ajout seul (`quantite`, `employe_id` ou `appareil_id`, `correction`, `justification`).
 - `codes_appairage` : `ecran_id`, `code_hash` (SHA-256), 10 minutes, usage unique ; `echecs_appairage` limite à 10 essais ratés par origine et par quart d'heure.
 - Fonctions : `public.flux_ecran`, `public.mon_ecran`, `public.demarrer_tache`, `public.valider_tache` (par quantité), `public.corriger_tache` (permission `preparation.corriger`, justification), `public.reaffecter_tache`, `public.creer_code_appairage`, `public.utiliser_code_appairage` et `public.lier_compte_appareil` (clé secrète seulement), `public.revoquer_appareil`. La commande passe « En préparation » à la première tâche démarrée et « Prête » quand toutes les tâches sont prêtes.
@@ -340,8 +340,8 @@ Livré au bloc B13 (migration `20261208140000_preparation.sql`) :
 **periodes_rush** : `id`, `restaurant_id`, `debut`, `fin`, `majoration_minutes` ou `majoration_pourcent`, `categories uuid[]` null (null = tout).
 
 Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
-- `periodes_rush` : un seul rush actif à la fois (`demarrer_rush` arrête le précédent, `arreter_rush`), permission `preparation.corriger`, formule Premium.
-- `modes_commande.temps_preparation_minutes` ajouté. Temps d'une tâche (`prive.temps_tache`) : produit > catégorie > poste > mode de commande > temps global ; en Essentielle, temps global seulement.
+- `periodes_rush` : un seul rush actif à la fois (`demarrer_rush` arrête le précédent, `arreter_rush`), permission `preparation.corriger`, formule Pro.
+- `modes_commande.temps_preparation_minutes` ajouté. Temps d'une tâche (`prive.temps_tache`) : produit > catégorie > poste > mode de commande > temps global ; en Basic, temps global seulement.
 - `commandes.temps_estime_minutes` (minutes depuis la validation) est recalculé à chaque changement de tâche : produit le plus long + attente due aux tâches déjà en cours sur le même poste + majoration rush.
 - `public.moyennes_preparation` (30 jours, hors commandes test et corrections), `public.remettre_commande` (comptoir : « Servie » sur place, « Récupérée » sinon).
 - `public.flux_ecran` renvoie aussi `commandes` pour les écrans comptoir et public : numéro, prénom, statut, heure estimée (si `afficher_temps_estime_client`), jamais le nom, le téléphone ni le montant. Sur l'écran public, une commande prête disparaît après `parametres.dureePrete` minutes (10 par défaut).
@@ -350,7 +350,7 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 
 **clients** : propres à chaque restaurant : `id`, `restaurant_id`, `utilisateur_id` null (compte marketplace), `prenom`, `nom`, `telephone`, `email`, `preferences`, `consentement_marketing`, `consentement_le`. Les totaux (nombre de commandes, montant dépensé, dernière commande) sont calculés, pas stockés.
 
-**modes_commande** : `restaurant_id`, `mode` enum `mode_commande` (`sur_place`, `emporter`, `click_collect`, `livraison`, partagé avec les horaires), `actif`, `delai_minimum_minutes`. Pour la livraison : `zone_livraison` text (quartiers ou distance, affichés au client), `frais_livraison`, `minimum_commande`. Activer la livraison demande la formule Premium.
+**modes_commande** : `restaurant_id`, `mode` enum `mode_commande` (`sur_place`, `emporter`, `click_collect`, `livraison`, partagé avec les horaires), `actif`, `delai_minimum_minutes`. Pour la livraison : `zone_livraison` text (quartiers ou distance, affichés au client), `frais_livraison`, `minimum_commande`. Activer la livraison demande la formule Pro.
 
 **compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté sous verrou de ligne par `prive.prochain_numero_commande` ; la journée de service est donnée par `public.jour_service(restaurant, instant)`.
 
@@ -461,7 +461,7 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 
-**regroupements_commandes** (B12, Premium) : `id`, `restaurant_id`, `statut` (`ouvert`, `solde`, `annule`), `total`, `montant_paye`, `cree_par`. Liaison `regroupements_commandes_commandes` (une commande dans un seul regroupement ouvert). `encaissements.regroupement_id` : un paiement groupé est réparti de la commande la plus ancienne à la plus récente et chaîné une seule fois.
+**regroupements_commandes** (B12, Pro) : `id`, `restaurant_id`, `statut` (`ouvert`, `solde`, `annule`), `total`, `montant_paye`, `cree_par`. Liaison `regroupements_commandes_commandes` (une commande dans un seul regroupement ouvert). `encaissements.regroupement_id` : un paiement groupé est réparti de la commande la plus ancienne à la plus récente et chaîné une seule fois.
 
 Clôtures (B12) : chaîne d'empreintes propre (`compteurs_caisse.sequence_clotures`, `empreinte_clotures`), une seule clôture par jour, jours passés seulement ; la clôture du dernier jour du mois produit la clôture mensuelle, celle de décembre la clôture annuelle. Fonctions `public.creer_regroupement`, `public.encaisser_regroupement`, `public.cloturer_journee`.
 
@@ -510,8 +510,8 @@ Clôtures (B12) : chaîne d'empreintes propre (`compteurs_caisse.sequence_clotur
 **historique_impressions** : chaque tentative : `id`, `file_id`, `restaurant_id`, `resultat`, `message`, `le`.
 
 Livré au bloc B15 (migration `20261208160000_impression.sql`) :
-- `imprimantes` : limite de la formule (Essentielle : 1 active), `derniere_erreur` et `derniere_erreur_le` pour l'alerte ; au-delà de la limite après un passage en formule inférieure, l'imprimante est mise de côté (`prive.imprimante_utilisable`).
-- `regles_impression` : `document` `ticket_client` ou `ticket_preparation` (les étiquettes arrivent au B16), déclencheur `commande_validee` ou `commande_payee`, destination par poste ou catégorie réservée à Premium, 1 à 5 exemplaires. Pas de `produit_id` pour l'instant.
+- `imprimantes` : limite de la formule (Basic : 1 active), `derniere_erreur` et `derniere_erreur_le` pour l'alerte ; au-delà de la limite après un passage en formule inférieure, l'imprimante est mise de côté (`prive.imprimante_utilisable`).
+- `regles_impression` : `document` `ticket_client` ou `ticket_preparation` (les étiquettes arrivent au B16), déclencheur `commande_validee` ou `commande_payee`, destination par poste ou catégorie réservée à Pro, 1 à 5 exemplaires. Pas de `produit_id` pour l'instant.
 - `files_impression` : `cle_unicite` = `auto:{commande}:{regle}:{exemplaire}` pour les travaux automatiques (jamais deux fois le même), `regle_id`, `derniere_erreur`, `cree_par`, `maj_le`. Les tentatives sont comptées sur la ligne (`tentatives`, `derniere_erreur`) : la table `historique_impressions` n'est pas créée.
 - Travaux automatiques : déclencheur `historique_commandes_suite_impression` (après celui de la préparation), rien quand `mode_sortie_commandes` = `affichage`, rien pour un poste sans produit dans la commande. Contenu figé par `prive.contenu_bon`, rendu en texte par `packages/shared/src/impression`.
 - Print Bridge (appareil `pont_impression`) : `pont_demarrage` (travaux réservés non confirmés → `a_verifier`), `pont_travaux` (aussi signe de vie ; erreurs réessayées 5 fois, 30 s d'écart), `reserver_travail` (atomique), `terminer_travail`.
@@ -520,7 +520,7 @@ Livré au bloc B15 (migration `20261208160000_impression.sql`) :
 
 Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 - `imprimantes.etiquette_largeur_mm` (20 à 120) et `etiquette_hauteur_mm` (15 à 200) ; `langage` `tspl` ou `zpl` pour les imprimantes d'étiquettes.
-- Règle `etiquette` : seulement sur une imprimante d'étiquettes (et les tickets seulement sur une imprimante de tickets, vérifié aussi à chaque travail). Sans destination : une étiquette par unité de produit marqué `imprime_etiquette` ; avec un poste ou une catégorie (Premium) : tous les produits concernés (R15.6).
+- Règle `etiquette` : seulement sur une imprimante d'étiquettes (et les tickets seulement sur une imprimante de tickets, vérifié aussi à chaque travail). Sans destination : une étiquette par unité de produit marqué `imprime_etiquette` ; avec un poste ou une catégorie (Pro) : tous les produits concernés (R15.6).
 - `prive.contenu_etiquettes` : une entrée par unité (numéro, prénom, produit, variante, options, instructions, rang / total) ; clé de travail `auto:{commande}:{regle}:{ligne}:{unité}:{exemplaire}`.
 - `public.imprimer_etiquettes(commande, imprimante)` : toutes les unités de la commande, DUPLICATA si déjà imprimées. `pont_travaux` transmet le format des étiquettes.
 
@@ -542,7 +542,7 @@ Suivi, QR codes et compte client (B20) : `commandes.email_client` (confirmation)
 
 Clients et statistiques (B21) : `clients.anonymise_le`. Fonctions `fichier_clients`, `fiche_client`, `modifier_client`, `anonymiser_client` (permission « clients.gerer »), `statistiques_restaurant` et `export_commandes` (« statistiques.voir », indicateurs avancés et export si `statistiques_avancees`), `admin_statistiques_periode` (Super Admin en double authentification).
 
-Organisations (B22) : table `produits_organisation` (carte commune) ; `produits.produit_organisation_id` et `prix_specifique`. Fonctions `mon_organisation`, `regler_organisation`, `rattacher_restaurant`, `enregistrer_produit_organisation`, `deployer_produit_organisation`, `definir_prix_restaurant`, `comparaison_organisation` (responsable de l'organisation, formule Premium). Le déclencheur `produits_proteger_commun` refuse les modifications locales quand l'organisation ne les autorise pas.
+Organisations (B22) : table `produits_organisation` (carte commune) ; `produits.produit_organisation_id` et `prix_specifique`. Fonctions `mon_organisation`, `regler_organisation`, `rattacher_restaurant`, `enregistrer_produit_organisation`, `deployer_produit_organisation`, `definir_prix_restaurant`, `comparaison_organisation` (responsable de l'organisation, formule Pro). Le déclencheur `produits_proteger_commun` refuse les modifications locales quand l'organisation ne les autorise pas.
 
 Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_passees`. Fonctions `etat_mise_en_service`, `passer_etape_mise_en_service`, `creer_commande_test`, `terminer_mise_en_service` (« parametres.modifier »). Le déclencheur `paiements_commandes_pas_de_test` refuse l'encaissement d'une commande de test ; les statistiques des blocs B21 et B22 excluent `commandes.test`.
 

@@ -20,15 +20,15 @@ test.describe("abonnements", () => {
     const proprietaire = await creerCompteConfirme("garba");
     const restaurant = await creerRestaurantPour(proprietaire, `Garba ${Date.now()}`);
 
-    // 1. Le restaurateur voit son essai Premium et les prix en franc CFA.
+    // 1. Le restaurateur voit son essai Pro et les prix en franc CFA.
     const contexte = await browser.newContext();
     const restaurateur = await contexte.newPage();
     await seConnecter(restaurateur, proprietaire);
     await expect(restaurateur).toHaveURL(new RegExp(`/app/${restaurant.slug}/tableau-de-bord$`));
     await expect(restaurateur.getByText("Essai gratuit jusqu'au")).toBeVisible();
     await restaurateur.getByRole("link", { name: "Voir mon abonnement" }).click();
-    await expect(restaurateur.getByRole("heading", { name: "Formule Premium" })).toBeVisible();
-    await expect(restaurateur.getByText(/65\s530\sFCFA/)).toBeVisible();
+    await expect(restaurateur.getByRole("heading", { name: "Formule Pro" })).toBeVisible();
+    await expect(restaurateur.getByText(/39\s900\sFCFA/)).toBeVisible();
 
     // 2. Le Super Admin publie son numéro Wave et enregistre un paiement reçu.
     await connecterSuperAdmin(page);
@@ -38,7 +38,7 @@ test.describe("abonnements", () => {
     await expect(page.getByText("Coordonnées de paiement enregistrées.")).toBeVisible();
 
     await page.goto(`/admin/restaurants/${restaurant.id}`);
-    await expect(page.getByLabel("Montant reçu")).toHaveValue("65 530");
+    await expect(page.getByLabel("Montant reçu")).toHaveValue("39 900");
     await page.getByLabel("Moyen de paiement").selectOption("wave");
     await page.getByLabel("Référence de la transaction").fill("WAVE-2026-001");
     await page.getByRole("button", { name: "Enregistrer le paiement" }).click();

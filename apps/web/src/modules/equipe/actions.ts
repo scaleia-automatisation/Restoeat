@@ -33,8 +33,8 @@ function messageRefus(message: string | undefined, defaut: string): string {
     return "Vous ne pouvez pas agir sur un rôle plus élevé que le vôtre.";
   if (message.includes("au moins un propriétaire"))
     return "Le restaurant doit garder au moins un propriétaire.";
-  if (message.includes("formule Premium"))
-    return "Les rôles et permissions personnalisés sont réservés à la formule Premium.";
+  if (message.includes("formule Pro"))
+    return "Les rôles et permissions personnalisés sont réservés à la formule Pro.";
   if (message.includes("permission que vous n'avez pas"))
     return "Vous ne pouvez pas donner une permission que vous n'avez pas.";
   if (message.includes("déjà partie de l'équipe"))

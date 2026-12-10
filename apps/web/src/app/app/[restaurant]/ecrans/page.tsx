@@ -115,7 +115,7 @@ export default async function PageEcrans({
         )}
         {limite && actifs >= limite ? (
           <p className="mt-4 text-sm text-texte-doux">
-            Limite atteinte. Passez en Premium pour ajouter des écrans par poste.
+            Limite atteinte. Passez en Pro pour ajouter des écrans par poste.
           </p>
         ) : (
           <div className="mt-4">

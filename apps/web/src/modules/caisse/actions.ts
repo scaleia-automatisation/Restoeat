@@ -158,7 +158,7 @@ export async function imprimerTicket(restaurantId: string, commandeId: string): 
   redirect(`/app/${restaurant.slug}/commandes/${commandeId}/ticket/${data as string}`);
 }
 
-/** Regroupe les commandes cochées puis ouvre l'écran de paiement groupé (Premium). */
+/** Regroupe les commandes cochées puis ouvre l'écran de paiement groupé (Pro). */
 export async function regrouperCommandes(restaurantId: string, formData: FormData): Promise<void> {
   const restaurant = await restaurantOuNull(restaurantId);
   if (!restaurant) return;

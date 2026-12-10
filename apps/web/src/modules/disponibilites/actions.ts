@@ -64,7 +64,7 @@ export async function mettreEnRupture(
     jusqu_a: jusquA,
   });
   if (error) {
-    const message = error.message.includes("Premium")
+    const message = error.message.includes("formule Pro")
       ? error.message
       : error.message.includes("Durée")
         ? "Cette durée n'est pas valable : choisissez une fin dans le futur (60 jours au plus)."

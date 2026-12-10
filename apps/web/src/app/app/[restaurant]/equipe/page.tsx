@@ -229,7 +229,7 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
           Rôles personnalisés{" "}
           {premium ? null : (
             <Badge ton="premium">
-              <Lock className="size-3" aria-hidden /> Premium
+              <Lock className="size-3" aria-hidden /> Pro
             </Badge>
           )}
         </TitreCarte>
@@ -261,7 +261,7 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
           </>
         ) : (
           <DescriptionCarte>
-            Avec la formule Premium, créez vos propres rôles et ajustez les permissions de chaque
+            Avec la formule Pro, créez vos propres rôles et ajustez les permissions de chaque
             personne. Les rôles prédéfinis restent disponibles dans toutes les formules.
           </DescriptionCarte>
         )}

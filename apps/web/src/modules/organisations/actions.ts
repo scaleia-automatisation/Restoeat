@@ -11,7 +11,7 @@ function etatErreur(error: ErreurBase, valeurs?: Record<string, string>): EtatFo
   if (error?.code === "42501") {
     return erreurSimple(
       "ACCES_REFUSE",
-      error.message.includes("Premium")
+      error.message.includes("formule Pro")
         ? `${error.message}.`
         : error.message === "Accès refusé"
           ? "Réservé aux responsables de l'organisation."

@@ -33,9 +33,9 @@ grant select on ids to authenticated, anon;
 set local role anon;
 select is((select count(*)::int from public.plans_tarifaires), 2, 'Les formules sont publiques');
 select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
-  where p.code = 'essentielle' and devise = 'XOF'), 32732, 'Prix Essentielle en franc CFA');
+  where p.code = 'essentielle' and devise = 'XOF'), 24900, 'Prix Basic en franc CFA');
 select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
-  where p.code = 'premium' and devise = 'EUR'), 9990, 'Prix Premium en euros (centimes)');
+  where p.code = 'premium' and devise = 'XOF'), 39900, 'Prix Pro en franc CFA');
 select throws_ok($$ select * from public.abonnements $$, '42501', null, 'Un visiteur ne lit aucun abonnement');
 
 set local role authenticated;

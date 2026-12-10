@@ -34,7 +34,7 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
         <h1 className="text-2xl font-bold">Tables et chevalets</h1>
         <Carte>
           <TitreCarte className="flex items-center gap-2">
-            Réservé à la formule Premium <BadgePremium />
+            Réservé à la formule Pro <BadgePremium />
           </TitreCarte>
           <DescriptionCarte>
             Créez vos tables et vos chevalets numérotés, choisissez-les à la prise de commande sur

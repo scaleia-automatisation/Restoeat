@@ -114,7 +114,7 @@ export async function invitationsEnAttente(restaurantId: string): Promise<Invita
   }));
 }
 
-/** Permissions ajoutées ou retirées à la main pour chaque employé (Premium). */
+/** Permissions ajoutées ou retirées à la main pour chaque employé (Pro). */
 export async function permissionsParticulieres(
   restaurantId: string,
 ): Promise<Map<string, Map<Permission, boolean>>> {

@@ -40,10 +40,10 @@ function BoutonIcone({
   );
 }
 
-function Premium() {
+function BadgeFormulePro() {
   return (
     <Badge ton="premium">
-      <Lock className="size-3" aria-hidden /> Premium
+      <Lock className="size-3" aria-hidden /> Pro
     </Badge>
   );
 }
@@ -111,12 +111,12 @@ export function SectionComposition({
     <>
       <Carte>
         <TitreCarte className="flex items-center gap-2">
-          Étapes et suppléments {avance ? null : <Premium />}
+          Étapes et suppléments {avance ? null : <BadgeFormulePro />}
         </TitreCarte>
         <DescriptionCarte>
           {avance
             ? "Jusqu'à 15 étapes : choix du pain, cuisson, boisson du menu, suppléments payants… Le prix du client est recalculé à chaque commande."
-            : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Premium."}
+            : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Pro."}
         </DescriptionCarte>
         <ol className="mt-4 flex flex-col gap-4">
           {composition.etapes.map((etape, index) => (
@@ -226,12 +226,12 @@ export function SectionComposition({
 
       <Carte>
         <TitreCarte className="flex items-center gap-2">
-          Variantes {variantesIngredients ? null : <Premium />}
+          Variantes {variantesIngredients ? null : <BadgeFormulePro />}
         </TitreCarte>
         <DescriptionCarte>
           {variantesIngredients
             ? "Petit, grand, double… Chaque variante a son propre prix, qui remplace celui du produit."
-            : "Les variantes (petit, grand, double…) sont disponibles en Premium."}
+            : "Les variantes (petit, grand, double…) sont disponibles en Pro."}
         </DescriptionCarte>
         {variantesIngredients ? (
           <>
@@ -271,12 +271,12 @@ export function SectionComposition({
 
       <Carte>
         <TitreCarte className="flex items-center gap-2">
-          Ingrédients {variantesIngredients ? null : <Premium />}
+          Ingrédients {variantesIngredients ? null : <BadgeFormulePro />}
         </TitreCarte>
         <DescriptionCarte>
           {variantesIngredients
             ? "Un ingrédient en rupture rendra ce produit indisponible automatiquement."
-            : "Le suivi des ingrédients est disponible en Premium."}
+            : "Le suivi des ingrédients est disponible en Pro."}
         </DescriptionCarte>
         {variantesIngredients ? (
           <>
@@ -310,12 +310,12 @@ export function SectionComposition({
 
       <Carte>
         <TitreCarte className="flex items-center gap-2">
-          Modèles de configuration {modelesActifs ? null : <Premium />}
+          Modèles de configuration {modelesActifs ? null : <BadgeFormulePro />}
         </TitreCarte>
         <DescriptionCarte>
           {modelesActifs
             ? "Enregistrez les étapes de ce produit comme modèle, ou copiez celles d'un modèle. La copie est indépendante : modifier le modèle ne change pas les produits."
-            : "Les modèles réutilisables (« Sauces standard », « Composition burger ») sont disponibles en Premium."}
+            : "Les modèles réutilisables (« Sauces standard », « Composition burger ») sont disponibles en Pro."}
         </DescriptionCarte>
         {modelesActifs ? (
           <div className="mt-3 flex flex-col gap-4">

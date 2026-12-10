@@ -10,7 +10,7 @@ export const ETAPES_MISE_EN_SERVICE = [
   {
     code: "formule",
     titre: "Choisir la formule",
-    texte: "Essentielle ou Premium, à la fin de l'essai.",
+    texte: "Basic ou Pro, à la fin de l'essai.",
     lien: "abonnement",
     passable: true,
   },

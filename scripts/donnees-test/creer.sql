@@ -276,9 +276,9 @@ select pg_temp.agir_en_tant_que('admin', 'aal2');
 select public.admin_changer_formule(pg_temp.id('pizzeria'), 'essentielle');
 -- Paiements fictifs de 3 mois (virement « TEST ») : les abonnements passent « actifs » et la page
 -- des revenus du Super Admin a des chiffres. Ils disparaissent avec effacer.sql.
-select public.admin_enregistrer_paiement(pg_temp.id('bistrot'), 3 * 65530, 'XOF', 'virement',
+select public.admin_enregistrer_paiement(pg_temp.id('bistrot'), 3 * 39900, 'XOF', 'virement',
   'TEST - paiement fictif', 3);
-select public.admin_enregistrer_paiement(pg_temp.id('pizzeria'), 3 * 32732, 'XOF', 'virement',
+select public.admin_enregistrer_paiement(pg_temp.id('pizzeria'), 3 * 24900, 'XOF', 'virement',
   'TEST - paiement fictif', 3);
 
 reset role;

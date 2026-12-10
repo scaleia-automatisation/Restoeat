@@ -233,7 +233,7 @@ export interface MoyennePreparation {
   nombre: number;
 }
 
-/** Moyennes réelles sur 30 jours (Premium) ; vide sans la formule. */
+/** Moyennes réelles sur 30 jours (Pro) ; vide sans la formule. */
 export async function moyennesPreparation(restaurantId: string): Promise<MoyennePreparation[]> {
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("moyennes_preparation", {

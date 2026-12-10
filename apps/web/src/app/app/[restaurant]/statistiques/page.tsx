@@ -59,7 +59,7 @@ function Classement({
   );
 }
 
-/** Statistiques (R19) : essentielles pour tous, avancées et export CSV en Premium. */
+/** Statistiques (R19) : essentielles pour tous, avancées et export CSV en Pro. */
 export default async function PageStatistiques({
   params,
   searchParams,
