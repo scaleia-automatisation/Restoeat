@@ -65,8 +65,10 @@ export async function demanderInscription(
   if (await connexionBloquee(cle, ip)) {
     return erreurSimple("LIMITE_ATTEINTE", "Trop de demandes. Réessayez dans 15 minutes.", valeurs);
   }
-  // Compté comme « échec » pour limiter le nombre de demandes par adresse et par appareil.
-  await enregistrerTentative(cle, ip, false);
+  // Compté comme « échec » pour limiter le nombre de demandes par adresse. Sans adresse IP :
+  // une demande n'est pas une erreur de connexion et ne doit pas bloquer les autres personnes
+  // qui partagent la même connexion (wifi du restaurant, opérateur mobile).
+  await enregistrerTentative(cle, null, false);
 
   const envoi = await envoyerCodeInscription({
     email,
@@ -95,7 +97,7 @@ export async function renvoyerCodeInscription(): Promise<Resultat<{ envoye: true
   if (await connexionBloquee(cle, ip)) {
     return echec("LIMITE_ATTEINTE", "Trop de demandes. Réessayez dans 15 minutes.");
   }
-  await enregistrerTentative(cle, ip, false);
+  await enregistrerTentative(cle, null, false);
 
   const envoi = await envoyerCodeInscription({
     email: demande.email,

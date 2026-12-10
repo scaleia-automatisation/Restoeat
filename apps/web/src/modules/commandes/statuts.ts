@@ -3,10 +3,15 @@ import type { ModeCommande, StatutCommande } from "./requetes";
 
 export const STATUTS_TERMINES: readonly StatutCommande[] = ["servie", "recuperee", "annulee"];
 
-/** Actions de statut proposées pour une commande (R8.3) : l'étape suivante, puis la fin. */
+/**
+ * Actions de statut proposées pour une commande (R8.3) : l'étape suivante, puis la fin.
+ * Une commande en ligne ou par QR code en attente doit d'abord être acceptée (R17.8) :
+ * seul « Accepter » est proposé (refuser = annuler avec un motif).
+ */
 export function actionsStatut(
   statut: StatutCommande,
   mode: ModeCommande,
+  origine: "caisse" | "marketplace" | "qr_code" = "caisse",
 ): { statut: StatutCommande; libelle: string }[] {
   if (STATUTS_TERMINES.includes(statut)) return [];
   const fin: { statut: StatutCommande; libelle: string } =
@@ -18,6 +23,9 @@ export function actionsStatut(
     nouvelle: { statut: "en_preparation", libelle: "En préparation" },
     en_preparation: { statut: "prete", libelle: "Prête" },
   };
+  if (statut === "en_attente" && origine !== "caisse") {
+    return [{ statut: "nouvelle", libelle: "Accepter la commande" }];
+  }
   const etape = suivante[statut];
   return etape ? [etape, fin] : [fin];
 }

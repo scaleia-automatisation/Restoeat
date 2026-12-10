@@ -61,7 +61,7 @@ export default async function PageCommande({
   ]);
   const devise = restaurant.devise;
   const fuseau = restaurant.fuseauHoraire;
-  const actions = actionsStatut(commande.statut, commande.mode);
+  const actions = actionsStatut(commande.statut, commande.mode, commande.origine);
   const dejaPaye = commande.montantPaye - commande.montantRembourse;
   const reste = commande.total - commande.remise - dejaPaye;
   const client = [commande.client.prenom, commande.client.nom].filter(Boolean).join(" ");
@@ -239,7 +239,11 @@ export default async function PageCommande({
 
       {actions.length > 0 && permissions.includes("commandes.annuler") ? (
         <Carte>
-          <TitreCarte>Annuler la commande</TitreCarte>
+          <TitreCarte>
+            {commande.statut === "en_attente" && commande.origine !== "caisse"
+              ? "Refuser la commande"
+              : "Annuler la commande"}
+          </TitreCarte>
           <DescriptionCarte>
             L&apos;annulation est définitive et garde la trace du motif et de votre nom.
           </DescriptionCarte>

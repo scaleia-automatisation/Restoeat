@@ -16,4 +16,16 @@ describe("actionsStatut", () => {
     expect(actionsStatut("annulee", "sur_place")).toEqual([]);
     expect(actionsStatut("servie", "sur_place")).toEqual([]);
   });
+
+  it("fait accepter une commande en ligne ou par QR code en attente (R17.8)", () => {
+    expect(actionsStatut("en_attente", "click_collect", "marketplace")).toEqual([
+      { statut: "nouvelle", libelle: "Accepter la commande" },
+    ]);
+    expect(actionsStatut("en_attente", "sur_place", "qr_code")[0]?.libelle).toBe(
+      "Accepter la commande",
+    );
+    expect(actionsStatut("en_attente", "sur_place", "caisse")[0]?.libelle).toBe(
+      "Envoyer en préparation",
+    );
+  });
 });

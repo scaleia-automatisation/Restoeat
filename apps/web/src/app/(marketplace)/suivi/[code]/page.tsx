@@ -77,6 +77,11 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
           ))}
         </ol>
       )}
+      {statut === "en_attente" && !suivi.programmee_pour ? (
+        <Alerte ton="info">
+          Commande reçue : le restaurant doit l&apos;accepter. Cette page se met à jour toute seule.
+        </Alerte>
+      ) : null}
       {statut === "prete" ? (
         <Alerte ton="succes">
           {suivi.mode === "livraison"

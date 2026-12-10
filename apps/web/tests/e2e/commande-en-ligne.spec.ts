@@ -104,18 +104,21 @@ test.describe("marketplace : panier et click & collect", () => {
     await validation.getByRole("button", { name: /Valider la commande/ }).click();
     await expect(client).toHaveURL(/\/suivi\/[0-9a-f]{32}$/);
     await expect(client.getByRole("heading", { level: 1, name: "Commande n° 1" })).toBeVisible();
-    await expect(client.getByText("Nouvelle", { exact: true })).toBeVisible();
+    await expect(client.getByText("En attente", { exact: true })).toBeVisible();
+    await expect(client.getByText("le restaurant doit l'accepter")).toBeVisible();
     await expect(client.getByRole("list", { name: "Produits commandés" })).toContainText(
       "Riz blanc",
     );
     const lienSuivi = client.url();
 
-    // 4. La commande arrive en caisse ; le restaurant la passe en préparation.
+    // 4. La commande arrive en caisse ; le restaurant l'accepte (R17.8), puis la passe en préparation.
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/caisse`);
     await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
     await expect(page.getByText("Moussa").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "En préparation" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Accepter la commande" }).click();
     await page.getByRole("button", { name: "En préparation" }).click();
     await expect(page.getByText("En préparation").first()).toBeVisible();
 
