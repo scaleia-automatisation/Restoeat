@@ -11,7 +11,7 @@ export default function LayoutMarketplace({ children }: { children: React.ReactN
         {children}
       </main>
       <footer className="flex flex-col items-center gap-3 border-t border-bordure px-4 py-6 text-center text-sm text-texte-doux">
-        <Logo className="h-8" />
+        <Logo variante="empile" className="h-12" />
         <p>
           Paiement au restaurant ou à la livraison, aucun paiement en ligne.{" "}
           <Link href="/inscription" className="text-marque hover:underline">

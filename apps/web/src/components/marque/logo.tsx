@@ -3,8 +3,9 @@ import { cn } from "@/lib/cn";
 
 /**
  * Logo Eatresto (fichiers dans public/marque).
- * - « horizontal » : toque + cloche à gauche du mot, pour les en-têtes et pieds de page ;
- * - « empile » : logo complet (symbole au-dessus du mot), pour la connexion et l'accueil.
+ * - « horizontal » : toque + cloche à gauche du mot (non utilisé dans les pages aujourd'hui) ;
+ * - « empile » : logo complet (symbole au-dessus du mot), partout : en-têtes, pied de page,
+ *   connexion et accueil (en petit).
  * Une variante pour fond sombre existe (fichiers « -sombre.png ») : à brancher quand les
  * jetons du mode sombre s'appliqueront réellement (aujourd'hui, :root les écrase).
  */

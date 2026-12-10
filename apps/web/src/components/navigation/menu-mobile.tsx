@@ -3,21 +3,29 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { seDeconnecter } from "../actions";
 
-export interface LienCompte {
+export interface LienMenuMobile {
   href: string;
   libelle: string;
 }
 
 /**
- * Menu repliable de la barre du compte sur téléphone (bouton « Menu ») : les liens s'affichent
- * dans un panneau sous le bouton au lieu de déborder de l'écran. Se ferme au changement de
- * page, avec Échap ou en touchant à côté.
+ * Menu repliable des en-têtes sur téléphone (bouton hamburger) : les liens s'affichent dans un
+ * panneau sous le bouton au lieu de déborder de l'écran. Se ferme au changement de page, avec
+ * Échap ou en touchant à côté. `children` : actions ajoutées en bas (ex. déconnexion).
  */
-export function MenuCompteMobile({ liens, nom }: { liens: LienCompte[]; nom: string }) {
+export function MenuMobile({
+  liens,
+  entete,
+  children,
+}: {
+  liens: LienMenuMobile[];
+  /** Petite ligne au-dessus des liens (ex. nom de la personne connectée). */
+  entete?: string;
+  children?: React.ReactNode;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const chemin = usePathname();
   const idPanneau = useId();
@@ -62,7 +70,7 @@ export function MenuCompteMobile({ liens, nom }: { liens: LienCompte[]; nom: str
         hidden={!ouvert}
         className="absolute right-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-bordure bg-surface shadow-lg"
       >
-        <p className="truncate px-4 pt-3 text-xs text-texte-doux">{nom}</p>
+        {entete ? <p className="truncate px-4 pt-3 text-xs text-texte-doux">{entete}</p> : null}
         <ul className="flex flex-col p-2">
           {liens.map((lien) => {
             const actif = chemin === lien.href || chemin.startsWith(`${lien.href}/`);
@@ -81,18 +89,7 @@ export function MenuCompteMobile({ liens, nom }: { liens: LienCompte[]; nom: str
               </li>
             );
           })}
-          <li className="mt-1 border-t border-bordure pt-1">
-            <form action={seDeconnecter}>
-              <button
-                type="submit"
-                aria-label="Se déconnecter"
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-base font-medium hover:bg-surface-relief"
-              >
-                <LogOut className="size-4" aria-hidden />
-                Déconnexion
-              </button>
-            </form>
-          </li>
+          {children ? <li className="mt-1 border-t border-bordure pt-1">{children}</li> : null}
         </ul>
       </div>
     </div>
