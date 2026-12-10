@@ -51,7 +51,7 @@ export async function envoyerCodeDoubleAuthentification(): Promise<EnvoiCode> {
     return {
       ok: false,
       raison: "LIMITE_ATTEINTE",
-      message: "Un code vient d'être envoyé. Patientez une minute avant d'en demander un autre.",
+      message: "Un code vient d'être envoyé. Patientez 30 secondes avant d'en demander un autre.",
     };
   }
 
@@ -71,6 +71,15 @@ export async function envoyerCodeDoubleAuthentification(): Promise<EnvoiCode> {
     ].join("\n"),
   });
   if (!envoi.ok) {
+    // Le code n'est jamais parti : on l'annule, sinon la page attendrait un e-mail qui
+    // n'arrivera pas et bloquerait la demande d'un nouveau code.
+    const { error: annulation } = await creerClientAdmin()
+      .from("codes_double_authentification")
+      .delete()
+      .eq("session_id", claims.session_id)
+      .is("utilise_le", null);
+    if (annulation)
+      console.error("Annulation du code non envoyé impossible", { code: annulation.code });
     return { ok: false, raison: "SERVICE_INDISPONIBLE", message: envoi.message };
   }
   return { ok: true };
