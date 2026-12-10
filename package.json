@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @restoeat/web dev",
+    "dev:robuste": "pnpm --filter @restoeat/web dev:robuste",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

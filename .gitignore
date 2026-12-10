@@ -31,3 +31,6 @@ Thumbs.db
 .idea/
 *.log
 sauvegardes/
+
+# Verrou du lanceur dev:robuste
+.next-dev.lock

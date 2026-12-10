@@ -14,7 +14,12 @@ const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@restoeat/shared"],
   // Les images de la carte (2 Mo au plus) passent par des actions serveur.
-  experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "3mb" },
+    // Le cache disque de Turbopack en dev a provoqué un plantage interne (« task is missing in
+    // memory or persistent storage ») qui coupait le serveur local : désactivé, le cache reste en mémoire.
+    turbopackFileSystemCacheForDev: false,
+  },
   async headers() {
     return [{ source: "/:path*", headers: entetesSecurite }];
   },
