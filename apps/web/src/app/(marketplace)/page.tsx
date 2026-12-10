@@ -54,9 +54,9 @@ export default async function Accueil() {
               </Link>
             ) : null}
           </div>
-          {/* 2 par rangée sur téléphone, 3 sur tablette, 4 sur ordinateur (comme /restaurants). */}
+          {/* 1 par rangée sur téléphone, 2 sur petite tablette, 3 sur tablette, 4 sur ordinateur (comme /restaurants). */}
           <ul
-            className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
             aria-label="Tous les restaurants"
           >
             {affiches.map((restaurant, rang) => (

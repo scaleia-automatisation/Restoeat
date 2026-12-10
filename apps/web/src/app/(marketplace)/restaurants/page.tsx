@@ -125,9 +125,9 @@ export default async function PageRestaurants({
         )}
       </div>
       {restaurants.length > 0 ? (
-        // 2 par rangée sur téléphone, 3 sur tablette, 4 sur ordinateur (16 = 4 rangées de 4).
+        // 1 par rangée sur téléphone, 2 sur petite tablette, 3 sur tablette, 4 sur ordinateur (16 = 4 rangées de 4).
         <ul
-          className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+          className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
           aria-label="Résultats"
         >
           {affiches.map((restaurant, rang) => (
