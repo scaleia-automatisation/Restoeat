@@ -6,15 +6,23 @@ export function ImagePublique({
   chemin,
   alt = "",
   className,
+  prioritaire = false,
 }: {
   chemin: string | null;
   alt?: string;
   className?: string;
+  /** Image visible dès l'ouverture : chargée tout de suite plutôt qu'au défilement. */
+  prioritaire?: boolean;
 }) {
   const url = urlImage(chemin);
   if (!url) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase
-    <img src={url} alt={alt} loading="lazy" className={cn("object-cover", className)} />
+    <img
+      src={url}
+      alt={alt}
+      loading={prioritaire ? "eager" : "lazy"}
+      className={cn("object-cover", className)}
+    />
   );
 }
