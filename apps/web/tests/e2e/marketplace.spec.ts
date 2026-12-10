@@ -133,6 +133,8 @@ test.describe("marketplace : découverte et vitrines", () => {
     await expect(une.getByText(`${nom} est à la une.`)).toBeVisible();
 
     await visiteur.goto("/");
-    await expect(visiteur.getByRole("list", { name: "Restaurants à la une" })).toContainText(nom);
+    // À la une : en tête de la liste de tous les restaurants de l'accueil, avec son badge.
+    const accueil = visiteur.getByRole("list", { name: "Tous les restaurants" });
+    await expect(accueil.getByRole("listitem").filter({ hasText: nom })).toContainText("À la une");
   });
 });

@@ -130,9 +130,9 @@ export default async function PageRestaurants({
           className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
           aria-label="Résultats"
         >
-          {affiches.map((restaurant) => (
+          {affiches.map((restaurant, rang) => (
             <li key={restaurant.slug}>
-              <CarteRestaurant restaurant={restaurant} />
+              <CarteRestaurant restaurant={restaurant} prioritaire={rang < 8} />
             </li>
           ))}
         </ul>

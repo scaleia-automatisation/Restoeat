@@ -1,20 +1,46 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { MapPin, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui";
 import type { RestaurantTrouve } from "@/modules/marketplace/requetes";
 import { ImagePublique } from "./image-publique";
 
-/** Carte d'un restaurant dans les résultats de recherche. */
-export function CarteRestaurant({ restaurant }: { restaurant: RestaurantTrouve }) {
+/**
+ * Carte d'un restaurant (accueil et résultats de recherche). `prioritaire` charge les images
+ * tout de suite pour les cartes visibles dès l'ouverture de la page.
+ */
+export function CarteRestaurant({
+  restaurant,
+  prioritaire = false,
+}: {
+  restaurant: RestaurantTrouve;
+  prioritaire?: boolean;
+}) {
   return (
     <Link
       href={`/restaurants/${restaurant.slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface shadow-sm transition hover:shadow-md"
     >
       <div className="relative h-24 bg-surface-relief sm:h-32">
-        <ImagePublique chemin={restaurant.couverture_chemin} className="h-full w-full" />
+        {restaurant.couverture_chemin ? (
+          <ImagePublique
+            chemin={restaurant.couverture_chemin}
+            className="h-full w-full"
+            prioritaire={prioritaire}
+          />
+        ) : (
+          // Pas de photo : un fond aux couleurs de la marque avec l'initiale, plutôt qu'un bloc gris.
+          <div
+            aria-hidden
+            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-marque to-marque-survol"
+          >
+            {restaurant.logo_chemin ? null : (
+              <UtensilsCrossed className="size-8 text-sur-marque/90 sm:size-10" />
+            )}
+          </div>
+        )}
         <ImagePublique
           chemin={restaurant.logo_chemin}
+          prioritaire={prioritaire}
           className="absolute bottom-2 left-2 size-10 rounded-xl sm:left-3 sm:size-12 border-2 border-surface bg-white object-contain"
         />
       </div>
