@@ -5,6 +5,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("postes et écrans de préparation", () => {
@@ -29,10 +30,9 @@ test.describe("postes et écrans de préparation", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
 
     // 1. Postes de préparation (Premium).
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Écrans" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Écrans",
+    });
     const nouveauPoste = page.getByRole("form", { name: "Nouveau poste" });
     await nouveauPoste.getByLabel("Nom du poste").fill("Grill");
     await nouveauPoste.getByRole("button", { name: "Ajouter le poste" }).click();

@@ -7,6 +7,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("fichier clients et statistiques", () => {
@@ -48,10 +49,9 @@ test.describe("fichier clients et statistiques", () => {
     // 1. Fichier clients : totaux et recherche par téléphone.
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Clients" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Clients",
+    });
     const fichier = page.getByRole("table", { name: "Fichier clients" });
     await expect(fichier.getByRole("row")).toHaveCount(3);
     await page.getByLabel("Nom ou téléphone").fill("77 123");
@@ -89,10 +89,9 @@ test.describe("fichier clients et statistiques", () => {
     await expect(page.getByLabel("Totaux du client")).toContainText(/4\s500\sFCFA/);
 
     // 4. Statistiques (essai Premium) et export CSV.
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Statistiques" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Statistiques",
+    });
     await expect(page.getByLabel("Indicateurs", { exact: true })).toContainText(/6\s000\sFCFA/);
     await expect(page.getByRole("list", { name: "Produits les plus vendus" })).toContainText(
       "Alloco × 4",

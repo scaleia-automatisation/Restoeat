@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 export function Tableau({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-bordure bg-surface">
+    <div className="relative max-w-full overflow-x-auto rounded-2xl border border-bordure bg-surface">
       <table className={cn("w-full text-left text-sm", className)} {...props} />
     </div>
   );

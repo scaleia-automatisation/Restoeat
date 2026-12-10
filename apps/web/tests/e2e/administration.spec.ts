@@ -6,6 +6,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("administration", () => {
@@ -26,7 +27,7 @@ test.describe("administration", () => {
     // 1. Tableau de bord et liste des restaurants.
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
     const menu = page.getByRole("navigation", { name: "Menu d'administration" });
-    await menu.getByRole("link", { name: "Restaurants" }).click();
+    await cliquerDansLeMenu(menu, { name: "Restaurants" });
     await page.getByLabel("Nom, adresse ou ville").fill(nom);
     await page.getByRole("button", { name: "Rechercher" }).click();
     await page.getByRole("link", { name: nom }).click();
@@ -42,10 +43,9 @@ test.describe("administration", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}/tableau-de-bord$`));
     await expect(page.getByText("Accès support", { exact: true })).toBeVisible();
 
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Paramètres" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Paramètres",
+    });
     await page.getByLabel("Raison sociale").fill("Maquis SARL");
     await page
       .getByRole("form", { name: "Informations du restaurant" })

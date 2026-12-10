@@ -6,6 +6,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("marketplace : découverte et vitrines", () => {
@@ -58,10 +59,9 @@ test.describe("marketplace : découverte et vitrines", () => {
     // 2. Le restaurant règle sa vitrine.
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Marketplace" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Marketplace",
+    });
     await expect(page.getByRole("heading", { name: "Marketplace", level: 1 })).toBeVisible();
     const vitrine = page.getByRole("form", { name: "Vitrine" });
     await vitrine.getByLabel("Présence sur la marketplace").selectOption("commande");
@@ -91,10 +91,9 @@ test.describe("marketplace : découverte et vitrines", () => {
     await expect(resultats).toContainText("Africaine · Sénégalaise · Grillades");
 
     await visiteur.goto("/");
-    await visiteur
-      .getByRole("navigation", { name: "Cuisines" })
-      .getByRole("link", { name: /Sénégalaise/ })
-      .click();
+    await cliquerDansLeMenu(visiteur.getByRole("navigation", { name: "Cuisines" }), {
+      name: /Sénégalaise/,
+    });
     await expect(
       visiteur.getByRole("heading", { name: "Restaurants : Sénégalaise" }),
     ).toBeVisible();

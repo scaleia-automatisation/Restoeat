@@ -5,6 +5,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("caisse", () => {
@@ -36,10 +37,9 @@ test.describe("caisse", () => {
     await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
 
     // 1. La commande attend son encaissement dans la Caisse.
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Caisse" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Caisse",
+    });
     await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
     const reste = page.getByTestId("reste-a-payer");
     await expect(reste).toHaveText(/9\s000\sFCFA/);

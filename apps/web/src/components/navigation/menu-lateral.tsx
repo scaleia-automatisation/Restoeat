@@ -1,7 +1,9 @@
 "use client";
 
+import { useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 export interface LienMenu {
@@ -18,49 +20,85 @@ export interface GroupeMenu {
   liens: LienMenu[];
 }
 
-/** Menu latéral (ordinateur, tablette) ou défilant (téléphone), commun aux espaces connectés. */
+/**
+ * Menu des espaces connectés : colonne latérale sur grand écran ; sur téléphone et tablette,
+ * un bouton « Menu » (avec la page en cours) déplie la liste en pleine largeur.
+ */
 export function MenuLateral({ libelle, groupes }: { libelle: string; groupes: GroupeMenu[] }) {
   const chemin = usePathname();
+  const [ouvert, setOuvert] = useState(false);
+  const [cheminPrecedent, setCheminPrecedent] = useState(chemin);
+  if (chemin !== cheminPrecedent) {
+    // Une page choisie dans le menu le referme.
+    setCheminPrecedent(chemin);
+    setOuvert(false);
+  }
+  const idListe = useId();
+  const estActif = (lien: LienMenu) =>
+    lien.exact ? chemin === lien.href : chemin === lien.href || chemin.startsWith(`${lien.href}/`);
+  const pageEnCours = groupes.flatMap((groupe) => groupe.liens).find(estActif);
   return (
-    <nav aria-label={libelle} className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-4">
-      {groupes
-        .filter((groupe) => groupe.liens.length > 0)
-        .map((groupe) => (
-          <div key={groupe.libelle} className="flex gap-1 lg:flex-col">
-            <p className="hidden px-3 text-xs font-semibold uppercase tracking-wide text-texte-doux lg:block">
-              {groupe.libelle}
-            </p>
-            {groupe.liens.map((lien) => {
-              const actif = lien.exact
-                ? chemin === lien.href
-                : chemin === lien.href || chemin.startsWith(`${lien.href}/`);
-              return (
-                <Link
-                  key={lien.href}
-                  href={lien.href}
-                  aria-current={actif ? "page" : undefined}
-                  className={cn(
-                    "flex shrink-0 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap",
-                    actif ? "bg-marque text-sur-marque" : "hover:bg-surface-relief",
-                    lien.bientot && !actif && "text-texte-doux",
-                  )}
-                >
-                  {lien.libelle}
-                  {lien.bientot ? (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[0.65rem] font-semibold",
-                        actif ? "bg-sur-marque/20" : "bg-surface-relief",
-                      )}
-                    >
-                      Bientôt
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+    <nav aria-label={libelle} className="flex flex-col gap-2 lg:gap-4">
+      <button
+        type="button"
+        onClick={() => setOuvert((valeur) => !valeur)}
+        aria-expanded={ouvert}
+        aria-controls={idListe}
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 text-sm font-medium shadow-sm lg:hidden"
+      >
+        <span className="truncate">
+          <span className="text-texte-doux">Menu</span>
+          {pageEnCours ? <> · {pageEnCours.libelle}</> : null}
+        </span>
+        <ChevronDown
+          className={cn("size-4 shrink-0 transition-transform", ouvert && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+      <div
+        id={idListe}
+        className={cn(
+          "flex-col gap-4 rounded-xl border border-bordure bg-surface p-2 lg:flex lg:border-0 lg:bg-transparent lg:p-0",
+          ouvert ? "flex" : "hidden",
+        )}
+      >
+        {groupes
+          .filter((groupe) => groupe.liens.length > 0)
+          .map((groupe) => (
+            <div key={groupe.libelle} className="flex flex-col gap-1">
+              <p className="px-3 text-xs font-semibold uppercase tracking-wide text-texte-doux">
+                {groupe.libelle}
+              </p>
+              {groupe.liens.map((lien) => {
+                const actif = estActif(lien);
+                return (
+                  <Link
+                    key={lien.href}
+                    href={lien.href}
+                    aria-current={actif ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium lg:min-h-0",
+                      actif ? "bg-marque text-sur-marque" : "hover:bg-surface-relief",
+                      lien.bientot && !actif && "text-texte-doux",
+                    )}
+                  >
+                    {lien.libelle}
+                    {lien.bientot ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[0.65rem] font-semibold",
+                          actif ? "bg-sur-marque/20" : "bg-surface-relief",
+                        )}
+                      >
+                        Bientôt
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+      </div>
     </nav>
   );
 }

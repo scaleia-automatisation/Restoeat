@@ -24,7 +24,7 @@ export const Champ = forwardRef<HTMLInputElement, ChampProps>(function Champ(
       aria-invalid={erreur ? true : undefined}
       aria-describedby={idDescription}
       className={cn(
-        "h-11 rounded-xl border border-bordure bg-surface px-3.5 text-base text-texte",
+        "h-11 min-w-0 rounded-xl border border-bordure bg-surface px-3.5 text-base text-texte",
         "placeholder:text-texte-doux focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus",
         erreur && "border-danger focus:border-danger",
         suffixe && "w-full pr-12",
@@ -34,7 +34,7 @@ export const Champ = forwardRef<HTMLInputElement, ChampProps>(function Champ(
     />
   );
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={idChamp} className="text-sm font-medium text-texte">
         {libelle}
       </label>

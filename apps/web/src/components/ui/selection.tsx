@@ -17,7 +17,7 @@ export const Selection = forwardRef<HTMLSelectElement, SelectionProps>(function 
   const idChamp = id ?? idAuto;
   const idDescription = erreur ? `${idChamp}-erreur` : aide ? `${idChamp}-aide` : undefined;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={idChamp} className="text-sm font-medium text-texte">
         {libelle}
       </label>
@@ -30,7 +30,7 @@ export const Selection = forwardRef<HTMLSelectElement, SelectionProps>(function 
         aria-invalid={erreur ? true : undefined}
         aria-describedby={idDescription}
         className={cn(
-          "h-11 rounded-xl border border-bordure bg-surface px-3 text-base text-texte",
+          "h-11 w-full min-w-0 rounded-xl border border-bordure bg-surface px-3 text-base text-texte",
           "focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus",
           erreur && "border-danger focus:border-danger",
           className,

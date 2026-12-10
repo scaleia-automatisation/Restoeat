@@ -6,6 +6,7 @@ import {
   lienRecu,
   MOT_DE_PASSE,
   seConnecter,
+  seDeconnecterDeLaBarre,
   supabaseDisponible,
 } from "./outils";
 
@@ -55,7 +56,7 @@ test.describe("authentification", () => {
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Profil enregistré.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await seDeconnecterDeLaBarre(page);
     await expect(page).toHaveURL(/\/connexion\?message=deconnecte$/);
     await page.goto("/compte");
     await expect(page).toHaveURL(/\/connexion\?suivant=%2Fcompte$/);
@@ -97,7 +98,7 @@ test.describe("authentification", () => {
     await page.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
     await expect(page.getByText("Votre mot de passe a été modifié.")).toBeVisible();
 
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await seDeconnecterDeLaBarre(page);
     await seConnecter(page, email, MOT_DE_PASSE);
     await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
     await seConnecter(page, email, "NouveauMotDePasse2027");
@@ -171,7 +172,7 @@ test.describe("authentification", () => {
     await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
 
     // Reconnexion : nouvelle session, nouveau code.
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await seDeconnecterDeLaBarre(page);
     await seConnecter(page, email);
     await expect(page).toHaveURL(/\/connexion\/double-authentification/);
     await page.getByLabel("Code à 6 chiffres").fill(await codeRecu(email));

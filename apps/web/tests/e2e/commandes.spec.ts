@@ -5,6 +5,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("prise de commande", () => {
@@ -54,10 +55,9 @@ test.describe("prise de commande", () => {
 
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Nouvelle commande" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Nouvelle commande",
+    });
     await expect(page.getByRole("heading", { name: "Nouvelle commande" })).toBeVisible();
 
     // 1. Produit simple ajouté deux fois : une ligne, quantité 2.

@@ -131,13 +131,13 @@ export function AlerteNouvellesCommandes({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 self-start text-sm">
-        <label className="flex items-center gap-2 text-texte-doux">
+      <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 self-start text-sm">
+        <label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-texte-doux">
           Son des nouvelles commandes
           <select
             value={son}
             onChange={(evenement) => choisirSon(lireSonAlerte(evenement.target.value))}
-            className="h-9 rounded-lg border border-bordure bg-surface px-2 text-texte"
+            className="h-9 min-w-0 max-w-full rounded-lg border border-bordure bg-surface px-2 text-texte"
           >
             {(Object.keys(LIBELLES_SONS) as SonAlerte[]).map((valeur) => (
               <option key={valeur} value={valeur}>

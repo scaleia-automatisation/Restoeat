@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
 /** Les tests d'authentification ont besoin de la base Supabase locale (pnpm db:start). */
@@ -168,4 +168,20 @@ export async function clientConnecte(email: string) {
   const { error } = await client.auth.signInWithPassword({ email, password: MOT_DE_PASSE });
   expect(error).toBeNull();
   return client;
+}
+
+/** Déconnexion depuis la barre du compte : sur téléphone, le bouton est dans le menu repliable. */
+export async function seDeconnecterDeLaBarre(page: Page) {
+  const menu = page.getByRole("button", { name: "Ouvrir le menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+}
+
+/** Ouvre un lien du menu d'un espace connecté : sur téléphone, le menu est d'abord déplié. */
+export async function cliquerDansLeMenu(menu: Locator, lien: { name: string | RegExp }) {
+  const bouton = menu.getByRole("button", { name: /^Menu/ });
+  if ((await bouton.isVisible()) && (await bouton.getAttribute("aria-expanded")) !== "true") {
+    await bouton.click();
+  }
+  await menu.getByRole("link", lien).click();
 }
