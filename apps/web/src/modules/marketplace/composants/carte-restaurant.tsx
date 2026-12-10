@@ -28,21 +28,29 @@ export function CarteRestaurant({
             prioritaire={prioritaire}
           />
         ) : (
-          // Pas de photo : un fond aux couleurs de la marque avec l'initiale, plutôt qu'un bloc gris.
+          // Pas de photo : fond rouge de la marque avec fourchette et couteau, plutôt qu'un bloc gris.
           <div
             aria-hidden
             className="flex h-full w-full items-center justify-center bg-gradient-to-br from-marque to-marque-survol"
           >
-            {restaurant.logo_chemin ? null : (
-              <UtensilsCrossed className="size-8 text-sur-marque/90 sm:size-10" />
-            )}
+            <UtensilsCrossed className="size-8 text-sur-marque/90 sm:size-10" />
           </div>
         )}
-        <ImagePublique
-          chemin={restaurant.logo_chemin}
-          prioritaire={prioritaire}
-          className="absolute bottom-2 left-2 size-10 rounded-xl sm:left-3 sm:size-12 border-2 border-surface bg-white object-contain"
-        />
+        {restaurant.logo_chemin ? (
+          <ImagePublique
+            chemin={restaurant.logo_chemin}
+            prioritaire={prioritaire}
+            className="absolute bottom-2 left-2 size-10 rounded-xl sm:left-3 sm:size-12 border-2 border-surface bg-white object-contain"
+          />
+        ) : (
+          // Pas de logo : logo carré par défaut (fourchette et couteau), au même endroit.
+          <span
+            aria-hidden
+            className="absolute bottom-2 left-2 flex size-10 items-center justify-center rounded-xl border-2 border-surface bg-marque sm:left-3 sm:size-12"
+          >
+            <UtensilsCrossed className="size-5 text-sur-marque sm:size-6" />
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <span className="text-sm font-semibold group-hover:text-marque sm:text-base">
