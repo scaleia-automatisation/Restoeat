@@ -22,7 +22,7 @@ node scripts/donnees-test/demo/demo.mjs <chemin vers restoeat.env>
 Rejouable : la démonstration précédente (restaurants, comptes, images) est d'abord effacée, et elle
 seule. Les mots de passe sont régénérés et écrits dans `comptes-demo.txt`, `.csv` et `.html` à côté de
 `restoeat.env`, jamais dans le dépôt. Si le Super Admin de test existe (`creer.mjs`), l'abonnement est
-marqué payé un an (paiement fictif « TEST »), sinon il reste en essai de 14 jours.
+marqué payé un an (paiement fictif « TEST »), sinon il reste en essai de 7 jours.
 
 Le script passe par l'API de gestion Supabase (`SUPABASE_ACCESS_TOKEN`) ou, si le jeton manque ou est
 refusé, par la connexion directe `SUPABASE_DB_URL`. `scripts/donnees-test/effacer.mjs` efface aussi

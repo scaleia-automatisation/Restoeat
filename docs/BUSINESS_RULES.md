@@ -52,7 +52,7 @@ Ce document est aligné sur le cahier des charges final. Les règles marquées *
 - R2.4 Facturation mensuelle par restaurant. Deux modes : **Stripe**, avec carte et renouvellement automatique, ou **manuel**, où l'administrateur enregistre le règlement reçu (virement, Wave…).
 - R2.5 Délai de grâce configurable par le Super Admin, 7 jours par défaut (validé par le fondateur le 10 décembre 2026). Pendant ce délai, statut `paiement_en_retard` et bandeau d'alerte. Ensuite, suspension automatique.
 - R2.6 La réactivation n'a lieu qu'après une confirmation du paiement par Stripe (facture payée) ou par l'administrateur. Une simple déclaration du restaurant ne suffit jamais.
-- R2.7 Essai gratuit : **(à valider)** proposition de 14 jours en Premium, sans carte.
+- R2.7 Essai gratuit : 7 jours en Premium, sans carte, avant de s'abonner (tranché par le fondateur le 10 décembre 2026).
 
 ## 3. Suspension
 

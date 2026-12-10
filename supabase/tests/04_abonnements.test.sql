@@ -43,8 +43,8 @@ set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","a
 select is((select statut::text from public.abonnements), 'essai', 'Un restaurant créé démarre en essai');
 select is((select p.code from public.abonnements a join public.plans_tarifaires p on p.id = a.plan_id), 'premium',
   'L''essai est en Premium');
-select ok((select periode_fin between now() + interval '13 days' and now() + interval '15 days' from public.abonnements),
-  'L''essai dure 14 jours');
+select ok((select periode_fin between now() + interval '6 days' and now() + interval '8 days' from public.abonnements),
+  'L''essai dure 7 jours');
 select is((select count(*)::int from public.abonnements), 1, 'Awa ne voit que son abonnement');
 select ok(prive.fonctionnalite_active((select awa from ids), 'postes_preparation'),
   'En Premium, les postes de préparation sont actifs');

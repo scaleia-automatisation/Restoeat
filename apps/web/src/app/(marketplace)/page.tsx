@@ -81,7 +81,7 @@ export default async function Accueil() {
       <Carte>
         <TitreCarte>Vous êtes restaurateur ?</TitreCarte>
         <DescriptionCarte>
-          Caisse, cuisine, impression et vente en ligne dans un seul outil, avec 14 jours
+          Caisse, cuisine, impression et vente en ligne dans un seul outil, avec 7 jours
           d&apos;essai.
         </DescriptionCarte>
         <Link
