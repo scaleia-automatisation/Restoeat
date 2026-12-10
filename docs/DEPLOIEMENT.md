@@ -54,8 +54,16 @@ Sans clés Stripe, seul le paiement manuel (Orange Money, Wave, virement) est pr
 ## 5. E-mails (Resend)
 
 1. Ajouter le domaine d'envoi dans Resend et créer chez le registraire les enregistrements SPF, DKIM et DMARC indiqués.
-2. `RESEND_API_KEY` et `EMAIL_FROM` (par exemple `Restoeat <bonjour@<domaine>>`).
-3. Configurer le SMTP de Supabase avec Resend (hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API).
+2. `RESEND_API_KEY` et `EMAIL_FROM` = `Eatresto <bonjour@eatresto.com>` (partout : Vercel, `.env.local`).
+3. Configurer le SMTP de Supabase avec Resend (hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API), expéditeur en `@eatresto.com` lui aussi.
+
+### Règle verrouillée : un seul chemin d'envoi
+
+- Tous les e-mails de l'application (code de double authentification du Super Admin, code d'inscription client, confirmation de commande, rapports de caisse…) passent par `envoyerEmail` (`apps/web/src/lib/email.ts`) : appel direct à Resend **dans la requête**, sans file d'attente. Aucun autre module n'appelle Resend.
+- L'expéditeur doit être une adresse **`@eatresto.com`** (domaine vérifié dans Resend). Tout autre expéditeur, en particulier `onboarding@resend.dev`, est refusé : Resend n'écrit avec lui qu'au propriétaire du compte, donc les codes n'arrivent jamais. La règle est dans `apps/web/src/lib/email-expediteur.ts`.
+- Contrôles : message d'erreur au démarrage du serveur si l'expéditeur est invalide, refus à l'envoi, `verifier-env.mjs` qui bloque la mise en production, tests automatisés (`email-expediteur.test.ts`, `scripts/production/env.test.mjs`).
+- Si un code ne part pas, la page le dit clairement, le code non envoyé est annulé et l'utilisateur peut en redemander un tout de suite. La raison donnée par Resend est écrite dans les journaux du serveur (jamais la clé).
+- En local sans Resend, les e-mails vont dans Mailpit (tests de bout en bout).
 
 ## 6. Suivi des erreurs (Sentry, facultatif)
 

@@ -89,10 +89,14 @@ export const REGLES_PRODUCTION = [
   [
     "EMAIL_FROM",
     true,
-    (v) =>
-      /@/.test(v) && !/resend\.dev/.test(v)
+    (v) => {
+      // Même règle que apps/web/src/lib/email-expediteur.ts : uniquement @eatresto.com.
+      const brut = v.trim().replace(/^["']|["']$/g, "");
+      const adresse = (/<([^<>]+)>\s*$/.exec(brut)?.[1] ?? brut).trim().toLowerCase();
+      return /^[^@\s]+@eatresto\.com$/.test(adresse)
         ? null
-        : "doit être une adresse de votre domaine vérifié",
+        : "doit être une adresse @eatresto.com (domaine vérifié dans Resend, jamais resend.dev)";
+    },
   ],
   [
     "STRIPE_SECRET_KEY",
