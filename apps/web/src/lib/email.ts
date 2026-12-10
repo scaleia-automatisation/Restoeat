@@ -1,5 +1,48 @@
 import "server-only";
-import { verifierExpediteur } from "@/lib/email-expediteur";
+import { adresseExpediteur, verifierExpediteur } from "@/lib/email-expediteur";
+import { MARQUE, rendreEmail, type ContactEmail, type ContenuEmail } from "@/lib/email-gabarit";
+import { lireEnvPublic } from "@/lib/env";
+import { creerClientAdmin } from "@/lib/supabase/admin";
+
+/** Contact affiché dans le pied de page si le Super Admin n'en a pas saisi (Paramètres). */
+const CONTACT_PAR_DEFAUT: ContactEmail = { email: "bonjour@eatresto.com", telephone: null };
+
+/**
+ * Contact du pied de page : celui que le Super Admin saisit dans Paramètres de la plateforme
+ * (« E-mail du support », « Téléphone du support »), sinon EMAIL_CONTACT / EMAIL_TELEPHONE,
+ * sinon bonjour@eatresto.com. Une lecture impossible n'empêche jamais l'envoi.
+ */
+async function contactPlateforme(): Promise<ContactEmail> {
+  const repli: ContactEmail = {
+    email: process.env.EMAIL_CONTACT?.trim() || CONTACT_PAR_DEFAUT.email,
+    telephone: process.env.EMAIL_TELEPHONE?.trim() || CONTACT_PAR_DEFAUT.telephone,
+  };
+  try {
+    const { data } = await creerClientAdmin()
+      .from("parametres_plateforme")
+      .select("valeur")
+      .eq("cle", "contact_support")
+      .maybeSingle();
+    const valeur = (data?.valeur ?? {}) as { email?: unknown; telephone?: unknown };
+    const texte = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+    return {
+      email: texte(valeur.email) ?? repli.email,
+      telephone: texte(valeur.telephone) ?? repli.telephone,
+    };
+  } catch {
+    return repli;
+  }
+}
+
+/** Sujet, version HTML (gabarit Eatresto) et version texte d'un e-mail. */
+async function preparer(message: { sujet: string; contenu: ContenuEmail }) {
+  const { NEXT_PUBLIC_APP_URL } = lireEnvPublic();
+  const rendu = rendreEmail(message.contenu, {
+    siteUrl: NEXT_PUBLIC_APP_URL,
+    contact: await contactPlateforme(),
+  });
+  return { sujet: message.sujet, ...rendu };
+}
 
 /** Vrai si l'application tourne sur la base Supabase locale (développement et tests). */
 function baseLocale(): boolean {
@@ -16,13 +59,13 @@ function baseLocale(): boolean {
 export async function envoyerEmail(message: {
   a: string;
   sujet: string;
-  texte: string;
+  contenu: ContenuEmail;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   const cle = process.env.RESEND_API_KEY;
   const expediteur = process.env.EMAIL_FROM;
   const mailpit = process.env.MAILPIT_URL;
   if ((!cle || !expediteur) && mailpit && baseLocale()) {
-    return envoyerVersMailpit(mailpit, message);
+    return envoyerVersMailpit(mailpit, { a: message.a, ...(await preparer(message)) });
   }
   if (!cle || !expediteur) {
     return { ok: false, message: "L'envoi d'e-mails n'est pas encore configuré (Resend)." };
@@ -36,15 +79,18 @@ export async function envoyerEmail(message: {
       message: "L'envoi d'e-mails est mal configuré (expéditeur). Prévenez le support Eatresto.",
     };
   }
+  const email = await preparer(message);
   try {
     const reponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${cle}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: expediteur,
+        // Nom affiché toujours « Eatresto », quel que soit celui écrit dans EMAIL_FROM.
+        from: `${MARQUE} <${adresseExpediteur(expediteur)}>`,
         to: [message.a],
-        subject: message.sujet,
-        text: message.texte,
+        subject: email.sujet,
+        html: email.html,
+        text: email.texte,
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -76,16 +122,17 @@ const MESSAGE_ECHEC =
 
 async function envoyerVersMailpit(
   base: string,
-  message: { a: string; sujet: string; texte: string },
+  message: { a: string; sujet: string; html: string; texte: string },
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const reponse = await fetch(`${base.replace(/\/$/, "")}/api/v1/send`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        From: { Email: "bonjour@restoeat.local", Name: "Eatresto" },
+        From: { Email: "bonjour@eatresto.local", Name: MARQUE },
         To: [{ Email: message.a }],
         Subject: message.sujet,
+        HTML: message.html,
         Text: message.texte,
       }),
       signal: AbortSignal.timeout(10_000),

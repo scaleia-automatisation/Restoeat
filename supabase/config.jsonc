@@ -285,15 +285,15 @@
       // Modèles d'e-mails en français (à reporter dans le tableau de bord Supabase en ligne).
       "template": {
         "confirmation": {
-          "subject": "Confirmez votre adresse e-mail Eatresto",
+          "subject": "Confirmez votre adresse e-mail sur eatresto.com",
           "content_path": "./supabase/templates/confirmation.html",
         },
         "recovery": {
-          "subject": "Réinitialisation de votre mot de passe Eatresto",
+          "subject": "Réinitialisation de votre mot de passe eatresto.com",
           "content_path": "./supabase/templates/reinitialisation.html",
         },
         "invite": {
-          "subject": "Invitation à rejoindre une équipe sur Eatresto",
+          "subject": "Invitation à rejoindre une équipe sur eatresto.com",
           "content_path": "./supabase/templates/invitation.html",
         },
       },

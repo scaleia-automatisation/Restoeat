@@ -378,15 +378,16 @@ async function confirmerParEmail(resultat: {
   const lien = `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/suivi/${resultat.code_suivi}`;
   await envoyerEmail({
     a: resultat.email,
-    sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant}`,
-    texte: [
-      "Bonjour,",
-      "",
-      `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue.`,
-      `Suivez sa préparation ici : ${lien}`,
-      "",
-      "Merci et à bientôt sur Eatresto.",
-    ].join("\n"),
+    sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant} · eatresto.com`,
+    contenu: {
+      titre: `Commande n° ${resultat.numero} bien reçue`,
+      avant: [
+        "Bonjour,",
+        `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue sur eatresto.com.`,
+      ],
+      bouton: { libelle: "Suivre ma commande", href: lien },
+      apres: ["Merci et à bientôt sur eatresto.com."],
+    },
   });
 }
 

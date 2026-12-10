@@ -29,7 +29,7 @@ Les deux projets Supabase sont séparés : aucune clé de production n'est utili
    - Site URL : `https://<domaine>` ; URL de redirection autorisées : `https://<domaine>/**`.
    - Confirmation de l'e-mail obligatoire ; mot de passe de 10 caractères au moins avec lettres et chiffres.
    - Double authentification : code à 6 chiffres envoyé par e-mail (Resend) à chaque connexion, obligatoire.
-   - Envoi des e-mails par SMTP Resend (section 5) ; reprendre les modèles de `supabase/templates/` (confirmation, réinitialisation, invitation) en remplaçant `{{ .SiteURL }}`.
+   - Envoi des e-mails par SMTP Resend (section 5) ; reprendre les modèles HTML de `supabase/templates/` (confirmation, réinitialisation, invitation) et leurs sujets (`supabase/config.jsonc`). Ils sont générés avec le gabarit commun des e-mails (`apps/web/src/lib/email-gabarit.ts`) par `node --experimental-strip-types apps/web/scripts/generer-modeles-email.mts`.
 5. Stockage : vérifier que le compartiment « images » créé par les migrations existe (photos des produits et de la vitrine, lecture publique).
 6. Vérifier dans Advisors (Security et Performance) qu'aucune alerte n'est ouverte.
 
@@ -54,7 +54,8 @@ Sans clés Stripe, seul le paiement manuel (Orange Money, Wave, virement) est pr
 ## 5. E-mails (Resend)
 
 1. Ajouter le domaine d'envoi dans Resend et créer chez le registraire les enregistrements SPF, DKIM et DMARC indiqués.
-2. `RESEND_API_KEY` et `EMAIL_FROM` = `Eatresto <bonjour@eatresto.com>` (partout : Vercel, `.env.local`).
+2. `RESEND_API_KEY` et `EMAIL_FROM` = `Eatresto <bonjour@eatresto.com>` (partout : Vercel, `.env.local`). Le nom affiché est toujours forcé à « Eatresto ».
+   Tous les e-mails partent avec le gabarit HTML commun (logo centré, accroche, pied de page eatresto.com, Dakar, Sénégal). Le contact du pied de page est celui saisi par le Super Admin (Paramètres de la plateforme : e-mail et téléphone du support), sinon `EMAIL_CONTACT` / `EMAIL_TELEPHONE` (facultatives), sinon `bonjour@eatresto.com` sans téléphone.
 3. Configurer le SMTP de Supabase avec Resend (hôte `smtp.resend.com`, port 465, utilisateur `resend`, mot de passe = clé API), expéditeur en `@eatresto.com` lui aussi.
 
 ### Règle verrouillée : un seul chemin d'envoi

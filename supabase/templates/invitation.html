@@ -1,20 +1,47 @@
-<p>
-  <img
-    src="{{ .SiteURL }}/marque/logo-eatresto-email.png"
-    alt="Eatresto"
-    width="123"
-    height="80"
-    style="display: block; border: 0; height: 80px; width: auto"
-  />
-</p>
-<h2>Vous êtes invité sur Eatresto</h2>
-<p>Un restaurant vous invite à rejoindre son équipe sur Eatresto.</p>
-<p>Choisissez votre mot de passe pour activer votre compte, puis acceptez l'invitation :</p>
-<p>
-  <a
-    href="{{ .SiteURL }}/auth/confirmation?token_hash={{ .TokenHash }}&type=invite&suivant=/nouveau-mot-de-passe%3Fsuivant%3D/app"
-  >
-    Activer mon compte
-  </a>
-</p>
-<p>Si vous ne connaissez pas ce restaurant, ignorez simplement cet e-mail.</p>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Vous êtes invité sur eatresto.com</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f4f5">
+<tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e4e4e7">
+<tr><td style="height:6px;background:#f5200a;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td align="center" style="padding:32px 24px 24px;border-bottom:1px solid #e4e4e7">
+<a href="{{ .SiteURL }}" style="text-decoration:none"><img src="{{ .SiteURL }}/marque/logo-eatresto-email.png" alt="Eatresto" width="123" height="80" style="display:block;margin:0 auto;border:0;height:80px;width:123px"></a>
+</td></tr>
+<tr><td style="padding:32px 32px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+<h1 style="margin:0 0 20px;font-size:24px;line-height:32px;font-weight:700;color:#18181b">Vous êtes invité sur eatresto.com</h1>
+<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#18181b">Bonjour,</p>
+<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#18181b">Un restaurant vous invite à rejoindre son équipe sur <a href="{{ .SiteURL }}" style="color:#f5200a;text-decoration:none;font-weight:600">eatresto.com</a>.</p>
+<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#18181b">Choisissez votre mot de passe pour activer votre compte, puis acceptez l&#39;invitation :</p>
+
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:8px auto 24px">
+<tr><td align="center" bgcolor="#f5200a" style="border-radius:999px">
+<a href="{{ .SiteURL }}/auth/confirmation?token_hash={{ .TokenHash }}&amp;type=invite&amp;suivant=/nouveau-mot-de-passe%3Fsuivant%3D/app" style="display:inline-block;padding:14px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">Activer mon compte</a>
+</td></tr></table>
+
+<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#18181b">Si vous ne connaissez pas ce restaurant, ignorez simplement cet e-mail.</p>
+<p style="margin:24px 0 0;font-size:16px;line-height:24px;color:#18181b">L'équipe Eatresto<br><a href="{{ .SiteURL }}" style="color:#f5200a;text-decoration:none;font-weight:600">eatresto.com</a></p>
+</td></tr>
+<tr><td style="padding:24px 32px 32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="border-left:4px solid #f5200a;padding:4px 0 4px 16px;font-size:15px;line-height:22px;font-style:italic;color:#52525b">Avec Eatresto, commandez et gérez vos restaurants en toute sérénité : une plateforme de confiance, à vos côtés à chaque repas.</td>
+</tr></table>
+</td></tr>
+<tr><td align="center" style="background:#0a0a0b;padding:28px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:22px;color:#a1a1aa">
+<a href="{{ .SiteURL }}" style="color:#ffffff;text-decoration:none;font-size:15px;font-weight:700">eatresto.com</a><br>
+<a href="mailto:bonjour@eatresto.com" style="color:#ffffff;text-decoration:none">bonjour@eatresto.com</a><br>
+Dakar, Sénégal<br>
+<span style="color:#71717a">© 2026 Eatresto. Tous droits réservés.</span>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
