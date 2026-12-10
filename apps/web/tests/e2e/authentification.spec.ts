@@ -123,13 +123,15 @@ test.describe("authentification", () => {
     await page.getByRole("button", { name: "Recevoir mon code" }).click();
     // Même écran que pour une nouvelle adresse : la page ne révèle pas qui est inscrit.
     await expect(page).toHaveURL(/\/inscription\/code$/);
-    await expect.poll(async () => {
-      const recherche = await fetch(
-        `${process.env.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
-      );
-      const { messages } = (await recherche.json()) as { messages: { Subject: string }[] };
-      return messages.some((m) => m.Subject.includes("déjà un compte"));
-    }).toBe(true);
+    await expect
+      .poll(async () => {
+        const recherche = await fetch(
+          `${process.env.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+        );
+        const { messages } = (await recherche.json()) as { messages: { Subject: string }[] };
+        return messages.some((m) => m.Subject.includes("déjà un compte"));
+      })
+      .toBe(true);
     await page.getByLabel("Code à 6 chiffres").fill("123456");
     await page.getByRole("button", { name: "Valider" }).click();
     await expect(page.getByText("Code incorrect.")).toBeVisible();
