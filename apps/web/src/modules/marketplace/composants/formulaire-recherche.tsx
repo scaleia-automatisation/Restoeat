@@ -32,7 +32,7 @@ export function FormulaireRecherche({
           className="h-11 rounded-xl border border-bordure bg-surface px-3.5 text-base font-normal"
         />
       </label>
-      <label className="flex min-w-40 flex-col gap-1.5 text-sm font-medium">
+      <label className="flex min-w-40 flex-1 flex-col gap-1.5 text-sm font-medium sm:flex-none">
         Ville
         <input
           name="ville"
@@ -58,7 +58,7 @@ export function FormulaireRecherche({
         />
         Ouvert maintenant
       </label>
-      <Bouton type="submit">
+      <Bouton type="submit" className="flex-1 sm:flex-none">
         <Search className="size-4" aria-hidden />
         Rechercher
       </Bouton>
