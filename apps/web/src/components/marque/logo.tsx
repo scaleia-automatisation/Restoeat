@@ -11,7 +11,9 @@ import { cn } from "@/lib/cn";
  */
 const VARIANTES = {
   horizontal: { fichier: "logo-eatresto-horizontal", largeur: 767, hauteur: 128 },
-  empile: { fichier: "logo-eatresto", largeur: 739, hauteur: 480 },
+  empile: { fichier: "logo-eatresto", largeur: 714, hauteur: 480 },
+  /** Logo complet pour fond sombre (pied de page). */
+  "empile-sombre": { fichier: "logo-eatresto-sombre", largeur: 739, hauteur: 480 },
 } as const;
 
 export function Logo({

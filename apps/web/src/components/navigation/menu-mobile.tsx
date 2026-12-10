@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 export interface LienMenuMobile {
   href: string;
   libelle: string;
+  /** Action mise en avant : bouton plein aux couleurs de la marque. */
+  principal?: boolean;
 }
 
 /**
@@ -71,7 +73,7 @@ export function MenuMobile({
         className="absolute right-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-bordure bg-surface shadow-lg"
       >
         {entete ? <p className="truncate px-4 pt-3 text-xs text-texte-doux">{entete}</p> : null}
-        <ul className="flex flex-col p-2">
+        <ul className="flex flex-col gap-0.5 p-2">
           {liens.map((lien) => {
             const actif = chemin === lien.href || chemin.startsWith(`${lien.href}/`);
             return (
@@ -80,8 +82,12 @@ export function MenuMobile({
                   href={lien.href}
                   aria-current={actif ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 items-center rounded-lg px-3 text-base font-medium",
-                    actif ? "bg-surface-relief text-marque" : "hover:bg-surface-relief",
+                    "flex min-h-11 items-center rounded-xl px-3 text-base font-semibold transition-colors",
+                    lien.principal
+                      ? "mt-1 justify-center bg-marque text-sur-marque hover:bg-marque-survol"
+                      : actif
+                        ? "bg-surface-relief text-marque"
+                        : "hover:bg-surface-relief hover:text-marque",
                   )}
                 >
                   {lien.libelle}
