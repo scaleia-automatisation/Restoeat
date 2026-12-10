@@ -45,6 +45,7 @@ Next.js 16 (App Router) · React · TypeScript strict · Tailwind CSS · Supabas
 - Base de données : noms de tables et colonnes en français, `snake_case`, sans accents.
 - Chaque bloc est développé, testé, corrigé et documenté avant de passer au suivant.
 - Aucune fonctionnalité simulée : ce qui n'est pas disponible est signalé comme tel.
+- E-mails : un seul chemin d'envoi (Resend, dans la requête), expéditeur obligatoirement `@eatresto.com`. Voir `docs/DEPLOIEMENT.md`, section 5.
 
 ## Installation
 

@@ -44,3 +44,17 @@ test("accepte une configuration de production complète", () => {
   assert.deepEqual(problemes, []);
   assert.ok(avertissements.length > 0);
 });
+
+test("refuse un expéditeur hors eatresto.com (resend.dev compris)", () => {
+  const base = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://abcdefgh.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x",
+    SUPABASE_SECRET_KEY: "sb_secret_x",
+    NEXT_PUBLIC_APP_URL: "https://eatresto.com",
+    RESEND_API_KEY: "re_x",
+  };
+  for (const EMAIL_FROM of ["Restoeat <onboarding@resend.dev>", "contact@gmail.com"]) {
+    const { problemes } = verifierProduction({ ...base, EMAIL_FROM });
+    assert.ok(problemes.some((p) => p.startsWith("EMAIL_FROM") && p.includes("@eatresto.com")));
+  }
+});

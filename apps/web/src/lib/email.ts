@@ -1,4 +1,5 @@
 import "server-only";
+import { verifierExpediteur } from "@/lib/email-expediteur";
 
 /** Vrai si l'application tourne sur la base Supabase locale (développement et tests). */
 function baseLocale(): boolean {
@@ -7,7 +8,8 @@ function baseLocale(): boolean {
 }
 
 /**
- * Envoi d'un e-mail transactionnel par Resend (clé RESEND_API_KEY, expéditeur EMAIL_FROM).
+ * Seul chemin d'envoi des e-mails de l'application (codes, liens, rapports) : Resend, dans la
+ * requête (pas de file d'attente), clé RESEND_API_KEY, expéditeur EMAIL_FROM en @eatresto.com.
  * Sur la base locale sans Resend, l'e-mail est déposé dans Mailpit (MAILPIT_URL) pour les tests.
  * Sans configuration, l'envoi est refusé avec un message clair : rien n'est simulé.
  */
@@ -25,14 +27,13 @@ export async function envoyerEmail(message: {
   if (!cle || !expediteur) {
     return { ok: false, message: "L'envoi d'e-mails n'est pas encore configuré (Resend)." };
   }
-  // L'adresse de test de Resend n'écrit qu'au propriétaire du compte : tout autre destinataire
-  // est refusé. Les e-mails doivent partir du domaine vérifié (eatresto.com).
-  if (/@resend\.dev\b/i.test(expediteur)) {
-    console.error("EMAIL_FROM utilise l'adresse de test resend.dev au lieu du domaine vérifié");
+  // Règle verrouillée : jamais d'autre expéditeur que le domaine vérifié (eatresto.com).
+  const expediteurInvalide = verifierExpediteur(expediteur);
+  if (expediteurInvalide) {
+    console.error("Expéditeur des e-mails refusé", { raison: expediteurInvalide });
     return {
       ok: false,
-      message:
-        "L'envoi d'e-mails est mal configuré (expéditeur de test). Prévenez le support Eatresto.",
+      message: "L'envoi d'e-mails est mal configuré (expéditeur). Prévenez le support Eatresto.",
     };
   }
   try {
