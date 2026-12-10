@@ -3,6 +3,7 @@ import { Mail } from "lucide-react";
 import { Logo } from "@/components/marque/logo";
 import { cn } from "@/lib/cn";
 import { PAGES_LEGALES } from "@/modules/legal/composants/page-legale";
+import { IconesReseaux } from "./icones-reseaux";
 
 const DECOUVRIR = [
   { href: "/restaurants", libelle: "Tous les restaurants" },
@@ -66,6 +67,12 @@ export function PiedDePage() {
           >
             Inscrire mon restaurant
           </Link>
+          <div className="mt-2 flex flex-col gap-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/50">
+              Suivez-nous
+            </p>
+            <IconesReseaux />
+          </div>
         </div>
 
         <Colonne titre="Découvrir" etiquette="Découvrir">
