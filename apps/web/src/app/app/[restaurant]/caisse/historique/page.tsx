@@ -17,7 +17,7 @@ const LIBELLES = {
   ticket: "Ticket",
 } as const;
 
-/** Sans l'historique avancé (Premium), on remonte 7 jours. */
+/** Sans l'historique avancé (Pro), on remonte 7 jours. */
 const JOURS_ESSENTIELLE = 7;
 
 export default async function PageHistorique({

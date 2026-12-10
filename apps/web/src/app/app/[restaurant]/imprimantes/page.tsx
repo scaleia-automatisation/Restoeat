@@ -276,7 +276,7 @@ export default async function PageImprimantes({
         )}
         {limite && actives >= limite ? (
           <p className="mt-4 text-sm text-texte-doux">
-            Limite atteinte. Passez en Premium pour ajouter une imprimante par poste.
+            Limite atteinte. Passez en Pro pour ajouter une imprimante par poste.
           </p>
         ) : (
           <div className="mt-4">
@@ -394,9 +394,7 @@ export default async function PageImprimantes({
                 {
                   type: "liste",
                   name: "destination",
-                  libelle: premium
-                    ? "Produits concernés"
-                    : "Produits concernés (Premium pour filtrer)",
+                  libelle: premium ? "Produits concernés" : "Produits concernés (Pro pour filtrer)",
                   options: [
                     {
                       valeur: "",

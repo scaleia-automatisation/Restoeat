@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(25);
+select plan(29);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}');
@@ -56,8 +56,18 @@ select is(public.commander_en_ligne('chez-awa', pg_temp.panier('web-000001')) ->
   'Un double envoi rend la même commande');
 reset role;
 select is((select origine::text || ' ' || statut::text || ' ' || mode::text || ' ' || total from public.commandes),
-  'marketplace nouvelle click_collect 7000', 'Origine marketplace, statut Nouvelle, total recalculé en base');
-select is((select count(*)::int from public.taches_preparation), 1, 'La commande arrive en cuisine');
+  'marketplace en_attente click_collect 7000', 'Origine marketplace, en attente d''acceptation, total recalculé en base');
+select is((select count(*)::int from public.taches_preparation), 0,
+  'Avant l''acceptation, rien ne part en cuisine (R17.8)');
+select is((select nouveau from public.historique_commandes where evenement = 'creation'), 'en_attente',
+  'L''historique note le statut réel à la création');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
+select lives_ok($$ select public.changer_statut_commande((select id from public.commandes), 'nouvelle') $$,
+  'Le restaurant accepte la commande');
+reset role;
+select is((select statut::text from public.commandes), 'nouvelle', 'Acceptée, la commande passe en Nouvelle');
+select is((select count(*)::int from public.taches_preparation), 1, 'Acceptée, la commande arrive en cuisine');
 select is((select prenom_client from public.commandes), 'Moussa', 'Le prénom saisi figure sur la commande');
 
 -- ---------------------------------------------------------------------------

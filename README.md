@@ -15,10 +15,10 @@ Plateforme SaaS de gestion des commandes et des opérations des restaurants : pr
 
 ## Offres
 
-| Offre       | Prix                        | Contenu                          |
-| ----------- | --------------------------- | -------------------------------- |
-| ESSENTIELLE | 49,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
-| PREMIUM     | 99,90 € / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
+| Offre | Prix                            | Contenu                          |
+| ----- | ------------------------------- | -------------------------------- |
+| BASIC | 24 900 FCFA / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
+| PRO   | 39 900 FCFA / mois / restaurant | voir `docs/BUSINESS_RULES.md` §2 |
 
 ## Pile technique (résumé)
 

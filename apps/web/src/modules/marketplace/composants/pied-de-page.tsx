@@ -13,7 +13,7 @@ const DECOUVRIR = [
 ];
 
 const RESTAURATEURS = [
-  { href: "/inscription", libelle: "Inscrire mon restaurant" },
+  { href: "/inscription?suivant=/app", libelle: "Inscrire mon restaurant" },
   { href: "/app", libelle: "Espace restaurant" },
   { href: "/cgv", libelle: "Conditions de vente" },
 ];
@@ -79,7 +79,7 @@ export function PiedDePage() {
             </p>
           </div>
           <Link
-            href="/inscription"
+            href="/inscription?suivant=/app"
             className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-marque px-6 text-sm font-semibold text-sur-marque shadow-lg shadow-marque/20 transition-colors hover:bg-marque-survol"
           >
             Inscrire mon restaurant

@@ -3,7 +3,7 @@ import { ligneCsv, reponseCsv } from "@/lib/csv";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { contexteRestaurant } from "@/modules/restaurants/requetes";
 
-/** Export CSV des commandes d'une période (R19.4, Premium), réservé à « statistiques.voir ». */
+/** Export CSV des commandes d'une période (R19.4, Pro), réservé à « statistiques.voir ». */
 export async function GET(
   requete: NextRequest,
   { params }: { params: Promise<{ restaurant: string }> },

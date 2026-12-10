@@ -88,8 +88,8 @@ select ok((select actif and delai_minimum_minutes = 20 from public.modes_command
 select lives_ok($$ update public.modes_commande set actif = true, frais_livraison = 1000
   where restaurant_id = pg_temp.id('awa') and mode = 'livraison' $$, 'La livraison s''active en Premium');
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
-select throws_ok($$ update public.modes_commande set actif = true where restaurant_id = pg_temp.id('bruno') and mode = 'livraison' $$,
-  '42501', null, 'La livraison est refusée en Essentielle');
+select lives_ok($$ update public.modes_commande set actif = true where restaurant_id = pg_temp.id('bruno') and mode = 'livraison' $$,
+  'La livraison est incluse aussi en Basic');
 
 -- ---------------------------------------------------------------------------
 -- Tables et chevalets

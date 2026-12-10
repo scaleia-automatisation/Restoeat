@@ -173,7 +173,7 @@ export default async function PageAbonnement({
                 {fonctionnalite.active && fonctionnalite.avecLimite
                   ? ` : ${fonctionnalite.limite === null ? "illimité" : fonctionnalite.limite}`
                   : ""}
-                {fonctionnalite.active ? "" : " (Premium)"}
+                {fonctionnalite.active ? "" : " (Pro)"}
               </span>
             </li>
           ))}

@@ -12,7 +12,7 @@ const CHOIX = [
   { valeur: "role", libelle: "Comme son rôle" },
 ];
 
-/** Ajoute ou retire une permission à une personne, en plus de son rôle (Premium). */
+/** Ajoute ou retire une permission à une personne, en plus de son rôle (Pro). */
 export function FormulairePermissionEmploye({
   action: actionServeur,
   nom,

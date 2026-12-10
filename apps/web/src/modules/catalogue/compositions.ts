@@ -30,8 +30,8 @@ async function contexteProduit(restaurantId: string, produitId: string) {
 function messageBase(message: string | undefined, defaut: string): string {
   if (!message) return defaut;
   if (
-    message.includes("Premium") ||
-    message.includes("Essentielle") ||
+    message.includes("formule Pro") ||
+    message.includes("formule Basic") ||
     message.includes("15 étapes")
   ) {
     return message;

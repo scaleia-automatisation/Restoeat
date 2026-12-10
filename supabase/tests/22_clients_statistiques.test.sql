@@ -102,7 +102,7 @@ set local role authenticated;
 select is(public.statistiques_restaurant(pg_temp.id('awa'), current_date - 2, current_date + 2) -> 'annulees', null,
   'En Essentielle, pas d''indicateurs avancés');
 select throws_ok($$ select * from public.export_commandes(pg_temp.id('awa'), current_date - 2, current_date + 2) $$,
-  '42501', 'L''export CSV est réservé à la formule Premium', 'Export CSV en Premium seulement');
+  '42501', 'L''export CSV est réservé à la formule Pro', 'Export CSV en Premium seulement');
 
 select * from finish();
 rollback;

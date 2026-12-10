@@ -268,6 +268,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     id: commande.id as string,
     numero: commande.numero as number,
     mode: commande.mode as ModeCommande,
+    origine: commande.origine as "caisse" | "marketplace" | "qr_code",
     statut: commande.statut as StatutCommande,
     statutPaiement: commande.statut_paiement as StatutPaiement,
     client: {

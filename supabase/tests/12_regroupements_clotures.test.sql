@@ -74,7 +74,7 @@ set local role authenticated;
 insert into ids values ('c4', pg_temp.commande('commande-04', 1));
 insert into ids values ('c5', pg_temp.commande('commande-05', 1));
 select throws_ok($$ select public.creer_regroupement(pg_temp.id('awa'), array[pg_temp.id('c4'), pg_temp.id('c5')]) $$,
-  '42501', 'Le regroupement est réservé à la formule Premium', 'Regroupement refusé en Essentielle');
+  '42501', 'Le regroupement est réservé à la formule Pro', 'Regroupement refusé en Essentielle');
 
 -- ---------------------------------------------------------------------------
 -- Clôtures

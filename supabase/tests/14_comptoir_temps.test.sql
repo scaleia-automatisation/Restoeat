@@ -162,7 +162,7 @@ where restaurant_id = pg_temp.id('awa');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select throws_ok($$ select public.demarrer_rush(pg_temp.id('awa'), 30, 5, null) $$,
-  '42501', 'Le mode rush est réservé à la formule Premium', 'Rush en Premium seulement');
+  '42501', 'Le mode rush est réservé à la formule Pro', 'Rush en Premium seulement');
 
 select * from finish();
 rollback;

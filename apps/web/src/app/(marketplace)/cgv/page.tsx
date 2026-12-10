@@ -17,11 +17,11 @@ export default async function PageCgv() {
       <h2>1. Formules et essai</h2>
       <ul>
         <li>
-          Deux formules sont proposées : Essentielle et Premium. Leur contenu, leurs limites et leur
-          prix sont affichés dans l&apos;espace Abonnement du restaurant.
+          Deux formules sont proposées : Basic et Pro. Leur contenu, leurs limites et leur prix sont
+          affichés dans l&apos;espace Abonnement du restaurant.
         </li>
         <li>
-          Un nouveau restaurant peut bénéficier d&apos;un essai gratuit de la formule Premium, sans
+          Un nouveau restaurant peut bénéficier d&apos;un essai gratuit de la formule Pro, sans
           carte bancaire. À la fin de l&apos;essai, le restaurant choisit sa formule.
         </li>
         <li>

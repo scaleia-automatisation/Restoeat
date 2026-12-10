@@ -42,7 +42,7 @@ export default async function PageInvitation({ params }: { params: Promise<{ jet
               Se connecter
             </Link>
             <Link
-              href="/inscription"
+              href={`/inscription?suivant=${encodeURIComponent(ici)}`}
               className="inline-flex h-11 items-center rounded-xl border border-bordure px-4 text-sm font-semibold"
             >
               Créer un compte

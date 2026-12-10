@@ -52,7 +52,14 @@ export default async function PageConnexion({
       />
       <p className="text-center text-sm text-texte-doux">
         Pas encore de compte ?{" "}
-        <Link href="/inscription" className="font-medium text-marque hover:underline">
+        <Link
+          href={
+            suivant
+              ? `/inscription?suivant=${encodeURIComponent(cheminRedirectionSur(suivant, "/"))}`
+              : "/inscription"
+          }
+          className="font-medium text-marque hover:underline"
+        >
           Créer un compte
         </Link>
       </p>

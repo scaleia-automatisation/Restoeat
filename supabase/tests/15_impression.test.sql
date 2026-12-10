@@ -59,11 +59,11 @@ select lives_ok($$ insert into public.imprimantes (restaurant_id, nom, adresse_i
 insert into ids select 'caisse', id from public.imprimantes where nom = 'Caisse';
 select throws_ok($$ insert into public.imprimantes (restaurant_id, nom, adresse_ip)
   values (pg_temp.id('awa'), 'Grill', '192.168.1.51') $$,
-  '42501', 'Votre formule permet 1 imprimante(s) active(s). Passez en Premium pour en ajouter.',
+  '42501', 'Votre formule permet 1 imprimante(s) active(s). Passez en Pro pour en ajouter.',
   'Pas de deuxième imprimante en Essentielle');
 select throws_ok($$ insert into public.regles_impression (restaurant_id, imprimante_id, document, poste_id)
   values (pg_temp.id('awa'), pg_temp.id('caisse'), 'ticket_preparation', pg_temp.id('grill')) $$,
-  '42501', 'Les destinations par poste ou par catégorie sont réservées à la formule Premium',
+  '42501', 'Les destinations par poste ou par catégorie sont réservées à la formule Pro',
   'Destinations par poste : Premium');
 select throws_ok($$ insert into public.imprimantes (restaurant_id, nom, connexion, actif)
   values (pg_temp.id('awa'), 'USB', 'usb', false) $$, '23514', null, 'Une imprimante USB a besoin de son nom Windows');

@@ -82,11 +82,11 @@ export default async function Accueil() {
       <Carte>
         <TitreCarte>Vous êtes restaurateur ?</TitreCarte>
         <DescriptionCarte>
-          Caisse, cuisine, impression et vente en ligne dans un seul outil, avec 14 jours
+          Caisse, cuisine, impression et vente en ligne dans un seul outil, avec 7 jours
           d&apos;essai.
         </DescriptionCarte>
         <Link
-          href="/inscription"
+          href="/inscription?suivant=/app"
           className="mt-3 inline-flex h-10 items-center rounded-xl bg-marque px-4 text-sm font-medium text-sur-marque"
         >
           Inscrire mon restaurant

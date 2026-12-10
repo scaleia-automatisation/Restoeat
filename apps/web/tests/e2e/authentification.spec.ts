@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   clientAdmin,
   codeRecu,
+  creerCompteConfirme,
   emailUnique,
   lienRecu,
   MOT_DE_PASSE,
@@ -17,7 +18,7 @@ test.describe("authentification", () => {
     test.skip(infos.project.name !== "ordinateur", "Parcours testé sur ordinateur");
   });
 
-  test("inscription, confirmation par e-mail, profil, déconnexion et reconnexion", async ({
+  test("inscription client : code par e-mail, choix du mot de passe, accueil connecté", async ({
     page,
   }) => {
     const email = emailUnique("inscription");
@@ -25,55 +26,115 @@ test.describe("authentification", () => {
     await page.goto("/inscription");
     await page.getByLabel("Prénom").fill("Awa");
     await page.getByLabel("Nom", { exact: true }).fill("Ndiaye");
+    // Indicatif et numéro sur la même ligne, Sénégal proposé par défaut.
+    await expect(page.getByLabel("Indicatif du pays")).toHaveValue("SN");
+    await page.getByLabel("Numéro de téléphone").fill("12ab");
     await page.getByLabel("E-mail").fill(email);
-    await page.getByLabel("Mot de passe", { exact: true }).fill("court");
-    await page.getByLabel("Confirmer le mot de passe").fill("court");
-    await page.getByRole("button", { name: "Créer mon compte" }).click();
+    await page.getByRole("button", { name: "Recevoir mon code" }).click();
     await expect(
-      page.getByText("Le mot de passe doit contenir au moins 10 caractères."),
+      page.getByText("Le numéro ne peut contenir que des chiffres et des espaces."),
     ).toBeVisible();
-    await expect(page.getByLabel("E-mail")).toHaveValue(email);
-
-    await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
-    await page.getByLabel("Confirmer le mot de passe").fill(MOT_DE_PASSE);
     await expect(
       page.getByText("Acceptez les conditions d'utilisation et la politique de confidentialité."),
     ).toBeVisible();
+    await expect(page.getByLabel("E-mail")).toHaveValue(email);
+
+    await page.getByLabel("Indicatif du pays").selectOption("CI");
+    await page.getByLabel("Numéro de téléphone").fill("07 00 00 00 00");
     await page.getByRole("checkbox", { name: /J'accepte les conditions d'utilisation/ }).check();
-    await page.getByRole("button", { name: "Créer mon compte" }).click();
-    await expect(page.getByText(`Un e-mail de confirmation a été envoyé à ${email}`)).toBeVisible();
+    await page.getByRole("button", { name: "Recevoir mon code" }).click();
+    await expect(page).toHaveURL(/\/inscription\/code$/);
+    await expect(page.getByRole("heading", { name: "Confirmez votre adresse" })).toBeVisible();
 
-    // Avant confirmation, la connexion est refusée avec un message clair.
-    await seConnecter(page, email);
-    await expect(page.getByText("Votre adresse e-mail n'est pas encore confirmée")).toBeVisible();
+    const code = await codeRecu(email, "code de confirmation");
+    await page.getByLabel("Code à 6 chiffres").fill(code === "000000" ? "111111" : "000000");
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByText("Code incorrect.")).toBeVisible();
+    await page.getByLabel("Code à 6 chiffres").fill(code);
+    await page.getByRole("button", { name: "Valider" }).click();
 
-    await page.goto(await lienRecu(email, "Confirmez"));
-    await expect(page).toHaveURL(/\/compte$/);
+    await expect(page).toHaveURL(/\/inscription\/mot-de-passe/);
+    await expect(page.getByRole("heading", { name: "Choisis ton mot de passe" })).toBeVisible();
+    await page.getByLabel("Mot de passe", { exact: true }).fill("court");
+    await page.getByLabel("Confirmer le mot de passe").fill("court");
+    await page.getByRole("button", { name: "Valider mon mot de passe" }).click();
+    await expect(
+      page.getByText("Le mot de passe doit contenir au moins 10 caractères."),
+    ).toBeVisible();
+    await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
+    await page.getByLabel("Confirmer le mot de passe").fill(MOT_DE_PASSE);
+    await page.getByRole("button", { name: "Valider mon mot de passe" }).click();
+
+    // Arrivée sur l'accueil des restaurants, déjà connecté.
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/compte");
     await expect(page.getByRole("heading", { name: "Mon compte" })).toBeVisible();
     await expect(page.getByLabel("Prénom")).toHaveValue("Awa");
+    await expect(page.getByLabel("Téléphone")).toHaveValue("+225 07 00 00 00 00");
+    // La page du mot de passe ne sert plus une fois choisi.
+    await page.goto("/inscription/mot-de-passe");
+    await expect(page).toHaveURL(/\/$/);
 
-    await page.getByLabel("Téléphone").fill("+221 77 000 00 00");
-    await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Profil enregistré.")).toBeVisible();
-
+    await page.goto("/compte");
     await seDeconnecterDeLaBarre(page);
     await expect(page).toHaveURL(/\/connexion\?message=deconnecte$/);
-    await page.goto("/compte");
-    await expect(page).toHaveURL(/\/connexion\?suivant=%2Fcompte$/);
-
     await seConnecter(page, email, "MauvaisMotDePasse1");
     await expect(page.getByText("Identifiant ou mot de passe incorrect.")).toBeVisible();
     await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
     await page.getByRole("button", { name: "Se connecter" }).click();
-    // Sans restaurant, l'arrivée se fait sur la création du restaurant.
-    await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("heading", { name: "Créez votre restaurant" })).toBeVisible();
-    await page.goto("/compte");
-    await expect(page.getByLabel("Téléphone")).toHaveValue("+221 77 000 00 00");
+    // Un client revient sur l'accueil des restaurants.
+    await expect(page).toHaveURL(/\/$/);
 
     // Un compte sans rôle Super Admin n'entre pas dans l'administration.
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/compte$/);
+  });
+
+  test("inscription d'un restaurateur : arrivée sur la création du restaurant", async ({
+    page,
+  }) => {
+    const email = emailUnique("restaurateur");
+    await page.goto("/inscription?suivant=/app");
+    await page.getByLabel("Prénom").fill("Moussa");
+    await page.getByLabel("Nom", { exact: true }).fill("Diop");
+    await page.getByLabel("Numéro de téléphone").fill("77 000 00 00");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByRole("checkbox", { name: /J'accepte les conditions d'utilisation/ }).check();
+    await page.getByRole("button", { name: "Recevoir mon code" }).click();
+    await page.getByLabel("Code à 6 chiffres").fill(await codeRecu(email, "code de confirmation"));
+    await page.getByRole("button", { name: "Valider" }).click();
+    await page.getByLabel("Mot de passe", { exact: true }).fill(MOT_DE_PASSE);
+    await page.getByLabel("Confirmer le mot de passe").fill(MOT_DE_PASSE);
+    await page.getByRole("button", { name: "Valider mon mot de passe" }).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("heading", { name: "Créez votre restaurant" })).toBeVisible();
+  });
+
+  test("une adresse déjà inscrite reçoit un avertissement et aucun compte en double", async ({
+    page,
+  }) => {
+    const email = await creerCompteConfirme("deja-inscrit");
+    await page.goto("/inscription");
+    await page.getByLabel("Prénom").fill("Awa");
+    await page.getByLabel("Nom", { exact: true }).fill("Ndiaye");
+    await page.getByLabel("Numéro de téléphone").fill("77 000 00 00");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByRole("checkbox", { name: /J'accepte les conditions d'utilisation/ }).check();
+    await page.getByRole("button", { name: "Recevoir mon code" }).click();
+    // Même écran que pour une nouvelle adresse : la page ne révèle pas qui est inscrit.
+    await expect(page).toHaveURL(/\/inscription\/code$/);
+    await expect
+      .poll(async () => {
+        const recherche = await fetch(
+          `${process.env.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+        );
+        const { messages } = (await recherche.json()) as { messages: { Subject: string }[] };
+        return messages.some((m) => m.Subject.includes("déjà un compte"));
+      })
+      .toBe(true);
+    await page.getByLabel("Code à 6 chiffres").fill("123456");
+    await page.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByText("Code incorrect.")).toBeVisible();
   });
 
   test("mot de passe oublié puis nouveau mot de passe", async ({ page }) => {

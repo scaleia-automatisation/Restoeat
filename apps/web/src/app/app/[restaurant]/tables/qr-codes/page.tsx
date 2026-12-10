@@ -56,7 +56,7 @@ export default async function PageQrCodes({ params }: { params: Promise<{ restau
         </DescriptionCarte>
       </Carte>
       {!premium ? (
-        <p className="text-texte-doux">Les QR codes sont réservés à la formule Premium.</p>
+        <p className="text-texte-doux">Les QR codes sont réservés à la formule Pro.</p>
       ) : codes.length === 0 ? (
         <p className="text-texte-doux">Aucune table ni aucun chevalet actif.</p>
       ) : (

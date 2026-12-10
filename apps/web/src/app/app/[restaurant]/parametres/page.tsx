@@ -6,7 +6,7 @@ import {
   nomDevise,
   paysParCode,
 } from "@restoeat/shared";
-import { Badge, BadgePremium, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
@@ -177,11 +177,11 @@ export default async function PageParametres({
               >
                 <h3 className="mb-2 flex items-center gap-2 font-semibold">
                   {LIBELLES_MODES[reglage.mode]}
-                  {verrouille ? <BadgePremium /> : null}
                 </h3>
                 {verrouille ? (
                   <p className="text-sm text-texte-doux">
-                    La livraison est incluse dans la formule Premium.
+                    La livraison est incluse dans les formules Basic et Pro. Elle a été désactivée
+                    pour ce restaurant : contactez le support Eatresto.
                   </p>
                 ) : (
                   <FormulaireSimple

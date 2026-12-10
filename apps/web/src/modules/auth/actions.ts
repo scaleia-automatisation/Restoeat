@@ -8,8 +8,6 @@ import {
   schemaChangementMotDePasse,
   schemaCodeDoubleAuthentification,
   schemaConnexion,
-  schemaInscription,
-  VERSION_CGU,
   schemaMotDePasseOublie,
   schemaNouveauMotDePasse,
   schemaProfil,
@@ -86,12 +84,15 @@ export async function seConnecter(
   }
   await enregistrerTentative(identifiant, ip, true);
 
-  const { data: rolesData } = await supabase
-    .from("utilisateurs_roles")
-    .select("role")
-    .eq("utilisateur_id", data.user.id);
+  const [{ data: rolesData }, { data: profil }] = await Promise.all([
+    supabase.from("utilisateurs_roles").select("role").eq("utilisateur_id", data.user.id),
+    supabase.from("utilisateurs").select("type").eq("id", data.user.id).maybeSingle(),
+  ]);
   const roles = (rolesData ?? []).map((ligne: { role: string }) => ligne.role);
-  const suivant = cheminRedirectionSur(formData.get("suivant"), accueilApresConnexion({ roles }));
+  // Un client (compte créé depuis la marketplace) revient sur l'accueil des restaurants.
+  const accueil =
+    profil?.type === "client" && roles.length === 0 ? "/" : accueilApresConnexion({ roles });
+  const suivant = cheminRedirectionSur(formData.get("suivant"), accueil);
 
   if (doubleAuthentificationRequise(roles)) {
     // Le code part tout de suite ; s'il n'a pas pu partir, la page propose d'en demander un.
@@ -155,59 +156,6 @@ export async function verifierDoubleAuthentification(
     });
   }
   redirect(cheminRedirectionSur(formData.get("suivant"), accueilApresConnexion(utilisateur)));
-}
-
-// -----------------------------------------------------------------------------
-// Inscription
-// -----------------------------------------------------------------------------
-export async function sInscrire(
-  _etat: EtatFormulaire,
-  formData: FormData,
-): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["prenom", "nom", "email", "cgu"]);
-  const analyse = schemaInscription.safeParse(donneesFormulaire(formData));
-  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
-  const { prenom, nom, email, motDePasse } = analyse.data;
-
-  const supabase = await creerClientServeur();
-  const { error } = await supabase.auth.signUp({
-    email,
-    password: motDePasse,
-    options: {
-      // La version des CGU acceptée est enregistrée sur le profil (B25).
-      data: { prenom, nom, cgu_version: VERSION_CGU },
-      emailRedirectTo: `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/connexion`,
-    },
-  });
-
-  if (error) {
-    if (error.code === "weak_password") {
-      return erreurSimple(
-        "DONNEES_INVALIDES",
-        "Ce mot de passe est trop simple. Choisissez-en un autre.",
-        valeurs,
-      );
-    }
-    if (error.code === "over_email_send_rate_limit" || error.status === 429) {
-      return erreurSimple(
-        "LIMITE_ATTEINTE",
-        "Trop de demandes. Réessayez dans quelques minutes.",
-        valeurs,
-      );
-    }
-    console.error("Inscription impossible", { code: error.code });
-    return erreurSimple(
-      "SERVICE_INDISPONIBLE",
-      "L'inscription n'a pas abouti. Réessayez.",
-      valeurs,
-    );
-  }
-
-  // Même message si l'adresse existe déjà : on ne révèle pas quels e-mails sont inscrits.
-  return {
-    ok: true,
-    message: `Un e-mail de confirmation a été envoyé à ${email}. Cliquez sur le lien qu'il contient pour activer votre compte.`,
-  };
 }
 
 // -----------------------------------------------------------------------------
