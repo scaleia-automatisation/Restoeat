@@ -19,6 +19,14 @@ export default async function Accueil() {
   const pages = nombreDePages(tous.length);
   return (
     <>
+      {/* La recherche d'abord, juste sous l'en-tête : pleine largeur et compacte sur téléphone. */}
+      <Carte className="p-3 sm:p-5">
+        <FormulaireRecherche villes={accueil.villes} />
+        <div className="mt-3">
+          <AutourDeMoi />
+        </div>
+      </Carte>
+
       {/* Accueil compact : le logo (petit) est dans l'en-tête, et les restaurants viennent
           tout de suite après la phrase d'accroche, sur téléphone comme sur ordinateur. */}
       <section className="flex flex-col gap-1">
@@ -70,13 +78,6 @@ export default async function Accueil() {
       ) : null}
 
       <BanniereVedettes restaurants={accueil.mis_en_avant} />
-
-      <Carte>
-        <FormulaireRecherche villes={accueil.villes} />
-        <div className="mt-3">
-          <AutourDeMoi />
-        </div>
-      </Carte>
 
       <Carte>
         <TitreCarte>Vous êtes restaurateur ?</TitreCarte>
