@@ -52,10 +52,10 @@ export async function lienRecu(email: string, sujetContient: string): Promise<st
 const messagesDejaLus = new Set<string>();
 
 /**
- * Attend l'e-mail « code de connexion » le plus récent reçu par une adresse (Mailpit) et renvoie
+ * Attend l'e-mail « Votre connexion à eatresto.com » le plus récent reçu par une adresse (Mailpit) et renvoie
  * le code à 6 chiffres. Chaque e-mail n'est lu qu'une fois : un renvoi donne bien le nouveau code.
  */
-export async function codeRecu(email: string, sujet = "code de connexion"): Promise<string> {
+export async function codeRecu(email: string, sujet = "connexion à eatresto.com"): Promise<string> {
   const base = process.env.MAILPIT_URL!;
   let code: string | null = null;
   await expect

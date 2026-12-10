@@ -272,6 +272,8 @@ export async function supprimerResponsable(restaurantId: string, responsableId: 
   rafraichir(restaurant.slug);
 }
 
+const jourAffiche = (jour: string) => jour.split("-").reverse().join("/");
+
 /** Envoie le chiffre du jour (ou d'une caisse) par e-mail à un responsable. */
 export async function envoyerChiffreEmail(
   restaurantId: string,
@@ -289,8 +291,12 @@ export async function envoyerChiffreEmail(
     return erreurSimple("DONNEES_INVALIDES", "Ce responsable n'a pas d'e-mail.");
   const envoi = await envoyerEmail({
     a: responsable.email,
-    sujet: `${donnees.restaurant.nom} : chiffre du ${donnees.globale.jour.split("-").reverse().join("/")}`,
-    texte: donnees.texte,
+    sujet: `${donnees.restaurant.nom} : chiffre du ${jourAffiche(donnees.globale.jour)} · eatresto.com`,
+    contenu: {
+      titre: `${donnees.restaurant.nom} : chiffre du ${jourAffiche(donnees.globale.jour)}`,
+      avant: [`Bonjour ${responsable.prenom},`, "Voici le chiffre envoyé depuis eatresto.com :"],
+      preformate: donnees.texte,
+    },
   });
   if (!envoi.ok) return erreurSimple("SERVICE_INDISPONIBLE", envoi.message);
   const supabase = await creerClientServeur();

@@ -104,37 +104,37 @@ export async function envoyerCodeInscription(demande: {
   }
 
   const site = lireEnvPublic().NEXT_PUBLIC_APP_URL;
-  const texte = reponse.compte_existant
-    ? [
-        `Bonjour ${demande.prenom},`,
-        "",
-        "Quelqu'un (sans doute vous) a demandé à créer un compte Eatresto avec cette adresse, mais un compte existe déjà.",
-        "",
-        `Connectez-vous ici : ${site}/connexion`,
-        `Mot de passe oublié ? ${site}/mot-de-passe-oublie`,
-        "",
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
-        "",
-        "L'équipe Eatresto",
-      ]
-    : [
-        `Bonjour ${demande.prenom},`,
-        "",
-        `Votre code de confirmation Eatresto : ${reponse.code}`,
-        "",
-        `Saisissez-le sur la page d'inscription. Il est valable ${DUREE_CODE_MINUTES} minutes et ne sert qu'une fois. Ne le communiquez à personne : l'équipe Eatresto ne vous le demandera jamais.`,
-        "",
-        "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
-        "",
-        "L'équipe Eatresto",
-      ];
-
   const envoi = await envoyerEmail({
     a: demande.email,
     sujet: reponse.compte_existant
-      ? "Vous avez déjà un compte Eatresto"
-      : "Votre code de confirmation Eatresto",
-    texte: texte.join("\n"),
+      ? "Vous avez déjà un compte sur eatresto.com"
+      : "Votre code de confirmation eatresto.com",
+    contenu: reponse.compte_existant
+      ? {
+          titre: "Vous avez déjà un compte sur eatresto.com",
+          avant: [
+            `Bonjour ${demande.prenom},`,
+            "Quelqu'un (sans doute vous) a demandé à créer un compte sur eatresto.com avec cette adresse, mais un compte existe déjà.",
+          ],
+          bouton: { libelle: "Me connecter à eatresto.com", href: `${site}/connexion` },
+          apres: [
+            `Mot de passe oublié ? ${site}/mot-de-passe-oublie`,
+            "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+          ],
+        }
+      : {
+          titre: "Bienvenue sur eatresto.com",
+          apercu: `Votre code de confirmation eatresto.com, valable ${DUREE_CODE_MINUTES} minutes.`,
+          avant: [
+            `Bonjour ${demande.prenom},`,
+            "Voici votre code pour confirmer votre inscription sur eatresto.com :",
+          ],
+          code: reponse.code,
+          apres: [
+            `Saisissez-le sur la page d'inscription. Il est valable ${DUREE_CODE_MINUTES} minutes et ne sert qu'une fois. Ne le communiquez à personne : l'équipe Eatresto ne vous le demandera jamais.`,
+            "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+          ],
+        },
   });
   if (!envoi.ok) {
     return { ok: false, raison: "SERVICE_INDISPONIBLE", message: envoi.message };
