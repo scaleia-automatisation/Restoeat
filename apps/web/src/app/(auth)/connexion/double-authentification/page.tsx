@@ -4,6 +4,7 @@ import { cheminRedirectionSur } from "@restoeat/shared";
 import { DUREE_CODE_MINUTES, masquerEmail } from "@/lib/auth/double-authentification";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { changerDeCompte } from "@/modules/auth/actions";
 import { FormulaireCodeDoubleAuthentification } from "@/modules/auth/composants/formulaire-code";
 
 export const metadata: Metadata = { title: "Double authentification" };
@@ -48,6 +49,12 @@ export default async function PageDoubleAuthentification({
       <p className="text-sm text-texte-doux">
         Pensez à regarder dans les courriers indésirables si l&apos;e-mail n&apos;arrive pas.
       </p>
+      <form action={changerDeCompte} className="border-t border-bordure pt-4 text-center text-sm">
+        <input type="hidden" name="suivant" value={destination} />
+        <button type="submit" className="font-medium text-marque hover:underline">
+          Se connecter avec un autre compte
+        </button>
+      </form>
     </div>
   );
 }

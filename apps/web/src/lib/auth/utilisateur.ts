@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { redirectionConnexionInachevee } from "./redirection";
 
 export interface UtilisateurConnecte {
   id: string;
@@ -61,9 +62,10 @@ export const obtenirUtilisateur = cache(async (): Promise<UtilisateurConnecte | 
 export async function exigerUtilisateur(cheminRetour: string): Promise<UtilisateurConnecte> {
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect(`/connexion?suivant=${encodeURIComponent(cheminRetour)}`);
-  // Une session avec double authentification exigée mais non validée doit d'abord saisir le code.
+  // Connexion inachevée (code e-mail non saisi) : l'administration demande le code, le reste
+  // (espace restaurant, compte) affiche la page de connexion pour pouvoir changer de compte.
   if (utilisateur.doubleAuthentificationActive && !utilisateur.doubleAuthentificationValidee) {
-    redirect(`/connexion/double-authentification?suivant=${encodeURIComponent(cheminRetour)}`);
+    redirect(redirectionConnexionInachevee(cheminRetour));
   }
   return utilisateur;
 }

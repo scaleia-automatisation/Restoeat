@@ -360,6 +360,14 @@ export async function seDeconnecter(): Promise<void> {
   redirect("/connexion?message=deconnecte");
 }
 
+/** Abandonne une connexion inachevée (code non reçu, autre compte) et revient à la connexion. */
+export async function changerDeCompte(formData: FormData): Promise<void> {
+  const supabase = await creerClientServeur();
+  await supabase.auth.signOut({ scope: "local" });
+  const destination = cheminRedirectionSur(formData.get("suivant"), "");
+  redirect(destination ? `/connexion?suivant=${encodeURIComponent(destination)}` : "/connexion");
+}
+
 export async function seDeconnecterPartout(): Promise<void> {
   const supabase = await creerClientServeur();
   await supabase.auth.signOut({ scope: "global" });
