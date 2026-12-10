@@ -188,6 +188,38 @@ test.describe("authentification", () => {
       expect.arrayContaining(["auth.connexion_super_admin"]),
     );
   });
+
+  test("une connexion Super Admin inachevée n'enferme pas l'espace restaurant", async ({
+    page,
+  }) => {
+    const email = emailUnique("superadmin-inacheve");
+    const admin = clientAdmin();
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password: MOT_DE_PASSE,
+      email_confirm: true,
+      user_metadata: { prenom: "Super", nom: "Admin" },
+    });
+    expect(error).toBeNull();
+    await admin
+      .from("utilisateurs_roles")
+      .insert({ utilisateur_id: data.user!.id, role: "super_admin" });
+
+    // Mot de passe saisi, code jamais saisi : « Espace restaurant » ouvre la page de connexion.
+    await seConnecter(page, email);
+    await expect(page).toHaveURL(/\/connexion\/double-authentification/);
+    await page.goto("/app");
+    await expect(page).toHaveURL((adresse) => adresse.pathname === "/connexion");
+    await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
+
+    // Sur l'écran du code, on peut abandonner pour se connecter avec un autre compte.
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/connexion\/double-authentification/);
+    await page.getByRole("button", { name: "Se connecter avec un autre compte" }).click();
+    await expect(page).toHaveURL((adresse) => adresse.pathname === "/connexion");
+    await page.goto("/admin");
+    await expect(page).toHaveURL((adresse) => adresse.pathname === "/connexion");
+  });
 });
 
 // Le bouton « œil » ne dépend pas de la base : testé sur tous les formats d'écran.
