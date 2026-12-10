@@ -35,6 +35,7 @@ export function PanierEnLigne({
   emplacement = null,
   images = {},
   passer,
+  client = null,
 }: {
   slug: string;
   devise: Devise;
@@ -44,6 +45,8 @@ export function PanierEnLigne({
   /** URL de l'image de chaque produit, par identifiant (vignettes du panier). */
   images?: Record<string, string>;
   passer: (saisie: CommandeEnLigne) => Promise<ResultatCommandeEnLigne>;
+  /** Client connecté : coordonnées préremplies, commande rangée dans « Mes commandes ». */
+  client?: { prenom: string; nom: string; telephone: string; email: string } | null;
 }) {
   const router = useRouter();
   const lignes = usePanier(slug);
@@ -324,18 +327,40 @@ export function PanierEnLigne({
                 </div>
               </>
             ) : null}
+            {client ? (
+              <p className="text-sm text-texte-doux">
+                Connecté : cette commande apparaîtra dans{" "}
+                <Link href="/compte/commandes" className="font-medium text-marque hover:underline">
+                  Mes commandes
+                </Link>
+                .
+              </p>
+            ) : (
+              <p className="text-sm text-texte-doux">
+                Commande sans compte possible.{" "}
+                <Link
+                  href={`/inscription?suivant=${encodeURIComponent(`/restaurants/${slug}/panier`)}`}
+                  className="font-medium text-marque hover:underline"
+                >
+                  Créer un compte
+                </Link>{" "}
+                pour retrouver vos commandes.
+              </p>
+            )}
             <Champ
               libelle="Prénom"
               name="prenom"
               autoComplete="given-name"
               required
               maxLength={60}
+              defaultValue={client?.prenom}
             />
             <Champ
               libelle="Nom (facultatif)"
               name="nom"
               autoComplete="family-name"
               maxLength={60}
+              defaultValue={client?.nom}
             />
             <Champ
               libelle={surPlace ? "Téléphone (facultatif)" : "Téléphone"}
@@ -343,6 +368,7 @@ export function PanierEnLigne({
               type="tel"
               autoComplete="tel"
               required={!surPlace}
+              defaultValue={client?.telephone}
               aide="Le restaurant vous appelle en cas de besoin."
             />
             <Champ
@@ -351,6 +377,7 @@ export function PanierEnLigne({
               type="email"
               autoComplete="email"
               maxLength={254}
+              defaultValue={client?.email}
               aide="Pour recevoir la confirmation et le lien de suivi."
             />
             <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />

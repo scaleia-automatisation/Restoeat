@@ -85,7 +85,7 @@ export default async function Accueil() {
           d&apos;essai.
         </DescriptionCarte>
         <Link
-          href="/inscription"
+          href="/inscription?suivant=/app"
           className="mt-3 inline-flex h-10 items-center rounded-xl bg-marque px-4 text-sm font-medium text-sur-marque"
         >
           Inscrire mon restaurant

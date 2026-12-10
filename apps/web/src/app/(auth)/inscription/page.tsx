@@ -1,22 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cheminRedirectionSur } from "@restoeat/shared";
+import { Alerte } from "@/components/ui";
 import { FormulaireInscription } from "@/modules/auth/composants/formulaire-inscription";
 
 export const metadata: Metadata = { title: "Créer un compte" };
 
-export default function PageInscription() {
+export default async function PageInscription({
+  searchParams,
+}: {
+  searchParams: Promise<{ suivant?: string; message?: string }>;
+}) {
+  const { suivant, message } = await searchParams;
+  const destination = cheminRedirectionSur(suivant, "/");
+  const restaurateur = destination === "/app" || destination.startsWith("/app/");
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Créer un compte</h1>
         <p className="mt-1 text-texte-doux">
-          Votre compte personnel, pour gérer votre restaurant ensuite.
+          {restaurateur
+            ? "Votre compte personnel, pour inscrire et gérer votre restaurant ensuite."
+            : "Commandez plus vite et retrouvez toutes vos commandes dans « Mes commandes »."}
         </p>
       </div>
-      <FormulaireInscription />
+      {message === "demande-expiree" ? (
+        <Alerte ton="danger">Cette demande a expiré. Recommencez l&apos;inscription.</Alerte>
+      ) : null}
+      <FormulaireInscription suivant={destination === "/" ? undefined : destination} />
       <p className="text-center text-sm text-texte-doux">
         Déjà un compte ?{" "}
-        <Link href="/connexion" className="font-medium text-marque hover:underline">
+        <Link
+          href={
+            destination === "/"
+              ? "/connexion"
+              : `/connexion?suivant=${encodeURIComponent(destination)}`
+          }
+          className="font-medium text-marque hover:underline"
+        >
           Se connecter
         </Link>
       </p>

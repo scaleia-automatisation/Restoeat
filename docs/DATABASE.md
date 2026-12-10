@@ -120,7 +120,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | restaurant_id | uuid | |
 | motif | text not null | |
 | mode | enum `lecture`, `intervention` | |
-| debut, fin | timestamptz | durée maximale 2 h, **(à valider)** |
+| debut, fin | timestamptz | durée maximale 2 h (validé le 10 décembre 2026) |
 | revoque_le | timestamptz null | |
 
 **parametres_plateforme** : `cle text PK`, `valeur jsonb`. Exemples : message de suspension (nom de l'entreprise, e-mail, téléphone), délai de grâce par défaut.

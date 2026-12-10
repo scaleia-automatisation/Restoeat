@@ -50,7 +50,7 @@ Ce document est aligné sur le cahier des charges final. Les règles marquées *
 - R2.2 Atteindre une limite bloque la création, avec un message clair. Rien de ce qui existe n'est supprimé.
 - R2.3 Passage en formule inférieure : ce qui dépasse est conservé mais désactivé (écrans, imprimantes, étapes de composition au-delà des suppléments simples).
 - R2.4 Facturation mensuelle par restaurant. Deux modes : **Stripe**, avec carte et renouvellement automatique, ou **manuel**, où l'administrateur enregistre le règlement reçu (virement, Wave…).
-- R2.5 Délai de grâce configurable par le Super Admin, 7 jours par défaut **(à valider)**. Pendant ce délai, statut `paiement_en_retard` et bandeau d'alerte. Ensuite, suspension automatique.
+- R2.5 Délai de grâce configurable par le Super Admin, 7 jours par défaut (validé par le fondateur le 10 décembre 2026). Pendant ce délai, statut `paiement_en_retard` et bandeau d'alerte. Ensuite, suspension automatique.
 - R2.6 La réactivation n'a lieu qu'après une confirmation du paiement par Stripe (facture payée) ou par l'administrateur. Une simple déclaration du restaurant ne suffit jamais.
 - R2.7 Essai gratuit : **(à valider)** proposition de 14 jours en Premium, sans carte.
 
@@ -98,7 +98,7 @@ Dès la suspension, automatique ou manuelle :
 
 - R7.1 Plusieurs plages par jour, séparément pour le sur place, le click & collect et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
 - R7.2 Restaurant fermé : affichage de « Fermé actuellement » et des prochains horaires. Les commandes immédiates sont désactivées. Les commandes programmées restent possibles si le restaurant les a activées.
-- R7.3 Hors horaires, la caisse reste utilisable par le personnel, avec un avertissement **(à valider)**.
+- R7.3 Hors horaires, la caisse reste utilisable par le personnel, avec un avertissement (validé le 10 décembre 2026).
 
 ## 8. Commandes
 
@@ -137,9 +137,9 @@ Dès la suspension, automatique ou manuelle :
 - R10.1 Le vendeur sélectionne deux commandes ou plus du même restaurant, non annulées et pas entièrement payées. Le système affiche les produits de chaque commande et le total global.
 - R10.2 Les commandes d'origine **ne sont ni modifiées ni fusionnées physiquement**. Elles gardent leur numéro, leurs produits et leur historique. Le regroupement est un lien.
 - R10.3 Le paiement global peut utiliser plusieurs encaissements et plusieurs moyens.
-- R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer **(à valider)**. Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
+- R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer (validé le 10 décembre 2026). Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
 - R10.5 Écrans et caisse sont actualisés en temps réel.
-- R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont **(à valider)** : je propose d'en faire une évolution après la V1, parce que le partage par montant couvre déjà le besoin.
+- R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont une évolution prévue après la V1, parce que le partage par montant couvre déjà le besoin (validé le 10 décembre 2026).
 
 ## 11. Préparation et écrans
 
@@ -203,7 +203,9 @@ Dès la suspension, automatique ou manuelle :
 - R17.4 Livraison : adresse et coordonnées. Le restaurant définit la zone, les frais, le minimum de commande, les créneaux et les modalités de remise. Pas de gestion de livreurs en V1.
 - R17.5 **Paiement en V1 : au restaurant ou à la livraison**, selon les moyens activés par le restaurant. **Aucun paiement en ligne simulé** (ni carte, ni Wave, ni Orange Money).
 - R17.6 Une commande est impossible hors horaires (sauf commande programmée), sur un produit en rupture, ou quand les commandes en ligne sont fermées.
-- R17.7 Identification du client : commande possible en invité (prénom, téléphone) ou avec un compte **(à valider)**. Suivi par un lien unique.
+- R17.7 Identification du client (validé le 10 décembre 2026) : deux façons de commander.
+  - **En invité** : prénom et téléphone saisis à la commande, sans compte. Suivi par un lien unique.
+  - **Avec un compte client** : inscription avec prénom, nom, numéro de téléphone (indicatif du pays et numéro sur la même ligne, pays d'Afrique de l'Ouest et centrale en tête de liste) et adresse e-mail. Un code de confirmation à 6 chiffres est envoyé par e-mail (valable 10 minutes, 5 essais, un nouveau code au plus toutes les 30 secondes). Une fois le code saisi, le compte est créé avec l'adresse confirmée et le client arrive sur « Choisis ton mot de passe ». Après l'avoir choisi, il arrive connecté sur l'accueil des restaurants. Ses commandes passées connecté apparaissent dans « Mes commandes » (R17.18). Si l'adresse a déjà un compte, l'e-mail le signale et propose la connexion, sans que la page révèle quelles adresses sont inscrites.
 - R17.8 Une commande en ligne arrive en statut « Nouvelle » et doit être acceptée par le restaurant, ou passe directement « En attente » selon un réglage **(à valider)**.
 - R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
 - R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.

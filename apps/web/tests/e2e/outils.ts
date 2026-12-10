@@ -55,7 +55,7 @@ const messagesDejaLus = new Set<string>();
  * Attend l'e-mail « code de connexion » le plus récent reçu par une adresse (Mailpit) et renvoie
  * le code à 6 chiffres. Chaque e-mail n'est lu qu'une fois : un renvoi donne bien le nouveau code.
  */
-export async function codeRecu(email: string): Promise<string> {
+export async function codeRecu(email: string, sujet = "code de connexion"): Promise<string> {
   const base = process.env.MAILPIT_URL!;
   let code: string | null = null;
   await expect
@@ -68,7 +68,7 @@ export async function codeRecu(email: string): Promise<string> {
           messages: { ID: string; Subject: string }[];
         };
         const message = messages.find(
-          (m) => m.Subject.includes("code de connexion") && !messagesDejaLus.has(m.ID),
+          (m) => m.Subject.includes(sujet) && !messagesDejaLus.has(m.ID),
         );
         if (!message) return null;
         const detail = await fetch(`${base}/api/v1/message/${message.ID}`);
@@ -77,7 +77,7 @@ export async function codeRecu(email: string): Promise<string> {
         if (code) messagesDejaLus.add(message.ID);
         return code;
       },
-      { timeout: 15_000, message: `Code de connexion pour ${email}` },
+      { timeout: 15_000, message: `E-mail « ${sujet} » pour ${email}` },
     )
     .not.toBeNull();
   return code!;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alerte } from "@/components/ui";
+import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { formaterDateHeure } from "@/lib/dates";
 import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplace/actions";
 import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
@@ -12,7 +13,19 @@ export const metadata: Metadata = { title: "Panier" };
 
 export default async function PagePanier({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
+  const [donnees, qr, utilisateur] = await Promise.all([
+    vitrine(slug),
+    emplacementScanne(slug),
+    obtenirUtilisateur(),
+  ]);
+  const client = utilisateur
+    ? {
+        prenom: utilisateur.prenom,
+        nom: utilisateur.nom,
+        telephone: utilisateur.telephone ?? "",
+        email: utilisateur.email ?? "",
+      }
+    : null;
   if (!donnees) notFound();
   const { restaurant } = donnees;
   const ouverteEnLigne =
@@ -69,6 +82,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
           ]}
           emplacement={qr.emplacement}
           passer={passerCommandeParQr.bind(null, qr.jeton)}
+          client={client}
         />
       ) : possible ? (
         <PanierEnLigne
@@ -77,6 +91,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
           images={images}
           modes={modes}
           passer={passerCommandeEnLigne.bind(null, slug)}
+          client={client}
         />
       ) : (
         <Alerte ton="alerte">

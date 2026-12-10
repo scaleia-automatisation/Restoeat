@@ -2,22 +2,26 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { Alerte, Bouton, Champ, ChampMotDePasse } from "@/components/ui";
-import { sInscrire } from "../actions";
+import { Bouton, Champ } from "@/components/ui";
+import { demanderInscription } from "../inscription";
+import { ChampTelephone } from "./champ-telephone";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 
-export function FormulaireInscription() {
-  const [etat, action, enCours] = useActionState(sInscrire, null);
-  if (etat?.ok) return <Alerte ton="succes">{etat.message}</Alerte>;
+/** Étape 1 de l'inscription : prénom, nom, téléphone et e-mail. Le mot de passe vient après le code. */
+export function FormulaireInscription({ suivant }: { suivant?: string }) {
+  const [etat, action, enCours] = useActionState(demanderInscription, null);
+  const erreurTelephone = erreurChamp(etat, "telephone") ?? erreurChamp(etat, "pays");
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <RetourFormulaire etat={etat} />
+      {suivant ? <input type="hidden" name="suivant" value={suivant} /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Champ
           libelle="Prénom"
           name="prenom"
           autoComplete="given-name"
           required
+          maxLength={80}
           defaultValue={etat?.valeurs?.prenom}
           erreur={erreurChamp(etat, "prenom")}
         />
@@ -26,33 +30,25 @@ export function FormulaireInscription() {
           name="nom"
           autoComplete="family-name"
           required
+          maxLength={80}
           defaultValue={etat?.valeurs?.nom}
           erreur={erreurChamp(etat, "nom")}
         />
       </div>
+      <ChampTelephone
+        paysParDefaut={etat?.valeurs?.pays}
+        numeroParDefaut={etat?.valeurs?.telephone}
+        erreur={erreurTelephone}
+      />
       <Champ
         libelle="E-mail"
         name="email"
         type="email"
         autoComplete="email"
         required
+        aide="Nous y envoyons un code de confirmation à 6 chiffres."
         defaultValue={etat?.valeurs?.email}
         erreur={erreurChamp(etat, "email")}
-      />
-      <ChampMotDePasse
-        libelle="Mot de passe"
-        name="motDePasse"
-        autoComplete="new-password"
-        required
-        aide="Au moins 10 caractères, avec des lettres et des chiffres."
-        erreur={erreurChamp(etat, "motDePasse")}
-      />
-      <ChampMotDePasse
-        libelle="Confirmer le mot de passe"
-        name="confirmation"
-        autoComplete="new-password"
-        required
-        erreur={erreurChamp(etat, "confirmation")}
       />
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">
@@ -83,7 +79,7 @@ export function FormulaireInscription() {
         ) : null}
       </div>
       <Bouton type="submit" taille="grande" enCours={enCours}>
-        Créer mon compte
+        Recevoir mon code
       </Bouton>
     </form>
   );
