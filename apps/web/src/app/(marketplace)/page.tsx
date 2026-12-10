@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Logo } from "@/components/marque/logo";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
 import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
@@ -16,23 +15,24 @@ export default async function Accueil() {
   const aLaUne = accueil.mis_en_avant.filter((restaurant) => restaurant.produit === null);
   return (
     <>
-      <section className="flex flex-col items-center gap-4 py-6 text-center">
-        <h1>
-          <Logo variante="empile" className="h-32 sm:h-40" prioritaire />
-        </h1>
-        <p className="max-w-xl text-lg text-texte-doux">
+      {/* Accueil compact : le logo (petit) est dans l'en-tête, pour que les plats à la une
+          soient visibles dès l'ouverture, sur téléphone comme sur ordinateur. */}
+      <section className="flex flex-col gap-1">
+        <h1 className="sr-only">Eatresto</h1>
+        <p className="text-base text-texte-doux sm:text-lg">
           Trouvez un restaurant près de chez vous, consultez sa carte et commandez à retirer ou en
           livraison.
         </p>
       </section>
+
+      <BanniereVedettes restaurants={accueil.mis_en_avant} />
+
       <Carte>
         <FormulaireRecherche villes={accueil.villes} />
         <div className="mt-3">
           <AutourDeMoi />
         </div>
       </Carte>
-
-      <BanniereVedettes restaurants={accueil.mis_en_avant} />
 
       {aLaUne.length > 0 ? (
         <section aria-labelledby="titre-une" className="flex flex-col gap-3">

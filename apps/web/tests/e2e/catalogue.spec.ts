@@ -4,6 +4,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 // Image PNG de 1 × 1 pixel.
@@ -27,10 +28,9 @@ test.describe("catalogue", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${slug}`));
 
     // 1. Les catégories proposées sont là ; on en ajoute une.
-    await page
-      .getByRole("navigation", { name: "Menu du restaurant" })
-      .getByRole("link", { name: "Catalogue" })
-      .click();
+    await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
+      name: "Catalogue",
+    });
     await expect(page.getByRole("heading", { name: "Catalogue", level: 1 })).toBeVisible();
     await expect(page.getByLabel("Nom de la catégorie Boissons")).toBeVisible();
     const nouvelleCategorie = page.getByRole("form", { name: "Nouvelle catégorie" });

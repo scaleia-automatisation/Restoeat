@@ -111,3 +111,26 @@
   --color-premium: var(--premium);
   --color-premium-doux: var(--premium-doux);
 }
+
+/*
+ * Mise en page mobile (de l'iPhone SE, 320 px, à la tablette).
+ * - Un élément de grille ou de colonne flexible peut rétrécir sous la largeur de son contenu
+ *   (liste déroulante, champ fichier, tableau…) : sans cela, la colonne déborde de l'écran.
+ * - Filet de sécurité : la page ne défile jamais horizontalement ; les tableaux et menus
+ *   défilent dans leur propre cadre.
+ */
+@layer base {
+  body {
+    overflow-x: clip;
+  }
+  .grid > * {
+    min-width: 0;
+  }
+  img,
+  video,
+  canvas,
+  svg,
+  pre {
+    max-width: 100%;
+  }
+}

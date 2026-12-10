@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { clientAdmin, creerCompteConfirme, seConnecter, supabaseDisponible } from "./outils";
+import {
+  clientAdmin,
+  creerCompteConfirme,
+  seConnecter,
+  supabaseDisponible,
+  cliquerDansLeMenu,
+} from "./outils";
 
 test.describe("restaurants", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
@@ -32,11 +38,11 @@ test.describe("restaurants", () => {
 
     // 2. Le menu complet est visible et mène aux modules.
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
-    await menu.getByRole("link", { name: "Clients" }).click();
+    await cliquerDansLeMenu(menu, { name: "Clients" });
     await expect(page.getByRole("heading", { level: 1, name: "Clients" })).toBeVisible();
 
     // 3. Les informations du restaurant se modifient et sont conservées.
-    await menu.getByRole("link", { name: "Paramètres" }).click();
+    await cliquerDansLeMenu(menu, { name: "Paramètres" });
     await page.getByLabel("E-mail de contact").fill("pas-un-email");
     await page
       .getByRole("form", { name: "Informations du restaurant" })

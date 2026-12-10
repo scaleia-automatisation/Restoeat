@@ -534,7 +534,7 @@ export default async function PageImprimantes({
                   </div>
                   <details>
                     <summary className="cursor-pointer text-sm text-marque">Aperçu</summary>
-                    <pre className="mt-2 w-fit overflow-x-auto rounded-lg border border-bordure bg-white p-3 font-mono text-xs text-black">
+                    <pre className="mt-2 w-fit max-w-full overflow-x-auto rounded-lg border border-bordure bg-white p-3 font-mono text-xs text-black">
                       {blocsEnTexte(
                         rendreDocument(travail.contenu as ContenuImpression, {
                           largeurMm: largeur,

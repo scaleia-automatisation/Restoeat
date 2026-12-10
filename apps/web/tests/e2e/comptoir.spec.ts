@@ -5,6 +5,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("écran comptoir, écran public et temps de préparation", () => {
@@ -28,7 +29,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
 
     // 1. Temps global et choix d'afficher le temps estimé.
-    await menu.getByRole("link", { name: "Temps de préparation" }).click();
+    await cliquerDansLeMenu(menu, { name: "Temps de préparation" });
     const global = page.getByRole("form", { name: "Temps global" });
     await global.getByLabel("Temps global (min)").fill("20");
     await global.getByRole("button", { name: "Enregistrer" }).click();
@@ -36,7 +37,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
 
     // 2. Mode rush lancé puis arrêté depuis la page Cuisine.
-    await menu.getByRole("link", { name: "Cuisine" }).click();
+    await cliquerDansLeMenu(menu, { name: "Cuisine" });
     const rush = page.getByRole("form", { name: "Lancer le mode rush" });
     await rush.getByLabel("Valeur").fill("500");
     await rush.getByRole("button", { name: "Lancer le mode rush" }).click();

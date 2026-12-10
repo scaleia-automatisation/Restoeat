@@ -178,7 +178,7 @@ export function PriseDeCommande({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_24rem]">
       <section aria-label="Carte" className="flex flex-col gap-3">
         {fermeMaintenant ? (
           <Alerte ton="alerte">

@@ -6,6 +6,7 @@ import {
   creerRestaurantPour,
   seConnecter,
   supabaseDisponible,
+  cliquerDansLeMenu,
 } from "./outils";
 
 test.describe("imprimantes et Print Bridge", () => {
@@ -27,7 +28,7 @@ test.describe("imprimantes et Print Bridge", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
-    await menu.getByRole("link", { name: /Imprimantes/ }).click();
+    await cliquerDansLeMenu(menu, { name: /Imprimantes/ });
     await expect(page.getByRole("heading", { name: "Imprimantes", exact: true })).toBeVisible();
 
     // 1. Une imprimante réseau : l'adresse est obligatoire.
