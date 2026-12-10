@@ -119,7 +119,9 @@ function demarrer() {
     const maintenant = Date.now();
     while (relances.length && maintenant - relances[0] > FENETRE_MS) relances.shift();
     if (relances.length >= MAX_RELANCES) {
-      log(`${MAX_RELANCES} relances en ${FENETRE_MS / 60000} min : abandon, il y a sans doute une vraie erreur.`);
+      log(
+        `${MAX_RELANCES} relances en ${FENETRE_MS / 60000} min : abandon, il y a sans doute une vraie erreur.`,
+      );
       arreter(1);
       return;
     }
@@ -135,7 +137,9 @@ function demarrer() {
 
 prendreVerrou();
 if (!(await portLibre(PORT))) {
-  log(`Le port ${PORT} est déjà utilisé : un serveur tourne sans doute déjà sur http://localhost:${PORT}.`);
+  log(
+    `Le port ${PORT} est déjà utilisé : un serveur tourne sans doute déjà sur http://localhost:${PORT}.`,
+  );
   libererVerrou();
   process.exit(0);
 }

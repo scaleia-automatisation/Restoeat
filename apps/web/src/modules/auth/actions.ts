@@ -95,11 +95,13 @@ export async function seConnecter(
   const suivant = cheminRedirectionSur(formData.get("suivant"), accueil);
 
   if (doubleAuthentificationRequise(roles)) {
-    // Le code part tout de suite ; s'il n'a pas pu partir, la page propose d'en demander un.
+    // Le code part tout de suite, dans cette requête. S'il n'a pas pu partir, la page le dit
+    // et propose d'en demander un autre (le code non envoyé est annulé).
     const envoi = await envoyerCodeDoubleAuthentification();
     if (!envoi.ok)
       console.error("Envoi du code de double authentification impossible", envoi.raison);
-    redirect(`/connexion/double-authentification?suivant=${encodeURIComponent(suivant)}`);
+    const echec = envoi.ok ? "" : "&envoi=echec";
+    redirect(`/connexion/double-authentification?suivant=${encodeURIComponent(suivant)}${echec}`);
   }
   redirect(suivant);
 }

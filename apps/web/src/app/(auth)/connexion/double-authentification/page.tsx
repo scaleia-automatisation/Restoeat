@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cheminRedirectionSur } from "@restoeat/shared";
+import { Alerte } from "@/components/ui";
 import { DUREE_CODE_MINUTES, masquerEmail } from "@/lib/auth/double-authentification";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { creerClientServeur } from "@/lib/supabase/serveur";
@@ -12,9 +13,9 @@ export const metadata: Metadata = { title: "Double authentification" };
 export default async function PageDoubleAuthentification({
   searchParams,
 }: {
-  searchParams: Promise<{ suivant?: string }>;
+  searchParams: Promise<{ suivant?: string; envoi?: string }>;
 }) {
-  const { suivant } = await searchParams;
+  const { suivant, envoi } = await searchParams;
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion");
   const destination = cheminRedirectionSur(suivant, "/compte");
@@ -42,6 +43,12 @@ export default async function PageDoubleAuthentification({
           )}
         </p>
       </div>
+      {envoi === "echec" && !codeEnCours ? (
+        <Alerte ton="danger">
+          Le code n&apos;a pas pu être envoyé par e-mail. Cliquez sur « Recevoir un code par e-mail
+          » pour réessayer ; si cela continue, prévenez le support Eatresto.
+        </Alerte>
+      ) : null}
       <FormulaireCodeDoubleAuthentification
         suivant={destination}
         codeEnCours={codeEnCours === true}

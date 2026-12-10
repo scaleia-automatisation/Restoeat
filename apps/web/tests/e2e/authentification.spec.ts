@@ -211,7 +211,7 @@ test.describe("authentification", () => {
 
     // Pas de renvoi en rafale, puis un nouveau code remplace l'ancien.
     await page.getByRole("button", { name: "Renvoyer un code" }).click();
-    await expect(page.getByText("Patientez une minute")).toBeVisible();
+    await expect(page.getByText("Patientez 30 secondes")).toBeVisible();
     await page.waitForTimeout(31_000);
     await page.getByRole("button", { name: "Renvoyer un code" }).click();
     await expect(page.getByText("Un nouveau code vient de vous être envoyé.")).toBeVisible();

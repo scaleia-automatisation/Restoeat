@@ -25,6 +25,16 @@ export async function envoyerEmail(message: {
   if (!cle || !expediteur) {
     return { ok: false, message: "L'envoi d'e-mails n'est pas encore configuré (Resend)." };
   }
+  // L'adresse de test de Resend n'écrit qu'au propriétaire du compte : tout autre destinataire
+  // est refusé. Les e-mails doivent partir du domaine vérifié (eatresto.com).
+  if (/@resend\.dev\b/i.test(expediteur)) {
+    console.error("EMAIL_FROM utilise l'adresse de test resend.dev au lieu du domaine vérifié");
+    return {
+      ok: false,
+      message:
+        "L'envoi d'e-mails est mal configuré (expéditeur de test). Prévenez le support Eatresto.",
+    };
+  }
   try {
     const reponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -37,12 +47,31 @@ export async function envoyerEmail(message: {
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!reponse.ok) return { ok: false, message: "L'e-mail n'a pas pu être envoyé. Réessayez." };
+    if (!reponse.ok) {
+      // Raison donnée par Resend (expéditeur non vérifié, clé refusée, quota…) : journalisée
+      // pour le diagnostic, jamais montrée telle quelle à l'utilisateur.
+      const detail = (await reponse.json().catch(() => null)) as {
+        name?: string;
+        message?: string;
+      } | null;
+      console.error("Envoi Resend refusé", {
+        statut: reponse.status,
+        nom: detail?.name,
+        message: detail?.message,
+      });
+      return { ok: false, message: MESSAGE_ECHEC };
+    }
     return { ok: true };
-  } catch {
-    return { ok: false, message: "L'e-mail n'a pas pu être envoyé. Réessayez." };
+  } catch (erreur) {
+    console.error("Envoi Resend impossible", {
+      erreur: erreur instanceof Error ? erreur.name : "inconnue",
+    });
+    return { ok: false, message: MESSAGE_ECHEC };
   }
 }
+
+const MESSAGE_ECHEC =
+  "L'e-mail n'a pas pu être envoyé. Réessayez dans un instant ; si cela continue, prévenez le support Eatresto.";
 
 async function envoyerVersMailpit(
   base: string,
