@@ -15,13 +15,16 @@ export const telephoneSupport = unstable_cache(
   async (): Promise<string | null> => {
     try {
       const { NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY } = lireEnvPublic();
-      const supabase = createClient(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
-        auth: { autoRefreshToken: false, persistSession: false },
-      });
+      const supabase = createClient(
+        NEXT_PUBLIC_SUPABASE_URL,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+        {
+          auth: { autoRefreshToken: false, persistSession: false },
+        },
+      );
       const { data } = await supabase.rpc("informations_legales");
       const contact = ((data ?? {}) as Record<string, unknown>).contact_support as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const telephone = contact?.telephone;
       return typeof telephone === "string" && telephone.trim() ? telephone.trim() : null;
     } catch {
