@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Mail, MapPin } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { Logo } from "@/components/marque/logo";
 import { cn } from "@/lib/cn";
 import { PAGES_LEGALES } from "@/modules/legal/composants/page-legale";
+import { lienTelephone, telephoneSupport } from "@/modules/legal/contact-public";
 import { IconesReseaux } from "./icones-reseaux";
 
 const DECOUVRIR = [
@@ -53,7 +54,8 @@ const LIEN =
   "text-sm text-white/60 transition-colors duration-200 hover:text-white focus-visible:text-white";
 
 /** Pied de page des pages publiques : fond noir, appel aux restaurateurs, colonnes, réseaux et mentions. */
-export function PiedDePage() {
+export async function PiedDePage() {
+  const telephone = await telephoneSupport();
   return (
     <footer className="relative mt-12 overflow-hidden bg-[#0a0a0b] text-white">
       {/* Filet de marque et halo discret en haut du pied de page. */}
@@ -141,6 +143,18 @@ export function PiedDePage() {
                 </a>
               </li>
             ))}
+            {telephone ? (
+              <li className="flex flex-col gap-0.5">
+                <span className="text-xs text-white/40">Téléphone du support</span>
+                <a
+                  href={lienTelephone(telephone)}
+                  className={`${LIEN} inline-flex items-center gap-1.5 whitespace-nowrap`}
+                >
+                  <Phone className="size-3.5 shrink-0 text-marque" aria-hidden />
+                  {telephone}
+                </a>
+              </li>
+            ) : null}
           </Colonne>
 
           <Colonne

@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import {
   analyserMontant,
@@ -23,6 +23,7 @@ import {
 import { journaliser } from "@/lib/journal";
 import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { ETIQUETTE_CONTACT_SUPPORT } from "@/modules/legal/contact-public";
 import { enregistrerInfosRestaurant } from "@/modules/restaurants/infos";
 
 const REFUS = "Accès réservé au Super Admin avec double authentification.";
@@ -136,6 +137,7 @@ export async function enregistrerParametresPlateforme(
     adresseIp: await adresseIp(),
   });
   revalidatePath("/admin/parametres");
+  revalidateTag(ETIQUETTE_CONTACT_SUPPORT, "max");
   return { ok: true, message: "Paramètres enregistrés.", valeurs };
 }
 
