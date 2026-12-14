@@ -7,3 +7,5 @@ test-results
 packages/shared/src/types/base.ts
 supabase/.temp
 docs/
+# Modèles e-mail générés par apps/web/scripts/generer-modeles-email.mts
+supabase/templates/

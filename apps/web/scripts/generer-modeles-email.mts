@@ -26,7 +26,10 @@ const contact = {
 const modeles: Record<string, ContenuEmail> = {
   "confirmation.html": {
     titre: "Bienvenue sur eatresto.com",
-    avant: ["Bonjour,", "Pour activer votre compte sur eatresto.com, confirmez votre adresse e-mail :"],
+    avant: [
+      "Bonjour,",
+      "Pour activer votre compte sur eatresto.com, confirmez votre adresse e-mail :",
+    ],
     bouton: { libelle: "Confirmer mon adresse e-mail", href: lien("email", "/compte") },
     apres: ["Si vous n'avez pas créé de compte, ignorez simplement cet e-mail."],
   },
