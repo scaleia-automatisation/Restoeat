@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Devise } from "../argent";
+import { CODES_FORMULES } from "./abonnement";
 
 /**
  * Pays proposés à la création d'un restaurant (Afrique de l'Ouest et centrale, décision D1/D9),
@@ -78,6 +79,8 @@ export const schemaCreationRestaurant = z.object({
   ville: z.string().trim().max(100, "Le nom de la ville est trop long."),
   pays: z.enum(codesPays, "Choisissez un pays."),
   monnaie: schemaMonnaie.default("franc_cfa"),
+  /** Formule de l'essai gratuit de 7 jours. */
+  formule: z.enum(CODES_FORMULES, "Choisissez une formule.").default("premium"),
 });
 
 const texteFacultatif = (max: number) =>

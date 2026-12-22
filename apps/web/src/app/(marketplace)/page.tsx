@@ -83,7 +83,7 @@ export default async function Accueil() {
         <TitreCarte>Vous êtes restaurateur ?</TitreCarte>
         <DescriptionCarte>
           Caisse, cuisine, impression et vente en ligne dans un seul outil, avec 7 jours
-          d&apos;essai.
+          d&apos;essai gratuit, en Basic comme en Pro.
         </DescriptionCarte>
         <Link
           href="/inscription?suivant=/app"

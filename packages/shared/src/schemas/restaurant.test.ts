@@ -35,6 +35,14 @@ describe("monnaie", () => {
 });
 
 describe("schemaCreationRestaurant", () => {
+  it("accepte l'essai en Basic ou en Pro (Pro par défaut) et refuse une autre formule", () => {
+    const saisie = { nom: "Chez Awa", ville: "", pays: "SN" };
+    expect(schemaCreationRestaurant.parse(saisie).formule).toBe("premium");
+    expect(schemaCreationRestaurant.parse({ ...saisie, formule: "essentielle" }).formule).toBe(
+      "essentielle",
+    );
+    expect(schemaCreationRestaurant.safeParse({ ...saisie, formule: "or" }).success).toBe(false);
+  });
   it("accepte un restaurant valide", () => {
     expect(
       schemaCreationRestaurant.parse({ nom: " Chez Awa ", ville: "Dakar", pays: "SN" }).nom,

@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { analyserMontant, estDevise, type Devise } from "../argent";
 
+/** Durée de l'essai gratuit, en Basic comme en Pro (la date de fin est calculée en base). */
+export const JOURS_ESSAI = 7;
+
+/** Codes internes des formules (« Basic » et « Pro » à l'écran). */
+export const CODES_FORMULES = ["essentielle", "premium"] as const;
+
+export type CodeFormule = (typeof CODES_FORMULES)[number];
+
 /** Moyens de règlement d'un abonnement saisis par le Super Admin (la carte passe par Stripe). */
 export const MOYENS_REGLEMENT = [
   { valeur: "orange_money", libelle: "Orange Money" },
