@@ -1,11 +1,11 @@
 import "server-only";
 import { cache } from "react";
-import type { Devise, MoyenReglement, StatutAbonnement } from "@restoeat/shared";
+import type { CodeFormule, Devise, MoyenReglement, StatutAbonnement } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export interface Formule {
   id: string;
-  code: "essentielle" | "premium";
+  code: CodeFormule;
   nom: string;
   prix: { devise: Devise; montant: number; stripePriceId: string | null }[];
 }

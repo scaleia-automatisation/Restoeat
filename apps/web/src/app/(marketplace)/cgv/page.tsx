@@ -21,8 +21,9 @@ export default async function PageCgv() {
           affichés dans l&apos;espace Abonnement du restaurant.
         </li>
         <li>
-          Un nouveau restaurant peut bénéficier d&apos;un essai gratuit de la formule Pro, sans
-          carte bancaire. À la fin de l&apos;essai, le restaurant choisit sa formule.
+          Un nouveau restaurant peut bénéficier d&apos;un essai gratuit de 7 jours, en formule Basic
+          ou Pro au choix, sans carte bancaire. À la fin de l&apos;essai, le restaurant garde sa
+          formule ou en change.
         </li>
         <li>
           En cas de passage à la formule inférieure, rien n&apos;est supprimé : ce qui dépasse ses

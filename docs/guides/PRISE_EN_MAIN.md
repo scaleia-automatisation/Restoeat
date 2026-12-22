@@ -6,15 +6,15 @@ Ce guide accompagne un restaurant de l'inscription au premier service. Comptez u
 
 1. Sur la page d'accueil, « Inscrire mon restaurant » : prénom, nom, e-mail, mot de passe (10 caractères avec lettres et chiffres), puis cocher l'acceptation des conditions.
 2. Cliquer sur le lien reçu par e-mail pour confirmer l'adresse, puis se connecter.
-3. Créer le restaurant : nom, ville, pays, devise (franc CFA par défaut) et fuseau horaire.
-4. L'essai de la formule Premium démarre : toutes les fonctionnalités sont ouvertes pendant l'essai.
+3. Créer le restaurant : nom, ville, pays, devise (franc CFA par défaut), fuseau horaire et formule (Basic ou Pro).
+4. L'essai gratuit de 7 jours démarre dans la formule choisie, sans carte bancaire. En Pro, toutes les fonctionnalités sont ouvertes ; en Basic, celles de la formule Basic.
 
 ## 2. Suivre la mise en service (menu « Mise en service »)
 
 Dix étapes, que l'on peut passer et reprendre :
 
 1. **Créer le restaurant** (déjà fait).
-2. **Choisir la formule** : Essentielle ou Premium (menu Abonnement).
+2. **Choisir la formule** : Basic ou Pro (menu Abonnement).
 3. **Ajouter les produits** : menu Catalogue. Créer les catégories (Plats, Boissons…), puis les produits avec leur prix, une photo et, si besoin, des variantes (taille) et des options (sauce, accompagnement).
 4. **Régler les horaires** : menu Horaires, par mode (sur place, à emporter, livraison).
 5. **Choisir les moyens de paiement** : espèces, Orange Money, Wave, carte… (menu Paramètres).

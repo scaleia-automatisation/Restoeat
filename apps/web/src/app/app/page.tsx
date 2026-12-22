@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Plus } from "lucide-react";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { formules } from "@/modules/abonnements/requetes";
 import { accepterInvitation } from "@/modules/equipe/actions";
 import { BoutonAccepterInvitation } from "@/modules/equipe/composants/accepter-invitation";
 import { mesInvitations } from "@/modules/equipe/requetes";
@@ -30,6 +31,8 @@ export default async function PageMesRestaurants({
     searchParams,
   ]);
   const creation = restaurants.length === 0 || nouveau === "1";
+
+  const catalogue = creation ? await formules() : [];
 
   // Un seul restaurant : on y entre directement (s'il est suspendu, la fenêtre de suspension s'affiche).
   const unique = restaurants.length === 1 ? restaurants[0] : undefined;
@@ -74,7 +77,7 @@ export default async function PageMesRestaurants({
             </p>
           </div>
           <Carte>
-            <FormulaireCreationRestaurant />
+            <FormulaireCreationRestaurant formules={catalogue} />
           </Carte>
           {restaurants.length > 0 ? (
             <Link href="/app" className="text-sm font-medium text-marque hover:underline">

@@ -19,7 +19,7 @@ export async function creerRestaurant(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["nom", "ville", "pays", "monnaie"]);
+  const valeurs = valeursSaisies(formData, ["nom", "ville", "pays", "monnaie", "formule"]);
   const analyse = schemaCreationRestaurant.safeParse(donneesFormulaire(formData));
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
 
@@ -35,6 +35,7 @@ export async function creerRestaurant(
     pays_restaurant: pays.code,
     devise_restaurant: deviseDuRestaurant(pays.code, analyse.data.monnaie),
     fuseau_restaurant: pays.fuseau,
+    code_formule: analyse.data.formule,
   });
 
   const cree = (data as { id_restaurant: string; slug_restaurant: string }[] | null)?.[0];
