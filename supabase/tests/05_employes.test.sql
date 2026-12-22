@@ -154,7 +154,7 @@ select lives_ok($$ select public.definir_permission_employe(pg_temp.id('employe_
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
 select ok(prive.a_permission(pg_temp.id('restaurant'), 'statistiques.voir'), 'Bruno a la permission ajoutée');
 
--- En formule Essentielle, plus de rôles personnalisés.
+-- En formule Essentiel, plus de rôles personnalisés.
 reset role;
 insert into public.fonctionnalites_restaurants (restaurant_id, fonctionnalite_code, active)
 values (pg_temp.id('restaurant'), 'permissions_personnalisees', false);

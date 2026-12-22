@@ -30,12 +30,12 @@ export function Badge({ ton = "neutre", className, ...props }: BadgeProps) {
   );
 }
 
-/** Indique une fonctionnalité réservée à la formule Pro (cadenas). */
+/** Indique une fonctionnalité réservée à la formule Premium (cadenas). */
 export function BadgePremium({ className }: { className?: string }) {
   return (
     <Badge ton="premium" className={className}>
       <Lock className="size-3" aria-hidden />
-      Pro
+      Premium
     </Badge>
   );
 }

@@ -55,15 +55,15 @@ where restaurant_id = pg_temp.id('awa');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select lives_ok($$ insert into public.imprimantes (restaurant_id, nom, adresse_ip)
-  values (pg_temp.id('awa'), 'Caisse', '192.168.1.50') $$, 'Une imprimante en Essentielle');
+  values (pg_temp.id('awa'), 'Caisse', '192.168.1.50') $$, 'Une imprimante en Essentiel');
 insert into ids select 'caisse', id from public.imprimantes where nom = 'Caisse';
 select throws_ok($$ insert into public.imprimantes (restaurant_id, nom, adresse_ip)
   values (pg_temp.id('awa'), 'Grill', '192.168.1.51') $$,
-  '42501', 'Votre formule permet 1 imprimante(s) active(s). Passez en Pro pour en ajouter.',
-  'Pas de deuxième imprimante en Essentielle');
+  '42501', 'Votre formule permet 1 imprimante(s) active(s). Passez en Premium pour en ajouter.',
+  'Pas de deuxième imprimante en Essentiel');
 select throws_ok($$ insert into public.regles_impression (restaurant_id, imprimante_id, document, poste_id)
   values (pg_temp.id('awa'), pg_temp.id('caisse'), 'ticket_preparation', pg_temp.id('grill')) $$,
-  '42501', 'Les destinations par poste ou par catégorie sont réservées à la formule Pro',
+  '42501', 'Les destinations par poste ou par catégorie sont réservées à la formule Premium',
   'Destinations par poste : Premium');
 select throws_ok($$ insert into public.imprimantes (restaurant_id, nom, connexion, actif)
   values (pg_temp.id('awa'), 'USB', 'usb', false) $$, '23514', null, 'Une imprimante USB a besoin de son nom Windows');
@@ -231,7 +231,7 @@ where restaurant_id = pg_temp.id('awa');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"dddddddd-0000-0000-0000-000000000004"}';
 select is(public.pont_travaux() #>> '{imprimantes,0,nom}', 'Caisse',
-  'Retour en Essentielle : seule la première imprimante reste active');
+  'Retour en Essentiel : seule la première imprimante reste active');
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select public.revoquer_appareil(pg_temp.id('pont'));
 set local request.jwt.claims = '{"sub":"dddddddd-0000-0000-0000-000000000004"}';

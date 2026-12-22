@@ -86,24 +86,24 @@ test.describe("restaurants", () => {
     await expect(page.getByRole("navigation", { name: "Menu du restaurant" })).toHaveCount(0);
   });
 
-  test("création en Basic : 7 jours d'essai gratuit", async ({ page }, infos) => {
+  test("création en Essentiel : 7 jours d'essai gratuit", async ({ page }, infos) => {
     test.skip(infos.project.name !== "ordinateur", "Parcours testé sur ordinateur");
-    const email = await creerCompteConfirme("basic");
+    const email = await creerCompteConfirme("essentiel");
     await seConnecter(page, email);
-    await expect(page.getByRole("radio", { name: /^Pro/ })).toBeChecked();
-    await page.getByRole("radio", { name: /^Basic/ }).check();
+    await expect(page.getByRole("radio", { name: /^Premium/ })).toBeChecked();
+    await page.getByRole("radio", { name: /^Essentiel/ }).check();
     await expect(page.getByText(/7 jours gratuits, puis 24\s900\sFCFA/)).toBeVisible();
 
     // Le choix est conservé après une erreur de saisie.
     await page.getByRole("button", { name: "Créer mon restaurant" }).click();
     await expect(page.getByText("Choisissez un pays.")).toBeVisible();
-    await expect(page.getByRole("radio", { name: /^Basic/ })).toBeChecked();
+    await expect(page.getByRole("radio", { name: /^Essentiel/ })).toBeChecked();
 
-    await page.getByLabel("Nom du restaurant").fill("Chez Basic");
+    await page.getByLabel("Nom du restaurant").fill("Chez Essentiel");
     await page.getByLabel("Pays").selectOption("SN");
     await page.getByRole("button", { name: "Créer mon restaurant" }).click();
-    await expect(page).toHaveURL(/\/app\/chez-basic(-\d+)?\/tableau-de-bord$/);
-    await expect(page.getByRole("heading", { name: "Formule Basic" })).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/chez-essentiel(-\d+)?\/tableau-de-bord$/);
+    await expect(page.getByRole("heading", { name: "Formule Essentiel" })).toBeVisible();
     await expect(page.getByText("Essai gratuit jusqu'au")).toBeVisible();
   });
 });

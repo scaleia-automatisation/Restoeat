@@ -28,7 +28,7 @@ import { journeeEnCours } from "@/modules/statistiques/requetes";
 
 export const metadata: Metadata = { title: "Organisation" };
 
-/** Organisation multi-établissements (R18, Pro). */
+/** Organisation multi-établissements (R18, Premium). */
 export default async function PageOrganisation({
   params,
   searchParams,

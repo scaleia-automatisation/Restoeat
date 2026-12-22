@@ -213,7 +213,7 @@ Le Bridge ne fait que des connexions **sortantes** en HTTPS : aucun port à ouvr
 
 ## 10. Abonnements (Stripe Billing)
 
-- Chaque restaurant = un abonnement (Essentielle ou Premium), en mode Stripe (client Stripe, renouvellement automatique) ou en mode manuel (règlement enregistré par l'administrateur, pour les restaurants qui paient par virement ou mobile money).
+- Chaque restaurant = un abonnement (Essentiel ou Premium), en mode Stripe (client Stripe, renouvellement automatique) ou en mode manuel (règlement enregistré par l'administrateur, pour les restaurants qui paient par virement ou mobile money).
 - Paiement, changement de carte, factures : via Stripe Checkout et le portail client Stripe (pas de saisie de carte chez Restoeat).
 - Stripe informe Restoeat par **webhook signé** ; chaque événement est enregistré une seule fois (idempotence).
 - Les fonctionnalités accessibles dépendent de l'offre via une table `offres_fonctionnalites` : ajouter une offre ou une option payante ne demande pas de modifier le code.

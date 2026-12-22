@@ -74,7 +74,7 @@ select throws_ok($$ select public.commander_par_qr(pg_temp.jeton('t4'),
   '22023', 'Adresse e-mail invalide', 'Un e-mail invalide est refusé');
 reset role;
 
--- 2. Table désactivée ou restaurant passé en formule Essentielle : le QR code ne marche plus.
+-- 2. Table désactivée ou restaurant passé en formule Essentiel : le QR code ne marche plus.
 update public.tables_restaurant set actif = false where id = pg_temp.id('t4');
 set local role anon;
 select throws_ok($$ select public.commander_par_qr(pg_temp.jeton('t4'), pg_temp.panier('qr-000004')) $$,

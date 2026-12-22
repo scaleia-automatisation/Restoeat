@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(45);
+select plan(47);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -32,17 +32,19 @@ grant select on ids to authenticated, anon;
 -- ---------------------------------------------------------------------------
 set local role anon;
 select is((select count(*)::int from public.plans_tarifaires), 2, 'Les formules sont publiques');
+select results_eq($$ select code, nom from public.plans_tarifaires order by position $$,
+  $$ values ('essentielle', 'Essentiel'), ('premium', 'Premium') $$, 'Les formules s''appellent Essentiel et Premium');
 select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
-  where p.code = 'essentielle' and devise = 'XOF'), 24900, 'Prix Basic en franc CFA');
+  where p.code = 'essentielle' and devise = 'XOF'), 24900, 'Prix Essentiel en franc CFA');
 select is((select montant_mensuel from public.prix_plans pp join public.plans_tarifaires p on p.id = pp.plan_id
-  where p.code = 'premium' and devise = 'XOF'), 39900, 'Prix Pro en franc CFA');
+  where p.code = 'premium' and devise = 'XOF'), 39900, 'Prix Premium en franc CFA');
 select throws_ok($$ select * from public.abonnements $$, '42501', null, 'Un visiteur ne lit aucun abonnement');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001","aal":"aal1"}';
 select is((select statut::text from public.abonnements), 'essai', 'Un restaurant créé démarre en essai');
 select is((select p.code from public.abonnements a join public.plans_tarifaires p on p.id = a.plan_id), 'premium',
-  'Sans formule précisée, l''essai est en Pro');
+  'Sans formule précisée, l''essai est en Premium');
 select ok((select periode_fin between now() + interval '6 days' and now() + interval '8 days' from public.abonnements),
   'L''essai dure 7 jours');
 select is((select count(*)::int from public.abonnements), 1, 'Awa ne voit que son abonnement');
@@ -67,10 +69,10 @@ select throws_ok($$ select public.admin_changer_formule((select awa from ids), '
 
 set local request.jwt.claims = '{"sub":"eeeeeeee-0000-0000-0000-000000000005","aal":"aal1","session_id":"eeeeeeee-0000-0000-0000-000000000005"}';
 select lives_ok($$ select public.admin_changer_formule((select awa from ids), 'essentielle') $$,
-  'Le Super Admin passe le restaurant en Essentielle');
+  'Le Super Admin passe le restaurant en Essentiel');
 select ok(not prive.fonctionnalite_active((select awa from ids), 'postes_preparation'),
-  'En Essentielle, les postes de préparation sont verrouillés');
-select is(prive.limite_fonctionnalite((select awa from ids), 'ecrans'), 1, 'En Essentielle, 1 écran');
+  'En Essentiel, les postes de préparation sont verrouillés');
+select is(prive.limite_fonctionnalite((select awa from ids), 'ecrans'), 1, 'En Essentiel, 1 écran');
 select lives_ok($$ select public.admin_definir_fonctionnalite((select awa from ids), 'postes_preparation', true) $$,
   'Dérogation : activer une fonctionnalité Premium');
 select ok(prive.fonctionnalite_active((select awa from ids), 'postes_preparation'), 'La dérogation est appliquée');
@@ -131,27 +133,31 @@ select is((select mode_facturation::text from public.abonnements where restauran
   'L''abonnement passe en facturation Stripe');
 
 -- ---------------------------------------------------------------------------
--- Essai gratuit en Basic ou en Pro, au choix à la création
+-- Essai gratuit en Essentiel ou en Premium, au choix à la création
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002","aal":"aal1"}';
 select throws_ok($$ select * from public.creer_restaurant('Resto Or', 'Douala', 'CM', 'XAF', 'Africa/Douala', 'or') $$,
   '22023', 'Formule inconnue', 'Une formule inconnue est refusée à la création');
-select lives_ok($$ select * from public.creer_restaurant('Resto Basic', 'Douala', 'CM', 'XAF', 'Africa/Douala', 'essentielle') $$,
-  'Un restaurant se crée avec la formule Basic');
-select lives_ok($$ select * from public.creer_restaurant('Resto Pro', 'Douala', 'CM', 'XAF', 'Africa/Douala', 'premium') $$,
-  'Un restaurant se crée avec la formule Pro');
+select lives_ok($$ select * from public.creer_restaurant('Resto Essentiel', 'Douala', 'CM', 'XAF', 'Africa/Douala', 'essentielle') $$,
+  'Un restaurant se crée avec la formule Essentiel');
+select lives_ok($$ select * from public.creer_restaurant('Resto Premium', 'Douala', 'CM', 'XAF', 'Africa/Douala', 'premium') $$,
+  'Un restaurant se crée avec la formule Premium');
 reset role;
 select results_eq($$ select r.slug, p.code, a.statut::text, a.periode_fin = now() + interval '7 days'
   from public.abonnements a join public.restaurants r on r.id = a.restaurant_id
   join public.plans_tarifaires p on p.id = a.plan_id
-  where r.slug in ('resto-basic', 'resto-pro') order by r.slug $$,
-  $$ values ('resto-basic', 'essentielle', 'essai', true), ('resto-pro', 'premium', 'essai', true) $$,
-  'Basic et Pro ont chacun 7 jours d''essai gratuit');
-select ok(not prive.fonctionnalite_active((select id from public.restaurants where slug = 'resto-basic'), 'postes_preparation'),
-  'L''essai Basic n''ouvre pas les fonctionnalités Pro');
+  where r.slug in ('resto-essentiel', 'resto-premium') order by r.slug $$,
+  $$ values ('resto-essentiel', 'essentielle', 'essai', true), ('resto-premium', 'premium', 'essai', true) $$,
+  'Essentiel et Premium ont chacun 7 jours d''essai gratuit');
+select ok(not prive.fonctionnalite_active((select id from public.restaurants where slug = 'resto-essentiel'), 'postes_preparation'),
+  'L''essai Essentiel n''ouvre pas les fonctionnalités Premium');
 select is((select count(*)::int from public.restaurants where slug = 'resto-or'), 0,
   'Une création refusée ne laisse aucun restaurant');
+
+select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'prive') and p.prosrc ~ '(formule|Passez en) (Pro|Basic|Essentielle)\M'), 0,
+  'Aucun message de la base ne garde un ancien nom de formule');
 
 select * from finish();
 rollback;

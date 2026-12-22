@@ -23,7 +23,7 @@ Pour **chaque** table privée, avec deux restaurants A et B :
 - un utilisateur non connecté ne lit rien ;
 - un employé ou un écran d'un restaurant suspendu ne lit et n'écrit plus rien ;
 - un rôle sans la permission requise est refusé ;
-- un restaurant en Essentielle ne peut pas utiliser une fonctionnalité Premium, même en appelant l'API directement ;
+- un restaurant en Essentiel ne peut pas utiliser une fonctionnalité Premium, même en appelant l'API directement ;
 - un écran ne voit que les tâches de ses postes et catégories, et aucune donnée de gestion ;
 - un client ne voit que ses propres commandes.
 
@@ -41,7 +41,7 @@ Un test vérifie aussi qu'**aucune table du schéma `public` n'a RLS désactivé
 | 6 | Écrans multiples | Plusieurs écrans connectés, affectation de postes et catégories, synchronisation des statuts, ordre chronologique, validation par quantité, commande prête seulement quand tous les postes ont fini | B13 |
 | 7 | Multi-restaurants | Deux restaurants, deux comptes distincts, isolation vérifiée, accès Super Admin vérifié | B2, B3 |
 | 8 | Marketplace | Restaurant publié, carte consultée, commande click & collect, horaires respectés, commande impossible pendant une fermeture | B17, B18 |
-| 9 | Abonnements | Souscription Essentielle, fonctions accessibles vérifiées, passage en Premium, fonctions supplémentaires débloquées, suspension (sessions coupées, écrans bloqués, fenêtre bloquante), réactivation | B4 |
+| 9 | Abonnements | Souscription Essentiel, fonctions accessibles vérifiées, passage en Premium, fonctions supplémentaires débloquées, suspension (sessions coupées, écrans bloqués, fenêtre bloquante), réactivation | B4 |
 
 Scénarios complémentaires :
 - encaissement supérieur au solde refusé, sauf en espèces avec rendu ;
@@ -64,7 +64,7 @@ Créés par `supabase/seed.sql`, **uniquement en local et sur l'environnement de
 | serveur@test.restoeat.local | Serveur |
 | cuisinier@test.restoeat.local | Cuisinier |
 | carte@test.restoeat.local | Gestionnaire de carte |
-| essentielle@test.restoeat.local | Propriétaire de « Démo Snack » (Essentielle) |
+| essentielle@test.restoeat.local | Propriétaire de « Démo Snack » (Essentiel) |
 | client@test.restoeat.local | Client de la marketplace |
 
 Les mots de passe de test sont définis dans le fichier de clés local, jamais dans le dépôt.

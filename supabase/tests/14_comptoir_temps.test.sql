@@ -68,7 +68,7 @@ update public.modes_commande set temps_preparation_minutes = null where restaura
 select is(prive.temps_tache(pg_temp.tache('c1', 'glace')), 20, 'Sinon le temps global');
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'essentielle')
 where restaurant_id = pg_temp.id('awa');
-select is(prive.temps_tache(pg_temp.tache('c1', 'burger')), 20, 'En Essentielle, seul le temps global compte');
+select is(prive.temps_tache(pg_temp.tache('c1', 'burger')), 20, 'En Essentiel, seul le temps global compte');
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'premium')
 where restaurant_id = pg_temp.id('awa');
 update public.parametres_restaurants set temps_preparation_defaut_minutes = 15 where restaurant_id = pg_temp.id('awa');
@@ -162,7 +162,7 @@ where restaurant_id = pg_temp.id('awa');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select throws_ok($$ select public.demarrer_rush(pg_temp.id('awa'), 30, 5, null) $$,
-  '42501', 'Le mode rush est réservé à la formule Pro', 'Rush en Premium seulement');
+  '42501', 'Le mode rush est réservé à la formule Premium', 'Rush en Premium seulement');
 
 select * from finish();
 rollback;

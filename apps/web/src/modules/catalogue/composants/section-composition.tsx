@@ -43,7 +43,7 @@ function BoutonIcone({
 function BadgeFormulePro() {
   return (
     <Badge ton="premium">
-      <Lock className="size-3" aria-hidden /> Pro
+      <Lock className="size-3" aria-hidden /> Premium
     </Badge>
   );
 }
@@ -116,7 +116,7 @@ export function SectionComposition({
         <DescriptionCarte>
           {avance
             ? "Jusqu'à 15 étapes : choix du pain, cuisson, boisson du menu, suppléments payants… Le prix du client est recalculé à chaque commande."
-            : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Pro."}
+            : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Premium."}
         </DescriptionCarte>
         <ol className="mt-4 flex flex-col gap-4">
           {composition.etapes.map((etape, index) => (
@@ -231,7 +231,7 @@ export function SectionComposition({
         <DescriptionCarte>
           {variantesIngredients
             ? "Petit, grand, double… Chaque variante a son propre prix, qui remplace celui du produit."
-            : "Les variantes (petit, grand, double…) sont disponibles en Pro."}
+            : "Les variantes (petit, grand, double…) sont disponibles en Premium."}
         </DescriptionCarte>
         {variantesIngredients ? (
           <>
@@ -276,7 +276,7 @@ export function SectionComposition({
         <DescriptionCarte>
           {variantesIngredients
             ? "Un ingrédient en rupture rendra ce produit indisponible automatiquement."
-            : "Le suivi des ingrédients est disponible en Pro."}
+            : "Le suivi des ingrédients est disponible en Premium."}
         </DescriptionCarte>
         {variantesIngredients ? (
           <>
@@ -315,7 +315,7 @@ export function SectionComposition({
         <DescriptionCarte>
           {modelesActifs
             ? "Enregistrez les étapes de ce produit comme modèle, ou copiez celles d'un modèle. La copie est indépendante : modifier le modèle ne change pas les produits."
-            : "Les modèles réutilisables (« Sauces standard », « Composition burger ») sont disponibles en Pro."}
+            : "Les modèles réutilisables (« Sauces standard », « Composition burger ») sont disponibles en Premium."}
         </DescriptionCarte>
         {modelesActifs ? (
           <div className="mt-3 flex flex-col gap-4">

@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { analyserMontant, estDevise, type Devise } from "../argent";
 
-/** Durée de l'essai gratuit, en Basic comme en Pro (la date de fin est calculée en base). */
+/** Durée de l'essai gratuit, en Essentiel comme en Premium (la date de fin est calculée en base). */
 export const JOURS_ESSAI = 7;
 
-/** Codes internes des formules (« Basic » et « Pro » à l'écran). */
+/** Codes internes des formules (« Essentiel » et « Premium » à l'écran). */
 export const CODES_FORMULES = ["essentielle", "premium"] as const;
 
 export type CodeFormule = (typeof CODES_FORMULES)[number];

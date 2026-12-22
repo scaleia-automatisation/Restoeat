@@ -10,7 +10,7 @@ export const ETAPES_MISE_EN_SERVICE = [
   {
     code: "formule",
     titre: "Choisir la formule",
-    texte: "Basic ou Pro : 7 jours d'essai gratuit, puis paiement au mois.",
+    texte: "Essentiel ou Premium : 7 jours d'essai gratuit, puis paiement au mois.",
     lien: "abonnement",
     passable: true,
   },

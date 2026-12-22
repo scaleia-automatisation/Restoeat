@@ -22,7 +22,7 @@ insert into ids select 'awa', id from public.restaurants where nom = 'Chez Awa';
 insert into ids select 'bruno', id from public.restaurants where nom = 'Bistrot Bruno';
 create function pg_temp.id(cle_cherchee text) returns uuid language sql stable
   as $$ select valeur from ids where cle = cle_cherchee $$;
--- Bruno est en formule Essentielle ; Chloé est serveuse chez Awa.
+-- Bruno est en formule Essentiel ; Chloé est serveuse chez Awa.
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'essentielle')
 where restaurant_id = pg_temp.id('bruno');
 insert into public.employes (restaurant_id, utilisateur_id, role_id)
@@ -89,15 +89,15 @@ select lives_ok($$ update public.modes_commande set actif = true, frais_livraiso
   where restaurant_id = pg_temp.id('awa') and mode = 'livraison' $$, 'La livraison s''active en Premium');
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
 select lives_ok($$ update public.modes_commande set actif = true where restaurant_id = pg_temp.id('bruno') and mode = 'livraison' $$,
-  'La livraison est incluse aussi en Basic');
+  'La livraison est incluse aussi en Essentiel');
 
 -- ---------------------------------------------------------------------------
 -- Tables et chevalets
 -- ---------------------------------------------------------------------------
 select throws_ok($$ insert into public.tables_restaurant (restaurant_id, nom) values (pg_temp.id('bruno'), 'T1') $$,
-  '42501', null, 'Les tables sont refusées en Essentielle');
+  '42501', null, 'Les tables sont refusées en Essentiel');
 select throws_ok($$ insert into public.chevalets (restaurant_id, numero) values (pg_temp.id('bruno'), 1) $$,
-  '42501', null, 'Les chevalets sont refusés en Essentielle');
+  '42501', null, 'Les chevalets sont refusés en Essentiel');
 
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select lives_ok($$ insert into public.tables_restaurant (restaurant_id, nom, places, zone) values
