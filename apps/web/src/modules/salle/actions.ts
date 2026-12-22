@@ -33,7 +33,7 @@ async function restaurantModifiable(restaurantId: string) {
 }
 
 function messagePremium(message: string, defaut: string) {
-  return message.includes("formule Pro") ? message : defaut;
+  return message.includes("formule Premium") ? message : defaut;
 }
 
 // -----------------------------------------------------------------------------
@@ -187,7 +187,7 @@ export async function enregistrerModeCommande(
 }
 
 // -----------------------------------------------------------------------------
-// Tables et chevalets (R13, Pro)
+// Tables et chevalets (R13, Premium)
 // -----------------------------------------------------------------------------
 export async function ajouterTable(
   restaurantId: string,

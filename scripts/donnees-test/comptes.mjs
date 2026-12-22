@@ -76,7 +76,7 @@ export const COMPTES_TEST = [
     email: `proprietaire2@${DOMAINE_TEST}`,
     prenom: "Pia",
     nom: "Pizzeria",
-    role: "Propriétaire de la Pizzeria (formule Essentielle)",
+    role: "Propriétaire de la Pizzeria (formule Essentiel)",
     code: false,
   },
   {
@@ -159,7 +159,7 @@ export function ficheAcces(comptes, adresseApp) {
     "- Les e-mails @test.restoeat.local n'existent pas : « mot de passe oublié » ne marche pas",
     "  pour eux. Gardez ce fichier.",
     "- Restaurants : « [TEST] Le Bistrot Démo » (Premium, tout configuré) et",
-    "  « [TEST] Pizzeria Essai » (Essentielle, mise en service à faire). Prix en francs CFA.",
+    "  « [TEST] Pizzeria Essai » (Essentiel, mise en service à faire). Prix en francs CFA.",
     "- Les imprimantes du Bistrot ont des adresses fictives : les impressions resteront en erreur",
     "  tant qu'une vraie imprimante n'est pas branchée.",
   );

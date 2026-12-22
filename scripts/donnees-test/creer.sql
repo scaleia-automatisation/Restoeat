@@ -255,9 +255,9 @@ select public.creer_commande(pg_temp.id('bistrot'), jsonb_build_object(
   'lignes', jsonb_build_array(jsonb_build_object('produit_id', pg_temp.id('p_cafe'), 'quantite', 3))));
 
 -- =============================================================================
--- Restaurant 2 : [TEST] Pizzeria Essai (formule Essentielle, mise en service à faire)
+-- Restaurant 2 : [TEST] Pizzeria Essai (formule Essentiel, mise en service à faire)
 -- Sert à tester l'assistant de mise en service, les limites de la formule
--- Essentielle et le cloisonnement entre restaurants.
+-- Essentiel et le cloisonnement entre restaurants.
 -- =============================================================================
 select pg_temp.agir_en_tant_que('proprietaire2');
 insert into pg_temp.ids select 'pizzeria', id_restaurant
@@ -271,7 +271,7 @@ values (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Margherita', 5000, 18
        (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Reine', 6000, 1800, 1800, 2),
        (pg_temp.id('pizzeria'), pg_temp.id('cat_pizzas'), 'Quatre fromages', 6500, 1800, 1800, 3);
 
--- Le Super Admin (double authentification validée) passe la Pizzeria en Essentielle.
+-- Le Super Admin (double authentification validée) passe la Pizzeria en Essentiel.
 select pg_temp.agir_en_tant_que('admin', 'aal2');
 select public.admin_changer_formule(pg_temp.id('pizzeria'), 'essentielle');
 -- Paiements fictifs de 3 mois (virement « TEST ») : les abonnements passent « actifs » et la page

@@ -29,7 +29,7 @@ select (select valeur from ids where cle = 'soda'), (select valeur from ids wher
 insert into ids select 'frites_bruno', gen_random_uuid();
 insert into public.produits (id, restaurant_id, nom, prix)
 select (select valeur from ids where cle = 'frites_bruno'), (select valeur from ids where cle = 'bruno'), 'Frites', 800;
--- Bruno est en formule Essentielle.
+-- Bruno est en formule Essentiel.
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'essentielle')
 where restaurant_id = (select valeur from ids where cle = 'bruno');
 grant select, insert on ids to authenticated;
@@ -106,17 +106,17 @@ select throws_ok($$ insert into public.etapes_composition (restaurant_id, produi
   'Awa ne modifie pas les produits de Bruno');
 
 -- ---------------------------------------------------------------------------
--- Essentielle : une liste de suppléments simples
+-- Essentiel : une liste de suppléments simples
 -- ---------------------------------------------------------------------------
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
 select throws_ok($$ select public.ajouter_etape(pg_temp.id('frites_bruno'), 'composition', 'Cuisson', '', true, 1, 1) $$,
-  'P0001', null, 'En Essentielle, pas d''étape de composition');
+  'P0001', null, 'En Essentiel, pas d''étape de composition');
 insert into ids values ('sauces', public.ajouter_etape(pg_temp.id('frites_bruno'), 'supplements', 'Sauces', '', false, 0, null));
 select throws_ok($$ select public.ajouter_etape(pg_temp.id('frites_bruno'), 'supplements', 'Autre', '', false, 0, null) $$,
-  'P0001', null, 'En Essentielle, une seule liste de suppléments par produit');
+  'P0001', null, 'En Essentiel, une seule liste de suppléments par produit');
 select throws_ok($$ insert into public.variantes_produits (restaurant_id, produit_id, nom, prix)
   values (pg_temp.id('bruno'), pg_temp.id('frites_bruno'), 'Grande', 1000) $$, 'P0001', null,
-  'En Essentielle, pas de variantes');
+  'En Essentiel, pas de variantes');
 
 select * from finish();
 rollback;

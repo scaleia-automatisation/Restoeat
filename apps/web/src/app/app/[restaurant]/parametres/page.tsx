@@ -180,8 +180,8 @@ export default async function PageParametres({
                 </h3>
                 {verrouille ? (
                   <p className="text-sm text-texte-doux">
-                    La livraison est incluse dans les formules Basic et Pro. Elle a été désactivée
-                    pour ce restaurant : contactez le support Eatresto.
+                    La livraison est incluse dans les formules Essentiel et Premium. Elle a été
+                    désactivée pour ce restaurant : contactez le support Eatresto.
                   </p>
                 ) : (
                   <FormulaireSimple

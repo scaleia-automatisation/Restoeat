@@ -197,7 +197,7 @@ select throws_ok($$ select public.flux_ecran(pg_temp.id('ecran_cuisine')) $$, 'P
   'Révocation immédiate');
 
 -- ---------------------------------------------------------------------------
--- Formule Essentielle : 1 écran « toutes commandes », pas de postes
+-- Formule Essentiel : 1 écran « toutes commandes », pas de postes
 -- ---------------------------------------------------------------------------
 reset role;
 update public.abonnements set plan_id = (select id from public.plans_tarifaires where code = 'essentielle')
@@ -205,7 +205,7 @@ where restaurant_id = pg_temp.id('awa');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select throws_ok($$ insert into public.ecrans (restaurant_id, nom) values (pg_temp.id('awa'), 'Deuxième') $$,
-  '42501', 'Votre formule permet 1 écran(s) actif(s). Passez en Pro pour en ajouter.', 'Un seul écran en Essentielle');
+  '42501', 'Votre formule permet 1 écran(s) actif(s). Passez en Premium pour en ajouter.', 'Un seul écran en Essentiel');
 select is(public.flux_ecran(pg_temp.id('ecran_bar')) ->> 'bloque', 'Cet écran n''est pas inclus dans votre formule.',
   'L''écran par poste est conservé mais désactivé');
 insert into ids values ('c3', pg_temp.commande('commande-03'));
