@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  choixParEtape,
   colonnesPubliques,
   grouperParCommande,
   lireFlux,
   minutesEcoulees,
   minutesRestantes,
+  pageEcran,
   type CommandeAffichee,
   type TacheEcran,
 } from "./flux";
@@ -19,6 +21,8 @@ function tache(id: string, commande: string, numero: number): TacheEcran {
     prenom_client: null,
     instructions_commande: null,
     commande_recue_le: "2026-12-08T10:00:00Z",
+    statut_paiement: "non_payee",
+    origine: "caisse",
     produit: "Burger",
     variante: null,
     instructions: null,
@@ -54,6 +58,33 @@ describe("flux d'un écran", () => {
     expect(commandes.map((c) => [c.numero, c.taches.map((t) => t.id)])).toEqual([
       [1, ["t1", "t3"]],
       [2, ["t2"]],
+    ]);
+  });
+
+  it("montre 8 commandes par page et revient à la dernière page quand des commandes partent", () => {
+    const onze = Array.from({ length: 11 }, (_, rang) => rang + 1);
+    expect(pageEcran(onze, 0)).toEqual({
+      page: 0,
+      pages: 2,
+      visibles: [1, 2, 3, 4, 5, 6, 7, 8],
+      avant: 0,
+      apres: 3,
+    });
+    expect(pageEcran(onze, 1)).toMatchObject({ visibles: [9, 10, 11], avant: 8, apres: 0 });
+    expect(pageEcran(onze.slice(0, 8), 1)).toMatchObject({ page: 0, pages: 1, apres: 0 });
+    expect(pageEcran([], 3)).toMatchObject({ page: 0, pages: 1, visibles: [] });
+  });
+
+  it("range les choix par étape dans l'ordre de clic", () => {
+    expect(
+      choixParEtape([
+        { etape: "Sauce", nom: "Mayo", quantite: 2 },
+        { etape: "Cuisson", nom: "À point", quantite: 1 },
+        { etape: "Sauce", nom: "Ketchup", quantite: 1 },
+      ]),
+    ).toEqual([
+      { etape: "Sauce", choix: ["2 × Mayo", "Ketchup"] },
+      { etape: "Cuisson", choix: ["À point"] },
     ]);
   });
 

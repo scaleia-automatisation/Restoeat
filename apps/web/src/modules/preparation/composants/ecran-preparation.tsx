@@ -1,20 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
+  choixParEtape,
   grouperParCommande,
-  LIBELLES_MODE_ECRAN,
   minutesEcoulees,
   minutesRestantes,
+  pageEcran,
   type CommandeEcran,
   type FluxEcran,
   type TacheEcran,
 } from "../flux";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { IconesCommande } from "./icones-commande";
 import { useFluxEcran } from "./use-flux-ecran";
 
 const TONS_ATTENTE = {
@@ -41,6 +43,9 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
     },
   );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [aSupprimer, setASupprimer] = useState<CommandeEcran | null>(null);
+  const [suppression, setSuppression] = useState(false);
+  const [pageDemandee, setPageDemandee] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
   const ecranId = initial.ecran.id;
@@ -64,8 +69,26 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
     else void valider(tache, quantite);
   }
 
-  const commandes = grouperParCommande(flux.taches);
-  const parProduit = flux.ecran.affichage === "par_produit";
+  /** La commande est annulée, pas effacée : elle reste dans l'historique et les comptes. */
+  async function supprimer(commande: CommandeEcran) {
+    setSuppression(true);
+    const { error } = await supabase.rpc("annuler_commande", {
+      commande: commande.id,
+      motif: "Supprimée depuis l'écran cuisine",
+    });
+    setSuppression(false);
+    setASupprimer(null);
+    setMessage(error ? (error.message ?? "Suppression impossible.") : null);
+    await charger();
+  }
+
+  // Une carte par commande, ou par produit selon le réglage de l'écran.
+  const cartes =
+    flux.ecran.affichage === "par_produit"
+      ? flux.taches.map((tache) => ({ cle: tache.id, commande: grouperParCommande([tache])[0]! }))
+      : grouperParCommande(flux.taches).map((commande) => ({ cle: commande.id, commande }));
+  const { page, pages, visibles, avant, apres } = pageEcran(cartes, pageDemandee);
+  const portrait = flux.ecran.orientation === "portrait";
 
   return (
     <div
@@ -88,37 +111,46 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         ) : flux.taches.length === 0 ? (
           <p className="mt-16 text-center text-lg text-texte-doux">Aucune commande en cours.</p>
         ) : (
-          <ul
-            aria-label="Commandes en préparation"
+          <div
             className={cn(
-              "grid gap-4",
-              flux.ecran.orientation === "portrait"
-                ? "grid-cols-1 sm:grid-cols-2"
-                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+              pages > 1 &&
+                "grid grid-cols-2 gap-3 lg:grid-cols-[4rem_minmax(0,1fr)_4rem] lg:items-stretch",
             )}
           >
-            {parProduit
-              ? flux.taches.map((tache) => (
-                  <CarteCommande
-                    key={tache.id}
-                    commande={{ ...grouperParCommande([tache])[0]!, id: tache.id }}
-                    parametres={parametres}
-                    maintenant={maintenant}
-                    enCours={enCours}
-                    onValider={demanderValidation}
-                  />
-                ))
-              : commandes.map((commande) => (
-                  <CarteCommande
-                    key={commande.id}
-                    commande={commande}
-                    parametres={parametres}
-                    maintenant={maintenant}
-                    enCours={enCours}
-                    onValider={demanderValidation}
-                  />
-                ))}
-          </ul>
+            <ul
+              aria-label="Commandes en préparation"
+              className={cn(
+                "grid grid-cols-1 content-start gap-3 sm:grid-cols-2",
+                pages > 1 && "col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1",
+                // 2 rangées de 4 qui remplissent l'écran ; une longue commande agrandit sa rangée.
+                !portrait && "lg:auto-rows-[minmax(calc((100dvh-8rem)/2),auto)] lg:grid-cols-4",
+              )}
+            >
+              {visibles.map(({ cle, commande }) => (
+                <CarteCommande
+                  key={cle}
+                  commande={commande}
+                  parametres={parametres}
+                  maintenant={maintenant}
+                  enCours={enCours}
+                  onValider={demanderValidation}
+                  onSupprimer={flux.peut_supprimer ? setASupprimer : undefined}
+                />
+              ))}
+            </ul>
+            {pages > 1 ? (
+              <>
+                <Fleche sens="precedent" nombre={avant} onClick={() => setPageDemandee(page - 1)} />
+                <Fleche sens="suivant" nombre={apres} onClick={() => setPageDemandee(page + 1)} />
+                <p
+                  aria-live="polite"
+                  className="col-span-2 text-center font-semibold lg:col-span-3"
+                >
+                  Page {page + 1} sur {pages}
+                </p>
+              </>
+            ) : null}
+          </div>
         )}
       </main>
 
@@ -153,7 +185,75 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
           </p>
         ) : null}
       </Modale>
+
+      <Modale
+        ouverte={aSupprimer !== null}
+        titre={`Supprimer la commande n° ${aSupprimer?.numero ?? ""} ?`}
+        onFermer={() => setASupprimer(null)}
+        actions={
+          <>
+            <Bouton type="button" variante="secondaire" onClick={() => setASupprimer(null)}>
+              Non, garder
+            </Bouton>
+            <Bouton
+              type="button"
+              variante="danger"
+              disabled={suppression}
+              onClick={() => aSupprimer && void supprimer(aSupprimer)}
+            >
+              Oui, supprimer
+            </Bouton>
+          </>
+        }
+      >
+        <p className="text-lg">
+          Toute la commande sera annulée et disparaîtra des écrans. Vous ne pourrez pas revenir en
+          arrière.
+        </p>
+        {aSupprimer?.statutPaiement === "payee" ||
+        aSupprimer?.statutPaiement === "partiellement_payee" ? (
+          <p className="mt-3 font-semibold text-danger">
+            Le client a déjà payé : pensez à le rembourser à la caisse.
+          </p>
+        ) : null}
+      </Modale>
     </div>
+  );
+}
+
+/** Grande flèche de page, avec le nombre de commandes qui attendent de ce côté. */
+function Fleche({
+  sens,
+  nombre,
+  onClick,
+}: {
+  sens: "precedent" | "suivant";
+  nombre: number;
+  onClick: () => void;
+}) {
+  const Icone = sens === "precedent" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      disabled={nombre === 0}
+      onClick={onClick}
+      aria-label={
+        (sens === "precedent" ? "Commandes précédentes" : "Commandes suivantes") +
+        (nombre > 0 ? ` (${nombre})` : "")
+      }
+      className={cn(
+        "sticky bottom-2 flex min-h-16 items-center justify-center rounded-2xl bg-marque text-sur-marque shadow-lg",
+        "hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+        "disabled:bg-surface-relief disabled:text-texte-doux disabled:shadow-none",
+        "lg:static lg:row-start-1",
+        sens === "precedent" ? "lg:col-start-1" : "lg:col-start-3",
+      )}
+    >
+      <span className="flex items-center gap-1 lg:sticky lg:top-1/2 lg:bottom-1/2 lg:flex-col">
+        <Icone className="size-10" aria-hidden />
+        {nombre > 0 ? <span className="text-xl font-bold">{nombre}</span> : null}
+      </span>
+    </button>
   );
 }
 
@@ -163,12 +263,14 @@ function CarteCommande({
   maintenant,
   enCours,
   onValider,
+  onSupprimer,
 }: {
   commande: CommandeEcran;
   parametres: ParametresEcran;
   maintenant: number;
   enCours: string | null;
   onValider: (tache: TacheEcran, quantite: number | null) => void;
+  onSupprimer?: (commande: CommandeEcran) => void;
 }) {
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
   const restantes = minutesRestantes(commande.taches[0]?.estimee_le ?? null, maintenant);
@@ -181,28 +283,46 @@ function CarteCommande({
         TONS_ATTENTE[niveau],
       )}
     >
-      <div className="flex items-start justify-between gap-2 border-b border-bordure px-4 py-3">
-        <div>
-          <p className="text-2xl font-bold">n° {commande.numero}</p>
-          <p className="text-sm text-texte-doux">
-            {LIBELLES_MODE_ECRAN[commande.mode]}
-            {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-            {commande.prenomClient ? ` · ${commande.prenomClient}` : ""}
+      <div className="flex flex-col gap-2 border-b border-bordure p-3">
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-3xl font-bold whitespace-nowrap">
+            n° {commande.numero}
           </p>
-          {restantes !== null ? (
-            <p className="text-xs text-texte-doux">Prête dans ~{restantes} min</p>
+          {parametres.chronometre ? (
+            <span
+              className={cn(
+                "rounded-lg px-2 py-1 text-sm font-semibold whitespace-nowrap tabular-nums",
+                niveau === "retard" && "bg-danger text-white",
+                niveau === "alerte" && "bg-alerte text-white",
+              )}
+            >
+              {minutes} min
+            </span>
+          ) : null}
+          {onSupprimer ? (
+            <button
+              type="button"
+              onClick={() => onSupprimer(commande)}
+              aria-label={`Supprimer la commande ${commande.numero}`}
+              title="Supprimer la commande"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-danger hover:bg-danger hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+            >
+              <X className="size-6" aria-hidden />
+            </button>
           ) : null}
         </div>
-        {parametres.chronometre ? (
-          <span
-            className={cn(
-              "rounded-lg px-2 py-1 text-sm font-semibold tabular-nums",
-              niveau === "retard" && "bg-danger text-white",
-              niveau === "alerte" && "bg-alerte text-white",
-            )}
-          >
-            {minutes} min
-          </span>
+        <IconesCommande
+          mode={commande.mode}
+          origine={commande.origine}
+          statutPaiement={commande.statutPaiement}
+        />
+        {commande.emplacement || commande.prenomClient ? (
+          <p className="text-lg font-semibold break-words">
+            {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
+        {restantes !== null ? (
+          <p className="text-sm text-texte-doux">Prête dans ~{restantes} min</p>
         ) : null}
       </div>
       {commande.instructions ? (
@@ -232,18 +352,23 @@ function LigneTache({
   const prete = tache.statut === "prete";
   const occupe = enCours === tache.id;
   return (
-    <li className={cn("flex items-start justify-between gap-3 px-4 py-3", prete && "opacity-50")}>
-      <div className="min-w-0">
-        <p className={cn("font-semibold", prete && "line-through")}>
+    <li
+      className={cn("flex flex-wrap items-start justify-between gap-2 p-3", prete && "opacity-50")}
+    >
+      <div className="min-w-0 flex-[1_1_9rem]">
+        <p className={cn("text-lg font-bold break-words", prete && "line-through")}>
           {tache.quantite} × {tache.produit}
           {tache.variante ? ` (${tache.variante})` : ""}
         </p>
         {tache.options.length > 0 ? (
-          <p className="text-sm text-texte-doux">
-            {tache.options
-              .map((option) => (option.quantite > 1 ? `${option.quantite} × ` : "") + option.nom)
-              .join(", ")}
-          </p>
+          <ul aria-label={`Choix pour ${tache.produit}`}>
+            {choixParEtape(tache.options).map(({ etape, choix }) => (
+              <li key={etape} className="break-words">
+                <span className="text-sm text-texte-doux">{etape} : </span>
+                <span className="font-medium">{choix.join(", ")}</span>
+              </li>
+            ))}
+          </ul>
         ) : null}
         {tache.instructions ? (
           <p className="text-sm font-medium text-alerte">{tache.instructions}</p>
@@ -269,7 +394,7 @@ function LigneTache({
           <Check className="size-4" aria-hidden /> Prêt
         </span>
       ) : (
-        <div className="flex shrink-0 gap-2">
+        <div className="ml-auto flex shrink-0 gap-2">
           {reste > 1 ? (
             <Bouton
               type="button"

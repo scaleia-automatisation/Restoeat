@@ -7,6 +7,9 @@ import {
 } from "@restoeat/shared";
 import type { ModeCommande } from "@/modules/salle/requetes";
 
+export type StatutPaiementEcran = "non_payee" | "partiellement_payee" | "payee" | "remboursee";
+export type OrigineCommandeEcran = "caisse" | "marketplace" | "qr_code";
+
 /** Une tâche telle que la renvoie public.flux_ecran. */
 export interface TacheEcran {
   id: string;
@@ -17,10 +20,13 @@ export interface TacheEcran {
   prenom_client: string | null;
   instructions_commande: string | null;
   commande_recue_le: string;
+  statut_paiement: StatutPaiementEcran;
+  origine: OrigineCommandeEcran;
   produit: string;
   variante: string | null;
   instructions: string | null;
-  options: { nom: string; quantite: number }[];
+  /** Dans l'ordre où le client les a touchés. */
+  options: { etape: string; nom: string; quantite: number }[];
   quantite: number;
   quantite_prete: number;
   statut: "en_attente" | "en_preparation" | "prete";
@@ -54,6 +60,8 @@ export interface FluxEcran {
   rush_jusqu_au: string | null;
   appareil: boolean;
   bloque: string | null;
+  /** Le compte ouvert a le droit d'annuler une commande (jamais un appareil appairé). */
+  peut_supprimer: boolean;
   maintenant: string;
   taches: TacheEcran[];
   commandes: CommandeAffichee[];
@@ -67,6 +75,7 @@ export function lireFlux(brut: unknown): FluxEcran {
     ecran: { ...flux.ecran, parametres: lireParametresEcran(flux.ecran.parametres) },
     restaurant: flux.restaurant ?? { nom: "", logo_chemin: null, couleur: null },
     rush_jusqu_au: flux.rush_jusqu_au ?? null,
+    peut_supprimer: flux.peut_supprimer ?? false,
     taches: flux.taches ?? [],
     commandes: flux.commandes ?? [],
   };
@@ -80,6 +89,8 @@ export interface CommandeEcran {
   prenomClient: string | null;
   instructions: string | null;
   recueLe: string;
+  statutPaiement: StatutPaiementEcran;
+  origine: OrigineCommandeEcran;
   taches: TacheEcran[];
 }
 
@@ -97,6 +108,8 @@ export function grouperParCommande(taches: TacheEcran[]): CommandeEcran[] {
         prenomClient: tache.prenom_client,
         instructions: tache.instructions_commande,
         recueLe: tache.commande_recue_le,
+        statutPaiement: tache.statut_paiement,
+        origine: tache.origine,
         taches: [],
       };
       commandes.set(tache.commande_id, commande);
@@ -104,6 +117,34 @@ export function grouperParCommande(taches: TacheEcran[]): CommandeEcran[] {
     commande.taches.push(tache);
   }
   return [...commandes.values()];
+}
+
+/** 2 rangées de 4 commandes par page. */
+export const COMMANDES_PAR_PAGE = 8;
+
+/** Une page de l'écran. La page demandée est ramenée à la dernière quand des commandes partent. */
+export function pageEcran<T>(elements: T[], demandee: number, taille = COMMANDES_PAR_PAGE) {
+  const pages = Math.max(1, Math.ceil(elements.length / taille));
+  const page = Math.min(Math.max(0, demandee), pages - 1);
+  const debut = page * taille;
+  return {
+    page,
+    pages,
+    visibles: elements.slice(debut, debut + taille),
+    avant: debut,
+    apres: Math.max(0, elements.length - debut - taille),
+  };
+}
+
+/** Choix d'un produit regroupés par étape, étapes et choix dans l'ordre où ils ont été touchés. */
+export function choixParEtape(options: TacheEcran["options"]) {
+  const etapes = new Map<string, string[]>();
+  for (const { etape, nom, quantite } of options) {
+    const choix = etapes.get(etape) ?? [];
+    choix.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
+    etapes.set(etape, choix);
+  }
+  return [...etapes].map(([etape, choix]) => ({ etape, choix }));
 }
 
 /** Minutes écoulées depuis la réception, jamais négatives (horloges décalées). */
