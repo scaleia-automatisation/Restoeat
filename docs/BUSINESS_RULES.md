@@ -16,33 +16,33 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 
 ## 2. Formules et fonctionnalités
 
-| Fonctionnalité | Essentiel 24 900 FCFA | Premium 39 900 FCFA |
-|---|:-:|:-:|
-| Espace sécurisé, tableau de bord, statistiques essentielles | ✓ | ✓ |
-| Catalogue, catégories, prix et TVA | ✓ | ✓ |
-| Suppléments simples (groupes de suppléments) | ✓ | ✓ |
-| Étapes de composition (jusqu'à 15 par produit), suppléments avancés | 🔒 | ✓ |
-| Variantes, sous-produits et ingrédients | 🔒 | ✓ |
-| Duplication avancée (copier une configuration vers d'autres produits) | 🔒 | ✓ |
-| Commandes, statuts, prise de commande sur tablette | ✓ | ✓ |
-| Encaissements manuels, moyens de paiement, paiements partagés | ✓ | ✓ |
-| Regroupement de commandes et paiement groupé | 🔒 | ✓ |
-| Horaires, disponibilités, ruptures simples | ✓ | ✓ |
-| Ruptures avancées (ingrédients, variantes, durées personnalisées) | 🔒 | ✓ |
-| Imprimantes | 1 | illimité, avec destinations par poste |
-| Écrans | 1 écran cuisine « toutes commandes » | illimité |
-| Postes de préparation, écrans par catégorie ou poste | 🔒 | ✓ |
-| Écran comptoir, écran public des commandes prêtes | 🔒 | ✓ |
-| Tables, chevalets, QR codes de commande | 🔒 | ✓ |
-| Temps de préparation avancés, mode rush, commandes programmées avancées | 🔒 | ✓ |
-| Clients | ✓ | ✓ |
-| Employés avec rôles de base | ✓ | ✓ |
-| Permissions personnalisées | 🔒 | ✓ |
-| Marketplace : vitrine et click & collect | ✓ | ✓ |
-| Livraison | ✓ | ✓ |
-| Statistiques avancées, export CSV | 🔒 | ✓ |
-| Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
-| Historique avancé des opérations | 🔒 | ✓ |
+| Fonctionnalité                                                              |        Essentiel 24 900 FCFA         |          Premium 39 900 FCFA          |
+| --------------------------------------------------------------------------- | :----------------------------------: | :-----------------------------------: |
+| Espace sécurisé, tableau de bord, statistiques essentielles                 |                  ✓                   |                   ✓                   |
+| Catalogue, catégories, prix et TVA                                          |                  ✓                   |                   ✓                   |
+| Suppléments simples (groupes de suppléments)                                |                  ✓                   |                   ✓                   |
+| Étapes de composition (jusqu'à 15 par produit), suppléments avancés         |                  🔒                  |                   ✓                   |
+| Variantes, sous-produits et ingrédients                                     |                  🔒                  |                   ✓                   |
+| Duplication avancée (copier une configuration vers d'autres produits)       |                  🔒                  |                   ✓                   |
+| Commandes, statuts, prise de commande sur tablette                          |                  ✓                   |                   ✓                   |
+| Encaissements manuels, moyens de paiement, paiements partagés               |                  ✓                   |                   ✓                   |
+| Regroupement de commandes et paiement groupé                                |                  🔒                  |                   ✓                   |
+| Horaires, disponibilités, ruptures simples                                  |                  ✓                   |                   ✓                   |
+| Ruptures avancées (ingrédients, variantes, durées personnalisées)           |                  🔒                  |                   ✓                   |
+| Imprimantes                                                                 |                  1                   | illimité, avec destinations par poste |
+| Écrans                                                                      | 1 écran cuisine « toutes commandes » |               illimité                |
+| Postes de préparation, écrans par catégorie ou poste                        |                  🔒                  |                   ✓                   |
+| Écran comptoir, écran public des commandes prêtes                           |                  🔒                  |                   ✓                   |
+| Tables, chevalets, QR codes de commande                                     |                  🔒                  |                   ✓                   |
+| Temps de préparation avancés, mode rush, commandes programmées avancées     |                  🔒                  |                   ✓                   |
+| Clients                                                                     |                  ✓                   |                   ✓                   |
+| Employés avec rôles de base                                                 |                  ✓                   |                   ✓                   |
+| Permissions personnalisées                                                  |                  🔒                  |                   ✓                   |
+| Marketplace : vitrine et click & collect                                    |                  ✓                   |                   ✓                   |
+| Livraison                                                                   |                  ✓                   |                   ✓                   |
+| Statistiques avancées, export CSV                                           |                  🔒                  |                   ✓                   |
+| Plusieurs établissements, cartes centralisées, paramètres par établissement |                  🔒                  |                   ✓                   |
+| Historique avancé des opérations                                            |                  🔒                  |                   ✓                   |
 
 🔒 = visible avec un cadenas et une invitation à passer en Premium, **jamais utilisable** sans la formule. Le blocage est vérifié côté serveur et en base, pas seulement dans l'interface.
 
@@ -57,6 +57,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 ## 3. Suspension
 
 Dès la suspension, automatique ou manuelle :
+
 - R3.1 Toutes les sessions des employés et des appareils du restaurant sont fermées.
 - R3.2 L'espace restaurant, la caisse, les écrans et le Print Bridge sont bloqués. Aucune commande ne peut être prise ni validée. Les impressions automatiques sont arrêtées.
 - R3.3 La vitrine publique reste visible, mais les commandes y sont désactivées.
@@ -207,7 +208,7 @@ Dès la suspension, automatique ou manuelle :
   - **En invité** : prénom et téléphone saisis à la commande, sans compte. Suivi par un lien unique.
   - **Avec un compte client** : inscription avec prénom, nom, numéro de téléphone (indicatif du pays et numéro sur la même ligne, pays d'Afrique de l'Ouest et centrale en tête de liste) et adresse e-mail. Un code de confirmation à 6 chiffres est envoyé par e-mail (valable 10 minutes, 5 essais, un nouveau code au plus toutes les 30 secondes). Une fois le code saisi, le compte est créé avec l'adresse confirmée et le client arrive sur « Choisis ton mot de passe ». Après l'avoir choisi, il arrive connecté sur l'accueil des restaurants. Ses commandes passées connecté apparaissent dans « Mes commandes » (R17.18). Si l'adresse a déjà un compte, l'e-mail le signale et propose la connexion, sans que la page révèle quelles adresses sont inscrites.
 - R17.8 **Acceptation manuelle** (tranché le 10 décembre 2026) : une commande en ligne ou par QR code arrive « En attente ». Elle ne part ni en cuisine ni à l'impression tant que le restaurant ne l'a pas acceptée (bouton « Accepter la commande », qui la passe en « Nouvelle »). Refuser revient à l'annuler avec un motif, que le client voit sur son suivi. L'alerte de nouvelle commande (R22.1) prévient l'équipe dès l'arrivée.
-- R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
+- R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Le logo (carré, marges permises) et la couverture (deux fois plus large que haute) se recadrent au choix du fichier, puis à tout moment avec « Recadrer » ; l'image est réduite dans le navigateur et l'envoi reste limité à 2 Mo. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
 - R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
 - R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Il peut leur associer un **produit vedette** de leur carte en ligne : la bannière « Les plats à la une » de la marketplace montre alors sa photo, son nom et son prix (dans la devise du restaurant) et mène à sa fiche ; un produit retiré de la vente en ligne sort de la bannière. Chaque action est journalisée.
 - R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le click & collect est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.

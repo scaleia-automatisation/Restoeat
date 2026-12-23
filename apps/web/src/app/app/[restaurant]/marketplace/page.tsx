@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { urlImage } from "@/modules/catalogue/requetes";
 import {
   ajouterPhotoVitrine,
   enregistrerVitrine,
@@ -76,8 +77,8 @@ export default async function PageMarketplace({
             presence={reglages.presence}
             description={reglages.description}
             cuisines={reglages.cuisines}
-            logo={reglages.logo}
-            couverture={reglages.couverture}
+            logo={urlImage(reglages.logo)}
+            couverture={urlImage(reglages.couverture)}
           />
         </div>
       </Carte>

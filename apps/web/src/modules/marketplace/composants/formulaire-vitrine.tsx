@@ -1,16 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { startTransition, useActionState, useState } from "react";
+import { Bouton, Selection } from "@/components/ui";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "@/modules/catalogue/composants/case-a-cocher";
+import { FORMAT_COUVERTURE, FORMAT_LOGO } from "@/modules/marketplace/recadrage";
+import { ChampImage, type ImageEnAttente, type SourceRecadree } from "./champ-image";
 
 const PRESENCES = [
   { valeur: "aucune", libelle: "Invisible sur la marketplace" },
   { valeur: "vitrine", libelle: "Vitrine seule (carte et infos, sans commande)" },
   { valeur: "commande", libelle: "Vitrine et commande en ligne" },
 ];
+
+type Images<T> = { logo: T | null; couverture: T | null };
+const AUCUNE_IMAGE = { logo: null, couverture: null };
 
 /** Réglages de la vitrine : présence, description, cuisines, logo et couverture. */
 export function FormulaireVitrine({
@@ -25,10 +30,32 @@ export function FormulaireVitrine({
   presence: string;
   description: string;
   cuisines: { id: string; nom: string; choisie: boolean }[];
+  /** Adresses publiques des images enregistrées. */
   logo: string | null;
   couverture: string | null;
 }) {
-  const [etat, action, enCours] = useActionState(actionServeur, null);
+  const [enAttente, setEnAttente] = useState<Images<ImageEnAttente>>(AUCUNE_IMAGE);
+  const [sources, setSources] = useState<Images<SourceRecadree>>(AUCUNE_IMAGE);
+  const [etat, action, enCours] = useActionState(
+    async (precedent: EtatFormulaire, formData: FormData) => {
+      // Le navigateur vide les champs fichier après chaque envoi, même refusé : les images
+      // recadrées sont donc jointes ici, pour ne pas les perdre si le formulaire a une erreur.
+      if (enAttente.logo) formData.set("logo", enAttente.logo.fichier);
+      if (enAttente.couverture) formData.set("couverture", enAttente.couverture.fichier);
+      const resultat = await actionServeur(precedent, formData);
+      if (resultat?.ok) {
+        startTransition(() => {
+          setSources((s) => ({
+            logo: enAttente.logo ?? s.logo,
+            couverture: enAttente.couverture ?? s.couverture,
+          }));
+          setEnAttente(AUCUNE_IMAGE);
+        });
+      }
+      return resultat;
+    },
+    null,
+  );
   const saisies = etat && !etat.ok ? etat.valeurs : undefined;
   return (
     <form action={action} className="flex flex-col gap-4" noValidate aria-label="Vitrine">
@@ -69,21 +96,28 @@ export function FormulaireVitrine({
         </div>
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Champ
-          libelle={logo ? "Remplacer le logo" : "Logo"}
+        <ChampImage
           name="logo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aide="Carré, JPEG, PNG ou WebP, 2 Mo au maximum."
-          className="h-auto py-2"
+          libelle={logo ? "Remplacer le logo" : "Logo"}
+          titreRecadrage="Recadrer le logo"
+          aide="Carré, JPEG, PNG ou WebP. Vous pourrez le recadrer."
+          format={FORMAT_LOGO}
+          urlEnregistree={logo}
+          sourceEnregistree={sources.logo}
+          enAttente={enAttente.logo}
+          onChange={(image) => setEnAttente((e) => ({ ...e, logo: image }))}
         />
-        <Champ
-          libelle={couverture ? "Remplacer la photo de couverture" : "Photo de couverture"}
+        <ChampImage
           name="couverture"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aide="Format paysage, 2 Mo au maximum."
-          className="h-auto py-2"
+          libelle={couverture ? "Remplacer la photo de couverture" : "Photo de couverture"}
+          titreRecadrage="Recadrer la photo de couverture"
+          aide="Format paysage, JPEG, PNG ou WebP. Vous pourrez la recadrer."
+          format={FORMAT_COUVERTURE}
+          repereGrandEcran
+          urlEnregistree={couverture}
+          sourceEnregistree={sources.couverture}
+          enAttente={enAttente.couverture}
+          onChange={(image) => setEnAttente((e) => ({ ...e, couverture: image }))}
         />
       </div>
       <RetourFormulaire etat={etat} />
