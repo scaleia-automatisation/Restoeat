@@ -3,6 +3,7 @@ import type { ChoixDisponible, EtapeDisponible } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import type { ModeCommande } from "@/modules/salle/requetes";
+import { trierTables } from "@/modules/salle/tri";
 
 export type { ModeCommande };
 
@@ -183,7 +184,9 @@ export async function carteCaisse(restaurantId: string) {
       .map((ligne) => ligne.mode)
       .sort((a, b) => ordreModes.indexOf(a) - ordreModes.indexOf(b)),
     tables:
-      salle && parametres?.tables_actives ? ((tables ?? []) as { id: string; nom: string }[]) : [],
+      salle && parametres?.tables_actives
+        ? trierTables((tables ?? []) as { id: string; nom: string }[])
+        : [],
     chevalets:
       salle && parametres?.chevalets_actifs
         ? ((chevalets ?? []) as { id: string; numero: number }[])
