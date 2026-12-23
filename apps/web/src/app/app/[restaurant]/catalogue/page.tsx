@@ -96,15 +96,16 @@ export default async function PageCatalogue({
                     return (
                       <li
                         key={produit.id}
-                        className="flex items-center gap-3 rounded-xl border border-bordure p-2"
+                        className="relative flex items-center gap-3 rounded-xl border border-bordure p-2 transition-colors hover:bg-surface-relief"
                       >
-                        <div className="flex flex-col">
+                        {/* Au-dessus du lien étendu : les flèches et « Dupliquer » gardent leur action. */}
+                        <div className="relative z-10 flex flex-col">
                           <form
                             action={deplacerProduit.bind(null, restaurant.id, produit.id, "haut")}
                           >
                             <button
                               type="submit"
-                              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+                              className="rounded px-2 py-1 text-texte-doux hover:bg-bordure"
                               aria-label={`Monter ${produit.nom}`}
                             >
                               <ArrowUp className="size-4" aria-hidden />
@@ -115,7 +116,7 @@ export default async function PageCatalogue({
                           >
                             <button
                               type="submit"
-                              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+                              className="rounded px-2 py-1 text-texte-doux hover:bg-bordure"
                               aria-label={`Descendre ${produit.nom}`}
                             >
                               <ArrowDown className="size-4" aria-hidden />
@@ -130,9 +131,10 @@ export default async function PageCatalogue({
                             <ImageOff className="size-4" aria-hidden />
                           </div>
                         )}
+                        {/* Le lien couvre tout le bloc (after:inset-0) : un seul arrêt au clavier. */}
                         <Link
                           href={`/app/${slug}/catalogue/produits/${produit.id}`}
-                          className="flex-1 font-medium hover:underline"
+                          className="min-w-0 flex-1 break-words font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-4 focus-visible:after:ring-focus"
                         >
                           {produit.nom}
                         </Link>
@@ -140,10 +142,13 @@ export default async function PageCatalogue({
                         <span className="text-sm tabular-nums">
                           {formaterMontant(produit.prix, restaurant.devise)}
                         </span>
-                        <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
+                        <form
+                          action={dupliquerProduit.bind(null, restaurant.id, produit.id)}
+                          className="relative z-10"
+                        >
                           <button
                             type="submit"
-                            className="rounded-lg p-2 text-texte-doux hover:bg-surface-relief"
+                            className="rounded-lg p-3 text-texte-doux hover:bg-bordure"
                             aria-label={`Dupliquer ${produit.nom}`}
                             title="Dupliquer"
                           >
