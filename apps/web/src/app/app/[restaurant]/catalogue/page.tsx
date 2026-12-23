@@ -132,16 +132,20 @@ export default async function PageCatalogue({
                           </div>
                         )}
                         {/* Le lien couvre tout le bloc (after:inset-0) : un seul arrêt au clavier. */}
-                        <Link
-                          href={`/app/${slug}/catalogue/produits/${produit.id}`}
-                          className="min-w-0 flex-1 break-words font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-4 focus-visible:after:ring-focus"
-                        >
-                          {produit.nom}
-                        </Link>
-                        {produit.actif ? null : <Badge>Indisponible</Badge>}
-                        <span className="text-sm tabular-nums">
-                          {formaterMontant(produit.prix, restaurant.devise)}
-                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                          <Link
+                            href={`/app/${slug}/catalogue/produits/${produit.id}`}
+                            className="min-w-0 break-words font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-4 focus-visible:after:ring-focus sm:flex-1"
+                          >
+                            {produit.nom}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {produit.actif ? null : <Badge>Indisponible</Badge>}
+                            <span className="text-sm tabular-nums">
+                              {formaterMontant(produit.prix, restaurant.devise)}
+                            </span>
+                          </div>
+                        </div>
                         <form
                           action={dupliquerProduit.bind(null, restaurant.id, produit.id)}
                           className="relative z-10"
