@@ -17,24 +17,19 @@ import type { ChoixEtape } from "../requetes";
 import { VignetteArticle } from "./vignette-article";
 
 const CHAMPS = [
-  { cle: "prix", libelle: "Prix de base", mode: "decimal", aide: "Vide = inclus" },
-  {
-    cle: "prixSup",
-    libelle: "Prix supplément",
-    mode: "decimal",
-    aide: "Prix de chaque unité en plus",
-  },
+  { cle: "prix", libelle: "Prix", mode: "decimal", aide: "Prix de l'article choisi" },
+  { cle: "prixSup", libelle: "Prix supplément", mode: "decimal", aide: "Prix d'un supplément" },
   {
     cle: "nombreSup",
-    libelle: "Nbre sup maxi",
+    libelle: "NBRE SUP MAXI",
     mode: "numeric",
-    aide: "Maximum d'unités en plus",
+    aide: "Nombre maximum de suppléments",
   },
   {
     cle: "quantiteSup",
-    libelle: "Qté ajout sup",
+    libelle: "QTE AJOUT SUP",
     mode: "numeric",
-    aide: "Le supplément s'applique à partir de cette quantité",
+    aide: "À partir de combien d'articles le Prix supplément s'ajoute (1 ou vide : dès le premier)",
   },
 ] as const;
 
@@ -84,7 +79,7 @@ function resume(saisie: SaisieLigne, devise: Devise): string | null {
   return `${base}, puis + ${formaterMontantDeuxDecimales(prixSup, devise)} par unité à partir de ${Math.max(quantiteSup, quantite + 1)}, ${maximum} au maximum.`;
 }
 
-/** Lignes d'une étape : un article par ligne, avec Prix de base, Prix supplément, Nbre sup maxi et Qté ajout sup. La quantité servie est de 1. */
+/** Lignes d'une étape : un article par ligne, avec Prix, Prix supplément, NBRE SUP MAXI et QTE AJOUT SUP. La quantité servie est de 1. */
 export function LignesEtape({
   titre,
   devise,
@@ -173,7 +168,7 @@ export function LignesEtape({
                 );
                 return (
                   <li key={ligne.id} className="rounded-xl bg-surface-relief p-2">
-                    <div className="grid grid-cols-4 gap-x-3 gap-y-2 @2xl:grid-cols-[minmax(8rem,1fr)_7rem_7rem_7rem_7rem_2rem] @2xl:gap-2">
+                    <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)] items-end gap-1.5 @2xl:grid-cols-[minmax(8rem,1fr)_7rem_7rem_7rem_7rem_2rem] @2xl:gap-2">
                       <div className="col-span-3 flex min-w-0 items-center gap-2 @2xl:col-span-1 @2xl:self-center">
                         <VignetteArticle image={ligne.image} className="size-10 rounded-lg" />
                         <span className="min-w-0 break-words text-sm font-medium">{ligne.nom}</span>
@@ -188,16 +183,14 @@ export function LignesEtape({
                         <X className="size-4" aria-hidden />
                       </button>
                       {CHAMPS.map(({ cle, libelle, mode, aide }) => (
-                        <label
-                          key={cle}
-                          className="col-span-2 flex min-w-0 flex-col gap-0.5 @2xl:col-span-1"
-                        >
-                          <span className="text-xs font-medium">{libelle}</span>
+                        <label key={cle} className="flex min-w-0 flex-col gap-0.5" title={aide}>
+                          <span className="text-[0.65rem] font-medium leading-tight text-texte-doux @2xl:whitespace-nowrap @2xl:text-xs">
+                            {libelle}
+                          </span>
                           <input
                             value={saisie[cle]}
                             inputMode={mode}
                             aria-label={`${libelle} de ${ligne.nom}`}
-                            aria-describedby={`aide-${cle}-${ligne.id}`}
                             aria-invalid={erreurs[`${ligne.id}.${cle}`] ? true : undefined}
                             onFocus={(evenement) => evenement.target.select()}
                             onChange={(evenement) => changer(ligne, cle, evenement.target.value)}
@@ -211,12 +204,6 @@ export function LignesEtape({
                               erreurs[`${ligne.id}.${cle}`] && "border-danger",
                             )}
                           />
-                          <span
-                            id={`aide-${cle}-${ligne.id}`}
-                            className="text-[0.7rem] leading-tight text-texte-doux"
-                          >
-                            {aide}
-                          </span>
                         </label>
                       ))}
                     </div>

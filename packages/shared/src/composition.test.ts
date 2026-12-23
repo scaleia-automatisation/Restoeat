@@ -68,7 +68,7 @@ describe("composition", () => {
   });
 });
 
-describe("prix par ligne : Prix de base, QTE, Prix supplément, Nbre sup maxi, Qté ajout sup", () => {
+describe("prix par ligne : Prix, QTE, Prix supplément, NBRE SUP MAXI, QTE AJOUT SUP", () => {
   // Poulet : 200 pour 1 inclus, 3 suppléments au plus, 500 chacun à partir du 3e.
   const poulet = {
     id: "poulet",
@@ -89,13 +89,13 @@ describe("prix par ligne : Prix de base, QTE, Prix supplément, Nbre sup maxi, Q
     choix: [poulet, { ...poulet, id: "boeuf", nom: "Bœuf", quantiteIncluse: 2 }],
   };
 
-  it("ajoute le prix du supplément à partir de Qté ajout sup", () => {
+  it("ajoute le prix du supplément à partir de QTE AJOUT SUP", () => {
     expect([1, 2, 3, 4].map((quantite) => prixChoix(poulet, quantite))).toEqual([
       200, 200, 700, 1200,
     ]);
   });
 
-  it("facture dès le premier quand Qté ajout sup vaut 1", () => {
+  it("facture dès le premier quand QTE AJOUT SUP vaut 1", () => {
     const oeuf = { ...poulet, prixSupplement: 0, prixQuantiteSup: 100, seuilSupplement: 1 };
     expect([1, 2].map((quantite) => prixChoix(oeuf, quantite))).toEqual([100, 200]);
   });
