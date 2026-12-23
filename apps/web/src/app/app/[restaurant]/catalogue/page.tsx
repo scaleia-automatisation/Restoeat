@@ -89,7 +89,7 @@ export default async function PageCatalogue({
           <div className="mt-4 flex flex-col gap-6">
             {groupes.map((groupe) => (
               <section key={groupe.id ?? "sans"} aria-label={groupe.nom}>
-                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-texte-doux">
+                <h3 className="mb-2 flex items-center gap-2 rounded-lg bg-marque-doux px-3 py-2 text-sm font-semibold uppercase tracking-wide text-texte">
                   {groupe.nom}
                   {groupe.actif ? null : <Badge>Masquée</Badge>}
                 </h3>

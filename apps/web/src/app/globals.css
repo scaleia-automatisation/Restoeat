@@ -30,6 +30,8 @@
   --marque: #f5200a;
   --marque-survol: #d90900;
   --sur-marque: oklch(0.99 0 0);
+  /* Orange doux : fond des titres de groupe, sous un texte normal. */
+  --marque-doux: oklch(0.9 0.07 50);
   --focus: rgb(245 32 10 / 0.45);
 
   --succes: oklch(0.6 0.15 150);
@@ -53,6 +55,7 @@
     --bordure: oklch(0.32 0.008 60);
     --texte: oklch(0.96 0.004 75);
     --texte-doux: oklch(0.72 0.01 75);
+    --marque-doux: oklch(0.36 0.08 45);
     --succes-doux: oklch(0.3 0.06 150);
     --alerte-doux: oklch(0.32 0.06 85);
     --danger: oklch(0.58 0.2 12);
@@ -68,6 +71,7 @@
       --bordure: oklch(0.32 0.008 60);
       --texte: oklch(0.96 0.004 75);
       --texte-doux: oklch(0.72 0.01 75);
+      --marque-doux: oklch(0.36 0.08 45);
       --succes-doux: oklch(0.3 0.06 150);
       --alerte-doux: oklch(0.32 0.06 85);
       --danger: oklch(0.58 0.2 12);
@@ -99,6 +103,7 @@
   --color-marque: var(--marque);
   --color-marque-survol: var(--marque-survol);
   --color-sur-marque: var(--sur-marque);
+  --color-marque-doux: var(--marque-doux);
   --color-focus: var(--focus);
   --color-succes: var(--succes);
   --color-succes-doux: var(--succes-doux);
