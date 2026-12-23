@@ -284,7 +284,7 @@ export function ComposerProduit({
               <div className="flex items-center gap-4">
                 <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
                 <div>
-                  <h3 className="text-xl font-bold">Votre composition</h3>
+                  <h3 className="text-xl font-bold">Vos choix</h3>
                   <p className="text-texte-doux">Vérifiez, puis ajoutez au panier.</p>
                 </div>
               </div>
