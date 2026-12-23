@@ -59,8 +59,8 @@ test.describe("compositions", () => {
     await expect(page.getByText("Étape « Suppléments » ajoutée.")).toBeVisible();
     await creerDansEtape("Suppléments", "Bacon");
     const etapeSup = etape("Étape 2 : Suppléments");
-    await etapeSup.getByLabel("Prix de Bacon").fill("300");
-    await etapeSup.getByLabel("NBRE SUP MAXI de Bacon").fill("2");
+    await etapeSup.getByLabel("Prix de base de Bacon").fill("300");
+    await etapeSup.getByLabel("Nbre sup maxi de Bacon").fill("2");
     await etapeSup.getByLabel("Prix supplément de Bacon").fill("300");
     await etapeSup.getByLabel("Prix supplément de Bacon").blur();
     await expect(etapeSup.getByText("Prix et quantités enregistrés.")).toBeVisible();
@@ -68,7 +68,7 @@ test.describe("compositions", () => {
     const produitMenu = page.getByRole("form", { name: "Produit du menu pour Suppléments" });
     await produitMenu.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
     await produitMenu.getByRole("button", { name: "Ajouter le produit" }).click();
-    await expect(etapeSup.getByLabel("Prix de Bissap")).toBeVisible();
+    await expect(etapeSup.getByLabel("Prix de base de Bissap")).toBeVisible();
 
     // 3. Variante et ingrédient.
     const variante = page.getByRole("form", { name: "Nouvelle variante" });
@@ -92,7 +92,7 @@ test.describe("compositions", () => {
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
-    await expect(page.getByLabel("NBRE SUP MAXI de Bacon")).toHaveValue("2");
+    await expect(page.getByLabel("Nbre sup maxi de Bacon")).toHaveValue("2");
     await expect(page.getByRole("button", { name: "Supprimer la variante Double" })).toBeVisible();
   });
 });
