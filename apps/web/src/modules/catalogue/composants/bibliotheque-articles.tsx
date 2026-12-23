@@ -53,6 +53,7 @@ export function BibliothequeArticles({
   groupes,
   cible,
   catalogue,
+  vue,
 }: {
   restaurantId: string;
   articles: Article[];
@@ -61,6 +62,8 @@ export function BibliothequeArticles({
   cible?: Cible;
   /** Hors d'une fiche produit : on choisit le produit, puis l'étape. */
   catalogue?: CatalogueEtapes;
+  /** Onglet du catalogue : une seule des deux listes. */
+  vue?: "articles" | "groupes";
 }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
@@ -110,283 +113,291 @@ export function BibliothequeArticles({
 
   return (
     <>
-      <Carte role="region" aria-label="Articles">
-        <TitreCarte>Articles</TitreCarte>
-        <DescriptionCarte>
-          {cible
-            ? "Cochez des articles, puis ajoutez-les à une étape de ce produit ou à un groupe."
-            : "Pain noir, poulet, sauce… Cochez des articles pour les ranger dans un groupe."}
-        </DescriptionCarte>
-        <div className="mt-4 rounded-xl border border-bordure p-3">
-          <FormulaireArticle
-            nom="Nouvel article"
-            action={enregistrerArticle.bind(null, restaurantId, null, null)}
-            libelleBouton="Créer l'article"
-          />
-        </div>
-
-        {articles.length > 8 ? (
-          <div className="mt-4">
-            <Champ
-              libelle="Rechercher un article"
-              type="search"
-              value={recherche}
-              onChange={(evenement) => setRecherche(evenement.target.value)}
+      {vue === "groupes" ? null : (
+        <Carte role="region" aria-label="Articles">
+          <TitreCarte>Articles</TitreCarte>
+          <DescriptionCarte>
+            {cible
+              ? "Cochez des articles, puis ajoutez-les à une étape de ce produit ou à un groupe."
+              : "Pain noir, poulet, sauce… Cochez des articles pour les ranger dans un groupe."}
+          </DescriptionCarte>
+          <div className="mt-4 rounded-xl border border-bordure p-3">
+            <FormulaireArticle
+              nom="Nouvel article"
+              action={enregistrerArticle.bind(null, restaurantId, null, null)}
+              libelleBouton="Créer l'article"
             />
           </div>
-        ) : null}
-        <ul
-          className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-          aria-label="Liste des articles"
-        >
-          {visibles.map((article) => {
-            const coche = choisis.includes(article.id);
-            return (
-              <TuileArticle
-                key={article.id}
-                article={article}
-                coche={coche}
-                onBasculer={() =>
-                  setSelection(
-                    coche ? choisis.filter((id) => id !== article.id) : [...choisis, article.id],
-                  )
-                }
+
+          {articles.length > 8 ? (
+            <div className="mt-4">
+              <Champ
+                libelle="Rechercher un article"
+                type="search"
+                value={recherche}
+                onChange={(evenement) => setRecherche(evenement.target.value)}
+              />
+            </div>
+          ) : null}
+          <ul
+            className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            aria-label="Liste des articles"
+          >
+            {visibles.map((article) => {
+              const coche = choisis.includes(article.id);
+              return (
+                <TuileArticle
+                  key={article.id}
+                  article={article}
+                  coche={coche}
+                  onBasculer={() =>
+                    setSelection(
+                      coche ? choisis.filter((id) => id !== article.id) : [...choisis, article.id],
+                    )
+                  }
+                >
+                  <div className="flex justify-end px-0.5 pb-0.5">
+                    <BoutonIcone
+                      libelle={`Dupliquer l'article ${article.nom}`}
+                      disabled={enCours}
+                      onClick={() =>
+                        dupliquer(
+                          () => dupliquerArticle(restaurantId, article.id),
+                          setRetourArticles,
+                          setModifie,
+                        )
+                      }
+                    >
+                      <Copy className="size-4" aria-hidden />
+                    </BoutonIcone>
+                    <BoutonIcone
+                      libelle={`Modifier l'article ${article.nom}`}
+                      onClick={() => setModifie(article.id)}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </BoutonIcone>
+                  </div>
+                </TuileArticle>
+              );
+            })}
+          </ul>
+          {articles.length === 0 ? (
+            <p className="mt-2 text-sm text-texte-doux">
+              Aucun article pour l&apos;instant. Créez par exemple « Pain noir » et « Pain rouge ».
+            </p>
+          ) : null}
+
+          <div className="mt-4 flex flex-col gap-3">
+            <RetourFormulaire etat={retourArticles} />
+            {choisis.length > 0 ? (
+              <div
+                role="group"
+                aria-label="Articles cochés"
+                className="flex flex-col gap-3 rounded-xl bg-surface-relief p-3"
               >
-                <div className="flex justify-end px-0.5 pb-0.5">
-                  <BoutonIcone
-                    libelle={`Dupliquer l'article ${article.nom}`}
-                    disabled={enCours}
-                    onClick={() =>
-                      dupliquer(
-                        () => dupliquerArticle(restaurantId, article.id),
+                <p className="text-sm font-semibold">
+                  {choisis.length} article{choisis.length > 1 ? "s" : ""} coché
+                  {choisis.length > 1 ? "s" : ""}
+                </p>
+                {cible ? (
+                  <Destination
+                    libelle="Étape"
+                    options={cible.etapes}
+                    bouton="Ajouter à l'étape"
+                    vide="Créez d'abord une étape plus haut."
+                    enCours={enCours}
+                    onValider={(etape) =>
+                      lancer(
+                        () => cible.ajouter(etape, { articles: choisis }),
                         setRetourArticles,
-                        setModifie,
+                        () => setSelection([]),
                       )
                     }
-                  >
-                    <Copy className="size-4" aria-hidden />
-                  </BoutonIcone>
-                  <BoutonIcone
-                    libelle={`Modifier l'article ${article.nom}`}
-                    onClick={() => setModifie(article.id)}
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </BoutonIcone>
-                </div>
-              </TuileArticle>
-            );
-          })}
-        </ul>
-        {articles.length === 0 ? (
-          <p className="mt-2 text-sm text-texte-doux">
-            Aucun article pour l&apos;instant. Créez par exemple « Pain noir » et « Pain rouge ».
-          </p>
-        ) : null}
-
-        <div className="mt-4 flex flex-col gap-3">
-          <RetourFormulaire etat={retourArticles} />
-          {choisis.length > 0 ? (
-            <div
-              role="group"
-              aria-label="Articles cochés"
-              className="flex flex-col gap-3 rounded-xl bg-surface-relief p-3"
-            >
-              <p className="text-sm font-semibold">
-                {choisis.length} article{choisis.length > 1 ? "s" : ""} coché
-                {choisis.length > 1 ? "s" : ""}
-              </p>
-              {cible ? (
+                  />
+                ) : null}
+                {catalogue ? (
+                  <div>
+                    <Bouton
+                      variante="secondaire"
+                      onClick={() =>
+                        setVersEtape({
+                          source: { articles: choisis },
+                          libelle: choisis.map((id) => parId.get(id)!.nom).join(", "),
+                        })
+                      }
+                    >
+                      <ListPlus className="size-4" aria-hidden />
+                      Ajouter à un produit
+                    </Bouton>
+                  </div>
+                ) : null}
                 <Destination
-                  libelle="Étape"
-                  options={cible.etapes}
-                  bouton="Ajouter à l'étape"
-                  vide="Créez d'abord une étape plus haut."
+                  libelle="Groupe"
+                  options={groupes.map((groupe) => ({ valeur: groupe.id, libelle: groupe.nom }))}
+                  bouton="Ajouter au groupe"
+                  vide={
+                    vue
+                      ? "Aucun groupe : créez-en un dans l'onglet « Groupes » pour y ranger ces articles."
+                      : "Aucun groupe : créez-en un plus bas pour y ranger ces articles."
+                  }
                   enCours={enCours}
-                  onValider={(etape) =>
+                  onValider={(groupe) =>
                     lancer(
-                      () => cible.ajouter(etape, { articles: choisis }),
+                      () => ajouterAuGroupe(restaurantId, groupe, choisis),
                       setRetourArticles,
                       () => setSelection([]),
                     )
                   }
                 />
-              ) : null}
-              {catalogue ? (
-                <div>
-                  <Bouton
-                    variante="secondaire"
-                    onClick={() =>
-                      setVersEtape({
-                        source: { articles: choisis },
-                        libelle: choisis.map((id) => parId.get(id)!.nom).join(", "),
-                      })
-                    }
-                  >
-                    <ListPlus className="size-4" aria-hidden />
-                    Ajouter à un produit
-                  </Bouton>
-                </div>
-              ) : null}
-              <Destination
-                libelle="Groupe"
-                options={groupes.map((groupe) => ({ valeur: groupe.id, libelle: groupe.nom }))}
-                bouton="Ajouter au groupe"
-                vide="Aucun groupe : créez-en un plus bas pour y ranger ces articles."
-                enCours={enCours}
-                onValider={(groupe) =>
-                  lancer(
-                    () => ajouterAuGroupe(restaurantId, groupe, choisis),
-                    setRetourArticles,
-                    () => setSelection([]),
-                  )
-                }
-              />
-            </div>
-          ) : null}
-        </div>
-      </Carte>
-
-      <Carte role="region" aria-label="Groupes">
-        <TitreCarte>Groupes</TitreCarte>
-        <DescriptionCarte>
-          {cible
-            ? "Un groupe ajoute tous ses articles à une étape en une fois. Les prix se règlent ensuite dans l'étape, pour ce produit seulement."
-            : "Un groupe réunit des articles, par exemple « Base pain burger » avec pain noir et pain rouge."}
-        </DescriptionCarte>
-        <div className="mt-4">
-          <FormulaireSimple
-            nom="Nouveau groupe"
-            action={creerGroupe.bind(null, restaurantId)}
-            libelleBouton="Créer le groupe"
-            varianteBouton="principal"
-            champs={[{ type: "texte", name: "nom", libelle: "Nom du groupe" }]}
-          />
-        </div>
-        <div className="mt-4 empty:hidden">
-          <RetourFormulaire etat={retourGroupes} />
-        </div>
-        <ul className="mt-4 flex flex-col gap-3" aria-label="Liste des groupes">
-          {groupes.map((groupe) => (
-            <li
-              key={groupe.id}
-              aria-label={groupe.nom}
-              className="flex flex-col gap-3 rounded-xl border border-bordure p-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-semibold">{groupe.nom}</h3>
-                <div className="flex shrink-0">
-                  <BoutonIcone
-                    libelle={`Modifier le groupe ${groupe.nom}`}
-                    onClick={() => setGroupeModifie(groupe.id)}
-                  >
-                    <Pencil className="size-4" aria-hidden />
-                  </BoutonIcone>
-                  <BoutonIcone
-                    libelle={`Dupliquer le groupe ${groupe.nom}`}
-                    disabled={enCours}
-                    onClick={() =>
-                      dupliquer(
-                        () => dupliquerGroupe(restaurantId, groupe.id),
-                        setRetourGroupes,
-                        setGroupeModifie,
-                      )
-                    }
-                  >
-                    <Copy className="size-4" aria-hidden />
-                  </BoutonIcone>
-                  <BoutonIcone
-                    libelle={`Supprimer le groupe ${groupe.nom}`}
-                    titre="Supprimer le groupe (ses articles restent)"
-                    disabled={enCours}
-                    className="hover:text-danger"
-                    onClick={() =>
-                      lancer(() => supprimerGroupe(restaurantId, groupe.id), setRetourGroupes)
-                    }
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </BoutonIcone>
-                </div>
               </div>
-              {groupe.articles.length === 0 ? (
-                <p className="text-sm text-texte-doux">Groupe vide : ajoutez-y des articles.</p>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {groupe.articles.map((id) => {
-                    const article = parId.get(id);
-                    if (!article) return null;
-                    return (
-                      <li
-                        key={id}
-                        className="flex items-center gap-2 rounded-full bg-surface-relief py-1 pl-1 text-sm"
-                      >
-                        <VignetteArticle image={article.image} className="size-7 rounded-full" />
-                        {article.nom}
-                        <button
-                          type="button"
-                          disabled={enCours}
-                          onClick={() =>
-                            lancer(
-                              () => retirerDuGroupe(restaurantId, groupe.id, id),
-                              setRetourGroupes,
-                            )
-                          }
-                          aria-label={`Retirer ${article.nom} du groupe ${groupe.nom}`}
-                          className="flex size-8 items-center justify-center rounded-full text-texte-doux hover:text-danger"
+            ) : null}
+          </div>
+        </Carte>
+      )}
+
+      {vue === "articles" ? null : (
+        <Carte role="region" aria-label="Groupes">
+          <TitreCarte>Groupes</TitreCarte>
+          <DescriptionCarte>
+            {cible
+              ? "Un groupe ajoute tous ses articles à une étape en une fois. Les prix se règlent ensuite dans l'étape, pour ce produit seulement."
+              : "Un groupe réunit des articles, par exemple « Base pain burger » avec pain noir et pain rouge."}
+          </DescriptionCarte>
+          <div className="mt-4">
+            <FormulaireSimple
+              nom="Nouveau groupe"
+              action={creerGroupe.bind(null, restaurantId)}
+              libelleBouton="Créer le groupe"
+              varianteBouton="principal"
+              champs={[{ type: "texte", name: "nom", libelle: "Nom du groupe" }]}
+            />
+          </div>
+          <div className="mt-4 empty:hidden">
+            <RetourFormulaire etat={retourGroupes} />
+          </div>
+          <ul className="mt-4 flex flex-col gap-3" aria-label="Liste des groupes">
+            {groupes.map((groupe) => (
+              <li
+                key={groupe.id}
+                aria-label={groupe.nom}
+                className="flex flex-col gap-3 rounded-xl border border-bordure p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-semibold">{groupe.nom}</h3>
+                  <div className="flex shrink-0">
+                    <BoutonIcone
+                      libelle={`Modifier le groupe ${groupe.nom}`}
+                      onClick={() => setGroupeModifie(groupe.id)}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </BoutonIcone>
+                    <BoutonIcone
+                      libelle={`Dupliquer le groupe ${groupe.nom}`}
+                      disabled={enCours}
+                      onClick={() =>
+                        dupliquer(
+                          () => dupliquerGroupe(restaurantId, groupe.id),
+                          setRetourGroupes,
+                          setGroupeModifie,
+                        )
+                      }
+                    >
+                      <Copy className="size-4" aria-hidden />
+                    </BoutonIcone>
+                    <BoutonIcone
+                      libelle={`Supprimer le groupe ${groupe.nom}`}
+                      titre="Supprimer le groupe (ses articles restent)"
+                      disabled={enCours}
+                      className="hover:text-danger"
+                      onClick={() =>
+                        lancer(() => supprimerGroupe(restaurantId, groupe.id), setRetourGroupes)
+                      }
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </BoutonIcone>
+                  </div>
+                </div>
+                {groupe.articles.length === 0 ? (
+                  <p className="text-sm text-texte-doux">Groupe vide : ajoutez-y des articles.</p>
+                ) : (
+                  <ul className="flex flex-wrap gap-2">
+                    {groupe.articles.map((id) => {
+                      const article = parId.get(id);
+                      if (!article) return null;
+                      return (
+                        <li
+                          key={id}
+                          className="flex items-center gap-2 rounded-full bg-surface-relief py-1 pl-1 text-sm"
                         >
-                          <X className="size-4" aria-hidden />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Bouton
-                  variante="secondaire"
-                  taille="petite"
-                  aria-label={`Ajouter un article au groupe ${groupe.nom}`}
-                  onClick={() => setGroupeAGarnir(groupe.id)}
-                >
-                  <Plus className="size-4" aria-hidden />
-                  Ajouter un article
-                </Bouton>
-                {catalogue ? (
+                          <VignetteArticle image={article.image} className="size-7 rounded-full" />
+                          {article.nom}
+                          <button
+                            type="button"
+                            disabled={enCours}
+                            onClick={() =>
+                              lancer(
+                                () => retirerDuGroupe(restaurantId, groupe.id, id),
+                                setRetourGroupes,
+                              )
+                            }
+                            aria-label={`Retirer ${article.nom} du groupe ${groupe.nom}`}
+                            className="flex size-8 items-center justify-center rounded-full text-texte-doux hover:text-danger"
+                          >
+                            <X className="size-4" aria-hidden />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2">
                   <Bouton
                     variante="secondaire"
                     taille="petite"
-                    disabled={groupe.articles.length === 0}
-                    title={
-                      groupe.articles.length === 0 ? "Ajoutez d'abord des articles" : undefined
-                    }
-                    aria-label={`Ajouter le groupe ${groupe.nom} à un produit`}
-                    onClick={() =>
-                      setVersEtape({
-                        source: { groupe: groupe.id },
-                        libelle: `Groupe « ${groupe.nom} »`,
-                      })
-                    }
+                    aria-label={`Ajouter un article au groupe ${groupe.nom}`}
+                    onClick={() => setGroupeAGarnir(groupe.id)}
                   >
-                    <ListPlus className="size-4" aria-hidden />
-                    Ajouter à un produit
+                    <Plus className="size-4" aria-hidden />
+                    Ajouter un article
                   </Bouton>
+                  {catalogue ? (
+                    <Bouton
+                      variante="secondaire"
+                      taille="petite"
+                      disabled={groupe.articles.length === 0}
+                      title={
+                        groupe.articles.length === 0 ? "Ajoutez d'abord des articles" : undefined
+                      }
+                      aria-label={`Ajouter le groupe ${groupe.nom} à un produit`}
+                      onClick={() =>
+                        setVersEtape({
+                          source: { groupe: groupe.id },
+                          libelle: `Groupe « ${groupe.nom} »`,
+                        })
+                      }
+                    >
+                      <ListPlus className="size-4" aria-hidden />
+                      Ajouter à un produit
+                    </Bouton>
+                  ) : null}
+                </div>
+                {cible && groupe.articles.length > 0 ? (
+                  <Destination
+                    libelle="Étape"
+                    options={cible.etapes}
+                    bouton="Ajouter à l'étape"
+                    vide="Créez d'abord une étape plus haut."
+                    enCours={enCours}
+                    onValider={(etape) =>
+                      lancer(() => cible.ajouter(etape, { groupe: groupe.id }), setRetourGroupes)
+                    }
+                  />
                 ) : null}
-              </div>
-              {cible && groupe.articles.length > 0 ? (
-                <Destination
-                  libelle="Étape"
-                  options={cible.etapes}
-                  bouton="Ajouter à l'étape"
-                  vide="Créez d'abord une étape plus haut."
-                  enCours={enCours}
-                  onValider={(etape) =>
-                    lancer(() => cible.ajouter(etape, { groupe: groupe.id }), setRetourGroupes)
-                  }
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </Carte>
+              </li>
+            ))}
+          </ul>
+        </Carte>
+      )}
 
       {enModification ? (
         <Modale ouverte titre="Modifier l'article" onFermer={() => setModifie(null)}>

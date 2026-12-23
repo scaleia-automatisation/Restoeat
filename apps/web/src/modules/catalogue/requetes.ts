@@ -197,6 +197,36 @@ export async function produitsAvecEtapes(restaurantId: string): Promise<ProduitE
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 }
 
+export interface ProduitVariantes {
+  id: string;
+  nom: string;
+  prix: number;
+  variantes: { id: string; nom: string; prix: number }[];
+}
+
+/** Tous les produits, avec leurs variantes (onglet « Variantes » du catalogue). */
+export async function produitsAvecVariantes(restaurantId: string): Promise<ProduitVariantes[]> {
+  const supabase = await creerClientServeur();
+  const [produits, { data: variantes }] = await Promise.all([
+    produitsRestaurant(restaurantId),
+    supabase
+      .from("variantes_produits")
+      .select("id, produit_id, nom, prix")
+      .eq("restaurant_id", restaurantId)
+      .order("position"),
+  ]);
+  return produits
+    .map(({ id, nom, prix }) => ({
+      id,
+      nom,
+      prix,
+      variantes: (variantes ?? [])
+        .filter((variante) => variante.produit_id === id)
+        .map((variante) => ({ id: variante.id, nom: variante.nom, prix: variante.prix })),
+    }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+}
+
 export interface ChoixEtape {
   id: string;
   nom: string;

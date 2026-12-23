@@ -217,8 +217,31 @@ test.describe("personnalisation des produits", () => {
     await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
     await expect(viande.getByLabel("NBRE SUP de Poulet")).toHaveValue("2");
 
-    // Depuis la page « Articles et groupes » : choisir le produit, puis une étape ou une nouvelle.
-    await page.goto(`/app/${restaurant.slug}/catalogue/articles`);
+    // Onglets du catalogue : variantes de tous les produits, enregistrées en quittant le champ.
+    await page.goto(`/app/${restaurant.slug}/catalogue`);
+    const onglets = page.getByRole("navigation", { name: "Onglets du catalogue" });
+    await onglets.getByRole("link", { name: "Variantes" }).click();
+    await expect(page).toHaveURL(/\/catalogue\/variantes$/);
+    const variante = page.getByRole("form", { name: "Nouvelle variante", exact: true });
+    await variante.getByLabel("Variante").fill("Grand");
+    await variante.getByLabel("Prix (FCFA)").fill("800");
+    await variante.getByRole("button", { name: "Créer la variante" }).click();
+    await expect(variante.getByText("Choisissez un produit.")).toBeVisible();
+    await variante.getByLabel("Produit").selectOption({ label: "Bissap" });
+    await variante.getByRole("button", { name: "Créer la variante" }).click();
+    await expect(page.getByText("Variante « Grand » ajoutée.")).toBeVisible();
+    const grand = page.getByRole("listitem", { name: "Bissap, Grand", exact: true });
+    await grand.getByLabel("Prix (FCFA)").fill("900");
+    await grand.getByLabel("Prix (FCFA)").blur();
+    await expect(grand.getByText("Enregistré.")).toBeVisible();
+    await page.reload();
+    await expect(grand.getByLabel("Prix (FCFA)")).toHaveValue("900");
+    await grand.getByRole("button", { name: "Supprimer la variante Grand de Bissap" }).click();
+    await expect(page.getByText("Aucune variante pour l'instant.")).toBeVisible();
+
+    // Onglet « Groupes » : choisir le produit, puis une étape ou une nouvelle.
+    await onglets.getByRole("link", { name: "Groupes" }).click();
+    await expect(articles).toBeHidden();
     const bouton = page.getByRole("button", {
       name: "Ajouter le groupe Pains du midi à un produit",
     });
@@ -232,6 +255,7 @@ test.describe("personnalisation des produits", () => {
     await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
     await expect(versEtape.getByText("C'est ajouté à « Bissap ».")).toBeVisible();
     await versEtape.getByRole("button", { name: "Rester ici" }).click();
+    await onglets.getByRole("link", { name: "Articles" }).click();
     await articles.getByRole("checkbox", { name: "Sauce algérienne" }).check();
     await articles.getByRole("button", { name: "Ajouter à un produit" }).click();
     await versEtape.getByLabel("1. Choisissez le produit").selectOption({ label: "Bissap" });
