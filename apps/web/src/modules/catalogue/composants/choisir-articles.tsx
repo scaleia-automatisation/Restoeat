@@ -93,7 +93,7 @@ export function FormulaireArticle({
       </div>
       {article?.image ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}
       <div>
-        <Bouton type="submit" variante="secondaire" enCours={enCours}>
+        <Bouton type="submit" enCours={enCours}>
           {libelleBouton}
         </Bouton>
       </div>
