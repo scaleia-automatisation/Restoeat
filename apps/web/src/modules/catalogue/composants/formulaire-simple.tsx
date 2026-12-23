@@ -41,7 +41,6 @@ export function FormulaireSimple({
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   champs: ChampSimple[];
   libelleBouton: string;
-  /** « principal » pour l'action première de la page (couleur de la marque). */
   varianteBouton?: "principal" | "secondaire";
   /** Nom accessible du formulaire. */
   nom: string;
