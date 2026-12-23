@@ -6,6 +6,7 @@ import {
   completerMontant,
   formaterMontantDeuxDecimales,
   montantDeuxDecimales,
+  prixChoix,
   schemaLigneEtape,
   type Devise,
 } from "@restoeat/shared";
@@ -30,7 +31,7 @@ const CHAMPS = [
     cle: "quantiteSup",
     libelle: "QTE SUP",
     mode: "numeric",
-    aide: "Quantité à partir de laquelle le prix du supplément s'ajoute",
+    aide: "À partir de combien d'articles le Prix Sup s'ajoute (1 ou vide : dès le premier)",
   },
 ] as const;
 
@@ -51,14 +52,24 @@ function resume(saisie: SaisieLigne, devise: Devise): string | null {
   const analyse = schemaLigneEtape(devise).safeParse(saisie);
   if (!analyse.success) return null;
   const { prix, quantite, nombreSup, prixSup, quantiteSup } = analyse.data;
-  const tarif = prix === 0 ? "Inclus" : formaterMontantDeuxDecimales(prix, devise);
-  const base = quantite === 1 ? tarif : `${tarif} (quantité servie : ${quantite})`;
-  if (nombreSup === 0) return `${base}, sans supplément.`;
   const maximum = quantite + nombreSup;
+  const premier = prixChoix(
+    {
+      prixSupplement: prix,
+      quantiteMax: maximum,
+      quantiteIncluse: quantite,
+      prixQuantiteSup: prixSup,
+      seuilSupplement: quantiteSup,
+    },
+    quantite,
+  );
+  const tarif = premier === 0 ? "Inclus" : formaterMontantDeuxDecimales(premier, devise);
+  const base = quantite === 1 ? tarif : `${tarif} (quantité servie : ${quantite})`;
+  if (nombreSup === 0) return `${base}, 1 seul possible.`;
   if (prixSup === 0 || quantiteSup > maximum) {
     return `${base}, jusqu'à ${maximum} sans payer plus.`;
   }
-  return `${base}, puis + ${formaterMontantDeuxDecimales(prixSup, devise)} par unité à partir de ${quantiteSup}, ${maximum} au maximum.`;
+  return `${base}, puis + ${formaterMontantDeuxDecimales(prixSup, devise)} par unité à partir de ${Math.max(quantiteSup, quantite + 1)}, ${maximum} au maximum.`;
 }
 
 /** Lignes d'une étape : un article par ligne, avec Prix, NBRE SUP, Prix Sup et QTE SUP. La quantité servie est de 1. */

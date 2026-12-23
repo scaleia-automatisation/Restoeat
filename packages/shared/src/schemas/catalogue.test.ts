@@ -128,8 +128,17 @@ describe("schemaLigneEtape", () => {
     expect(schemaLigneEtape("EUR").parse(ligne).prixSup).toBe(50000);
   });
 
+  it("facture dès le premier quand QTE SUP est vide, à 0 ou à 1", () => {
+    for (const quantiteSup of ["", "0", "1"]) {
+      const lue = schemaLigneEtape("EUR").parse({ ...ligne, nombreSup: "0", quantiteSup });
+      expect(lue.quantiteSup).toBe(1);
+    }
+    expect(schemaLigneEtape("EUR").parse({ ...ligne, nombreSup: "" }).nombreSup).toBe(0);
+    expect(schemaLigneEtape("EUR").safeParse({ ...ligne, quantiteSup: "100" }).success).toBe(false);
+  });
+
   it("refuse une quantité de supplément qui commence dans la quantité incluse", () => {
-    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "2" }).success).toBe(false);
+    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "3" }).success).toBe(false);
     expect(schemaLigneEtape("XOF").safeParse({ ...ligne, nombreSup: "19" }).success).toBe(true);
     expect(
       schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "5", nombreSup: "16" }).success,

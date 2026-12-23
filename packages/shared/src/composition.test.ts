@@ -95,6 +95,11 @@ describe("prix par ligne : Prix, QTE, NBRE SUP, Prix Sup, QTE SUP", () => {
     ]);
   });
 
+  it("facture dès le premier quand QTE SUP vaut 1", () => {
+    const oeuf = { ...poulet, prixSupplement: 0, prixQuantiteSup: 100, seuilSupplement: 1 };
+    expect([1, 2].map((quantite) => prixChoix(oeuf, quantite))).toEqual([100, 200]);
+  });
+
   it("garde l'ancien calcul sans Prix Sup", () => {
     expect(prixChoix({ prixSupplement: 300, quantiteMax: 3 }, 3)).toBe(900);
   });

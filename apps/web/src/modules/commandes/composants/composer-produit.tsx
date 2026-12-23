@@ -476,7 +476,7 @@ function EcranEtape({
                   </span>
                   <span className="text-sm text-texte-doux">
                     {choix.disponible ? (
-                      choix.prixSupplement > 0 ? (
+                      prixChoix(choix, incluse) > 0 ? (
                         `+ ${montant(prixChoix(choix, incluse))}`
                       ) : (
                         "Inclus"
