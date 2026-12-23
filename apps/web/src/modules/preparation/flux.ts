@@ -42,8 +42,28 @@ export interface CommandeAffichee {
   statut: "nouvelle" | "en_preparation" | "prete";
   mode: ModeCommande;
   emplacement: string | null;
+  /** Heure d'enregistrement (absente de l'écran public). */
+  recue_le: string | null;
   prete_le: string | null;
   estimee_le: string | null;
+}
+
+/** Contenu d'une commande ouverte depuis l'écran comptoir (public.contenu_commande_ecran). */
+export interface ContenuCommande {
+  id: string;
+  recue_le: string;
+  programmee_pour: string | null;
+  fuseau: string;
+  instructions: string | null;
+  lignes: {
+    id: string;
+    quantite: number;
+    produit: string;
+    variante: string | null;
+    instructions: string | null;
+    statut: "en_attente" | "en_preparation" | "prete";
+    options: { etape: string; nom: string; quantite: number }[];
+  }[];
 }
 
 export interface FluxEcran {
@@ -136,20 +156,17 @@ export function pageEcran<T>(elements: T[], demandee: number, taille = COMMANDES
   };
 }
 
-/** Choix d'un produit regroupés par étape, étapes et choix dans l'ordre où ils ont été touchés. */
-export function choixParEtape(options: TacheEcran["options"]) {
-  const etapes = new Map<string, string[]>();
-  for (const { etape, nom, quantite } of options) {
-    const choix = etapes.get(etape) ?? [];
-    choix.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
-    etapes.set(etape, choix);
-  }
-  return [...etapes].map(([etape, choix]) => ({ etape, choix }));
-}
-
 /** Minutes écoulées depuis la réception, jamais négatives (horloges décalées). */
 export function minutesEcoulees(depuis: string, maintenant: number): number {
   return Math.max(0, Math.floor((maintenant - new Date(depuis).getTime()) / 60_000));
+}
+
+/** Temps passé depuis l'enregistrement de la commande : « il y a ~5 min ». */
+export function libelleEcoule(depuis: string, maintenant: number): string {
+  const minutes = minutesEcoulees(depuis, maintenant);
+  if (minutes < 1) return "à l'instant";
+  if (minutes < 60) return `il y a ~${minutes} min`;
+  return `il y a ~${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
 export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
@@ -158,6 +175,17 @@ export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
   click_collect: "Click & collect",
   livraison: "Livraison",
 };
+
+/** Regroupe les choix d'un produit par étape : « Suppléments : 2 × Fromage, Œuf ». */
+export function optionsParEtape(options: ContenuCommande["lignes"][number]["options"]) {
+  const etapes = new Map<string, string[]>();
+  for (const { etape, nom, quantite } of options) {
+    const choix = etapes.get(etape) ?? [];
+    choix.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
+    etapes.set(etape, choix);
+  }
+  return [...etapes].map(([etape, choix]) => ({ etape, choix: choix.join(", ") }));
+}
 
 /** Minutes restantes avant l'heure estimée (null sans estimation, 0 si dépassée). */
 export function minutesRestantes(estimeeLe: string | null, maintenant: number): number | null {

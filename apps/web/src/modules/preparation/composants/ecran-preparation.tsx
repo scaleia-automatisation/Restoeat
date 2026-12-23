@@ -6,10 +6,10 @@ import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
-  choixParEtape,
   grouperParCommande,
+  libelleEcoule,
   minutesEcoulees,
-  minutesRestantes,
+  optionsParEtape,
   pageEcran,
   type CommandeEcran,
   type FluxEcran,
@@ -273,7 +273,6 @@ function CarteCommande({
   onSupprimer?: (commande: CommandeEcran) => void;
 }) {
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
-  const restantes = minutesRestantes(commande.taches[0]?.estimee_le ?? null, maintenant);
   const niveau = niveauAttente(minutes, parametres);
   return (
     <li
@@ -288,17 +287,6 @@ function CarteCommande({
           <p className="min-w-0 flex-1 text-3xl font-bold whitespace-nowrap">
             n° {commande.numero}
           </p>
-          {parametres.chronometre ? (
-            <span
-              className={cn(
-                "rounded-lg px-2 py-1 text-sm font-semibold whitespace-nowrap tabular-nums",
-                niveau === "retard" && "bg-danger text-white",
-                niveau === "alerte" && "bg-alerte text-white",
-              )}
-            >
-              {minutes} min
-            </span>
-          ) : null}
           {onSupprimer ? (
             <button
               type="button"
@@ -321,8 +309,16 @@ function CarteCommande({
             {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}
           </p>
         ) : null}
-        {restantes !== null ? (
-          <p className="text-sm text-texte-doux">Prête dans ~{restantes} min</p>
+        {parametres.chronometre ? (
+          <p
+            className={cn(
+              "rounded-lg bg-surface-relief px-2 py-1 text-center text-sm font-semibold tabular-nums",
+              niveau === "retard" && "bg-danger text-white",
+              niveau === "alerte" && "bg-alerte text-white",
+            )}
+          >
+            Enregistrée {libelleEcoule(commande.recueLe, maintenant)}
+          </p>
         ) : null}
       </div>
       {commande.instructions ? (
@@ -362,10 +358,10 @@ function LigneTache({
         </p>
         {tache.options.length > 0 ? (
           <ul aria-label={`Choix pour ${tache.produit}`}>
-            {choixParEtape(tache.options).map(({ etape, choix }) => (
+            {optionsParEtape(tache.options).map(({ etape, choix }) => (
               <li key={etape} className="break-words">
                 <span className="text-sm text-texte-doux">{etape} : </span>
-                <span className="font-medium">{choix.join(", ")}</span>
+                <span className="font-medium">{choix}</span>
               </li>
             ))}
           </ul>

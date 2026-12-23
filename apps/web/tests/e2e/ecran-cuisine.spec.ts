@@ -29,12 +29,12 @@ test.describe("écran cuisine", () => {
     const { data: etapes } = await admin
       .from("etapes_composition")
       .insert(
-        ["Cuisson", "Sauce"].map((titre, position) => ({
+        ["Cuisson", "Sauce"].map((titre, rang) => ({
           restaurant_id: restaurant.id,
           produit_id: idProduit("Burger maison"),
           type: "composition",
           titre,
-          position,
+          position: rang + 1,
         })),
       )
       .select("id, titre");
@@ -124,8 +124,8 @@ test.describe("écran cuisine", () => {
     const reperes = (numero: number) => carte(numero).getByRole("list", { name: "Repères" });
     await expect(reperes(1)).toHaveText("Sur placeNon payé");
     await expect(reperes(2)).toHaveText("À emporterNon payé");
-    await expect(reperes(3)).toHaveText("MarketplaceClick & collectPayé");
-    await expect(reperes(5)).toHaveText("MarketplaceLivraisonNon payé");
+    await expect(reperes(3)).toHaveText("Market placeClick & collectPayé");
+    await expect(reperes(5)).toHaveText("Market placeLivraisonNon payé");
     await expect(carte(1).getByRole("list", { name: "Choix pour Burger maison" })).toHaveText(
       "Sauce : Ketchup, MayoCuisson : À point",
     );

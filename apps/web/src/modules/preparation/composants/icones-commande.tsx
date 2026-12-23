@@ -16,7 +16,7 @@ function Pastille({
   return (
     <li
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl border-2 border-bordure bg-surface px-1 py-1.5",
+        "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl border-2 border-bordure bg-surface px-0.5 py-1.5",
         className,
       )}
     >
@@ -115,9 +115,9 @@ export function IconesCommande({
   const IconeMode = ICONES_MODE[mode];
   const payee = statutPaiement === "payee";
   return (
-    <ul aria-label="Repères" className="flex gap-2">
+    <ul aria-label="Repères" className="flex gap-1.5">
       {origine === "marketplace" ? (
-        <Pastille libelle="Marketplace" className="border-violet-700 text-violet-700">
+        <Pastille libelle="Market place" className="border-violet-700 text-violet-700">
           <CaddieM />
         </Pastille>
       ) : null}
@@ -128,7 +128,7 @@ export function IconesCommande({
         libelle={
           payee ? "Payé" : statutPaiement === "partiellement_payee" ? "Payé en partie" : "Non payé"
         }
-        className={payee ? "border-succes text-succes" : "border-danger text-danger"}
+        className={payee ? "border-succes text-succes" : "border-red-600 text-red-600"}
       >
         <Billet barre={!payee} />
       </Pastille>

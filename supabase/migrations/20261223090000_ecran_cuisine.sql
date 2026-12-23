@@ -1,5 +1,5 @@
 -- =============================================================================
--- Écran de préparation : paiement, origine, ordre des choix (R11.8, R11.12 à R11.15).
+-- Écran de préparation : paiement, origine, ordre des choix (R11.8, R11.13 à R11.17).
 -- - Chaque commande dit si elle est payée et si elle vient de la marketplace (jamais de montant).
 -- - Les choix d'un produit gardent l'ordre dans lequel ils ont été touchés.
 -- - Un paiement prévient les écrans en temps réel.
@@ -110,5 +110,83 @@ begin
     'maintenant', now(),
     'taches', taches,
     'commandes', commandes);
+end;
+$$;
+
+-- Écran comptoir : heure d'enregistrement de chaque commande.
+create or replace function prive.commandes_ecran(ecran uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', c.id, 'numero', c.numero, 'prenom', c.prenom_client, 'statut', c.statut, 'mode', c.mode,
+      'emplacement', case when e.type = 'comptoir' then c.emplacement end,
+      -- Temps écoulé depuis l'enregistrement, au comptoir (depuis le lancement si elle est programmée).
+      'recue_le', case when e.type = 'comptoir' then case when c.programmee_pour is null then c.validee_le
+        else greatest(c.validee_le, (select min(t.recue_le) from public.taches_preparation t
+                                     where t.commande_id = c.id)) end end,
+      'prete_le', c.prete_le,
+      'estimee_le', case when pr.afficher_temps_estime_client and c.temps_estime_minutes is not null
+                     then c.validee_le + make_interval(mins => c.temps_estime_minutes) end)
+      order by c.validee_le, c.numero), '[]'::jsonb)
+  from public.ecrans e
+  join public.commandes c on c.restaurant_id = e.restaurant_id
+  left join public.parametres_restaurants pr on pr.restaurant_id = e.restaurant_id
+  where e.id = ecran
+    and c.jour_service >= public.jour_service(e.restaurant_id) - 1
+    and (c.statut in ('nouvelle', 'en_preparation')
+      or (c.statut = 'prete' and (e.type = 'comptoir'
+        or c.prete_le > now() - make_interval(mins => case
+             when (e.parametres ->> 'dureePrete') ~ '^[0-9]{1,3}$'
+               then least(greatest((e.parametres ->> 'dureePrete')::integer, 1), 120)
+             else 10 end))));
+$$;
+
+-- Contenu ouvert depuis le comptoir : même ordre de clic que la cuisine.
+create or replace function public.contenu_commande_ecran(commande uuid, ecran uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  contenu jsonb;
+begin
+  if not prive.peut_utiliser_ecran(ecran) or not prive.ecran_utilisable(ecran) then
+    raise exception 'Écran introuvable' using errcode = 'P0002';
+  end if;
+
+  select jsonb_build_object(
+      'id', c.id,
+      'recue_le', c.validee_le,
+      'programmee_pour', c.programmee_pour,
+      'fuseau', r.fuseau_horaire,
+      'instructions', c.instructions,
+      'lignes', coalesce((
+        select jsonb_agg(jsonb_build_object(
+            'id', l.id, 'quantite', l.quantite, 'produit', l.nom_produit, 'variante', l.nom_variante,
+            'instructions', l.instructions, 'statut', l.statut,
+            'options', coalesce((
+              select jsonb_agg(jsonb_build_object('etape', o.etape_titre, 'nom', o.nom_choix, 'quantite', o.quantite)
+                order by o.ordre)
+              from public.options_lignes_commande o where o.ligne_id = l.id), '[]'::jsonb))
+          order by l.position)
+        from public.lignes_commande l
+        where l.commande_id = c.id and l.statut <> 'annulee'), '[]'::jsonb))
+  into contenu
+  from public.ecrans e
+  join public.commandes c on c.restaurant_id = e.restaurant_id
+  join public.restaurants r on r.id = e.restaurant_id
+  where e.id = contenu_commande_ecran.ecran and e.type = 'comptoir'
+    and c.id = contenu_commande_ecran.commande and c.statut in ('nouvelle', 'en_preparation', 'prete');
+
+  if contenu is null then
+    raise exception 'Cette commande n''est plus en cours' using errcode = 'P0002';
+  end if;
+  return contenu;
 end;
 $$;

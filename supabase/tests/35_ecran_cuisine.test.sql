@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(17);
+select plan(20);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -64,6 +64,19 @@ select is(pg_temp.flux() #>> '{taches,0,origine}', 'caisse', 'L''origine est don
 select is(pg_temp.flux() ->> 'peut_supprimer', 'true', 'Le propriétaire peut supprimer une commande');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.flux() -> 'taches') t
   where t ?| array['total', 'montant_paye', 'telephone_client', 'nom_client']), 0, 'Jamais de montant ni de téléphone');
+
+-- Écran comptoir : heure d'enregistrement, contenu dans l'ordre de clic.
+reset role;
+insert into ids values ('comptoir', gen_random_uuid()), ('public', gen_random_uuid());
+insert into public.ecrans (id, restaurant_id, nom, type) values
+  (pg_temp.id('comptoir'), pg_temp.id('awa'), 'Comptoir', 'comptoir'),
+  (pg_temp.id('public'), pg_temp.id('awa'), 'Salle', 'statut_client');
+set local role authenticated;
+select ok(public.flux_ecran(pg_temp.id('comptoir')) #>> '{commandes,0,recue_le}' is not null,
+  'Le comptoir sait quand la commande a été enregistrée');
+select is(public.flux_ecran(pg_temp.id('public')) #>> '{commandes,0,recue_le}', null, 'Pas l''écran public');
+select is(public.contenu_commande_ecran(pg_temp.id('c1'), pg_temp.id('comptoir')) #>> '{lignes,1,options,0,nom}', 'Mayo',
+  'Le contenu ouvert au comptoir suit l''ordre de clic');
 
 -- Un paiement met l'écran à jour et prévient les appareils (maj_le est suivi en temps réel).
 reset role;

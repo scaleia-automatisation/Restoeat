@@ -160,6 +160,12 @@ Dès la suspension, automatique ou manuelle :
 - R11.9 Types d'écran : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. Affichage par commande complète ou par produit individuel (carte : numéro, produit, quantité, suppléments, instructions, heure, temps écoulé, temps estimé).
 - R11.10 Paramètres de chaque écran : nom, type, postes, catégories, statuts visibles, taille des cartes, son, chronomètre, affichage des retards, historique des produits terminés, plein écran, orientation (auto, paysage, portrait).
 - R11.11 Code couleur selon le temps d'attente, avec des seuils réglables.
+- R11.12 Sur l'écran comptoir, toucher une commande (en cuisine ou à remettre) ouvre son contenu : produits, quantités, variantes, suppléments, notes, mode, emplacement et heure. Jamais le nom, le téléphone ni les montants. L'écran public n'ouvre rien.
+- R11.13 Chaque commande d'un écran de préparation porte de grandes icônes : mode (table et deux chaises, sachet kraft, scooter), paiement (billet vert « Payé », billet rouge barré « Non payé » ou « Payé en partie », mis à jour en direct) et, pour une commande de la marketplace, un caddie marqué d'un M. Jamais de montant.
+- R11.14 Les produits suivent l'ordre de la commande ; les étapes et les choix suivent l'ordre dans lequel ils ont été touchés.
+- R11.15 L'écran montre 8 commandes, sur 2 rangées de 4 (2 colonnes ou 1 seule sur un petit écran), la plus ancienne en premier. Des flèches à gauche et à droite changent de page et indiquent combien de commandes attendent de chaque côté.
+- R11.16 Une croix supprime la commande après confirmation. C'est une annulation (historique conservé), réservée aux comptes qui ont la permission `commandes.annuler` ; un appareil appairé ne la voit pas.
+- R11.17 Une commande jamais terminée quitte l'écran au changement de journée de service, ou 3 heures après son arrivée si elle était récente. Elle reste dans « Commandes ». Les écrans cuisine et comptoir affichent le temps écoulé depuis l'enregistrement.
 
 ## 12. Écran public des commandes
 
