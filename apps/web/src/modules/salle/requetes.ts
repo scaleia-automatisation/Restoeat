@@ -1,6 +1,7 @@
 import "server-only";
 import type { CodeMoyenPaiement } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { trierTables } from "./tri";
 
 export interface MoyenPaiement {
   id: string;
@@ -82,7 +83,6 @@ export async function salleRestaurant(restaurantId: string) {
         .from("tables_restaurant")
         .select("id, nom, places, zone, actif")
         .eq("restaurant_id", restaurantId)
-        .order("zone", { nullsFirst: true })
         .order("nom"),
       supabase
         .from("chevalets")
@@ -97,15 +97,17 @@ export async function salleRestaurant(restaurantId: string) {
         .maybeSingle(),
     ]);
   return {
-    tables: (tables ?? []) as TableRestaurant[],
+    tables: trierTables((tables ?? []) as TableRestaurant[]),
     chevalets: (chevalets ?? []) as { id: string; numero: number; actif: boolean }[],
-    plan: (etat ?? []) as {
-      id: string;
-      nom: string;
-      places: number;
-      zone: string | null;
-      occupee: boolean;
-    }[],
+    plan: trierTables(
+      (etat ?? []) as {
+        id: string;
+        nom: string;
+        places: number;
+        zone: string | null;
+        occupee: boolean;
+      }[],
+    ),
     tablesActives: parametres?.tables_actives ?? false,
     chevaletsActifs: parametres?.chevalets_actifs ?? false,
   };
@@ -120,7 +122,6 @@ export async function qrCodesSalle(restaurantId: string) {
       .select("id, nom, zone, qr_jeton")
       .eq("restaurant_id", restaurantId)
       .eq("actif", true)
-      .order("zone", { nullsFirst: true })
       .order("nom"),
     supabase
       .from("chevalets")
@@ -130,9 +131,9 @@ export async function qrCodesSalle(restaurantId: string) {
       .order("numero"),
   ]);
   return [
-    ...((tables ?? []) as { id: string; nom: string; zone: string | null; qr_jeton: string }[]).map(
-      (t) => ({ id: t.id, libelle: `Table ${t.nom}`, detail: t.zone, jeton: t.qr_jeton }),
-    ),
+    ...trierTables(
+      (tables ?? []) as { id: string; nom: string; zone: string | null; qr_jeton: string }[],
+    ).map((t) => ({ id: t.id, libelle: `Table ${t.nom}`, detail: t.zone, jeton: t.qr_jeton })),
     ...((chevalets ?? []) as { id: string; numero: number; qr_jeton: string }[]).map((c) => ({
       id: c.id,
       libelle: `Chevalet ${c.numero}`,
