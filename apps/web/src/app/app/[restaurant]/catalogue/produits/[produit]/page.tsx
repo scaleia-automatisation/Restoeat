@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DEVISES, formaterTaux, montantPourSaisie } from "@restoeat/shared";
+import { formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";

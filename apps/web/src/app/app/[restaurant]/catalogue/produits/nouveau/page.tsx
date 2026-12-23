@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DEVISES, formaterTaux, tvaProposee } from "@restoeat/shared";
+import { formaterTaux, tvaProposee } from "@restoeat/shared";
 import { Carte } from "@/components/ui";
 import { enregistrerProduit } from "@/modules/catalogue/actions";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
