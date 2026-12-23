@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useId } from "react";
+import { Square, SquareCheckBig } from "lucide-react";
 import { ChampPhoto } from "@/components/formulaire/champ-photo";
 import { DEVISES, type Devise } from "@restoeat/shared";
 import { Badge, Bouton, Carte, Champ, ChampMontant, Selection } from "@/components/ui";
@@ -82,6 +83,12 @@ export function FormulaireProduit({
             value="oui"
             enCours={enCours}
           >
+            {/* Case cochée : le produit est en ligne ; case vide : il ne l'est pas encore. */}
+            {enCours ? null : enLigne ? (
+              <SquareCheckBig className="size-5" aria-hidden />
+            ) : (
+              <Square className="size-5" aria-hidden />
+            )}
             Mettre en ligne
           </Bouton>
         </div>
