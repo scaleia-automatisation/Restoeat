@@ -258,6 +258,7 @@ export function BibliothequeArticles({
             nom="Nouveau groupe"
             action={creerGroupe.bind(null, restaurantId)}
             libelleBouton="Créer le groupe"
+            varianteBouton="principal"
             champs={[{ type: "texte", name: "nom", libelle: "Nom du groupe" }]}
           />
         </div>
