@@ -59,17 +59,32 @@ export function FormulaireProduit({
             <Badge>Pas en ligne</Badge>
           )}
         </div>
-        {/* Envoie tout le formulaire : le produit est enregistré en même temps. */}
-        <Bouton
-          type="submit"
-          form={idFormulaire}
-          name="miseEnLigne"
-          value={enLigne ? "non" : "oui"}
-          variante={enLigne ? "secondaire" : "principal"}
-          enCours={enCours}
-        >
-          {enLigne ? "Retirer de la marketplace" : "Mettre en ligne"}
-        </Bouton>
+        {/* La touche Entrée utilise le premier bouton du formulaire : elle enregistre, sans publier ni retirer. */}
+        <button type="submit" form={idFormulaire} hidden disabled={enCours} />
+        {/* Les deux envoient tout le formulaire : le produit est enregistré en même temps. */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {enLigne ? (
+            <button
+              type="submit"
+              form={idFormulaire}
+              name="miseEnLigne"
+              value="non"
+              disabled={enCours}
+              className="min-h-11 text-sm text-texte-doux underline underline-offset-4 hover:text-texte disabled:opacity-50"
+            >
+              Retirer de la marketplace
+            </button>
+          ) : null}
+          <Bouton
+            type="submit"
+            form={idFormulaire}
+            name="miseEnLigne"
+            value="oui"
+            enCours={enCours}
+          >
+            Mettre en ligne
+          </Bouton>
+        </div>
       </div>
       <Carte>
         <form
