@@ -11,6 +11,7 @@ import { CaseACocher } from "./case-a-cocher";
 export interface ValeursProduit {
   nom: string;
   description: string;
+  composition: string;
   categorieId: string;
   prix: string;
   tvaSurPlace: string;
@@ -114,6 +115,27 @@ export function FormulaireProduit({
         />
         {erreurChamp(etat, "description") ? (
           <p className="text-sm text-danger">{erreurChamp(etat, "description")}</p>
+        ) : null}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="composition-produit" className="text-sm font-medium">
+          Composition
+        </label>
+        <textarea
+          id="composition-produit"
+          name="composition"
+          rows={2}
+          maxLength={500}
+          aria-describedby="aide-composition-produit"
+          defaultValue={saisies?.composition ?? initial.composition}
+          className="rounded-xl border border-bordure bg-surface px-3.5 py-2 text-base"
+        />
+        <p id="aide-composition-produit" className="text-sm text-texte-doux">
+          Facultatif. Le client la voit sous le nom du produit quand il commande, par exemple :
+          pain, steak, cheddar, salade.
+        </p>
+        {erreurChamp(etat, "composition") ? (
+          <p className="text-sm text-danger">{erreurChamp(etat, "composition")}</p>
         ) : null}
       </div>
       <Champ

@@ -75,6 +75,19 @@ test.describe("personnalisation des produits", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/catalogue/produits/${burger!.id}`);
+    // La composition est facultative ; le client la lit sous le nom du produit.
+    await page.getByLabel("Composition", { exact: true }).fill("Steak, cheddar, salade");
+    await page.getByRole("button", { name: "Enregistrer le produit" }).click();
+    await expect
+      .poll(async () => {
+        const { data } = await admin
+          .from("produits")
+          .select("composition")
+          .eq("id", burger!.id)
+          .single();
+        return data?.composition;
+      })
+      .toBe("Steak, cheddar, salade");
     const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
     for (const [titre, minimum, maximum] of [
       ["Choisis ta base", "1", "1"],
@@ -165,12 +178,12 @@ test.describe("personnalisation des produits", () => {
     });
     await choixArticle.getByRole("checkbox", { name: "Sauce algérienne" }).check();
     await choixArticle.getByRole("button", { name: "Ajouter à l'étape (1)" }).click();
-    await expect(etape3.getByLabel("Prix de Sauce algérienne")).toBeVisible();
+    await expect(etape3.getByLabel("Prix de base de Sauce algérienne")).toBeVisible();
     await ajouterArticle.click();
     await expect(choixArticle.getByRole("checkbox", { name: "Sauce algérienne" })).toHaveCount(0);
     await choixArticle.getByLabel("Nom de l'article").fill("Harissa");
     await choixArticle.getByRole("button", { name: "Créer et ajouter à l'étape" }).click();
-    await expect(etape3.getByLabel("Prix de Harissa")).toBeVisible();
+    await expect(etape3.getByLabel("Prix de base de Harissa")).toBeVisible();
     await expect(etape3.getByText(/^Groupe /)).toHaveCount(0);
     // Un groupe déjà présent ne peut pas être ajouté deux fois.
     await etape1.getByRole("button", { name: "Ajouter un groupe à Choisis ta base" }).click();
@@ -179,43 +192,43 @@ test.describe("personnalisation des produits", () => {
     ).toBeDisabled();
     await choixGroupe.getByRole("button", { name: "Fermer" }).click();
 
-    // 4. Prix, NBRE SUP, Prix Sup et QTE SUP sur la ligne du poulet.
+    // 4. Prix de base, Prix supplément, Nbre sup maxi et Qté ajout sup sur la ligne du poulet.
     const viande = page.getByRole("listitem", { name: "Étape 2 : Choisis ta viande" });
-    await viande.getByLabel("Prix de Poulet").fill("200,00");
+    await viande.getByLabel("Prix de base de Poulet").fill("200,00");
     await expect(viande.getByLabel("QTE de Poulet")).toHaveCount(0);
-    await viande.getByLabel("NBRE SUP de Poulet").fill("2");
-    await viande.getByLabel("Prix Sup de Poulet").fill("500,50");
-    await viande.getByLabel("Prix Sup de Poulet").press("Enter");
+    await viande.getByLabel("Nbre sup maxi de Poulet").fill("2");
+    await viande.getByLabel("Prix supplément de Poulet").fill("500,50");
+    await viande.getByLabel("Prix supplément de Poulet").press("Enter");
     await expect(viande.getByText("Prix invalide.")).toBeVisible();
-    await viande.getByLabel("Prix Sup de Poulet").fill("500");
-    await viande.getByLabel("Prix Sup de Poulet").blur();
-    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
+    await viande.getByLabel("Prix supplément de Poulet").fill("500");
+    await viande.getByLabel("Prix supplément de Poulet").blur();
+    await expect(viande.getByLabel("Prix supplément de Poulet")).toHaveValue("500,00");
     await expect(viande.getByText(/puis \+ 500,00\sFCFA par unité à partir de 2/)).toBeVisible();
     await expect(viande.getByText("Prix et quantités enregistrés.")).toBeVisible();
-    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
+    await expect(viande.getByLabel("Prix supplément de Poulet")).toHaveValue("500,00");
     const rouge = page.getByRole("listitem", { name: "Étape 1 : Choisis ta base" });
     await expect(rouge.getByText("Groupe Base pain burger")).toBeVisible();
-    await rouge.getByLabel("Prix de Pain rouge").fill("150");
-    await rouge.getByLabel("Prix de Pain rouge").blur();
+    await rouge.getByLabel("Prix de base de Pain rouge").fill("150");
+    await rouge.getByLabel("Prix de base de Pain rouge").blur();
     await expect(rouge.getByText("Prix et quantités enregistrés.")).toBeVisible();
 
-    // Un supplément facultatif, payé dès le premier : QTE SUP à 0 ne bloque pas.
+    // Un supplément facultatif, payé dès le premier : Qté ajout sup à 0 ne bloque pas.
     const sauces = page.getByRole("listitem", { name: "Étape 3 : Choisis ta sauce" });
-    await sauces.getByLabel("Prix Sup de Harissa").fill("100");
-    await sauces.getByLabel("QTE SUP de Harissa").fill("0");
+    await sauces.getByLabel("Prix supplément de Harissa").fill("100");
+    await sauces.getByLabel("Qté ajout sup de Harissa").fill("0");
     await expect(sauces.getByText(/^100,00\sFCFA, 1 seul possible\.$/)).toBeVisible();
-    await sauces.getByLabel("QTE SUP de Harissa").blur();
-    await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
+    await sauces.getByLabel("Qté ajout sup de Harissa").blur();
+    await expect(sauces.getByLabel("Qté ajout sup de Harissa")).toHaveValue("1");
     await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
     // La saisie s'enregistre seule : elle ne revient pas à 2 en rechargeant la page.
-    await sauces.getByLabel("QTE SUP de Sauce algérienne").fill("3");
-    await sauces.getByLabel("QTE SUP de Sauce algérienne").blur();
+    await sauces.getByLabel("Qté ajout sup de Sauce algérienne").fill("3");
+    await sauces.getByLabel("Qté ajout sup de Sauce algérienne").blur();
     await expect(sauces.getByText("Enregistrement…")).toBeHidden();
     await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
     await page.reload();
-    await expect(sauces.getByLabel("QTE SUP de Sauce algérienne")).toHaveValue("3");
-    await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
-    await expect(viande.getByLabel("NBRE SUP de Poulet")).toHaveValue("2");
+    await expect(sauces.getByLabel("Qté ajout sup de Sauce algérienne")).toHaveValue("3");
+    await expect(sauces.getByLabel("Qté ajout sup de Harissa")).toHaveValue("1");
+    await expect(viande.getByLabel("Nbre sup maxi de Poulet")).toHaveValue("2");
 
     // Onglets du catalogue : variantes de tous les produits, enregistrées en quittant le champ.
     await page.goto(`/app/${restaurant.slug}/catalogue`);
@@ -266,7 +279,7 @@ test.describe("personnalisation des produits", () => {
     await versEtape.getByRole("link", { name: "Régler les prix" }).click();
     const etapeBissap = page.getByRole("listitem", { name: "Étape 1 : Avec ton bissap" });
     for (const nom of ["Pain noir", "Pain rouge", "Poulet", "Pain complet", "Sauce algérienne"]) {
-      await expect(etapeBissap.getByLabel(`Prix de ${nom}`)).toBeVisible();
+      await expect(etapeBissap.getByLabel(`Prix de base de ${nom}`)).toBeVisible();
     }
     await etapeBissap.getByRole("button", { name: /^Supprimer l'étape/ }).click();
     await expect(etapeBissap).toBeHidden();
@@ -280,8 +293,11 @@ test.describe("personnalisation des produits", () => {
     await client.getByRole("button", { name: "Composer Burger maison" }).click();
     const parcours = client.getByRole("dialog", { name: "Burger maison" });
     await expect(parcours.getByText("Étape 1 sur 3")).toBeVisible();
+    await expect(parcours.getByRole("group", { name: "Composition" })).toContainText(
+      "Steak, cheddar, salade",
+    );
     await parcours.getByLabel("Pain noir").check();
-    await parcours.getByRole("button", { name: "Fermer" }).click();
+    await parcours.getByRole("button", { name: "Retour" }).click();
     await expect(parcours).toBeHidden();
     await client.getByRole("link", { name: "Commencer ma commande" }).click();
     await expect(client).toHaveURL(/\/commander$/);
@@ -293,6 +309,12 @@ test.describe("personnalisation des produits", () => {
     const borne = client.getByRole("dialog", { name: "Burger maison" });
     await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
     await borne.getByRole("button", { name: "Suivant" }).click();
+    // Un choix obligatoire manque : une fenêtre le dit et l'étape ne change pas.
+    const alerte = client.getByRole("dialog", { name: "Faites un choix" });
+    await expect(alerte).toContainText("Choisissez au moins 1 article dans « Choisis ta base »");
+    await alerte.getByRole("button", { name: "J'ai compris" }).click();
+    await expect(alerte).toBeHidden();
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
     await expect(borne.getByText("« Choisis ta base » : faites un choix.")).toBeVisible();
     await borne.getByLabel("Pain noir").check();
     await borne.getByLabel("Pain rouge").check();
@@ -300,12 +322,17 @@ test.describe("personnalisation des produits", () => {
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s150,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByText("Étape 2 sur 3")).toBeVisible();
+    // « Retour » garde les choix déjà faits.
+    await borne.getByRole("button", { name: "Retour" }).click();
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
+    await expect(borne.getByRole("radio", { name: /Pain rouge/ })).toBeChecked();
+    await borne.getByRole("button", { name: "Suivant" }).click();
     await borne.getByLabel("Poulet").check();
     await borne.getByRole("button", { name: "Plus de Poulet" }).click();
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByRole("checkbox", { name: /Harissa \+ 100,00\sFCFA/ })).toBeVisible();
-    await borne.getByRole("button", { name: "Passer" }).click();
+    await borne.getByRole("button", { name: "Suivant" }).click();
     const recapitulatif = borne.getByRole("region", { name: "Récapitulatif" });
     await expect(recapitulatif).toContainText("Pain rouge");
     await expect(recapitulatif).toContainText("2 × Poulet");
@@ -332,12 +359,13 @@ test.describe("personnalisation des produits", () => {
     await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
     await page.getByRole("button", { name: "Ajouter Burger maison" }).click();
     const caisse = page.getByRole("dialog", { name: "Burger maison" });
+    await expect(caisse.getByRole("group", { name: "Composition" })).toBeVisible();
     await caisse.getByLabel("Pain noir").check();
     await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByLabel("Poulet").check();
     await caisse.getByRole("button", { name: "Plus de Poulet" }).click();
     await caisse.getByRole("button", { name: "Suivant" }).click();
-    await caisse.getByRole("button", { name: "Passer" }).click();
+    await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByRole("button", { name: /^Ajouter au panier/ }).click();
     await page.getByRole("button", { name: "Valider la commande" }).click();
     await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();

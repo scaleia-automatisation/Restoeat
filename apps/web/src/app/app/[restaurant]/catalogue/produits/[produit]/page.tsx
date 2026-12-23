@@ -92,6 +92,7 @@ export default async function PageProduit({
           initial={{
             nom: produit.nom,
             description: produit.description ?? "",
+            composition: produit.composition ?? "",
             categorieId: produit.categorieId ?? "",
             prix: montantPourSaisie(produit.prix, restaurant.devise),
             tvaSurPlace: formaterTaux(produit.tvaSurPlace),

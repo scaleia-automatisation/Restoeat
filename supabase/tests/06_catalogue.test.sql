@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(24);
+select plan(26);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -93,7 +93,11 @@ select lives_ok($$ select public.ordonner_categories(pg_temp.id('awa'),
   'Awa réordonne ses catégories');
 select is((select nom from public.categories order by position limit 1), 'Plats', 'Les plats passent en premier');
 
+select lives_ok($$ update public.produits set composition = 'Riz, poisson, légumes' where id = pg_temp.id('thieb') $$,
+  'Awa écrit la composition du produit');
 insert into ids values ('copie', public.dupliquer_produit(pg_temp.id('thieb')));
+select is((select composition from public.produits where id = pg_temp.id('copie')), 'Riz, poisson, légumes',
+  'La copie garde la composition');
 select is((select nom || ' ' || prix || ' ' || actif from public.produits where id = pg_temp.id('copie')),
   'Thiéboudienne (copie) 3500 false', 'La copie reprend le produit, désactivée');
 update public.produits set prix = 4000 where id = pg_temp.id('copie');

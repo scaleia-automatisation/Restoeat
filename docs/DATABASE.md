@@ -275,7 +275,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | choix_min, choix_max | integer | |
 | position | integer 1–15 | contrainte : 15 étapes maximum par produit |
 
-**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null (l'article), `groupe_id` null (groupe d'où vient l'article), `quantite_incluse` (QTE), `prix_quantite_sup` null (PRIX SUP ; null = ancien calcul, prix × quantité), `seuil_supplement` (QTE SUP), `position`, `actif`. Le prix est calculé par `prive.prix_choix`.
+**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null (l'article), `groupe_id` null (groupe d'où vient l'article), `quantite_incluse` (QTE), `prix_quantite_sup` null (Prix supplément ; null = ancien calcul, prix × quantité), `seuil_supplement` (Qté ajout sup), `position`, `actif`. Le prix est calculé par `prive.prix_choix`.
 
 **configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 

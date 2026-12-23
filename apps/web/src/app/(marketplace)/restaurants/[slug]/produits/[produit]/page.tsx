@@ -61,6 +61,11 @@ export default async function PageProduit({ params }: { params: Parametres }) {
           {produit.description ? (
             <p className="whitespace-pre-line text-texte-doux">{produit.description}</p>
           ) : null}
+          {produit.composition ? (
+            <p className="whitespace-pre-line text-sm">
+              <span className="font-medium">Composition :</span> {produit.composition}
+            </p>
+          ) : null}
           {produit.allergenes.length > 0 ? (
             <p className="text-sm">
               <span className="font-medium">Allergènes :</span> {produit.allergenes.join(", ")}

@@ -209,6 +209,7 @@ export async function deplacerProduit(
 const CHAMPS_PRODUIT = [
   "nom",
   "description",
+  "composition",
   "categorieId",
   "prix",
   "tvaSurPlace",
@@ -252,6 +253,7 @@ export async function enregistrerProduit(
     categorie_id: produit.categorieId,
     nom: produit.nom,
     description: produit.description,
+    composition: produit.composition,
     prix: produit.prix,
     tva_sur_place_pdm: produit.tvaSurPlace,
     tva_emporter_pdm: produit.tvaEmporter,

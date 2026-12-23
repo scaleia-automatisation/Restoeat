@@ -51,6 +51,8 @@ export interface CategorieCaisse {
 export interface ProduitCaisse {
   id: string;
   nom: string;
+  /** Ce que contient le produit, montré sous son nom avant les étapes. */
+  composition: string | null;
   prix: number;
   categorieId: string | null;
   disponible: boolean;
@@ -81,7 +83,7 @@ export async function carteCaisse(restaurantId: string) {
     supabase
       .from("produits")
       .select(
-        "id, nom, prix, categorie_id, image_chemin, position, variantes_produits(id, nom, prix, actif, position), etapes_composition(id, titre, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, actif, position, ingredients(image_chemin), produits(image_chemin)))",
+        "id, nom, composition, prix, categorie_id, image_chemin, position, variantes_produits(id, nom, prix, actif, position), etapes_composition(id, titre, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, actif, position, ingredients(image_chemin), produits(image_chemin)))",
       )
       .eq("restaurant_id", restaurantId)
       .eq("actif", true)
@@ -131,6 +133,7 @@ export async function carteCaisse(restaurantId: string) {
     produits: (produits ?? []).map((produit): ProduitCaisse => ({
       id: produit.id,
       nom: produit.nom,
+      composition: produit.composition,
       prix: produit.prix,
       categorieId: produit.categorie_id,
       disponible: !horsVente.has(produit.id),

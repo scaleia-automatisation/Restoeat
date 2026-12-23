@@ -10,6 +10,7 @@ import {
 const base = {
   nom: "Thiéboudienne",
   description: "",
+  composition: "",
   categorieId: "",
   prix: "3 500",
   tvaSurPlace: "18",
@@ -40,6 +41,7 @@ describe("catalogue", () => {
     const produit = schemaProduit("XOF").parse(base);
     expect(produit.prix).toBe(3500);
     expect(produit.categorieId).toBeNull();
+    expect(produit.composition).toBeNull();
     expect(produit.allergenes).toEqual(["poisson", "arachide"]);
     expect(produit.actif).toBe(true);
     expect(produit.visibleMarketplace).toBe(false);
@@ -128,7 +130,7 @@ describe("schemaLigneEtape", () => {
     expect(schemaLigneEtape("EUR").parse(ligne).prixSup).toBe(50000);
   });
 
-  it("facture dès le premier quand QTE SUP est vide, à 0 ou à 1", () => {
+  it("facture dès le premier quand Qté ajout sup est vide, à 0 ou à 1", () => {
     for (const quantiteSup of ["", "0", "1"]) {
       const lue = schemaLigneEtape("EUR").parse({ ...ligne, nombreSup: "0", quantiteSup });
       expect(lue.quantiteSup).toBe(1);
