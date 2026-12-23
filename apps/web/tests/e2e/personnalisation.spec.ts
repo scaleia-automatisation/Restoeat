@@ -429,8 +429,21 @@ test.describe("personnalisation des produits", () => {
     await client.context().close();
 
     // 6. Le même parcours en caisse : la base recalcule le même total.
+    const { data: article } = await admin
+      .from("ingredients")
+      .select("image_chemin")
+      .eq("restaurant_id", restaurant.id)
+      .eq("nom", "Poulet")
+      .single();
+    await admin
+      .from("produits")
+      .update({ image_chemin: article!.image_chemin })
+      .eq("id", burger!.id);
     await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
-    await page.getByRole("button", { name: "Ajouter Burger maison" }).click();
+    // La photo du produit est sur sa carte.
+    const carteBurger = page.getByRole("button", { name: "Ajouter Burger maison" });
+    await expect(carteBurger.locator("img")).toHaveAttribute("src", /\.webp/);
+    await carteBurger.click();
     const caisse = page.getByRole("dialog", { name: "Burger maison" });
     await expect(caisse.getByRole("group", { name: "Composition" })).toBeVisible();
     await caisse.getByLabel("Pain noir").check();
