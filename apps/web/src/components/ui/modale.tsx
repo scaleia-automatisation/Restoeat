@@ -9,6 +9,8 @@ export interface ModaleProps {
   titre: string;
   /** Reste visible sous le titre pendant que le contenu défile. */
   sousTitre?: ReactNode;
+  /** À droite du titre, avant la croix. */
+  complement?: ReactNode;
   onFermer: () => void;
   children: ReactNode;
   actions?: ReactNode;
@@ -24,6 +26,7 @@ export function Modale({
   ouverte,
   titre,
   sousTitre,
+  complement,
   onFermer,
   children,
   actions,
@@ -54,21 +57,27 @@ export function Modale({
           : "w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure",
       )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-bordure px-5 py-4">
-        <div className="min-w-0 flex-1">
-          <h2 id={idTitre} className="text-lg font-semibold">
+      <div className="border-b border-bordure px-5 py-4">
+        <div
+          className={cn(
+            "flex justify-between gap-3 sm:gap-4",
+            complement ? "items-center" : "items-start",
+          )}
+        >
+          <h2 id={idTitre} className="min-w-0 flex-1 break-words text-lg font-semibold">
             {titre}
           </h2>
-          {sousTitre}
+          {complement}
+          <button
+            type="button"
+            onClick={onFermer}
+            className="rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+            aria-label="Fermer"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onFermer}
-          className="rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-          aria-label="Fermer"
-        >
-          <X className="size-5" aria-hidden />
-        </button>
+        {sousTitre}
       </div>
       <div className={cn("px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>{children}</div>
       {actions ? (
