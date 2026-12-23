@@ -190,10 +190,31 @@ const CHAMPS_PRODUIT = [
   "tvaEmporter",
   "tempsPreparation",
   "allergenes",
-  "visibleMarketplace",
   "actif",
   "imprimeEtiquette",
 ] as const;
+
+/** Dit où le produit est visible une fois enregistré (R5.14). */
+async function messageProduitEnregistre(restaurantId: string, produitId: string): Promise<string> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("produits")
+    .select("actif, visible_marketplace, categories(actif), restaurants(presence_marketplace)")
+    .eq("id", produitId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  const categorie = data?.categories as unknown as { actif: boolean } | null;
+  const restaurant = data?.restaurants as unknown as { presence_marketplace: string } | null;
+  if (!data) return "Produit enregistré.";
+  if (!data.actif) return "Produit enregistré. Il n'est pas en vente pour le moment.";
+  if (!data.visible_marketplace)
+    return "Produit enregistré. Il est visible à la caisse et sur la borne.";
+  if (restaurant?.presence_marketplace === "aucune")
+    return "Produit enregistré. Il apparaîtra sur la marketplace dès que votre restaurant y sera visible (menu « Marketplace »).";
+  if (categorie && !categorie.actif)
+    return "Produit enregistré. Il apparaîtra sur la marketplace dès que sa catégorie sera affichée.";
+  return "Produit enregistré et en ligne : caisse, borne et marketplace.";
+}
 
 export async function enregistrerProduit(
   restaurantId: string,
@@ -223,6 +244,8 @@ export async function enregistrerProduit(
   }
 
   const produit = analyse.data;
+  const publier = produit.miseEnLigne === "oui";
+  if (publier) valeurs.actif = "on";
   const colonnes = {
     categorie_id: produit.categorieId,
     nom: produit.nom,
@@ -233,8 +256,9 @@ export async function enregistrerProduit(
     tva_emporter_pdm: produit.tvaEmporter,
     temps_preparation_minutes: produit.tempsPreparation,
     allergenes: produit.allergenes,
-    visible_marketplace: produit.visibleMarketplace,
-    actif: produit.actif,
+    // Mettre en ligne remet aussi le produit en vente : il est alors visible partout.
+    actif: produit.actif || publier,
+    ...(produit.miseEnLigne ? { visible_marketplace: publier } : {}),
     imprime_etiquette: produit.imprimeEtiquette,
     ...(image.chemin ? { image_chemin: image.chemin } : {}),
     ...(formData.get("retirerImage") === "on" && !image.chemin ? { image_chemin: null } : {}),
@@ -253,16 +277,23 @@ export async function enregistrerProduit(
       return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.", valeurs);
     }
     revalidatePath(cheminCatalogue(restaurant.slug), "layout");
-    return { ok: true, message: "Produit enregistré.", valeurs };
+    return {
+      ok: true,
+      message: await messageProduitEnregistre(restaurantId, produitId),
+      valeurs,
+    };
   }
 
   const { count } = await supabase
     .from("produits")
     .select("id", { count: "exact", head: true })
     .eq("restaurant_id", restaurantId);
-  const { error } = await supabase
-    .from("produits")
-    .insert({ restaurant_id: restaurantId, position: (count ?? 0) + 1, ...colonnes });
+  const { error } = await supabase.from("produits").insert({
+    restaurant_id: restaurantId,
+    position: (count ?? 0) + 1,
+    visible_marketplace: false,
+    ...colonnes,
+  });
   if (error)
     return erreurSimple("SERVICE_INDISPONIBLE", "Création impossible. Réessayez.", valeurs);
   revalidatePath(cheminCatalogue(restaurant.slug), "layout");

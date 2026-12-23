@@ -122,7 +122,8 @@ export function schemaProduit(devise: Devise) {
           .filter(Boolean)
           .slice(0, 20),
       ),
-    visibleMarketplace: caseCochee,
+    // « Mettre en ligne » publie, « Retirer » dépublie ; « Enregistrer » ne change rien (R5.14).
+    miseEnLigne: z.enum(["oui", "non"]).optional(),
     actif: caseCochee,
     imprimeEtiquette: caseCochee,
   });
