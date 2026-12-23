@@ -60,7 +60,7 @@ test.describe("compositions", () => {
     await creerDansEtape("Suppléments", "Bacon");
     const etapeSup = etape("Étape 2 : Suppléments");
     await etapeSup.getByLabel("Prix de Bacon").fill("300");
-    await etapeSup.getByLabel("NBRE SUP MAXI de Bacon").fill("2");
+    await etapeSup.getByLabel("NBRE SUP de Bacon").fill("2");
     await etapeSup.getByLabel("Prix Sup de Bacon").fill("300");
     await etapeSup.getByLabel("Prix Sup de Bacon").blur();
     await expect(etapeSup.getByText("Prix et quantités enregistrés.")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("compositions", () => {
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
-    await expect(page.getByLabel("NBRE SUP MAXI de Bacon")).toHaveValue("2");
+    await expect(page.getByLabel("NBRE SUP de Bacon")).toHaveValue("2");
     await expect(page.getByRole("button", { name: "Supprimer la variante Double" })).toBeVisible();
   });
 });
