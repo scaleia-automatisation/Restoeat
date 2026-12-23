@@ -87,7 +87,7 @@ Dès la suspension, automatique ou manuelle :
 ## 6. Ruptures et disponibilités
 
 - R6.1 On peut mettre en rupture un produit, une variante, un choix de composition ou un ingrédient.
-- R6.2 Durées proposées : 1 h, 3 h, durée personnalisée, jusqu'à la fermeture, une journée, plusieurs jours, jusqu'à réactivation manuelle.
+- R6.2 Durées proposées : 1 h, 3 h, durée personnalisée, jusqu'à la fin du service, jusqu'à demain matin, plusieurs jours, jusqu'à réactivation manuelle.
 - R6.3 La réactivation est automatique à l'échéance. Une réactivation manuelle reste possible à tout moment.
 - R6.4 Pendant une rupture, l'élément reste visible dans le catalogue de gestion, avec sa raison et la durée restante. Il est grisé et impossible à sélectionner sur la caisse, la marketplace et les QR codes.
 - R6.5 Un ingrédient en rupture rend indisponibles tous les produits et choix qui en dépendent. Un menu dont une étape obligatoire n'a plus aucun choix disponible devient indisponible.

@@ -20,8 +20,8 @@ export const MODES_HORAIRE = [
 export const DUREES_RUPTURE = [
   { valeur: "1h", libelle: "1 heure" },
   { valeur: "3h", libelle: "3 heures" },
-  { valeur: "fermeture", libelle: "Jusqu'à la fermeture" },
-  { valeur: "journee", libelle: "Toute la journée" },
+  { valeur: "fermeture", libelle: "Jusqu'à la fin du service" },
+  { valeur: "journee", libelle: "Jusqu'à demain matin" },
   { valeur: "jours", libelle: "Plusieurs jours" },
   { valeur: "personnalisee", libelle: "Jusqu'à une date précise" },
   { valeur: "manuelle", libelle: "Jusqu'à ce que je la remette en vente" },
