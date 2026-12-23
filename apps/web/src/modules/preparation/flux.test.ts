@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   colonnesPubliques,
   grouperParCommande,
+  libelleEcoule,
   lireFlux,
   minutesEcoulees,
   minutesRestantes,
   optionsParEtape,
+  pageEcran,
   type CommandeAffichee,
   type TacheEcran,
 } from "./flux";
@@ -20,6 +22,8 @@ function tache(id: string, commande: string, numero: number): TacheEcran {
     prenom_client: null,
     instructions_commande: null,
     commande_recue_le: "2026-12-08T10:00:00Z",
+    statut_paiement: "non_payee",
+    origine: "caisse",
     produit: "Burger",
     variante: null,
     instructions: null,
@@ -40,6 +44,7 @@ function affichee(numero: number, statut: CommandeAffichee["statut"], preteLe: s
     statut,
     mode: "emporter" as const,
     emplacement: null,
+    recue_le: "2026-12-08T10:00:00Z",
     prete_le: preteLe,
     estimee_le: null,
   };
@@ -56,6 +61,40 @@ describe("flux d'un écran", () => {
       [1, ["t1", "t3"]],
       [2, ["t2"]],
     ]);
+  });
+
+  it("montre 8 commandes par page et revient à la dernière page quand des commandes partent", () => {
+    const onze = Array.from({ length: 11 }, (_, rang) => rang + 1);
+    expect(pageEcran(onze, 0)).toEqual({
+      page: 0,
+      pages: 2,
+      visibles: [1, 2, 3, 4, 5, 6, 7, 8],
+      avant: 0,
+      apres: 3,
+    });
+    expect(pageEcran(onze, 1)).toMatchObject({ visibles: [9, 10, 11], avant: 8, apres: 0 });
+    expect(pageEcran(onze.slice(0, 8), 1)).toMatchObject({ page: 0, pages: 1, apres: 0 });
+    expect(pageEcran([], 3)).toMatchObject({ page: 0, pages: 1, visibles: [] });
+  });
+
+  it("range les étapes et les choix dans l'ordre de clic", () => {
+    expect(
+      optionsParEtape([
+        { etape: "Sauce", nom: "Mayo", quantite: 2 },
+        { etape: "Cuisson", nom: "À point", quantite: 1 },
+        { etape: "Sauce", nom: "Ketchup", quantite: 1 },
+      ]),
+    ).toEqual([
+      { etape: "Sauce", choix: "2 × Mayo, Ketchup" },
+      { etape: "Cuisson", choix: "À point" },
+    ]);
+  });
+
+  it("dit depuis combien de temps la commande est enregistrée", () => {
+    const maintenant = Date.parse("2026-12-08T10:00:30Z");
+    expect(libelleEcoule("2026-12-08T10:00:00Z", maintenant)).toBe("à l'instant");
+    expect(libelleEcoule("2026-12-08T09:55:00Z", maintenant)).toBe("il y a ~5 min");
+    expect(libelleEcoule("2026-12-08T08:55:00Z", maintenant)).toBe("il y a ~1 h 05");
   });
 
   it("compte les minutes écoulées sans valeur négative", () => {

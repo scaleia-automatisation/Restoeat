@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Badge, Bouton } from "@/components/ui";
-import { LIBELLES_MODE_ECRAN, minutesRestantes, type FluxEcran } from "../flux";
+import { LIBELLES_MODE_ECRAN, libelleEcoule, type FluxEcran } from "../flux";
 import { DetailCommande } from "./detail-commande";
 import { EnTeteEcran } from "./en-tete-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
@@ -78,6 +78,11 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.emplacement ? ` · ${commande.emplacement}` : ""}
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
+                      {commande.recue_le ? (
+                        <span className="block text-sm text-texte-doux">
+                          Enregistrée {libelleEcoule(commande.recue_le, maintenant)}
+                        </span>
+                      ) : null}
                       <span className="block text-sm font-medium underline">Voir le contenu</span>
                     </button>
                     <Bouton type="button" onClick={() => void remettre(commande.id)}>
@@ -93,33 +98,32 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
               En cuisine ({enCours.length})
             </h2>
             <ul className="flex flex-col gap-2" aria-label="Commandes en cuisine">
-              {enCours.map((commande) => {
-                const restantes = minutesRestantes(commande.estimee_le, maintenant);
-                return (
-                  <li key={commande.id} aria-label={`Commande ${commande.numero}`}>
-                    <button
-                      type="button"
-                      aria-haspopup="dialog"
-                      onClick={() => setOuverteId(commande.id)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 py-3 text-left transition hover:bg-surface-relief ${FOCUS}`}
-                    >
-                      <span className="min-w-0">
-                        <span className="font-semibold">n° {commande.numero}</span>
-                        <span className="ml-2 text-sm text-texte-doux">
-                          {LIBELLES_MODE_ECRAN[commande.mode]}
-                          {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-                          {commande.prenom ? ` · ${commande.prenom}` : ""}
-                        </span>
+              {enCours.map((commande) => (
+                <li key={commande.id} aria-label={`Commande ${commande.numero}`}>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => setOuverteId(commande.id)}
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 py-3 text-left transition hover:bg-surface-relief ${FOCUS}`}
+                  >
+                    <span className="min-w-0">
+                      <span className="font-semibold">n° {commande.numero}</span>
+                      <span className="ml-2 text-sm text-texte-doux">
+                        {LIBELLES_MODE_ECRAN[commande.mode]}
+                        {commande.emplacement ? ` · ${commande.emplacement}` : ""}
+                        {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
-                      <span className="flex shrink-0 items-center gap-2 text-sm">
-                        {restantes !== null ? <span>~{restantes} min</span> : null}
-                        <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>
-                        <ChevronRight className="size-4 text-texte-doux" aria-hidden />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2 text-sm">
+                      {commande.recue_le ? (
+                        <span>{libelleEcoule(commande.recue_le, maintenant)}</span>
+                      ) : null}
+                      <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>
+                      <ChevronRight className="size-4 text-texte-doux" aria-hidden />
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
           </section>
         </main>

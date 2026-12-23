@@ -95,6 +95,10 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
       "n° 1",
       { timeout: 20_000 },
     );
+    // Au comptoir : le temps passé depuis l'enregistrement, pas le temps restant.
+    await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
+      /à l'instant|il y a ~\d+ min/,
+    );
 
     // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.
     await comptoir.getByRole("button", { name: /n° 1/ }).click();
