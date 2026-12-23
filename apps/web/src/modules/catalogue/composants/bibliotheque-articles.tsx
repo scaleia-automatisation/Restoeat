@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
+import { Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import { ChampPhoto } from "@/components/formulaire/champ-photo";
 import {
@@ -18,10 +18,14 @@ import type { EtatFormulaire } from "@/lib/formulaire";
 import {
   ajouterAuGroupe,
   creerGroupe,
+  dupliquerArticle,
+  dupliquerGroupe,
   enregistrerArticle,
+  renommerGroupe,
   retirerDuGroupe,
   supprimerArticle,
   supprimerGroupe,
+  type ResultatCopie,
 } from "../articles";
 import type { Article, GroupeArticles } from "../requetes";
 import { CaseACocher } from "./case-a-cocher";
@@ -51,6 +55,8 @@ export function BibliothequeArticles({
   const [selection, setSelection] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
   const [modifie, setModifie] = useState<string | null>(null);
+  const [groupeModifie, setGroupeModifie] = useState<string | null>(null);
+  const [groupeAGarnir, setGroupeAGarnir] = useState<string | null>(null);
   const [retourArticles, setRetourArticles] = useState<EtatFormulaire>(null);
   const [retourGroupes, setRetourGroupes] = useState<EtatFormulaire>(null);
   const [enCours, demarrer] = useTransition();
@@ -63,6 +69,8 @@ export function BibliothequeArticles({
     article.nom.toLocaleLowerCase("fr").includes(filtre),
   );
   const enModification = modifie ? parId.get(modifie) : undefined;
+  const groupeEnModification = groupes.find((groupe) => groupe.id === groupeModifie);
+  const groupeOuvert = groupes.find((groupe) => groupe.id === groupeAGarnir);
 
   function lancer(
     action: () => Promise<EtatFormulaire>,
@@ -73,6 +81,19 @@ export function BibliothequeArticles({
       const resultat = await action();
       afficher(resultat);
       if (resultat?.ok) ensuite?.();
+    });
+  }
+
+  /** Duplique, puis ouvre la copie pour changer son nom. */
+  function dupliquer(
+    action: () => Promise<ResultatCopie>,
+    afficher: (etat: EtatFormulaire) => void,
+    ouvrir: (id: string) => void,
+  ) {
+    demarrer(async () => {
+      const { etat, id } = await action();
+      afficher(etat);
+      if (id) ouvrir(id);
     });
   }
 
@@ -88,7 +109,7 @@ export function BibliothequeArticles({
         <div className="mt-4 rounded-xl border border-bordure p-3">
           <FormulaireArticle
             nom="Nouvel article"
-            action={enregistrerArticle.bind(null, restaurantId, null)}
+            action={enregistrerArticle.bind(null, restaurantId, null, null)}
             libelleBouton="Créer l'article"
           />
         </div>
@@ -110,44 +131,38 @@ export function BibliothequeArticles({
           {visibles.map((article) => {
             const coche = choisis.includes(article.id);
             return (
-              <li
+              <TuileArticle
                 key={article.id}
-                className={cn(
-                  "relative overflow-hidden rounded-xl border",
-                  coche ? "border-marque ring-2 ring-marque" : "border-bordure",
-                )}
+                article={article}
+                coche={coche}
+                onBasculer={() =>
+                  setSelection(
+                    coche ? choisis.filter((id) => id !== article.id) : [...choisis, article.id],
+                  )
+                }
               >
-                <label className="relative flex h-full cursor-pointer flex-col has-focus-visible:ring-4 has-focus-visible:ring-focus">
-                  <input
-                    type="checkbox"
-                    className="absolute inset-0 size-full cursor-pointer opacity-0"
-                    aria-label={article.nom}
-                    checked={coche}
-                    onChange={() =>
-                      setSelection(
-                        coche
-                          ? choisis.filter((id) => id !== article.id)
-                          : [...choisis, article.id],
+                <div className="flex justify-end px-0.5 pb-0.5">
+                  <BoutonIcone
+                    libelle={`Dupliquer l'article ${article.nom}`}
+                    disabled={enCours}
+                    onClick={() =>
+                      dupliquer(
+                        () => dupliquerArticle(restaurantId, article.id),
+                        setRetourArticles,
+                        setModifie,
                       )
                     }
-                  />
-                  <VignetteArticle image={article.image} className="h-24 w-full" />
-                  <span className="break-words p-2 pr-10 text-sm font-medium">{article.nom}</span>
-                </label>
-                {coche ? (
-                  <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-marque p-1 text-sur-marque">
-                    <Check className="size-4" aria-hidden />
-                  </span>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setModifie(article.id)}
-                  aria-label={`Modifier l'article ${article.nom}`}
-                  className="absolute bottom-0.5 right-0.5 flex size-9 items-center justify-center rounded-lg text-texte-doux hover:bg-surface-relief"
-                >
-                  <Pencil className="size-4" aria-hidden />
-                </button>
-              </li>
+                  >
+                    <Copy className="size-4" aria-hidden />
+                  </BoutonIcone>
+                  <BoutonIcone
+                    libelle={`Modifier l'article ${article.nom}`}
+                    onClick={() => setModifie(article.id)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </BoutonIcone>
+                </div>
+              </TuileArticle>
             );
           })}
         </ul>
@@ -231,23 +246,41 @@ export function BibliothequeArticles({
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{groupe.nom}</h3>
-                <button
-                  type="button"
-                  disabled={enCours}
-                  onClick={() =>
-                    lancer(() => supprimerGroupe(restaurantId, groupe.id), setRetourGroupes)
-                  }
-                  aria-label={`Supprimer le groupe ${groupe.nom}`}
-                  title="Supprimer le groupe (ses articles restent)"
-                  className="flex size-9 items-center justify-center rounded-lg text-texte-doux hover:bg-surface-relief hover:text-danger"
-                >
-                  <Trash2 className="size-4" aria-hidden />
-                </button>
+                <div className="flex shrink-0">
+                  <BoutonIcone
+                    libelle={`Modifier le groupe ${groupe.nom}`}
+                    onClick={() => setGroupeModifie(groupe.id)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </BoutonIcone>
+                  <BoutonIcone
+                    libelle={`Dupliquer le groupe ${groupe.nom}`}
+                    disabled={enCours}
+                    onClick={() =>
+                      dupliquer(
+                        () => dupliquerGroupe(restaurantId, groupe.id),
+                        setRetourGroupes,
+                        setGroupeModifie,
+                      )
+                    }
+                  >
+                    <Copy className="size-4" aria-hidden />
+                  </BoutonIcone>
+                  <BoutonIcone
+                    libelle={`Supprimer le groupe ${groupe.nom}`}
+                    titre="Supprimer le groupe (ses articles restent)"
+                    disabled={enCours}
+                    className="hover:text-danger"
+                    onClick={() =>
+                      lancer(() => supprimerGroupe(restaurantId, groupe.id), setRetourGroupes)
+                    }
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </BoutonIcone>
+                </div>
               </div>
               {groupe.articles.length === 0 ? (
-                <p className="text-sm text-texte-doux">
-                  Groupe vide : cochez des articles plus haut, puis « Ajouter au groupe ».
-                </p>
+                <p className="text-sm text-texte-doux">Groupe vide : ajoutez-y des articles.</p>
               ) : (
                 <ul className="flex flex-wrap gap-2">
                   {groupe.articles.map((id) => {
@@ -279,6 +312,17 @@ export function BibliothequeArticles({
                   })}
                 </ul>
               )}
+              <div>
+                <Bouton
+                  variante="secondaire"
+                  taille="petite"
+                  aria-label={`Ajouter un article au groupe ${groupe.nom}`}
+                  onClick={() => setGroupeAGarnir(groupe.id)}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Ajouter un article
+                </Bouton>
+              </div>
               {cible && groupe.articles.length > 0 ? (
                 <Destination
                   libelle="Étape"
@@ -303,7 +347,7 @@ export function BibliothequeArticles({
               key={enModification.id}
               nom="Article"
               article={enModification}
-              action={enregistrerArticle.bind(null, restaurantId, enModification.id)}
+              action={enregistrerArticle.bind(null, restaurantId, enModification.id, null)}
               libelleBouton="Enregistrer"
               onEnregistre={() => setModifie(null)}
             />
@@ -329,7 +373,224 @@ export function BibliothequeArticles({
           </div>
         </Modale>
       ) : null}
+
+      {groupeEnModification ? (
+        <Modale ouverte titre="Modifier le groupe" onFermer={() => setGroupeModifie(null)}>
+          <FormulaireGroupe
+            key={groupeEnModification.id}
+            nom={groupeEnModification.nom}
+            action={renommerGroupe.bind(null, restaurantId, groupeEnModification.id)}
+            onEnregistre={(etat) => {
+              setRetourGroupes(etat);
+              setGroupeModifie(null);
+            }}
+          />
+          <p className="mt-3 text-sm text-texte-doux">
+            Pour changer ses articles, utilisez « Ajouter un article » ou la croix de chaque article
+            sur le groupe.
+          </p>
+        </Modale>
+      ) : null}
+
+      {groupeOuvert ? (
+        <Modale
+          ouverte
+          titre={`Ajouter à « ${groupeOuvert.nom} »`}
+          onFermer={() => setGroupeAGarnir(null)}
+        >
+          <AjoutAuGroupe
+            restaurantId={restaurantId}
+            groupe={groupeOuvert}
+            articles={articles}
+            onAjoute={(etat) => {
+              setRetourGroupes(etat);
+              setGroupeAGarnir(null);
+            }}
+          />
+        </Modale>
+      ) : null}
     </>
+  );
+}
+
+/** Article en vignette à cocher ; les boutons éventuels passent sous son nom. */
+function TuileArticle({
+  article,
+  coche,
+  onBasculer,
+  children,
+}: {
+  article: Article;
+  coche: boolean;
+  onBasculer: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        "relative flex flex-col overflow-hidden rounded-xl border",
+        coche ? "border-marque ring-2 ring-marque" : "border-bordure",
+      )}
+    >
+      <label className="relative flex flex-1 cursor-pointer flex-col has-focus-visible:ring-4 has-focus-visible:ring-focus">
+        <input
+          type="checkbox"
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
+          aria-label={article.nom}
+          checked={coche}
+          onChange={onBasculer}
+        />
+        <VignetteArticle image={article.image} className="h-24 w-full" />
+        <span className="break-words p-2 text-sm font-medium">{article.nom}</span>
+      </label>
+      {coche ? (
+        <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-marque p-1 text-sur-marque">
+          <Check className="size-4" aria-hidden />
+        </span>
+      ) : null}
+      {children}
+    </li>
+  );
+}
+
+function BoutonIcone({
+  libelle,
+  titre,
+  className,
+  children,
+  ...props
+}: {
+  libelle: string;
+  /** Infobulle, si elle en dit plus que le libellé. */
+  titre?: string;
+  className?: string;
+  children: ReactNode;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={libelle}
+      title={titre ?? libelle}
+      className={cn(
+        "flex size-9 items-center justify-center rounded-lg text-texte-doux hover:bg-surface-relief disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Contenu de « Ajouter un article » : cocher des articles existants, ou en créer un. */
+function AjoutAuGroupe({
+  restaurantId,
+  groupe,
+  articles,
+  onAjoute,
+}: {
+  restaurantId: string;
+  groupe: GroupeArticles;
+  articles: Article[];
+  onAjoute: (etat: EtatFormulaire) => void;
+}) {
+  const [coches, setCoches] = useState<string[]>([]);
+  const [retour, setRetour] = useState<EtatFormulaire>(null);
+  const [enCours, demarrer] = useTransition();
+  const disponibles = articles.filter((article) => !groupe.articles.includes(article.id));
+
+  function ajouter() {
+    demarrer(async () => {
+      const etat = await ajouterAuGroupe(restaurantId, groupe.id, coches);
+      if (etat?.ok) onAjoute(etat);
+      else setRetour(etat);
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {disponibles.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-label="Articles existants">
+          <h3 className="font-semibold">Choisir parmi vos articles</h3>
+          <ul className="grid max-h-72 grid-cols-2 gap-3 overflow-y-auto p-0.5 sm:grid-cols-3">
+            {disponibles.map((article) => {
+              const coche = coches.includes(article.id);
+              return (
+                <TuileArticle
+                  key={article.id}
+                  article={article}
+                  coche={coche}
+                  onBasculer={() =>
+                    setCoches(
+                      coche ? coches.filter((id) => id !== article.id) : [...coches, article.id],
+                    )
+                  }
+                />
+              );
+            })}
+          </ul>
+          <RetourFormulaire etat={retour} />
+          <div>
+            <Bouton enCours={enCours} disabled={coches.length === 0} onClick={ajouter}>
+              Ajouter au groupe{coches.length > 0 ? ` (${coches.length})` : ""}
+            </Bouton>
+          </div>
+        </section>
+      ) : null}
+      <section
+        className={cn(
+          "flex flex-col gap-3",
+          disponibles.length > 0 && "border-t border-bordure pt-4",
+        )}
+        aria-label="Créer un article"
+      >
+        <h3 className="font-semibold">Créer un nouvel article</h3>
+        <FormulaireArticle
+          nom="Nouvel article du groupe"
+          action={enregistrerArticle.bind(null, restaurantId, null, groupe.id)}
+          libelleBouton="Créer et ajouter au groupe"
+          onEnregistre={onAjoute}
+        />
+      </section>
+    </div>
+  );
+}
+
+function FormulaireGroupe({
+  nom,
+  action: actionServeur,
+  onEnregistre,
+}: {
+  nom: string;
+  action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
+  onEnregistre: (etat: EtatFormulaire) => void;
+}) {
+  const [etat, action, enCours] = useActionState(
+    async (precedent: EtatFormulaire, formData: FormData) => {
+      const resultat = await actionServeur(precedent, formData);
+      if (resultat?.ok) onEnregistre(resultat);
+      return resultat;
+    },
+    null,
+  );
+  const saisies = etat && !etat.ok ? etat.valeurs : undefined;
+  return (
+    <form action={action} noValidate aria-label="Groupe" className="flex flex-col gap-3">
+      <RetourFormulaire etat={etat} />
+      <Champ
+        libelle="Nom du groupe"
+        name="nom"
+        defaultValue={saisies?.nom ?? nom}
+        erreur={erreurChamp(etat, "nom")}
+      />
+      <div>
+        <Bouton type="submit" enCours={enCours}>
+          Enregistrer
+        </Bouton>
+      </div>
+    </form>
   );
 }
 
@@ -381,12 +642,12 @@ function FormulaireArticle({
   article?: Article;
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   libelleBouton: string;
-  onEnregistre?: () => void;
+  onEnregistre?: (etat: EtatFormulaire) => void;
 }) {
   const [etat, action, enCours] = useActionState(
     async (precedent: EtatFormulaire, formData: FormData) => {
       const resultat = await actionServeur(precedent, formData);
-      if (resultat?.ok) onEnregistre?.();
+      if (resultat?.ok) onEnregistre?.(resultat);
       return resultat;
     },
     null,
