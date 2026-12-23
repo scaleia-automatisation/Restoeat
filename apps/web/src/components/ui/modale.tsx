@@ -7,6 +7,8 @@ import { cn } from "@/lib/cn";
 export interface ModaleProps {
   ouverte: boolean;
   titre: string;
+  /** Reste visible sous le titre pendant que le contenu défile. */
+  sousTitre?: ReactNode;
   onFermer: () => void;
   children: ReactNode;
   actions?: ReactNode;
@@ -21,6 +23,7 @@ export interface ModaleProps {
 export function Modale({
   ouverte,
   titre,
+  sousTitre,
   onFermer,
   children,
   actions,
@@ -50,9 +53,12 @@ export function Modale({
       )}
     >
       <div className="flex items-start justify-between gap-4 border-b border-bordure px-5 py-4">
-        <h2 id="titre-modale" className="text-lg font-semibold">
-          {titre}
-        </h2>
+        <div className="min-w-0 flex-1">
+          <h2 id="titre-modale" className="text-lg font-semibold">
+            {titre}
+          </h2>
+          {sousTitre}
+        </div>
         <button
           type="button"
           onClick={onFermer}

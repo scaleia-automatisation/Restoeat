@@ -79,6 +79,8 @@ test.describe("marketplace : panier et click & collect", () => {
     await client.getByRole("link", { name: /Thiéboudienne/ }).click();
     await client.getByRole("button", { name: "Choisir et ajouter au panier" }).click();
     const fenetre = client.getByRole("dialog");
+    // Une seule étape tient sur un seul écran, avec « Retour ».
+    await expect(fenetre.getByRole("button", { name: "Retour" })).toBeVisible();
     await fenetre.getByRole("button", { name: /^Ajouter au panier/ }).click();
     await expect(fenetre.getByText("« Riz » : faites un choix.")).toBeVisible();
     await fenetre.getByLabel("Riz blanc").check();

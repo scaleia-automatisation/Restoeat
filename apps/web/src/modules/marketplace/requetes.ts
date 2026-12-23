@@ -155,6 +155,7 @@ export interface DetailProduit {
   id: string;
   nom: string;
   description: string | null;
+  composition: string | null;
   prix: number;
   image: string | null;
   allergenes: string[];
@@ -335,6 +336,7 @@ export function produitPourComposition(detail: DetailProduit) {
   return {
     id: detail.id,
     nom: detail.nom,
+    composition: detail.composition,
     prix: detail.prix,
     categorieId: null,
     disponible: detail.disponible,

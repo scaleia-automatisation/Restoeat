@@ -43,6 +43,7 @@ export default async function PageNouveauProduit({
           initial={{
             nom: "",
             description: "",
+            composition: "",
             categorieId: "",
             prix: "",
             tvaSurPlace: taux,

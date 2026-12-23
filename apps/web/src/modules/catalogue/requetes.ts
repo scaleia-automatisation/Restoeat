@@ -17,6 +17,7 @@ export interface Produit {
   categorieId: string | null;
   nom: string;
   description: string | null;
+  composition: string | null;
   prix: number;
   tvaSurPlace: number;
   tvaEmporter: number;
@@ -49,13 +50,14 @@ export const categoriesRestaurant = cache(async (restaurantId: string): Promise<
 });
 
 const COLONNES_PRODUIT =
-  "id, categorie_id, nom, description, prix, tva_sur_place_pdm, tva_emporter_pdm, image_chemin, temps_preparation_minutes, visible_marketplace, actif, imprime_etiquette, allergenes, position";
+  "id, categorie_id, nom, description, composition, prix, tva_sur_place_pdm, tva_emporter_pdm, image_chemin, temps_preparation_minutes, visible_marketplace, actif, imprime_etiquette, allergenes, position";
 
 interface LigneProduit {
   id: string;
   categorie_id: string | null;
   nom: string;
   description: string | null;
+  composition: string | null;
   prix: number;
   tva_sur_place_pdm: number;
   tva_emporter_pdm: number;
@@ -74,6 +76,7 @@ function versProduit(ligne: LigneProduit): Produit {
     categorieId: ligne.categorie_id,
     nom: ligne.nom,
     description: ligne.description,
+    composition: ligne.composition,
     prix: ligne.prix,
     tvaSurPlace: ligne.tva_sur_place_pdm,
     tvaEmporter: ligne.tva_emporter_pdm,

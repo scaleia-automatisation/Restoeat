@@ -76,6 +76,7 @@ export function schemaProduit(devise: Devise) {
   return z.object({
     nom: z.string().trim().min(1, "Le nom est obligatoire.").max(120, "120 caractères au maximum."),
     description: texteFacultatif(1000),
+    composition: texteFacultatif(500),
     categorieId: z
       .string()
       .trim()

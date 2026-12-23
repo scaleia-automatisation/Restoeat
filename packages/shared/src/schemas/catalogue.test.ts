@@ -10,6 +10,7 @@ import {
 const base = {
   nom: "Thiéboudienne",
   description: "",
+  composition: "",
   categorieId: "",
   prix: "3 500",
   tvaSurPlace: "18",
@@ -40,6 +41,7 @@ describe("catalogue", () => {
     const produit = schemaProduit("XOF").parse(base);
     expect(produit.prix).toBe(3500);
     expect(produit.categorieId).toBeNull();
+    expect(produit.composition).toBeNull();
     expect(produit.allergenes).toEqual(["poisson", "arachide"]);
     expect(produit.actif).toBe(true);
     expect(produit.visibleMarketplace).toBe(false);

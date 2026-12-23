@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Pencil } from "lucide-react";
 import {
   formaterMontantDeuxDecimales,
   minimumEtape,
@@ -216,29 +216,38 @@ export function ComposerProduit({
     </div>
   );
 
-  const passer =
-    etapeCourante !== undefined &&
-    minimumEtape(etapeCourante) === 0 &&
-    choisisDe(etapeCourante, selection).length === 0;
-
   return (
     <Modale
       ouverte
       titre={produit.nom}
+      sousTitre={
+        produit.composition ? (
+          <div
+            role="group"
+            aria-label="Composition"
+            className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
+          >
+            <p className="text-xs font-semibold">Composition</p>
+            <p className="whitespace-pre-line break-words text-sm text-texte-doux">
+              {produit.composition}
+            </p>
+          </div>
+        ) : null
+      }
       taille={parEtapes ? "borne" : "normale"}
       onFermer={onFermer}
       actions={
-        <div className="flex w-full items-center gap-3">
-          {parEtapes && ecran > 0 ? (
+        <div className="flex w-full flex-wrap items-center gap-3">
+          {titres.length > 0 ? (
             <Bouton
               variante="secondaire"
-              taille="grande"
-              onClick={() => setEcran(ecran - 1)}
-              aria-label="Étape précédente"
-              className="px-4"
+              taille={parEtapes ? "grande" : "normale"}
+              // À la première étape, « Retour » ramène à la carte.
+              onClick={() => (ecran > 0 ? setEcran(ecran - 1) : onFermer())}
+              className={cn("px-4 sm:px-6", !surRecapitulatif && "flex-1 sm:flex-none")}
             >
-              <ChevronLeft className="size-5" aria-hidden />
-              <span className="hidden sm:inline">Précédent</span>
+              <ArrowLeft className="size-5" aria-hidden />
+              Retour
             </Bouton>
           ) : null}
           {surRecapitulatif ? (
@@ -250,15 +259,15 @@ export function ComposerProduit({
             </Bouton>
           ) : (
             <>
-              <p className="min-w-0 flex-1 leading-tight">
-                <span className="block text-xs text-texte-doux">Votre prix</span>
+              <p className="-order-1 flex w-full items-baseline justify-between leading-tight sm:order-none sm:block sm:w-auto sm:flex-1">
+                <span className="text-xs text-texte-doux sm:block">Votre prix</span>
                 <span className="text-lg font-bold" data-testid="prix-composition">
                   {montant(prix)}
                 </span>
               </p>
-              <Bouton taille="grande" onClick={avancer}>
-                {passer ? "Passer" : "Suivant"}
-                <ChevronRight className="size-5" aria-hidden />
+              <Bouton taille="grande" onClick={avancer} className="flex-1 sm:flex-none">
+                Suivant
+                <ArrowRight className="size-5" aria-hidden />
               </Bouton>
             </>
           )}

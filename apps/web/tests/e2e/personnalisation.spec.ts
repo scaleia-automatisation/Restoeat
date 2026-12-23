@@ -75,6 +75,19 @@ test.describe("personnalisation des produits", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/catalogue/produits/${burger!.id}`);
+    // La composition est facultative ; le client la lit sous le nom du produit.
+    await page.getByLabel("Composition", { exact: true }).fill("Steak, cheddar, salade");
+    await page.getByRole("button", { name: "Enregistrer le produit" }).click();
+    await expect
+      .poll(async () => {
+        const { data } = await admin
+          .from("produits")
+          .select("composition")
+          .eq("id", burger!.id)
+          .single();
+        return data?.composition;
+      })
+      .toBe("Steak, cheddar, salade");
     const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
     for (const [titre, minimum, maximum] of [
       ["Choisis ta base", "1", "1"],
@@ -280,8 +293,11 @@ test.describe("personnalisation des produits", () => {
     await client.getByRole("button", { name: "Composer Burger maison" }).click();
     const parcours = client.getByRole("dialog", { name: "Burger maison" });
     await expect(parcours.getByText("Étape 1 sur 3")).toBeVisible();
+    await expect(parcours.getByRole("group", { name: "Composition" })).toContainText(
+      "Steak, cheddar, salade",
+    );
     await parcours.getByLabel("Pain noir").check();
-    await parcours.getByRole("button", { name: "Fermer" }).click();
+    await parcours.getByRole("button", { name: "Retour" }).click();
     await expect(parcours).toBeHidden();
     await client.getByRole("link", { name: "Commencer ma commande" }).click();
     await expect(client).toHaveURL(/\/commander$/);
@@ -300,12 +316,17 @@ test.describe("personnalisation des produits", () => {
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s150,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByText("Étape 2 sur 3")).toBeVisible();
+    // « Retour » garde les choix déjà faits.
+    await borne.getByRole("button", { name: "Retour" }).click();
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
+    await expect(borne.getByRole("radio", { name: /Pain rouge/ })).toBeChecked();
+    await borne.getByRole("button", { name: "Suivant" }).click();
     await borne.getByLabel("Poulet").check();
     await borne.getByRole("button", { name: "Plus de Poulet" }).click();
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByRole("checkbox", { name: /Harissa \+ 100,00\sFCFA/ })).toBeVisible();
-    await borne.getByRole("button", { name: "Passer" }).click();
+    await borne.getByRole("button", { name: "Suivant" }).click();
     const recapitulatif = borne.getByRole("region", { name: "Récapitulatif" });
     await expect(recapitulatif).toContainText("Pain rouge");
     await expect(recapitulatif).toContainText("2 × Poulet");
@@ -332,12 +353,13 @@ test.describe("personnalisation des produits", () => {
     await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
     await page.getByRole("button", { name: "Ajouter Burger maison" }).click();
     const caisse = page.getByRole("dialog", { name: "Burger maison" });
+    await expect(caisse.getByRole("group", { name: "Composition" })).toBeVisible();
     await caisse.getByLabel("Pain noir").check();
     await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByLabel("Poulet").check();
     await caisse.getByRole("button", { name: "Plus de Poulet" }).click();
     await caisse.getByRole("button", { name: "Suivant" }).click();
-    await caisse.getByRole("button", { name: "Passer" }).click();
+    await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByRole("button", { name: /^Ajouter au panier/ }).click();
     await page.getByRole("button", { name: "Valider la commande" }).click();
     await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();
