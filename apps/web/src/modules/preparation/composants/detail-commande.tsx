@@ -38,10 +38,13 @@ export function DetailCommande({
     if (!commandeId) return;
     let annule = false;
     void (async () => {
-      const { data, error } = await supabase.rpc("contenu_commande_ecran", {
+      let { data, error } = await supabase.rpc("contenu_commande_ecran", {
         commande: commandeId,
         ecran: ecranId,
       });
+      if (error?.code === "PGRST202") {
+        ({ data, error } = await lireSansFonction(supabase, commandeId));
+      }
       if (annule) return;
       if (error || !data) {
         setErreurPour(commandeId);
@@ -112,6 +115,32 @@ export function DetailCommande({
       ) : null}
     </Modale>
   );
+}
+
+/**
+ * APERÇU LOCAL SEULEMENT, à ne pas fusionner : tant que contenu_commande_ecran n'est pas dans
+ * la base, l'employé connecté lit la commande avec ses propres droits (RLS).
+ */
+async function lireSansFonction(supabase: SupabaseClient, commandeId: string) {
+  const { data, error } = await supabase
+    .from("commandes")
+    .select(
+      "id, recue_le:validee_le, programmee_pour, instructions, restaurants(fuseau_horaire), lignes_commande(id, quantite, produit:nom_produit, variante:nom_variante, instructions, statut, position, options:options_lignes_commande(etape:etape_titre, nom:nom_choix, quantite))",
+    )
+    .eq("id", commandeId)
+    .order("position", { referencedTable: "lignes_commande" })
+    .single();
+  if (error) return { data: null, error };
+  const { restaurants, lignes_commande, ...reste } = data;
+  const restaurant = restaurants as unknown as { fuseau_horaire: string };
+  return {
+    data: {
+      ...reste,
+      fuseau: restaurant.fuseau_horaire,
+      lignes: lignes_commande.filter((ligne) => ligne.statut !== "annulee"),
+    },
+    error: null,
+  };
 }
 
 function Contenu({ contenu }: { contenu: ContenuCommande }) {
