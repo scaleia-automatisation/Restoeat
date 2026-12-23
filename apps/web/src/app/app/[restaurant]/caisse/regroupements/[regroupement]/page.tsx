@@ -33,12 +33,6 @@ export default async function PageRegroupement({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="text-2xl font-bold">Paiement groupé</h1>
       <Carte>
         <TitreCarte>Commandes regroupées</TitreCarte>

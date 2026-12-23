@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import QRCode from "qrcode";
 import { Carte, DescriptionCarte } from "@/components/ui";
 import { lireEnvPublic } from "@/lib/env";
@@ -36,15 +35,7 @@ export default async function PageQrCodes({ params }: { params: Promise<{ restau
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div>
-          <Link
-            href={`/app/${slug}/tables`}
-            className="text-sm font-medium text-marque hover:underline"
-          >
-            ← Tables et chevalets
-          </Link>
-          <h1 className="text-2xl font-bold">QR codes des tables</h1>
-        </div>
+        <h1 className="text-2xl font-bold">QR codes des tables</h1>
         {codes.length > 0 ? <BoutonImprimer libelle="Imprimer les QR codes" /> : null}
       </div>
       <Carte className="print:hidden">

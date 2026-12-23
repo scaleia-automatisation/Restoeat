@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formaterMontant, formaterTaux } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { decalerJour } from "@/lib/dates";
@@ -33,12 +32,6 @@ export default async function PageClotures({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="text-2xl font-bold">Clôtures de caisse</h1>
       <Carte>
         <TitreCarte>Clôturer une journée terminée</TitreCarte>

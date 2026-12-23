@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BarreNavigation } from "@/components/navigation/boutons-navigation";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
 import { fermerAccesSupport } from "@/modules/admin/actions";
@@ -98,6 +99,14 @@ export default async function MiseEnPageRestaurant({
         <NavigationRestaurant slug={restaurant.slug} entrees={entreesVisibles(permissions)} />
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6">
+        <BarreNavigation
+          base={`/app/${restaurant.slug}`}
+          tableauDeBord={
+            permissions.includes("tableau_de_bord.voir")
+              ? `/app/${restaurant.slug}/tableau-de-bord`
+              : null
+          }
+        />
         {support ? (
           <div
             role="status"

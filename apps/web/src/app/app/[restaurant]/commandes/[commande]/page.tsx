@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
@@ -73,12 +72,6 @@ export default async function PageCommande({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/commandes`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Commandes
-      </Link>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Commande n° {commande.numero}</h1>
         <Badge ton={TONS_STATUTS[commande.statut]}>{LIBELLES_STATUTS[commande.statut]}</Badge>

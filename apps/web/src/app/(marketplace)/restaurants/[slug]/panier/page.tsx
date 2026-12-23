@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Alerte } from "@/components/ui";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { formaterDateHeure } from "@/lib/dates";
@@ -56,12 +56,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
 
   return (
     <>
-      <Link
-        href={`/restaurants/${slug}`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← {restaurant.nom}
-      </Link>
+      <BoutonRetour repli={`/restaurants/${slug}`} className="self-start" />
       <h1 className="text-2xl font-bold">Ma commande chez {restaurant.nom}</h1>
       {qr?.commande_possible ? (
         <PanierEnLigne

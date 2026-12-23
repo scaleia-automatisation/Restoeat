@@ -133,6 +133,9 @@ test.describe("postes et écrans de préparation", () => {
     await appareil.getByRole("button", { name: "Appairer cet écran" }).click();
     await expect(appareil).toHaveURL(/\/ecran$/);
     await expect(appareil.getByRole("heading", { name: "Bar", exact: true })).toBeVisible();
+    // La tablette appairée n'a accès qu'à son écran : aucun bouton pour en sortir.
+    await expect(appareil.getByRole("button", { name: "Retour" })).toHaveCount(0);
+    await expect(appareil.getByRole("link", { name: "Tableau de bord" })).toHaveCount(0);
     const carteBar = appareil.getByRole("listitem", { name: "Commande 1" });
     await expect(carteBar).toContainText("1 × Soda");
     await expect(carteBar).not.toContainText("Burger");

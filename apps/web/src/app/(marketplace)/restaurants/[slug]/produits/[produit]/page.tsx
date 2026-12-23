@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant } from "@restoeat/shared";
+import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutProduit } from "@/modules/marketplace/composants/ajout-produit";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
@@ -38,12 +38,7 @@ export default async function PageProduit({ params }: { params: Parametres }) {
 
   return (
     <>
-      <Link
-        href={`/restaurants/${slug}`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← {donnees.restaurant.nom}
-      </Link>
+      <BoutonRetour repli={`/restaurants/${slug}`} className="self-start" />
       <div className="grid gap-6 md:grid-cols-2">
         <div className="overflow-hidden rounded-2xl bg-surface-relief">
           <ImagePublique

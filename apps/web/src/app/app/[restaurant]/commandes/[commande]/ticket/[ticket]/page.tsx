@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant, formaterTaux } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
@@ -36,13 +35,7 @@ export default async function PageTicket({
 
   return (
     <>
-      <div className="flex items-center justify-between print:hidden">
-        <Link
-          href={`/app/${slug}/commandes/${commandeId}`}
-          className="text-sm font-medium text-marque hover:underline"
-        >
-          ← Commande
-        </Link>
+      <div className="flex justify-end print:hidden">
         <BoutonImprimer />
       </div>
       {imprimantes.length > 0 ? (

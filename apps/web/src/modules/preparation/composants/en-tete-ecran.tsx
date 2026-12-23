@@ -1,10 +1,12 @@
 "use client";
 
+import { useContext } from "react";
 import { Flame, Maximize, Wifi, WifiOff } from "lucide-react";
 import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { BoutonsDeSortie } from "./navigation-ecran";
 
-/** Bandeau commun aux écrans : nom, mode rush, indicateur de connexion, plein écran. */
+/** Bandeau commun aux écrans : boutons de sortie, nom, mode rush, indicateur de connexion, plein écran. */
 export function EnTeteEcran({
   nom,
   enLigne,
@@ -16,6 +18,7 @@ export function EnTeteEcran({
   rushJusquAu?: string | null;
   className?: string;
 }) {
+  const navigation = useContext(BoutonsDeSortie);
   return (
     <header
       className={cn(
@@ -23,7 +26,10 @@ export function EnTeteEcran({
         className,
       )}
     >
-      <h1 className="text-xl font-bold">{nom}</h1>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {navigation}
+        <h1 className="text-xl font-bold">{nom}</h1>
+      </div>
       <div className="flex items-center gap-3">
         {rushJusquAu ? (
           <span className="flex items-center gap-1.5 rounded-full bg-alerte-doux px-3 py-1 text-sm font-medium text-alerte">

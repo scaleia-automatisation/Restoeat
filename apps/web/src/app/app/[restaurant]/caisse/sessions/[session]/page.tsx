@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant } from "@restoeat/shared";
 import {
@@ -45,12 +44,6 @@ export default async function PageSessionCaisse({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="flex items-center gap-2 text-2xl font-bold">
         {caisse?.nom ?? "Caisse"}
         {session.fermee_le ? <Badge>Clôturée</Badge> : <Badge ton="succes">Ouverte</Badge>}

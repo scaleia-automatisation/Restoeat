@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formaterMontant } from "@restoeat/shared";
+import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Badge, Carte, DescriptionCarte } from "@/components/ui";
 import { formaterDateHeure } from "@/lib/dates";
 import { exigerUtilisateur } from "@/lib/auth/utilisateur";
@@ -23,10 +24,8 @@ export default async function PageMesCommandes() {
   return (
     <>
       <div>
-        <Link href="/compte" className="text-sm font-medium text-marque hover:underline">
-          ← Mon compte
-        </Link>
-        <h1 className="text-2xl font-bold">Mes commandes</h1>
+        <BoutonRetour repli="/compte" />
+        <h1 className="mt-4 text-2xl font-bold">Mes commandes</h1>
         <p className="mt-1 text-texte-doux">
           Les commandes passées sur Eatresto en étant connecté, en ligne ou depuis une table.
         </p>
