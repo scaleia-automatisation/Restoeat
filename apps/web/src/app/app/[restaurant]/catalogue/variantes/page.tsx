@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DEVISES, formaterMontant } from "@restoeat/shared";
-import { Alerte, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Alerte, Carte, DescriptionCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import {
   ajouterVariante,
@@ -12,6 +12,7 @@ import {
 import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import { LigneVariante } from "@/modules/catalogue/composants/ligne-variante";
+import { TitreBloc } from "@/modules/catalogue/composants/titre-bloc";
 import { produitsAvecVariantes } from "@/modules/catalogue/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -45,7 +46,7 @@ export default async function PageVariantes({
       <EnTeteCatalogue slug={slug} actif="variantes" />
       {active ? (
         <Carte role="region" aria-label="Variantes">
-          <TitreCarte>Variantes</TitreCarte>
+          <TitreBloc>Variantes</TitreBloc>
           <DescriptionCarte>
             Petit, grand, double… Chaque variante a son propre prix, qui remplace celui du produit.
           </DescriptionCarte>
