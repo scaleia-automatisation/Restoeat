@@ -97,6 +97,32 @@ export async function modifierCategorie(
   return { ok: true, message: "Catégorie enregistrée.", valeurs };
 }
 
+/** Remplace l'image d'une catégorie, ou la retire quand aucun fichier n'est envoyé. */
+export async function modifierImageCategorie(
+  restaurantId: string,
+  categorieId: string,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS);
+
+  const image = await envoyerImage(restaurantId, formData.get("image"), "categories");
+  if ("erreur" in image) return erreurSimple("DONNEES_INVALIDES", image.erreur);
+
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ image_chemin: image.chemin })
+    .eq("id", categorieId)
+    .eq("restaurant_id", restaurantId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  }
+  revalidatePath(cheminCatalogue(restaurant.slug));
+  return { ok: true };
+}
+
 export async function supprimerCategorie(
   restaurantId: string,
   categorieId: string,
