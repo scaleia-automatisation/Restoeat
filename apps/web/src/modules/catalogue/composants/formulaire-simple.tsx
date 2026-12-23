@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ, ChampCouleur, ChampMotDePasse, Selection } from "@/components/ui";
+import type { Devise } from "@restoeat/shared";
+import { Bouton, Champ, ChampCouleur, ChampMontant, ChampMotDePasse, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
@@ -13,6 +14,8 @@ export type ChampSimple =
       libelle: string;
       aide?: string;
       inputMode?: "numeric" | "decimal";
+      /** Champ de prix dans cette devise : les centimes se complètent seuls. */
+      montant?: Devise;
       defaut?: string;
       /** Saisie masquée (code employé) : jamais réaffichée après une erreur. */
       secret?: boolean;
@@ -100,7 +103,10 @@ export function FormulaireSimple({
             );
           }
           return (
-            <div key={champ.name} className={champ.inputMode ? "w-32" : "min-w-40 flex-1"}>
+            <div
+              key={champ.name}
+              className={champ.inputMode || champ.montant ? "w-32" : "min-w-40 flex-1"}
+            >
               {champ.secret ? (
                 <ChampMotDePasse
                   nature="code"
@@ -109,6 +115,15 @@ export function FormulaireSimple({
                   inputMode={champ.inputMode}
                   aide={champ.aide}
                   autoComplete="off"
+                  erreur={erreurChamp(etat, champ.name)}
+                />
+              ) : champ.montant ? (
+                <ChampMontant
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  devise={champ.montant}
+                  aide={champ.aide}
+                  defaultValue={saisies?.[champ.name] ?? champ.defaut}
                   erreur={erreurChamp(etat, champ.name)}
                 />
               ) : (

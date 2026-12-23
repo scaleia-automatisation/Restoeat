@@ -42,7 +42,7 @@ async function nomsCibles(restaurantId: string) {
         .order("nom"),
       supabase
         .from("choix_composition")
-        .select("id, nom, etapes_composition(titre, produits(nom))")
+        .select("id, nom, ingredient_id, etapes_composition(titre, produits(nom))")
         .eq("restaurant_id", restaurantId)
         .order("nom"),
       supabase.from("ingredients").select("id, nom").eq("restaurant_id", restaurantId).order("nom"),
@@ -71,7 +71,8 @@ async function nomsCibles(restaurantId: string) {
     } | null;
     const libelle = `${etape?.produits?.nom ?? ""} · ${etape?.titre ?? ""} · ${ligne.nom}`;
     noms.set(ligne.id, libelle);
-    groupes.choix.push({ valeur: `choix:${ligne.id}`, libelle });
+    // La rupture d'un article se déclare une fois, sur l'article, pour tous les produits.
+    if (!ligne.ingredient_id) groupes.choix.push({ valeur: `choix:${ligne.id}`, libelle });
   }
   for (const ingredient of ingredients ?? []) {
     noms.set(ingredient.id, ingredient.nom);
@@ -126,7 +127,7 @@ export async function etatRuptures(restaurantId: string, avance: boolean) {
       ? [
           { libelle: "Variantes", options: groupes.variante },
           { libelle: "Choix de composition", options: groupes.choix },
-          { libelle: "Ingrédients", options: groupes.ingredient },
+          { libelle: "Articles", options: groupes.ingredient },
         ]
       : []),
   ].filter((groupe) => groupe.options.length > 0);

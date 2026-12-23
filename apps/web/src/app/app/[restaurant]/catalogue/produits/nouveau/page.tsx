@@ -35,7 +35,7 @@ export default async function PageNouveauProduit({
           action={enregistrerProduit.bind(null, restaurant.id, null)}
           nouveau
           imageActuelle={null}
-          symboleDevise={DEVISES[restaurant.devise].symbole}
+          devise={restaurant.devise}
           categories={categories.map((categorie) => ({
             valeur: categorie.id,
             libelle: categorie.nom,

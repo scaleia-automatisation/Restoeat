@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { ChampPhoto } from "@/components/formulaire/champ-photo";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { DEVISES, type Devise } from "@restoeat/shared";
+import { Bouton, Champ, ChampMontant, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
@@ -25,14 +26,14 @@ export function FormulaireProduit({
   action: actionServeur,
   initial,
   categories,
-  symboleDevise,
+  devise,
   imageActuelle,
   nouveau,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   initial: ValeursProduit;
   categories: { valeur: string; libelle: string }[];
-  symboleDevise: string;
+  devise: Devise;
   imageActuelle: string | null;
   nouveau: boolean;
 }) {
@@ -66,10 +67,10 @@ export function FormulaireProduit({
           defaultValue={saisies?.categorieId ?? initial.categorieId}
           erreur={erreurChamp(etat, "categorieId")}
         />
-        <Champ
-          libelle={`Prix TTC (${symboleDevise})`}
+        <ChampMontant
+          libelle={`Prix TTC (${DEVISES[devise].symbole})`}
           name="prix"
-          inputMode="decimal"
+          devise={devise}
           aide="0 si le produit est offert."
           defaultValue={saisies?.prix ?? initial.prix}
           erreur={erreurChamp(etat, "prix")}

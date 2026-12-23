@@ -60,6 +60,18 @@ test.describe("restaurants", () => {
     await page.reload();
     await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");
     await expect(page.getByLabel("Monnaie")).toHaveValue("euro");
+    // En euro, les centimes se complètent en quittant le champ de prix.
+    await page.goto(`/app/${slug}/catalogue/produits/nouveau`);
+    const prix = page.getByLabel("Prix TTC (€)");
+    for (const [saisie, complete] of [
+      ["1", "1,00"],
+      ["1.1", "1,10"],
+      ["12,5", "12,50"],
+    ] as const) {
+      await prix.fill(saisie);
+      await prix.blur();
+      await expect(prix).toHaveValue(complete);
+    }
 
     // 4. Isolation : un autre restaurateur ne peut pas ouvrir ce restaurant.
     const autreContexte = await browser.newContext();

@@ -1,5 +1,6 @@
 export * from "./bouton";
 export * from "./champ";
+export * from "./champ-montant";
 export * from "./carte";
 export * from "./badge";
 export * from "./tableau";

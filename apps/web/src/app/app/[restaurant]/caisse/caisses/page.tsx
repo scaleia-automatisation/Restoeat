@@ -246,7 +246,7 @@ export default async function PageCaisses({
                 type: "texte",
                 name: "fond",
                 libelle: "Fond habituel",
-                inputMode: "decimal",
+                montant: devise,
                 defaut: "0",
               },
             ]}

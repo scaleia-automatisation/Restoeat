@@ -152,7 +152,7 @@ export default async function PageOrganisation({
             libelleBouton="Ajouter"
             champs={[
               { type: "texte", name: "nom", libelle: "Nom" },
-              { type: "texte", name: "prix", libelle: "Prix commun", inputMode: "decimal" },
+              { type: "texte", name: "prix", libelle: "Prix commun", montant: devise },
               { type: "texte", name: "categorie", libelle: "Catégorie (facultatif)" },
               { type: "texte", name: "description", libelle: "Description (facultatif)" },
             ]}
@@ -189,7 +189,7 @@ export default async function PageOrganisation({
                         type: "texte",
                         name: "prix",
                         libelle: "Prix commun",
-                        inputMode: "decimal",
+                        montant: devise,
                         defaut: montantPourSaisie(produit.prix, devise),
                       },
                       {
@@ -245,7 +245,7 @@ export default async function PageOrganisation({
                                 type: "texte",
                                 name: "prix",
                                 libelle: `${nom} (vide : prix commun)`,
-                                inputMode: "decimal",
+                                montant: devise,
                                 defaut: d.prix_specifique ? montantPourSaisie(d.prix, devise) : "",
                                 aide: d.prix_specifique
                                   ? `Prix spécifique : ${montant(d.prix)}`

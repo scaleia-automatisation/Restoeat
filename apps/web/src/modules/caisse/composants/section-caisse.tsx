@@ -130,7 +130,7 @@ export async function SectionCaisse({
                 type: "texte",
                 name: "montant",
                 libelle: "Montant reçu",
-                inputMode: "decimal",
+                montant: devise,
                 defaut: montantPourSaisie(reste, devise),
               },
               { type: "texte", name: "payeur", libelle: "Payeur (facultatif)" },
@@ -170,7 +170,7 @@ export async function SectionCaisse({
                   type: "texte",
                   name: "montant",
                   libelle: "Montant remboursé",
-                  inputMode: "decimal",
+                  montant: devise,
                 },
                 { type: "texte", name: "motif", libelle: "Motif du remboursement" },
               ]}

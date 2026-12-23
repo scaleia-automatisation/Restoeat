@@ -106,7 +106,7 @@ export default async function PageRegroupement({
                   type: "texte",
                   name: "montant",
                   libelle: "Montant reçu",
-                  inputMode: "decimal",
+                  montant: devise,
                   defaut: montantPourSaisie(groupe.reste, devise),
                 },
                 { type: "texte", name: "payeur", libelle: "Payeur (facultatif)" },

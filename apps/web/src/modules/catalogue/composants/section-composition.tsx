@@ -12,6 +12,7 @@ import {
   ajouterChoix,
   ajouterEtape,
   ajouterIngredient,
+  ajouterProduitDuMenu,
   ajouterVariante,
   appliquerModele,
   configurerEtape,
@@ -111,6 +112,11 @@ export function SectionComposition({
 }) {
   const symbole = DEVISES[devise].symbole;
   const nomProduitLie = new Map(autresProduits.map((produit) => [produit.valeur, produit.libelle]));
+  /** Un produit du menu renommé dans l'étape montre aussi son vrai nom. */
+  const libelleChoix = ({ nom, produitLieId }: { nom: string; produitLieId: string | null }) => {
+    const produitLie = produitLieId ? nomProduitLie.get(produitLieId) : undefined;
+    return produitLie && produitLie !== nom ? `${nom} → ${produitLie}` : nom;
+  };
   const peutAjouterEtape = avance
     ? composition.etapes.length < 15
     : composition.etapes.length === 0;
@@ -121,6 +127,7 @@ export function SectionComposition({
     { type: "cache", name: "choixMax", valeur: "" },
     { type: "cache", name: "description", valeur: "" },
   ];
+  // Formule Essentiel : une liste de suppléments simple, sans articles.
   const formulaireChoix = (etape: { id: string; titre: string }) => (
     <FormulaireSimple
       nom={`Nouveau choix pour ${etape.titre}`}
@@ -132,25 +139,9 @@ export function SectionComposition({
           type: "texte",
           name: "prixSupplement",
           libelle: `Supplément (${symbole})`,
-          inputMode: "decimal",
+          montant: devise,
           aide: "Vide : gratuit",
         },
-        ...(avance
-          ? ([
-              {
-                type: "texte",
-                name: "quantiteMax",
-                libelle: "Quantité max.",
-                inputMode: "numeric",
-              },
-              {
-                type: "liste",
-                name: "produitLieId",
-                libelle: "Produit du menu",
-                options: [{ valeur: "", libelle: "Aucun" }, ...autresProduits],
-              },
-            ] satisfies ChampSimple[])
-          : []),
       ]}
     />
   );
@@ -219,9 +210,7 @@ export function SectionComposition({
                     devise={devise}
                     choix={etape.choix.map((choix) => ({
                       ...choix,
-                      nom: choix.produitLieId
-                        ? `${choix.nom} → ${nomProduitLie.get(choix.produitLieId) ?? "produit"}`
-                        : choix.nom,
+                      nom: libelleChoix(choix),
                     }))}
                     enregistrer={configurerEtape.bind(null, restaurantId, produitId, etape.id)}
                     supprimer={supprimerChoix.bind(null, restaurantId, produitId)}
@@ -279,9 +268,35 @@ export function SectionComposition({
                     </details>
                     <details>
                       <summary className="cursor-pointer text-sm font-medium text-marque">
-                        Ajouter un produit du menu ou un choix simple
+                        Ajouter un produit du menu
                       </summary>
-                      <div className="mt-3">{formulaireChoix(etape)}</div>
+                      <div className="mt-3 flex flex-col gap-2">
+                        <p className="text-sm text-texte-doux">
+                          Pour une boisson ou un dessert de votre carte, par exemple : il est
+                          préparé à son propre poste.
+                        </p>
+                        <FormulaireSimple
+                          nom={`Produit du menu pour ${etape.titre}`}
+                          action={ajouterProduitDuMenu.bind(
+                            null,
+                            restaurantId,
+                            produitId,
+                            etape.id,
+                          )}
+                          libelleBouton="Ajouter le produit"
+                          champs={[
+                            {
+                              type: "liste",
+                              name: "produitLieId",
+                              libelle: "Produit du menu",
+                              options: [
+                                { valeur: "", libelle: "Choisissez un produit" },
+                                ...autresProduits,
+                              ],
+                            },
+                          ]}
+                        />
+                      </div>
                     </details>
                   </div>
                 ) : (
@@ -354,7 +369,7 @@ export function SectionComposition({
                     type: "texte",
                     name: "prix",
                     libelle: `Prix (${symbole})`,
-                    inputMode: "decimal",
+                    montant: devise,
                   },
                 ]}
               />

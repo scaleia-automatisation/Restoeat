@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   analyserMontant,
+  completerMontant,
   estDevise,
   formaterMontantDeuxDecimales,
   formaterMontant,
@@ -62,6 +63,26 @@ describe("analyserMontant", () => {
 
   it("gère les montants négatifs (contre-passation)", () => {
     expect(analyserMontant("-2,00", "EUR")).toBe(-200);
+  });
+});
+
+describe("completerMontant", () => {
+  it("ajoute les centimes en euro, avec un point ou une virgule", () => {
+    const attendus = { "1": "1,00", "1.1": "1,10", "1,5": "1,50", "2.": "2,00", ",5": "0,50" };
+    for (const [saisie, complete] of Object.entries(attendus)) {
+      expect(completerMontant(saisie, "EUR")).toBe(complete);
+    }
+    expect(completerMontant("1 234,5", "MAD")).toBe("1 234,50");
+    expect(completerMontant("1,10", "EUR")).toBe("1,10");
+  });
+
+  it("ne touche ni au vide, ni aux saisies incorrectes", () => {
+    for (const saisie of ["", "abc", "1,999"]) expect(completerMontant(saisie, "EUR")).toBe(saisie);
+  });
+
+  it("laisse le franc CFA sans centimes, sauf dans les écrans à deux décimales", () => {
+    expect(completerMontant("1500", "XOF")).toBe("1500");
+    expect(completerMontant("500", "XOF", true)).toBe("500,00");
   });
 });
 
