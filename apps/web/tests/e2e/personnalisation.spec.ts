@@ -179,9 +179,10 @@ test.describe("personnalisation des produits", () => {
     ).toBeDisabled();
     await choixGroupe.getByRole("button", { name: "Fermer" }).click();
 
-    // 4. Prix, QTE, NBRE SUP, Prix Sup et QTE SUP sur la ligne du poulet.
+    // 4. Prix, NBRE SUP, Prix Sup et QTE SUP sur la ligne du poulet.
     const viande = page.getByRole("listitem", { name: "Étape 2 : Choisis ta viande" });
     await viande.getByLabel("Prix de Poulet").fill("200,00");
+    await expect(viande.getByLabel("QTE de Poulet")).toHaveCount(0);
     await viande.getByLabel("NBRE SUP de Poulet").fill("2");
     await viande.getByLabel("Prix Sup de Poulet").fill("500,50");
     await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();

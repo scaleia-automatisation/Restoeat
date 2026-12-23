@@ -19,7 +19,6 @@ import { VignetteArticle } from "./vignette-article";
 
 const CHAMPS = [
   { cle: "prix", libelle: "Prix", mode: "decimal", aide: "Prix de l'article choisi" },
-  { cle: "quantite", libelle: "QTE", mode: "numeric", aide: "Quantité servie avec ce prix" },
   {
     cle: "nombreSup",
     libelle: "NBRE SUP",
@@ -52,7 +51,8 @@ function resume(saisie: SaisieLigne, devise: Devise): string | null {
   const analyse = schemaLigneEtape(devise).safeParse(saisie);
   if (!analyse.success) return null;
   const { prix, quantite, nombreSup, prixSup, quantiteSup } = analyse.data;
-  const base = `${quantite} pour ${prix === 0 ? "0 (inclus)" : formaterMontantDeuxDecimales(prix, devise)}`;
+  const tarif = prix === 0 ? "Inclus" : formaterMontantDeuxDecimales(prix, devise);
+  const base = quantite === 1 ? tarif : `${tarif} (quantité servie : ${quantite})`;
   if (nombreSup === 0) return `${base}, sans supplément.`;
   const maximum = quantite + nombreSup;
   if (prixSup === 0 || quantiteSup > maximum) {
@@ -61,7 +61,7 @@ function resume(saisie: SaisieLigne, devise: Devise): string | null {
   return `${base}, puis + ${formaterMontantDeuxDecimales(prixSup, devise)} par unité à partir de ${quantiteSup}, ${maximum} au maximum.`;
 }
 
-/** Lignes d'une étape : un article par ligne, avec Prix, QTE, NBRE SUP, Prix Sup et QTE SUP. */
+/** Lignes d'une étape : un article par ligne, avec Prix, NBRE SUP, Prix Sup et QTE SUP. La quantité servie est de 1. */
 export function LignesEtape({
   titre,
   devise,
@@ -89,10 +89,6 @@ export function LignesEtape({
 
   function changer(ligne: ChoixEtape, cle: (typeof CHAMPS)[number]["cle"], valeur: string) {
     const saisie = { ...saisieDe(ligne), [cle]: valeur };
-    // Le supplément commence toujours après la quantité servie.
-    if (cle === "quantite" && Number(valeur) >= Number(saisie.quantiteSup)) {
-      saisie.quantiteSup = String(Number(valeur) + 1);
-    }
     setModifiees((actuelles) => ({ ...actuelles, [ligne.id]: saisie }));
     setErreurs((actuelles) => ({ ...actuelles, [`${ligne.id}.${cle}`]: "" }));
     setEtat(null);
@@ -144,8 +140,8 @@ export function LignesEtape({
                 );
                 return (
                   <li key={ligne.id} className="rounded-xl bg-surface-relief p-2">
-                    <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,3fr)_minmax(0,2fr)] items-end gap-1.5 @2xl:grid-cols-[minmax(8rem,1fr)_7rem_4rem_5rem_7rem_5rem_2rem] @2xl:gap-2">
-                      <div className="col-span-4 flex min-w-0 items-center gap-2 @2xl:col-span-1 @2xl:self-center">
+                    <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_minmax(0,3fr)_minmax(0,2fr)] items-end gap-1.5 @2xl:grid-cols-[minmax(8rem,1fr)_7rem_5rem_7rem_5rem_2rem] @2xl:gap-2">
+                      <div className="col-span-3 flex min-w-0 items-center gap-2 @2xl:col-span-1 @2xl:self-center">
                         <VignetteArticle image={ligne.image} className="size-10 rounded-lg" />
                         <span className="min-w-0 break-words text-sm font-medium">{ligne.nom}</span>
                       </div>
