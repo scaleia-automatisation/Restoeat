@@ -169,8 +169,12 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                         </span>
                         <ImagePublique chemin={produit.image} className="size-20 rounded-xl" />
                       </Link>
-                      {commandeEnLigne && produit.disponible && !produit.personnalisable ? (
-                        <AjoutRapide slug={restaurant.slug} produit={produit} />
+                      {commandeEnLigne ? (
+                        <AjoutRapide
+                          slug={restaurant.slug}
+                          devise={restaurant.devise}
+                          produit={produit}
+                        />
                       ) : null}
                     </li>
                   ))}
