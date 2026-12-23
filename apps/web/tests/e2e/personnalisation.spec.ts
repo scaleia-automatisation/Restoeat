@@ -393,6 +393,9 @@ test.describe("personnalisation des produits", () => {
     await borne.getByLabel("Pain rouge").check();
     await expect(borne.getByRole("radio", { name: /Pain noir/ })).not.toBeChecked();
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s150,00\sFCFA/);
+    // Le prix en cours suit chaque choix, à côté du nom du produit.
+    const prixEnCours = borne.getByTestId("prix-en-cours");
+    await expect(prixEnCours).toHaveText(/3\s150,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByText("Étape 2 sur 3")).toBeVisible();
     // « Retour » garde les choix déjà faits.
@@ -403,6 +406,7 @@ test.describe("personnalisation des produits", () => {
     await borne.getByLabel("Poulet").check();
     await borne.getByRole("button", { name: "Plus de Poulet" }).click();
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
+    await expect(prixEnCours).toHaveText(/3\s850,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByRole("checkbox", { name: /Harissa \+ 100,00\sFCFA/ })).toBeVisible();
     await borne.getByRole("button", { name: "Suivant" }).click();

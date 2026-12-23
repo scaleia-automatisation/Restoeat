@@ -260,6 +260,17 @@ export function ComposerProduit({
             </div>
           ) : null
         }
+        // Le client voit à tout moment où en est son prix.
+        complement={
+          <p
+            data-testid="prix-en-cours"
+            aria-live="polite"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-orange px-3 py-1.5 text-xl font-bold tabular-nums text-white sm:px-4 sm:text-2xl"
+          >
+            <span className="sr-only">Prix en cours : </span>
+            {montant(prix * quantite)}
+          </p>
+        }
         taille={parEtapes ? "borne" : "normale"}
         onFermer={onFermer}
         actions={

@@ -37,6 +37,8 @@
   --succes: oklch(0.6 0.15 150);
   --succes-doux: oklch(0.95 0.05 150);
   --alerte: oklch(0.72 0.16 75);
+  /* Orange des prix en cours : assez soutenu pour un grand texte blanc (contraste 3,5). */
+  --orange: #ea580c;
   --alerte-doux: oklch(0.96 0.06 85);
   /* Danger : rouge cramoisi, nettement distinct du rouge de marque (« Supprimer » ≠ « Nouvelle commande »). */
   --danger: oklch(0.48 0.18 10);
@@ -108,6 +110,7 @@
   --color-succes: var(--succes);
   --color-succes-doux: var(--succes-doux);
   --color-alerte: var(--alerte);
+  --color-orange: var(--orange);
   --color-alerte-doux: var(--alerte-doux);
   --color-danger: var(--danger);
   --color-danger-doux: var(--danger-doux);
