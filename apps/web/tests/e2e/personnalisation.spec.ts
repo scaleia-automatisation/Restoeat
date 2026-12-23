@@ -110,6 +110,37 @@ test.describe("personnalisation des produits", () => {
     await articles.getByRole("button", { name: "Ajouter au groupe" }).click();
     await expect(page.getByText("Articles ajoutés au groupe.")).toBeVisible();
 
+    // Modifier, garnir et dupliquer un groupe, puis dupliquer un article.
+    await groupes.getByRole("button", { name: "Dupliquer le groupe Base pain burger" }).click();
+    const fenetreGroupe = page.getByRole("dialog", { name: "Modifier le groupe" });
+    await expect(fenetreGroupe.getByLabel("Nom du groupe")).toHaveValue("Base pain burger (copie)");
+    await fenetreGroupe.getByLabel("Nom du groupe").fill("Pains du midi");
+    await fenetreGroupe.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(fenetreGroupe).toBeHidden();
+    const midi = groupes.getByRole("listitem", { name: "Pains du midi" });
+    await expect(midi).toContainText("Pain noir");
+    await expect(midi).toContainText("Pain rouge");
+    await midi.getByRole("button", { name: /^Ajouter un article/ }).click();
+    const ajout = page.getByRole("dialog", { name: "Ajouter à « Pains du midi »" });
+    await expect(ajout.getByRole("checkbox", { name: "Pain noir" })).toHaveCount(0);
+    await ajout.getByRole("checkbox", { name: "Poulet" }).check();
+    await ajout.getByRole("button", { name: "Ajouter au groupe (1)" }).click();
+    await expect(midi).toContainText("Poulet");
+    await midi.getByRole("button", { name: /^Ajouter un article/ }).click();
+    await ajout.getByLabel("Nom de l'article").fill("Pain complet");
+    await ajout.getByRole("button", { name: "Créer et ajouter au groupe" }).click();
+    await expect(midi).toContainText("Pain complet");
+    await articles.getByRole("button", { name: "Dupliquer l'article Pain rouge" }).click();
+    const fenetreArticle = page.getByRole("dialog", { name: "Modifier l'article" });
+    await expect(fenetreArticle.getByLabel("Nom de l'article")).toHaveValue("Pain rouge (copie)");
+    await expect(fenetreArticle.getByAltText("Photo actuelle")).toBeVisible();
+    await fenetreArticle.getByRole("button", { name: "Supprimer l'article" }).click();
+    await expect(page.getByText("Article supprimé.")).toBeVisible();
+    // L'original n'a pas changé.
+    await expect(groupes.getByRole("listitem", { name: "Base pain burger" })).not.toContainText(
+      "Poulet",
+    );
+
     // 3. Le groupe va dans l'étape 1 ; les articles vont directement dans les étapes 2 et 3.
     const groupe = groupes.getByRole("listitem", { name: "Base pain burger" });
     await groupe.getByRole("button", { name: "Ajouter à l'étape" }).click();
