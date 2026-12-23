@@ -4,15 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { Copy, ListPlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
-import {
-  Bouton,
-  Carte,
-  Champ,
-  DescriptionCarte,
-  Modale,
-  Selection,
-  TitreCarte,
-} from "@/components/ui";
+import { Bouton, Carte, Champ, DescriptionCarte, Modale, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import {
@@ -31,6 +23,7 @@ import { ajouterALEtape, ajouterANouvelleEtape } from "../compositions";
 import type { Article, GroupeArticles, ProduitEtapes } from "../requetes";
 import { FormulaireSimple } from "./formulaire-simple";
 import { ChoisirArticles, FormulaireArticle, TuileArticle } from "./choisir-articles";
+import { TitreBloc } from "./titre-bloc";
 import { VignetteArticle } from "./vignette-article";
 
 type Source = { articles: string[] } | { groupe: string };
@@ -115,7 +108,7 @@ export function BibliothequeArticles({
     <>
       {vue === "groupes" ? null : (
         <Carte role="region" aria-label="Articles">
-          <TitreCarte>Articles</TitreCarte>
+          <TitreBloc>Articles</TitreBloc>
           <DescriptionCarte>
             {cible
               ? "Cochez des articles, puis ajoutez-les à une étape de ce produit ou à un groupe."
@@ -257,7 +250,7 @@ export function BibliothequeArticles({
 
       {vue === "articles" ? null : (
         <Carte role="region" aria-label="Groupes">
-          <TitreCarte>Groupes</TitreCarte>
+          <TitreBloc>Groupes</TitreBloc>
           <DescriptionCarte>
             {cible
               ? "Un groupe ajoute tous ses articles à une étape en une fois. Les prix se règlent ensuite dans l'étape, pour ce produit seulement."

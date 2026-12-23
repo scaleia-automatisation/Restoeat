@@ -29,6 +29,7 @@ import { AjoutsEtape } from "./ajouts-etape";
 import { BibliothequeArticles } from "./bibliotheque-articles";
 import { FormulaireSimple, type ChampSimple } from "./formulaire-simple";
 import { LignesEtape } from "./lignes-etape";
+import { TitreBloc } from "./titre-bloc";
 
 /** Champs d'une étape Premium : titre, nombre d'articles minimum requis et maximum. */
 function champsEtape(valeurs: { titre: string; minimum: string; maximum: string }): ChampSimple[] {
@@ -336,9 +337,7 @@ export function SectionComposition({
       ) : null}
 
       <Carte>
-        <TitreCarte className="flex items-center gap-2">
-          Variantes {variantesIngredients ? null : <BadgeFormulePro />}
-        </TitreCarte>
+        <TitreBloc>Variantes {variantesIngredients ? null : <BadgeFormulePro />}</TitreBloc>
         <DescriptionCarte>
           {variantesIngredients
             ? "Petit, grand, double… Chaque variante a son propre prix, qui remplace celui du produit."
