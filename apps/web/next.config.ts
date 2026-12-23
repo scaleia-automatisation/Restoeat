@@ -13,9 +13,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ["@restoeat/shared"],
-  // Les images de la carte (2 Mo au plus) passent par des actions serveur.
+  // Lecture des photos HEIC (iPhone) : module WebAssembly chargé tel quel par Node.
+  serverExternalPackages: ["heic-decode"],
+  // Les images de la carte (3 Mo au plus) passent par des actions serveur.
   experimental: {
-    serverActions: { bodySizeLimit: "3mb" },
+    serverActions: { bodySizeLimit: "4mb" },
     // Le cache disque de Turbopack en dev a provoqué un plantage interne (« task is missing in
     // memory or persistent storage ») qui coupait le serveur local : désactivé, le cache reste en mémoire.
     turbopackFileSystemCacheForDev: false,

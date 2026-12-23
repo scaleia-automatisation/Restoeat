@@ -35,10 +35,13 @@ test.describe("compositions", () => {
     // 1. Étape obligatoire « Pain » avec un choix.
     const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Pain");
-    await nouvelleEtape.getByLabel("Obligatoire").check();
-    await nouvelleEtape.getByLabel("Maximum").fill("1");
+    await nouvelleEtape.getByLabel("Articles minimum requis").fill("1");
+    await nouvelleEtape.getByLabel("Articles maximum").fill("1");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Pain » ajoutée.")).toBeVisible();
+    const etape = (nom: string) => page.getByRole("listitem", { name: nom });
+    const choixSimple = "Ajouter un produit du menu ou un choix simple";
+    await etape("Étape 1 : Pain").getByText(choixSimple).click();
     const choixPain = page.getByRole("form", { name: "Nouveau choix pour Pain" });
     await choixPain.getByLabel("Choix").fill("Brioche");
     await choixPain.getByRole("button", { name: "Ajouter le choix" }).click();
@@ -48,17 +51,18 @@ test.describe("compositions", () => {
 
     // 2. Suppléments payants avec quantité, et boisson du menu (produit lié).
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Suppléments");
-    await nouvelleEtape.getByLabel("Type").selectOption("supplements");
+    await nouvelleEtape.getByLabel("Articles minimum requis").fill("0");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Suppléments » ajoutée.")).toBeVisible();
+    await etape("Étape 2 : Suppléments").getByText(choixSimple).click();
     const choixSup = page.getByRole("form", { name: "Nouveau choix pour Suppléments" });
     await choixSup.getByLabel("Choix").fill("Bacon");
     await choixSup.getByLabel("Supplément (FCFA)").fill("300");
     await choixSup.getByLabel("Quantité max.").fill("3");
     await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
     const listeSup = page.getByRole("list", { name: "Choix de Suppléments" });
-    await expect(listeSup.getByText("Bacon (× 3 max.)")).toBeVisible();
-    await expect(listeSup.getByText(/\+ 300\sFCFA/)).toBeVisible();
+    await expect(listeSup.getByLabel("Prix de Bacon")).toHaveValue("300,00");
+    await expect(listeSup.getByLabel("NBRE SUP de Bacon")).toHaveValue("2");
     await choixSup.getByLabel("Choix").fill("Boisson");
     await choixSup.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
     await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
@@ -86,7 +90,7 @@ test.describe("compositions", () => {
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
-    await expect(page.getByText("Bacon (× 3 max.)")).toBeVisible();
+    await expect(page.getByLabel("NBRE SUP de Bacon")).toHaveValue("2");
     await expect(page.getByRole("button", { name: "Supprimer la variante Double" })).toBeVisible();
   });
 });

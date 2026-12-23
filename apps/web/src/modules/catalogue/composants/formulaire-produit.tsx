@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ChampPhoto } from "@/components/formulaire/champ-photo";
 import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
@@ -126,13 +127,9 @@ export function FormulaireProduit({
           // eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase
           <img src={imageActuelle} alt="" className="h-28 w-28 rounded-xl object-cover" />
         ) : null}
-        <Champ
+        <ChampPhoto
           libelle={imageActuelle ? "Remplacer la photo" : "Photo"}
           name="image"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aide="JPEG, PNG ou WebP, 2 Mo au maximum."
-          className="h-auto py-2"
           erreur={erreurChamp(etat, "image")}
         />
         {imageActuelle ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}

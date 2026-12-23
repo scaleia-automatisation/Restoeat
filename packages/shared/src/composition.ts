@@ -6,8 +6,15 @@
 export interface ChoixDisponible {
   id: string;
   nom: string;
+  /** PRIX : prix ajouté quand l'article est choisi, pour la quantité incluse. */
   prixSupplement: number;
   quantiteMax: number;
+  /** QTE : quantité servie dès que l'article est choisi (1 par défaut). */
+  quantiteIncluse?: number;
+  /** PRIX SUP : prix de chaque unité facturée en plus ; null : prixSupplement × quantité. */
+  prixQuantiteSup?: number | null;
+  /** QTE SUP : quantité totale à partir de laquelle PRIX SUP s'ajoute. */
+  seuilSupplement?: number | null;
   actif: boolean;
 }
 
@@ -29,6 +36,25 @@ export interface ChoixSelectionne {
 export interface ProblemeComposition {
   etapeId: string | null;
   message: string;
+}
+
+/** Montant ajouté au prix du produit pour cette quantité (même calcul que prive.prix_choix en base). */
+export function prixChoix(choix: Omit<ChoixDisponible, "id" | "nom" | "actif">, quantite: number) {
+  if (choix.prixQuantiteSup === null || choix.prixQuantiteSup === undefined) {
+    return choix.prixSupplement * quantite;
+  }
+  const seuil = choix.seuilSupplement ?? (choix.quantiteIncluse ?? 1) + 1;
+  return choix.prixSupplement + choix.prixQuantiteSup * Math.max(0, quantite - seuil + 1);
+}
+
+/** Ce qu'un choix compte dans le minimum et le maximum de l'étape : ses suppléments ne comptent pas. */
+export function quantiteComptee(choix: ChoixDisponible, quantite: number): number {
+  return choix.prixQuantiteSup === null || choix.prixQuantiteSup === undefined ? quantite : 1;
+}
+
+/** Nombre d'articles à choisir au minimum dans une étape. */
+export function minimumEtape(etape: Pick<EtapeDisponible, "choixMin" | "obligatoire">): number {
+  return Math.max(etape.choixMin, etape.obligatoire ? 1 : 0);
 }
 
 /** Vérifie une sélection : choix connus et actifs, quantités, minimum et maximum par étape. */
@@ -63,7 +89,13 @@ export function verifierSelection(
         message: `« ${trouve.choix.nom} » n'est pas disponible.`,
       });
     }
-    if (!Number.isInteger(quantite) || quantite < 1 || quantite > trouve.choix.quantiteMax) {
+    const incluse = trouve.choix.quantiteIncluse ?? 1;
+    if (quantite < incluse && incluse > 1) {
+      problemes.push({
+        etapeId: trouve.etape.id,
+        message: `« ${trouve.choix.nom} » : ${incluse} au minimum.`,
+      });
+    } else if (!Number.isInteger(quantite) || quantite < 1 || quantite > trouve.choix.quantiteMax) {
       problemes.push({
         etapeId: trouve.etape.id,
         message: `« ${trouve.choix.nom} » : ${trouve.choix.quantiteMax} au maximum.`,
@@ -71,12 +103,13 @@ export function verifierSelection(
     }
     totalParEtape.set(
       trouve.etape.id,
-      (totalParEtape.get(trouve.etape.id) ?? 0) + Math.max(quantite, 0),
+      (totalParEtape.get(trouve.etape.id) ?? 0) +
+        quantiteComptee(trouve.choix, Math.max(quantite, 0)),
     );
   }
   for (const etape of etapes) {
     const total = totalParEtape.get(etape.id) ?? 0;
-    const minimum = Math.max(etape.choixMin, etape.obligatoire ? 1 : 0);
+    const minimum = minimumEtape(etape);
     if (total < minimum) {
       problemes.push({
         etapeId: etape.id,
@@ -96,20 +129,18 @@ export function verifierSelection(
   return problemes;
 }
 
-/** Prix unitaire = prix du produit (ou de la variante) + suppléments × quantités (R5.6). */
+/** Prix unitaire = prix du produit (ou de la variante) + montant de chaque choix (R5.6, R5.11). */
 export function prixUnitaire(
   prixBase: number,
   prixVariante: number | null,
   etapes: readonly EtapeDisponible[],
   selection: readonly ChoixSelectionne[],
 ): number {
-  const prixChoix = new Map<string, number>();
-  for (const etape of etapes) {
-    for (const choix of etape.choix) prixChoix.set(choix.id, choix.prixSupplement);
-  }
+  const parId = new Map(etapes.flatMap((etape) => etape.choix.map((choix) => [choix.id, choix])));
   let total = prixVariante ?? prixBase;
   for (const { choixId, quantite } of selection) {
-    total += (prixChoix.get(choixId) ?? 0) * quantite;
+    const choix = parId.get(choixId);
+    if (choix) total += prixChoix(choix, quantite);
   }
   if (!Number.isSafeInteger(total) || total < 0) throw new Error("Prix invalide");
   return total;

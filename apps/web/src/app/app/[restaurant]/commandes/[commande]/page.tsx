@@ -169,9 +169,7 @@ export default async function PageCommande({
                   <p key={option.id} className="text-sm text-texte-doux">
                     {option.etape} : {option.quantite > 1 ? `${option.quantite} × ` : ""}
                     {option.nom}
-                    {option.prixSupplement > 0
-                      ? ` (+ ${formaterMontant(option.prixSupplement, devise)})`
-                      : ""}
+                    {option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""}
                   </p>
                 ))}
                 {ligne.instructions ? (

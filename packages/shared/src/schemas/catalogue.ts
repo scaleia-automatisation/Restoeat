@@ -127,9 +127,18 @@ export function schemaProduit(devise: Devise) {
   });
 }
 
-/** Images acceptées pour les produits et catégories. */
-export const IMAGES_ACCEPTEES = ["image/jpeg", "image/png", "image/webp"] as const;
-export const TAILLE_MAX_IMAGE = 2 * 1024 * 1024;
+/**
+ * Images que le navigateur sait lire lui-même. Le serveur accepte aussi HEIC, TIFF et SVG : toutes
+ * les images et tous les logos sont convertis en WebP avant d'être enregistrés.
+ */
+export const IMAGES_ACCEPTEES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+] as const;
+export const TAILLE_MAX_IMAGE = 3 * 1024 * 1024;
 
 const entierFacultatif = (max: number, message: string) =>
   z
@@ -162,6 +171,43 @@ export const schemaEtape = z
       Math.max(etape.choixMin ?? 0, etape.obligatoire ? 1 : 0) <= etape.choixMax,
     { path: ["choixMax"], message: "Le maximum doit être au moins égal au minimum." },
   );
+
+const entierLigne = (minimum: number, maximum: number) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "Nombre entier.")
+    .transform(Number)
+    .refine((v) => v >= minimum && v <= maximum, `Entre ${minimum} et ${maximum}.`);
+
+/** Une ligne d'étape : Prix, QTE, NBRE SUP, Prix Sup, QTE SUP (R5.11). */
+export function schemaLigneEtape(devise: Devise) {
+  const prix = z.string().transform((valeur, contexte) => {
+    const montant = valeur.trim() === "" ? 0 : analyserMontant(valeur, devise);
+    if (montant === null || montant < 0 || montant > 1_000_000_000) {
+      contexte.addIssue({ code: "custom", message: "Prix invalide." });
+      return z.NEVER;
+    }
+    return montant;
+  });
+  return z
+    .object({
+      id: z.uuid("Article inconnu."),
+      prix,
+      quantite: entierLigne(1, 20),
+      nombreSup: entierLigne(0, 19),
+      prixSup: prix,
+      quantiteSup: entierLigne(2, 99),
+    })
+    .refine((ligne) => ligne.quantite + ligne.nombreSup <= 20, {
+      path: ["nombreSup"],
+      message: "QTE + NBRE SUP : 20 au maximum.",
+    })
+    .refine((ligne) => ligne.quantiteSup > ligne.quantite, {
+      path: ["quantiteSup"],
+      message: "QTE SUP doit être plus grande que QTE.",
+    });
+}
 
 /** Un choix d'étape : son supplément est saisi dans la devise du restaurant. */
 export function schemaChoix(devise: Devise) {

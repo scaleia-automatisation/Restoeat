@@ -122,11 +122,62 @@ export function urlImage(chemin: string | null): string | null {
   return `${lireEnvPublic().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/${chemin}`;
 }
 
+/** Article réutilisable (« pain noir », « poulet »), avec sa photo. */
+export interface Article {
+  id: string;
+  nom: string;
+  image: string | null;
+}
+
+export interface GroupeArticles {
+  id: string;
+  nom: string;
+  articles: string[];
+}
+
+/** Articles et groupes du restaurant, pour configurer les étapes des produits (R5.10). */
+export async function bibliothequeArticles(
+  restaurantId: string,
+): Promise<{ articles: Article[]; groupes: GroupeArticles[] }> {
+  const supabase = await creerClientServeur();
+  const [{ data: articles }, { data: groupes }] = await Promise.all([
+    supabase
+      .from("ingredients")
+      .select("id, nom, image_chemin")
+      .eq("restaurant_id", restaurantId)
+      .order("nom"),
+    supabase
+      .from("groupes_articles")
+      .select("id, nom, articles_groupes(ingredient_id, cree_le)")
+      .eq("restaurant_id", restaurantId)
+      .order("nom"),
+  ]);
+  return {
+    articles: (articles ?? []).map((article) => ({
+      id: article.id,
+      nom: article.nom,
+      image: urlImage(article.image_chemin),
+    })),
+    groupes: (groupes ?? []).map((groupe) => ({
+      id: groupe.id,
+      nom: groupe.nom,
+      articles: (groupe.articles_groupes as { ingredient_id: string; cree_le: string }[])
+        .sort((a, b) => a.cree_le.localeCompare(b.cree_le))
+        .map((lien) => lien.ingredient_id),
+    })),
+  };
+}
+
 export interface ChoixEtape {
   id: string;
   nom: string;
+  image: string | null;
+  groupe: string | null;
   prixSupplement: number;
   quantiteMax: number;
+  quantiteIncluse: number;
+  prixQuantiteSup: number | null;
+  seuilSupplement: number | null;
   produitLieId: string | null;
   actif: boolean;
 }
@@ -156,7 +207,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
     supabase
       .from("etapes_composition")
       .select(
-        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, produit_lie_id, actif, position, cree_le)",
+        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, actif, position, cree_le, ingredients(image_chemin), groupes_articles(nom))",
       )
       .eq("produit_id", produitId)
       .order("position"),
@@ -182,11 +233,16 @@ export async function compositionProduit(produitId: string): Promise<Composition
       choixMax: etape.choix_max,
       position: etape.position,
       choix: (
-        etape.choix_composition as {
+        etape.choix_composition as unknown as {
           id: string;
           nom: string;
           prix_supplement: number;
           quantite_max: number;
+          quantite_incluse: number;
+          prix_quantite_sup: number | null;
+          seuil_supplement: number | null;
+          ingredients: { image_chemin: string | null } | null;
+          groupes_articles: { nom: string } | null;
           produit_lie_id: string | null;
           actif: boolean;
           position: number;
@@ -199,6 +255,11 @@ export async function compositionProduit(produitId: string): Promise<Composition
           nom: choix.nom,
           prixSupplement: choix.prix_supplement,
           quantiteMax: choix.quantite_max,
+          quantiteIncluse: choix.quantite_incluse,
+          prixQuantiteSup: choix.prix_quantite_sup,
+          seuilSupplement: choix.seuil_supplement,
+          image: urlImage(choix.ingredients?.image_chemin ?? null),
+          groupe: choix.groupes_articles?.nom ?? null,
           produitLieId: choix.produit_lie_id,
           actif: choix.actif,
         })),

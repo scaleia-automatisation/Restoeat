@@ -38,11 +38,8 @@ export const LIBELLES_PAIEMENTS: Record<StatutPaiement, string> = {
 };
 
 export interface EtapeCaisse extends Omit<EtapeDisponible, "choix"> {
-  choix: (ChoixDisponible & { disponible: boolean })[];
-}
-
-export interface EtapeCaisse extends Omit<EtapeDisponible, "choix"> {
-  choix: (ChoixDisponible & { disponible: boolean })[];
+  /** L'image est celle de l'article, sinon celle du produit du menu. */
+  choix: (ChoixDisponible & { disponible: boolean; image: string | null })[];
 }
 
 export interface CategorieCaisse {
@@ -57,6 +54,7 @@ export interface ProduitCaisse {
   prix: number;
   categorieId: string | null;
   disponible: boolean;
+  image: string | null;
   variantes: { id: string; nom: string; prix: number; disponible: boolean }[];
   etapes: EtapeCaisse[];
 }
@@ -83,7 +81,7 @@ export async function carteCaisse(restaurantId: string) {
     supabase
       .from("produits")
       .select(
-        "id, nom, prix, categorie_id, position, variantes_produits(id, nom, prix, actif, position), etapes_composition(id, titre, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, actif, position))",
+        "id, nom, prix, categorie_id, image_chemin, position, variantes_produits(id, nom, prix, actif, position), etapes_composition(id, titre, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, actif, position, ingredients(image_chemin), produits(image_chemin)))",
       )
       .eq("restaurant_id", restaurantId)
       .eq("actif", true)
@@ -136,6 +134,7 @@ export async function carteCaisse(restaurantId: string) {
       prix: produit.prix,
       categorieId: produit.categorie_id,
       disponible: !horsVente.has(produit.id),
+      image: urlImage(produit.image_chemin),
       variantes: (
         produit.variantes_produits as {
           id: string;
@@ -154,7 +153,7 @@ export async function carteCaisse(restaurantId: string) {
           disponible: !horsVente.has(variante.id),
         })),
       etapes: (
-        produit.etapes_composition as {
+        produit.etapes_composition as unknown as {
           id: string;
           titre: string;
           obligatoire: boolean;
@@ -166,6 +165,11 @@ export async function carteCaisse(restaurantId: string) {
             nom: string;
             prix_supplement: number;
             quantite_max: number;
+            quantite_incluse: number;
+            prix_quantite_sup: number | null;
+            seuil_supplement: number | null;
+            ingredients: { image_chemin: string | null } | null;
+            produits: { image_chemin: string | null } | null;
             actif: boolean;
             position: number;
           }[];
@@ -186,6 +190,12 @@ export async function carteCaisse(restaurantId: string) {
               nom: choix.nom,
               prixSupplement: choix.prix_supplement,
               quantiteMax: choix.quantite_max,
+              quantiteIncluse: choix.quantite_incluse,
+              prixQuantiteSup: choix.prix_quantite_sup,
+              seuilSupplement: choix.seuil_supplement,
+              image: urlImage(
+                choix.ingredients?.image_chemin ?? choix.produits?.image_chemin ?? null,
+              ),
               actif: true,
               disponible: !horsVente.has(choix.id),
             })),
@@ -267,7 +277,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("lignes_commande")
       .select(
-        "id, nom_produit, nom_variante, prix_unitaire, tva_pdm, quantite, instructions, statut, position, options_lignes_commande(id, etape_titre, nom_choix, prix_supplement, quantite)",
+        "id, nom_produit, nom_variante, prix_unitaire, tva_pdm, quantite, instructions, statut, position, options_lignes_commande(id, etape_titre, nom_choix, prix_supplement, quantite, montant)",
       )
       .eq("commande_id", commandeId)
       .order("position"),
@@ -325,12 +335,14 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
           nom_choix: string;
           prix_supplement: number;
           quantite: number;
+          montant: number | null;
         }[]
       ).map((option) => ({
         id: option.id,
         etape: option.etape_titre,
         nom: option.nom_choix,
-        prixSupplement: option.prix_supplement,
+        // Les commandes d'avant les prix par ligne n'ont pas de montant enregistré.
+        montant: option.montant ?? option.prix_supplement * option.quantite,
         quantite: option.quantite,
       })),
     })),

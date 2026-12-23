@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { Devise } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { urlImage } from "@/modules/catalogue/requetes";
 
 /** Lecture publique de la marketplace : uniquement par les fonctions dédiées (R17.1). */
 
@@ -172,6 +173,10 @@ export interface DetailProduit {
       nom: string;
       prix_supplement: number;
       quantite_max: number;
+      quantite_incluse: number;
+      prix_quantite_sup: number | null;
+      seuil_supplement: number | null;
+      image: string | null;
       disponible: boolean;
     }[];
   }[];
@@ -298,6 +303,33 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
   };
 }
 
+/** Vrai si le client peut commander maintenant : en ligne, ou à table depuis un QR code (R13.5). */
+export function commandePossible(
+  donnees: Vitrine,
+  qr: { commande_possible: boolean } | null,
+): boolean {
+  return (
+    Boolean(qr?.commande_possible) ||
+    (donnees.restaurant.presence === "commande" &&
+      !donnees.restaurant.commandes_fermees_jusqu_au &&
+      donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison"))
+  );
+}
+
+/** Carte rangée par catégorie, dans l'ordre du restaurant ; « Autres » pour les produits sans catégorie. */
+export function sectionsCarte(donnees: Vitrine) {
+  const sansCategorie = donnees.produits.filter(
+    (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
+  );
+  return [
+    ...donnees.categories.map((categorie) => ({
+      ...categorie,
+      produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
+    })),
+    { id: "autres", nom: "Autres", description: null, image: null, produits: sansCategorie },
+  ].filter((section) => section.produits.length > 0);
+}
+
 /** Produit de la vitrine au format de la fenêtre de composition (disponibilités comprises). */
 export function produitPourComposition(detail: DetailProduit) {
   return {
@@ -306,6 +338,7 @@ export function produitPourComposition(detail: DetailProduit) {
     prix: detail.prix,
     categorieId: null,
     disponible: detail.disponible,
+    image: urlImage(detail.image),
     variantes: detail.variantes,
     etapes: detail.etapes.map((etape) => ({
       id: etape.id,
@@ -318,6 +351,10 @@ export function produitPourComposition(detail: DetailProduit) {
         nom: choix.nom,
         prixSupplement: choix.prix_supplement,
         quantiteMax: choix.quantite_max,
+        quantiteIncluse: choix.quantite_incluse,
+        prixQuantiteSup: choix.prix_quantite_sup,
+        seuilSupplement: choix.seuil_supplement,
+        image: urlImage(choix.image),
         actif: true,
         disponible: choix.disponible,
       })),
