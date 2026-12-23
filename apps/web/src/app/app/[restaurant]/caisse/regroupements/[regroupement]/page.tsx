@@ -4,8 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterMontant, montantPourSaisie } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { formaterHeure } from "@/lib/dates";
 import { encaisserRegroupement } from "@/modules/caisse/actions";
+import { ListeEncaissements } from "@/modules/caisse/composants/liste-encaissements";
 import { moyensActifs, regroupementParId } from "@/modules/caisse/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import { LIBELLES_PAIEMENTS, type StatutPaiement } from "@/modules/commandes/requetes";
@@ -21,7 +21,7 @@ export default async function PageRegroupement({
   const { restaurant: slug, regroupement: regroupementId } = await params;
   const contexte = await exigerContexte(slug, "encaissements.enregistrer");
   if (!contexte) return null;
-  const { restaurant } = contexte;
+  const { restaurant, permissions } = contexte;
   const [groupe, moyens] = await Promise.all([
     /^[0-9a-f-]{36}$/.test(regroupementId)
       ? regroupementParId(restaurant.id, regroupementId)
@@ -73,15 +73,17 @@ export default async function PageRegroupement({
       {groupe.encaissements.length > 0 ? (
         <Carte>
           <TitreCarte>Encaissements du groupe</TitreCarte>
-          <ul className="mt-2 text-sm" aria-label="Encaissements du groupe">
-            {groupe.encaissements.map((ligne) => (
-              <li key={ligne.id}>
-                {formaterHeure(ligne.le, restaurant.fuseauHoraire)} · {ligne.moyen} ·{" "}
-                {formaterMontant(ligne.montant, devise)}
-                {ligne.rendu ? ` · rendu ${formaterMontant(ligne.rendu, devise)}` : ""}
-              </li>
-            ))}
-          </ul>
+          <ListeEncaissements
+            restaurantId={restaurant.id}
+            slug={slug}
+            encaissements={groupe.encaissements}
+            moyens={moyens}
+            devise={devise}
+            fuseau={restaurant.fuseauHoraire}
+            peutCorriger={permissions.includes("encaissements.corriger")}
+            nom="Encaissements du groupe"
+            dansGroupe
+          />
         </Carte>
       ) : null}
       {groupe.statut === "ouvert" && groupe.reste > 0 ? (
@@ -115,7 +117,11 @@ export default async function PageRegroupement({
         </Carte>
       ) : (
         <Carte>
-          <p className="font-semibold text-succes">Toutes les commandes du groupe sont payées.</p>
+          {groupe.reste > 0 ? (
+            <p>Ce groupe est fermé : ouvrez chaque commande ci-dessus pour encaisser le reste.</p>
+          ) : (
+            <p className="font-semibold text-succes">Toutes les commandes du groupe sont payées.</p>
+          )}
         </Carte>
       )}
     </>

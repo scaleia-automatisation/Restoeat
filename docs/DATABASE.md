@@ -569,6 +569,7 @@ Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_p
 | `reaffecter_tache(tache_id, poste_id)` | Changement de poste |
 | `enregistrer_encaissement(...)` | Contrôle du solde, rendu, répartition, chaînage, statut de paiement |
 | `annuler_encaissement(id, motif)` | Contre-passation |
+| `modifier_encaissement(id, moyen, montant, motif, cle)` | Contre-passation puis nouvel encaissement, dans la même transaction |
 | `enregistrer_remboursement(...)` | |
 | `creer_regroupement(commande_ids)` / `encaisser_regroupement(...)` | Paiement groupé avec répartition |
 | `cloturer_journee(...)` | Clôture scellée |

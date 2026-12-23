@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   schemaEncaissement,
+  schemaModificationEncaissement,
   schemaMotif,
   schemaRemboursement,
   schemaRemise,
@@ -67,6 +68,42 @@ export async function encaisser(
   return { ok: true, message: "Encaissement enregistré." };
 }
 
+/** Change le moyen ou le montant : l'ancien est contre-passé et le bon enregistré, d'un bloc. */
+export async function modifierEncaissement(
+  restaurantId: string,
+  encaissementId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["moyen", "montant", "motif"]);
+  const restaurant = await restaurantOuNull(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", "Session expirée.", valeurs);
+  const analyse = schemaModificationEncaissement(restaurant.devise).safeParse({
+    moyen: formData.get("moyen") ?? "",
+    montant: formData.get("montant") ?? "",
+    motif: formData.get("motif") ?? "",
+  });
+  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("modifier_encaissement", {
+    encaissement: encaissementId,
+    moyen: analyse.data.moyen,
+    montant: analyse.data.montant,
+    motif: analyse.data.motif,
+    cle: String(formData.get("cle") ?? ""),
+  });
+  if (error) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      messageBase(error, "Modification non enregistrée : l'encaissement n'a pas changé."),
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return { ok: true, message: "Encaissement modifié." };
+}
+
+/** « Supprimer » : contre-passation, le reste à payer revient. */
 export async function annulerEncaissement(
   restaurantId: string,
   encaissementId: string,
@@ -84,10 +121,10 @@ export async function annulerEncaissement(
     motif: analyse.data.motif,
   });
   if (error) {
-    return erreurSimple("ACCES_REFUSE", messageBase(error, "Annulation impossible."), valeurs);
+    return erreurSimple("ACCES_REFUSE", messageBase(error, "Suppression impossible."), valeurs);
   }
   rafraichir(restaurant.slug);
-  return { ok: true, message: "Encaissement annulé par contre-passation." };
+  return { ok: true, message: "Encaissement supprimé." };
 }
 
 export async function rembourser(
