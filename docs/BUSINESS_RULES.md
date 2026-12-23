@@ -144,7 +144,7 @@ Dès la suspension, automatique ou manuelle :
 - R10.2 Les commandes d'origine **ne sont ni modifiées ni fusionnées physiquement**. Elles gardent leur numéro, leurs produits et leur historique. Le regroupement est un lien.
 - R10.3 Le paiement global peut utiliser plusieurs encaissements et plusieurs moyens.
 - R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer (validé le 10 décembre 2026). Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
-- R10.5 Écrans et caisse sont actualisés en temps réel.
+- R10.5 Écrans et caisse sont actualisés en temps réel. Une commande prise, préparée, payée ou annulée sur un appareil met à jour les autres caisses (commandes, caisse, tables, tableau de bord), la cuisine, le bar et le comptoir sans recharger la page. Sans signal temps réel, chaque page se met à jour seule : toutes les 15 secondes sur un écran, toutes les 30 secondes sur une caisse.
 - R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont une évolution prévue après la V1, parce que le partage par montant couvre déjà le besoin (validé le 10 décembre 2026).
 
 ## 11. Préparation et écrans

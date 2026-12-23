@@ -5,6 +5,7 @@ import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/component
 import { formaterHeure } from "@/lib/dates";
 import { fermerAccesSupport } from "@/modules/admin/actions";
 import { AlerteNouvellesCommandes } from "@/modules/commandes/composants/alerte-nouvelles-commandes";
+import { SynchroCommandes } from "@/modules/commandes/composants/synchro-commandes";
 import { seDeconnecter } from "@/modules/auth/actions";
 import { parametresPlateforme } from "@/modules/admin/requetes";
 import { NavigationRestaurant } from "@/modules/restaurants/composants/navigation-restaurant";
@@ -131,6 +132,7 @@ export default async function MiseEnPageRestaurant({
         {permissions.includes("commandes.creer") && !support ? (
           <AlerteNouvellesCommandes restaurantId={restaurant.id} slug={restaurant.slug} />
         ) : null}
+        <SynchroCommandes restaurantId={restaurant.id} slug={restaurant.slug} />
         {children}
       </main>
     </div>
