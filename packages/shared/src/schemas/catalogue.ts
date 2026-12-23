@@ -176,7 +176,9 @@ const entierLigne = (minimum: number, maximum: number) =>
   z
     .string()
     .trim()
-    .regex(/^\d{1,3}$/, "Nombre entier.")
+    // Une case vidée vaut le minimum.
+    .transform((valeur) => valeur || String(minimum))
+    .pipe(z.string().regex(/^\d{1,3}$/, "Nombre entier."))
     .transform(Number)
     .refine((v) => v >= minimum && v <= maximum, `Entre ${minimum} et ${maximum}.`);
 
@@ -197,15 +199,16 @@ export function schemaLigneEtape(devise: Devise) {
       quantite: entierLigne(1, 20),
       nombreSup: entierLigne(0, 19),
       prixSup: prix,
-      quantiteSup: entierLigne(2, 99),
+      // 0 et 1 ont le même sens : PRIX SUP s'ajoute dès le premier article.
+      quantiteSup: entierLigne(0, 99).transform((seuil) => Math.max(1, seuil)),
     })
     .refine((ligne) => ligne.quantite + ligne.nombreSup <= 20, {
       path: ["nombreSup"],
       message: "NBRE SUP trop grand : 20 unités au maximum, article compris.",
     })
-    .refine((ligne) => ligne.quantiteSup > ligne.quantite, {
+    .refine((ligne) => ligne.quantiteSup >= ligne.quantite, {
       path: ["quantiteSup"],
-      message: "QTE SUP doit être plus grande que la quantité servie.",
+      message: "QTE SUP doit être au moins égale à la quantité servie.",
     });
 }
 

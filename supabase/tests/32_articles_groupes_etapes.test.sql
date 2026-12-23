@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -68,8 +68,8 @@ select lives_ok($$ select public.configurer_etape(pg_temp.id('viande'), jsonb_bu
 select is((select array[prix_supplement, quantite_incluse, quantite_max, prix_quantite_sup, seuil_supplement]
   from public.choix_composition where id = pg_temp.id('c_poulet')), array[200, 1, 4, 500, 3], 'avec le maximum calculé');
 select throws_ok($$ select public.configurer_etape(pg_temp.id('viande'), jsonb_build_array(jsonb_build_object(
-  'id', pg_temp.id('c_poulet'), 'prix', 200, 'quantite', 3, 'nombre_sup', 3, 'prix_sup', 500, 'quantite_sup', 3))) $$,
-  '23514', null, 'QTE SUP doit dépasser QTE');
+  'id', pg_temp.id('c_poulet'), 'prix', 200, 'quantite', 3, 'nombre_sup', 3, 'prix_sup', 500, 'quantite_sup', 2))) $$,
+  '23514', null, 'QTE SUP ne commence pas avant QTE');
 select throws_ok($$ select public.configurer_etape(pg_temp.id('viande'), jsonb_build_array(jsonb_build_object(
   'id', pg_temp.id('c_noir'), 'prix', 0, 'quantite', 1, 'nombre_sup', 0, 'prix_sup', 0, 'quantite_sup', 2))) $$,
   'P0002', null, 'Une ligne d''une autre étape est refusée');
@@ -96,6 +96,9 @@ select is(pg_temp.commander('commande-3', 4), 4200, '4 poulets : + 2 × 500 à p
 select is((select max(montant) from public.options_lignes_commande where nom_choix = 'Poulet'), 1200,
   'Le montant du choix est gardé dans la commande');
 select throws_ok($$ select pg_temp.commander('commande-4', 5) $$, '22023', null, 'Pas plus que QTE + NBRE SUP');
+select public.configurer_etape(pg_temp.id('viande'), jsonb_build_array(jsonb_build_object(
+  'id', pg_temp.id('c_poulet'), 'prix', 0, 'quantite', 1, 'nombre_sup', 0, 'prix_sup', 500, 'quantite_sup', 1)));
+select is(pg_temp.commander('commande-premier', 1), 3500, 'QTE SUP à 1 : le premier est facturé');
 select public.configurer_etape(pg_temp.id('viande'), jsonb_build_array(jsonb_build_object(
   'id', pg_temp.id('c_poulet'), 'prix', 200, 'quantite', 2, 'nombre_sup', 2, 'prix_sup', 500, 'quantite_sup', 3)));
 select throws_ok($$ select pg_temp.commander('commande-5', 1) $$, '22023', null, 'Pas moins que QTE');

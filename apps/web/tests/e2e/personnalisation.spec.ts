@@ -200,6 +200,15 @@ test.describe("personnalisation des produits", () => {
     await rouge.getByRole("button", { name: /Enregistrer les prix/ }).click();
     await expect(rouge.getByText("Prix et quantités enregistrés.")).toBeVisible();
 
+    // Un supplément facultatif, payé dès le premier : QTE SUP à 0 ne bloque pas.
+    const sauces = page.getByRole("listitem", { name: "Étape 3 : Choisis ta sauce" });
+    await sauces.getByLabel("Prix Sup de Harissa").fill("100");
+    await sauces.getByLabel("QTE SUP de Harissa").fill("0");
+    await expect(sauces.getByText(/^100,00\sFCFA, 1 seul possible\.$/)).toBeVisible();
+    await sauces.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
+
     // Depuis la page « Articles et groupes » : choisir le produit, puis une étape ou une nouvelle.
     await page.goto(`/app/${restaurant.slug}/catalogue/articles`);
     const bouton = page.getByRole("button", {
@@ -263,6 +272,7 @@ test.describe("personnalisation des produits", () => {
     await borne.getByRole("button", { name: "Plus de Poulet" }).click();
     await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
+    await expect(borne.getByRole("checkbox", { name: /Harissa \+ 100,00\sFCFA/ })).toBeVisible();
     await borne.getByRole("button", { name: "Passer" }).click();
     const recapitulatif = borne.getByRole("region", { name: "Récapitulatif" });
     await expect(recapitulatif).toContainText("Pain rouge");
