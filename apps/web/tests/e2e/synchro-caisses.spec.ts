@@ -20,6 +20,10 @@ test.describe("caisses et écrans synchronisés", () => {
     const proprietaire = await creerCompteConfirme("synchro", "Awa");
     const restaurant = await creerRestaurantPour(proprietaire, `Synchro ${Date.now()}`);
     const admin = clientAdmin();
+    await admin
+      .from("restaurants")
+      .update({ fuseau_horaire: "Europe/Paris" })
+      .eq("id", restaurant.id);
     const { data: produit } = await admin
       .from("produits")
       .insert({ restaurant_id: restaurant.id, nom: "Burger", prix: 3000 })
@@ -63,6 +67,17 @@ test.describe("caisses et écrans synchronisés", () => {
     const commande = (data as { id: string }[])[0]!.id;
     const liste = page.getByRole("table", { name: "Liste des commandes" });
     await expect(liste).toContainText("Non payée", { timeout: 8_000 });
+    // L'heure affichée est celle du restaurant (Paris), pas celle du serveur (UTC).
+    const { data: enregistree } = await admin
+      .from("commandes")
+      .select("cree_le")
+      .eq("id", commande)
+      .single();
+    await expect(liste).toContainText(
+      new Intl.DateTimeFormat("fr-FR", { timeStyle: "short", timeZone: "Europe/Paris" }).format(
+        new Date(enregistree!.cree_le as string),
+      ),
+    );
     await expect(cuisine.getByRole("list", { name: "Repères" })).toHaveText("Sur placeNon payé", {
       timeout: 8_000,
     });

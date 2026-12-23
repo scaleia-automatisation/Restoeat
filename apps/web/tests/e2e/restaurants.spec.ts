@@ -52,6 +52,7 @@ test.describe("restaurants", () => {
     await page.getByLabel("E-mail de contact").fill("contact@chez-fatou.test");
     await page.getByLabel("Raison sociale").fill("Chez Fatou SARL");
     await page.getByLabel("Monnaie").selectOption("euro");
+    await page.getByLabel("Fuseau horaire").selectOption("Europe/Paris");
     await page
       .getByRole("form", { name: "Informations du restaurant" })
       .getByRole("button", { name: "Enregistrer" })
@@ -60,6 +61,7 @@ test.describe("restaurants", () => {
     await page.reload();
     await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");
     await expect(page.getByLabel("Monnaie")).toHaveValue("euro");
+    await expect(page.getByLabel("Fuseau horaire")).toHaveValue("Europe/Paris");
     // En euro, les centimes se complètent en quittant le champ de prix.
     await page.goto(`/app/${slug}/catalogue/produits/nouveau`);
     const prix = page.getByLabel("Prix TTC (€)");

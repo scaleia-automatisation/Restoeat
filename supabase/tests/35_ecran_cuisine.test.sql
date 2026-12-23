@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -112,6 +112,13 @@ set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 select lives_ok($$ select public.annuler_commande(pg_temp.id('c1'), 'Supprimée depuis l''écran cuisine') $$,
   'Le propriétaire supprime la commande');
 select is(jsonb_array_length(pg_temp.flux() -> 'taches'), 0, 'Elle disparaît de l''écran');
+
+-- Les numéros repartent à 1 selon l'heure du restaurant, pas l'heure universelle.
+reset role;
+update public.restaurants set fuseau_horaire = 'Africa/Dakar', heure_debut_journee = '04:00' where id = pg_temp.id('awa');
+select is(public.jour_service(pg_temp.id('awa'), '2026-12-24 03:30+00'), '2026-12-23'::date, 'Dakar, 3 h 30 : encore la veille');
+update public.restaurants set fuseau_horaire = 'Europe/Paris' where id = pg_temp.id('awa');
+select is(public.jour_service(pg_temp.id('awa'), '2026-12-24 03:30+00'), '2026-12-24'::date, 'Paris, 4 h 30 : nouvelle journée');
 
 select * from finish();
 rollback;

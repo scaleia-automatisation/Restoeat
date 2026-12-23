@@ -70,6 +70,7 @@ describe("schemaInfosRestaurant", () => {
     telephone: "",
     emailContact: "",
     monnaie: "franc_cfa",
+    fuseauHoraire: "Africa/Dakar",
     heureDebutJournee: "04:00",
   };
   it("transforme les champs vides en null", () => {
@@ -77,6 +78,12 @@ describe("schemaInfosRestaurant", () => {
     expect(resultat.adresse).toBeNull();
     expect(resultat.emailContact).toBeNull();
     expect(resultat.ville).toBe("Lyon");
+  });
+  it("accepte un fuseau proposé, pas un autre", () => {
+    const avec = (fuseauHoraire: string) =>
+      schemaInfosRestaurant.safeParse({ ...base, fuseauHoraire }).success;
+    expect(avec("Europe/Paris")).toBe(true);
+    expect(avec("Lune/Mer")).toBe(false);
   });
   it("valide l'e-mail et l'heure", () => {
     expect(schemaInfosRestaurant.safeParse({ ...base, emailContact: "faux" }).success).toBe(false);
