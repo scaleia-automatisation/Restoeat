@@ -143,12 +143,53 @@ export async function ajouterALEtape(
   if (error) {
     return erreurSimple("ACCES_REFUSE", messageBase(error.message, "Ajout impossible. Réessayez."));
   }
-  revalidatePath(contexte.chemin);
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
   if (nombre === 0) return { ok: true, message: "Ces articles étaient déjà dans l'étape." };
   return {
     ok: true,
     message: `${nombre} article${nombre > 1 ? "s ajoutés" : " ajouté"} à l'étape. Réglez les prix puis enregistrez.`,
   };
+}
+
+/** Crée une étape à la fin du produit et y ajoute aussitôt des articles ou un groupe. */
+export async function ajouterANouvelleEtape(
+  restaurantId: string,
+  produitId: string,
+  etape: { titre: string; choixMin: string },
+  source: { articles: string[] } | { groupe: string },
+): Promise<EtatFormulaire> {
+  const analyse = schemaEtape.safeParse({
+    ...etape,
+    description: "",
+    type: "composition",
+    choixMax: "",
+  });
+  if (!analyse.success) return erreurValidation(analyse.error);
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const minimum = analyse.data.choixMin ?? 0;
+  const { data: etapeId, error } = await supabase.rpc("ajouter_etape", {
+    produit: produitId,
+    type_etape: analyse.data.type,
+    titre_etape: analyse.data.titre,
+    description_etape: analyse.data.description,
+    est_obligatoire: minimum >= 1,
+    minimum,
+    maximum: null,
+  });
+  if (error || !etapeId) {
+    return erreurSimple(
+      "ACCES_REFUSE",
+      messageBase(error?.message, "Création de l'étape impossible. Réessayez."),
+    );
+  }
+  const resultat = await ajouterALEtape(restaurantId, produitId, etapeId, source);
+  if (!resultat?.ok) {
+    // Pas d'étape vide laissée derrière : la personne peut réessayer sans doublon.
+    await supabase.from("etapes_composition").delete().eq("id", etapeId);
+  }
+  return resultat;
 }
 
 /** Une ligne d'étape telle qu'elle est saisie : tout est du texte. */

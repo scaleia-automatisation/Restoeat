@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
-import { Check, Copy, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Copy, ListPlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import { ChampPhoto } from "@/components/formulaire/champ-photo";
 import {
@@ -27,7 +28,8 @@ import {
   supprimerGroupe,
   type ResultatCopie,
 } from "../articles";
-import type { Article, GroupeArticles } from "../requetes";
+import { ajouterALEtape, ajouterANouvelleEtape } from "../compositions";
+import type { Article, GroupeArticles, ProduitEtapes } from "../requetes";
 import { CaseACocher } from "./case-a-cocher";
 import { FormulaireSimple } from "./formulaire-simple";
 import { VignetteArticle } from "./vignette-article";
@@ -40,23 +42,33 @@ interface Cible {
   ajouter: (etapeId: string, source: Source) => Promise<EtatFormulaire>;
 }
 
+interface CatalogueEtapes {
+  chemin: string;
+  produits: ProduitEtapes[];
+}
+
 /** Articles (avec photo) et groupes du restaurant ; sur la fiche d'un produit, on les ajoute à une étape. */
 export function BibliothequeArticles({
   restaurantId,
   articles,
   groupes,
   cible,
+  catalogue,
 }: {
   restaurantId: string;
   articles: Article[];
   groupes: GroupeArticles[];
+  /** Sur la fiche d'un produit. */
   cible?: Cible;
+  /** Hors d'une fiche produit : on choisit le produit, puis l'étape. */
+  catalogue?: CatalogueEtapes;
 }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
   const [modifie, setModifie] = useState<string | null>(null);
   const [groupeModifie, setGroupeModifie] = useState<string | null>(null);
   const [groupeAGarnir, setGroupeAGarnir] = useState<string | null>(null);
+  const [versEtape, setVersEtape] = useState<{ source: Source; libelle: string } | null>(null);
   const [retourArticles, setRetourArticles] = useState<EtatFormulaire>(null);
   const [retourGroupes, setRetourGroupes] = useState<EtatFormulaire>(null);
   const [enCours, demarrer] = useTransition();
@@ -200,6 +212,22 @@ export function BibliothequeArticles({
                   }
                 />
               ) : null}
+              {catalogue ? (
+                <div>
+                  <Bouton
+                    variante="secondaire"
+                    onClick={() =>
+                      setVersEtape({
+                        source: { articles: choisis },
+                        libelle: choisis.map((id) => parId.get(id)!.nom).join(", "),
+                      })
+                    }
+                  >
+                    <ListPlus className="size-4" aria-hidden />
+                    Ajouter à un produit
+                  </Bouton>
+                </div>
+              ) : null}
               <Destination
                 libelle="Groupe"
                 options={groupes.map((groupe) => ({ valeur: groupe.id, libelle: groupe.nom }))}
@@ -312,7 +340,7 @@ export function BibliothequeArticles({
                   })}
                 </ul>
               )}
-              <div>
+              <div className="flex flex-wrap gap-2">
                 <Bouton
                   variante="secondaire"
                   taille="petite"
@@ -322,6 +350,26 @@ export function BibliothequeArticles({
                   <Plus className="size-4" aria-hidden />
                   Ajouter un article
                 </Bouton>
+                {catalogue ? (
+                  <Bouton
+                    variante="secondaire"
+                    taille="petite"
+                    disabled={groupe.articles.length === 0}
+                    title={
+                      groupe.articles.length === 0 ? "Ajoutez d'abord des articles" : undefined
+                    }
+                    aria-label={`Ajouter le groupe ${groupe.nom} à un produit`}
+                    onClick={() =>
+                      setVersEtape({
+                        source: { groupe: groupe.id },
+                        libelle: `Groupe « ${groupe.nom} »`,
+                      })
+                    }
+                  >
+                    <ListPlus className="size-4" aria-hidden />
+                    Ajouter à un produit
+                  </Bouton>
+                ) : null}
               </div>
               {cible && groupe.articles.length > 0 ? (
                 <Destination
@@ -409,7 +457,142 @@ export function BibliothequeArticles({
           />
         </Modale>
       ) : null}
+
+      {catalogue && versEtape ? (
+        <Modale ouverte titre="Ajouter à un produit" onFermer={() => setVersEtape(null)}>
+          <AjoutAUneEtape
+            restaurantId={restaurantId}
+            catalogue={catalogue}
+            source={versEtape.source}
+            libelle={versEtape.libelle}
+            onFermer={() => setVersEtape(null)}
+          />
+        </Modale>
+      ) : null}
     </>
+  );
+}
+
+const NOUVELLE_ETAPE = "nouvelle";
+
+/** Choix du produit, puis d'une de ses étapes ou d'une nouvelle. */
+function AjoutAUneEtape({
+  restaurantId,
+  catalogue,
+  source,
+  libelle,
+  onFermer,
+}: {
+  restaurantId: string;
+  catalogue: CatalogueEtapes;
+  source: Source;
+  libelle: string;
+  onFermer: () => void;
+}) {
+  const [produitId, setProduitId] = useState("");
+  const [etapeChoisie, setEtapeChoisie] = useState("");
+  const [titre, setTitre] = useState("");
+  const [choixMin, setChoixMin] = useState("1");
+  const [etat, setEtat] = useState<EtatFormulaire>(null);
+  const [enCours, demarrer] = useTransition();
+  const produit = catalogue.produits.find((candidat) => candidat.id === produitId);
+  const etape = etapeChoisie || produit?.etapes[0]?.valeur || NOUVELLE_ETAPE;
+
+  if (catalogue.produits.length === 0) {
+    return <p className="text-texte-doux">Créez d&apos;abord un produit dans le catalogue.</p>;
+  }
+  if (etat?.ok && produit) {
+    return (
+      <div className="flex flex-col gap-4">
+        <RetourFormulaire etat={{ ok: true, message: `C'est ajouté à « ${produit.nom} ».` }} />
+        <p className="text-sm text-texte-doux">
+          Réglez maintenant les prix et les quantités sur la fiche du produit.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`${catalogue.chemin}/produits/${produit.id}`}
+            className="inline-flex h-11 items-center rounded-xl bg-marque px-5 font-semibold text-sur-marque hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+          >
+            Régler les prix
+          </Link>
+          <Bouton variante="secondaire" onClick={onFermer}>
+            Rester ici
+          </Bouton>
+        </div>
+      </div>
+    );
+  }
+
+  function valider() {
+    demarrer(async () => {
+      setEtat(
+        etape === NOUVELLE_ETAPE
+          ? await ajouterANouvelleEtape(restaurantId, produitId, { titre, choixMin }, source)
+          : await ajouterALEtape(restaurantId, produitId, etape, source),
+      );
+    });
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={(evenement) => {
+        evenement.preventDefault();
+        if (produit) valider();
+      }}
+    >
+      <p className="break-words font-medium">{libelle}</p>
+      <RetourFormulaire etat={etat} />
+      <Selection
+        libelle="1. Choisissez le produit"
+        options={[
+          { valeur: "", libelle: "Choisissez un produit" },
+          ...catalogue.produits.map(({ id, nom }) => ({ valeur: id, libelle: nom })),
+        ]}
+        value={produitId}
+        onChange={(evenement) => {
+          setProduitId(evenement.target.value);
+          setEtapeChoisie("");
+          setEtat(null);
+        }}
+      />
+      {produit ? (
+        <Selection
+          libelle="2. Choisissez l'étape de ce produit"
+          options={[
+            ...produit.etapes,
+            { valeur: NOUVELLE_ETAPE, libelle: "Créer une nouvelle étape" },
+          ]}
+          value={etape}
+          onChange={(evenement) => setEtapeChoisie(evenement.target.value)}
+        />
+      ) : null}
+      {produit && etape === NOUVELLE_ETAPE ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Champ
+            libelle="Titre de l'étape"
+            placeholder="Choisis ta base"
+            value={titre}
+            erreur={erreurChamp(etat, "titre")}
+            onChange={(evenement) => setTitre(evenement.target.value)}
+          />
+          <Champ
+            libelle="Articles minimum requis"
+            aide="0 : étape facultative"
+            inputMode="numeric"
+            value={choixMin}
+            erreur={erreurChamp(etat, "choixMin")}
+            onChange={(evenement) => setChoixMin(evenement.target.value)}
+          />
+        </div>
+      ) : null}
+      <div>
+        <Bouton type="submit" enCours={enCours} disabled={!produit}>
+          Ajouter à l&apos;étape
+        </Bouton>
+      </div>
+    </form>
   );
 }
 
