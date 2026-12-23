@@ -3,27 +3,38 @@ import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { LIBELLES_MODE_ECRAN, type OrigineCommandeEcran, type StatutPaiementEcran } from "../flux";
 
-/** Grande icône avec son nom dessous : lisible de loin et sans formation. */
+/** Grande icône dans un cercle noir, son nom dessous sur fond noir : lisible de loin et sans formation. */
 function Pastille({
   libelle,
-  className,
+  couleurIcone = "text-white",
+  couleurTexte = "text-white",
   children,
 }: {
   libelle: string;
-  className?: string;
+  couleurIcone?: string;
+  couleurTexte?: string;
   children: ReactNode;
 }) {
   return (
-    <li
-      className={cn(
-        "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl border-2 border-bordure bg-surface px-0.5 py-1.5",
-        className,
-      )}
-    >
-      <svg viewBox="0 0 48 48" className="size-11" aria-hidden focusable="false">
-        {children}
-      </svg>
-      <span className="text-center text-xs font-bold leading-tight">{libelle}</span>
+    <li className="flex min-w-0 flex-1 flex-col items-center gap-1">
+      <span className="flex aspect-square w-full max-w-16 items-center justify-center rounded-full bg-black">
+        <svg
+          viewBox="0 0 48 48"
+          className={cn("size-5/8", couleurIcone)}
+          aria-hidden
+          focusable="false"
+        >
+          {children}
+        </svg>
+      </span>
+      <span
+        className={cn(
+          "rounded-lg bg-black px-1 py-0.5 text-center text-xs font-bold leading-tight tracking-tight",
+          couleurTexte,
+        )}
+      >
+        {libelle}
+      </span>
     </li>
   );
 }
@@ -50,7 +61,7 @@ function TableDeuxChaises() {
 /** Sachet en papier kraft. */
 function SachetKraft() {
   return (
-    <g stroke="#7a4b1e" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round">
+    <g stroke="#f0d3a8" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round">
       <path d="M18 13V9a6 6 0 0 1 12 0v4" fill="none" />
       <path d="M10 13h28l2 31H8z" fill="#cf9a5f" />
       <path d="M10 13h28l.5 7h-29z" fill="#b87f43" />
@@ -62,7 +73,7 @@ function SachetKraft() {
 /** Scooter de livraison avec son coffre. */
 function Scooter() {
   return (
-    <g {...TRAIT} className="text-blue-700">
+    <g {...TRAIT}>
       <rect x="4" y="11" width="14" height="12" rx="2" fill="currentColor" fillOpacity={0.25} />
       <path d="M6 28h17l4 7h6l3-11-4-13h-5" />
       <path d="M6 28c-2 2-3 4-3 7h3M16 35h11" />
@@ -87,7 +98,7 @@ function CaddieM() {
 function Billet({ barre }: { barre: boolean }) {
   return (
     <g {...TRAIT}>
-      <rect x="4" y="12" width="40" height="24" rx="3" fill="currentColor" fillOpacity={0.15} />
+      <rect x="4" y="12" width="40" height="24" rx="3" fill="currentColor" fillOpacity={0.25} />
       <circle cx="24" cy="24" r="5.5" />
       <path d="M11 24h.01M37 24h.01" />
       {barre ? <path d="M7 43 41 5" strokeWidth={5} /> : null}
@@ -117,7 +128,11 @@ export function IconesCommande({
   return (
     <ul aria-label="Repères" className="flex gap-1.5">
       {origine === "marketplace" ? (
-        <Pastille libelle="Market place" className="border-violet-700 text-violet-700">
+        <Pastille
+          libelle="Market place"
+          couleurIcone="text-orange-400"
+          couleurTexte="text-orange-400"
+        >
           <CaddieM />
         </Pastille>
       ) : null}
@@ -128,7 +143,8 @@ export function IconesCommande({
         libelle={
           payee ? "Payé" : statutPaiement === "partiellement_payee" ? "Payé en partie" : "Non payé"
         }
-        className={payee ? "border-succes text-succes" : "border-red-600 text-red-600"}
+        couleurIcone={payee ? "text-green-500" : "text-red-500"}
+        couleurTexte={payee ? "text-white" : "text-orange-400"}
       >
         <Billet barre={!payee} />
       </Pastille>

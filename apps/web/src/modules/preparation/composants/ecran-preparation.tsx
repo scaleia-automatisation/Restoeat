@@ -20,7 +20,7 @@ import { IconesCommande } from "./icones-commande";
 import { useFluxEcran } from "./use-flux-ecran";
 
 const TONS_ATTENTE = {
-  normal: "border-bordure",
+  normal: "border-bordure bg-danger-doux",
   alerte: "border-alerte bg-alerte-doux",
   retard: "border-danger bg-danger-doux",
 } as const;
@@ -277,10 +277,7 @@ function CarteCommande({
   return (
     <li
       aria-label={`Commande ${commande.numero}`}
-      className={cn(
-        "flex flex-col rounded-2xl border-2 bg-surface shadow-sm",
-        TONS_ATTENTE[niveau],
-      )}
+      className={cn("flex flex-col rounded-2xl border-2 shadow-sm", TONS_ATTENTE[niveau])}
     >
       <div className="flex flex-col gap-2 border-b border-bordure p-3">
         <div className="flex items-center gap-2">
