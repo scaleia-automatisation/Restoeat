@@ -140,6 +140,14 @@ test.describe("personnalisation des produits", () => {
     const client = await (await browser.newContext(infos.project.use)).newPage();
     client.setDefaultTimeout(10_000);
     await client.goto(`/restaurants/${restaurant.slug}`);
+    // Le « + » de la carte est sur tous les produits ; celui d'un produit à composer ouvre les étapes.
+    await expect(client.getByRole("button", { name: "Ajouter Bissap" })).toBeVisible();
+    await client.getByRole("button", { name: "Composer Burger maison" }).click();
+    const parcours = client.getByRole("dialog", { name: "Burger maison" });
+    await expect(parcours.getByText("Étape 1 sur 3")).toBeVisible();
+    await parcours.getByLabel("Pain noir").check();
+    await parcours.getByRole("button", { name: "Fermer" }).click();
+    await expect(parcours).toBeHidden();
     await client.getByRole("link", { name: "Commencer ma commande" }).click();
     await expect(client).toHaveURL(/\/commander$/);
     await client.getByRole("button", { name: "Boissons" }).click();
