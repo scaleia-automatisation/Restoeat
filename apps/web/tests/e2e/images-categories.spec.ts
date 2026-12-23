@@ -97,4 +97,74 @@ test.describe("images des catégories", () => {
     await expect(onglets.getByRole("button")).toHaveCount(2);
     await expect(onglets.locator("img, svg")).toHaveCount(0);
   });
+
+  test("défilement quand il y a plus de catégories que de place", async ({ page }) => {
+    test.setTimeout(60_000);
+    const proprietaire = await creerCompteConfirme("defilement", "Awa");
+    const restaurant = await creerRestaurantPour(proprietaire, `Maquis Large ${Date.now()}`);
+    const admin = clientAdmin();
+    const { data: categories } = await admin
+      .from("categories")
+      .select("id, nom")
+      .eq("restaurant_id", restaurant.id)
+      .order("position");
+    const ajouterProduits = (liste: { id: string; nom: string }[]) =>
+      admin.from("produits").insert(
+        liste.map(({ id, nom }) => ({
+          restaurant_id: restaurant.id,
+          categorie_id: id,
+          nom: `Produit ${nom}`,
+          prix: 1000,
+        })),
+      );
+    await ajouterProduits(categories!.slice(0, 2));
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+
+    // 1. Deux catégories : tout tient, ni barre ni flèches.
+    const commande = `/app/${restaurant.slug}/nouvelle-commande`;
+    const onglets = page.getByRole("navigation", { name: "Catégories" });
+    const gauche = page.getByRole("button", { name: "Catégories : vers la gauche" });
+    const droite = page.getByRole("button", { name: "Catégories : vers la droite" });
+    const barre = page.getByTestId("barre-defilement");
+    await page.goto(commande);
+    await expect(onglets.getByRole("button")).toHaveCount(2);
+    await expect(barre).toHaveCount(0);
+    await expect(droite).toHaveCount(0);
+
+    // 2. Les flèches vont jusqu'à la dernière catégorie et reviennent.
+    await ajouterProduits(categories!.slice(2));
+    await page.goto(commande);
+    const premiere = onglets.getByRole("button").first();
+    const derniere = onglets.getByRole("button").last();
+    await expect(gauche).toBeDisabled();
+    await expect(derniere).not.toBeInViewport();
+    await expect(async () => {
+      if (await droite.isEnabled()) await droite.click();
+      await expect(droite).toBeDisabled({ timeout: 700 });
+    }).toPass();
+    await expect(derniere).toBeInViewport({ ratio: 0.9 });
+    await expect(premiere).not.toBeInViewport();
+    await expect(async () => {
+      if (await gauche.isEnabled()) await gauche.click();
+      await expect(gauche).toBeDisabled({ timeout: 700 });
+    }).toPass();
+
+    // 3. La barre se fait glisser jusqu'au bout, et la catégorie atteinte se choisit.
+    const zone = (await barre.boundingBox())!;
+    await page.mouse.move(zone.x + 5, zone.y + zone.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(zone.x + zone.width, zone.y + zone.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect(droite).toBeDisabled();
+    await derniere.click();
+    await expect(derniere).toHaveAttribute("aria-pressed", "true");
+
+    // La page elle-même ne déborde pas en largeur.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
 });
