@@ -179,20 +179,20 @@ test.describe("personnalisation des produits", () => {
     ).toBeDisabled();
     await choixGroupe.getByRole("button", { name: "Fermer" }).click();
 
-    // 4. Prix, Prix supplément, NBRE SUP MAXI et QTE AJOUT SUP sur la ligne du poulet.
+    // 4. Prix, NBRE SUP MAXI, Prix Sup et QTE AJOUT SUP sur la ligne du poulet.
     const viande = page.getByRole("listitem", { name: "Étape 2 : Choisis ta viande" });
     await viande.getByLabel("Prix de Poulet").fill("200,00");
     await expect(viande.getByLabel("QTE de Poulet")).toHaveCount(0);
     await viande.getByLabel("NBRE SUP MAXI de Poulet").fill("2");
-    await viande.getByLabel("Prix supplément de Poulet").fill("500,50");
-    await viande.getByLabel("Prix supplément de Poulet").press("Enter");
+    await viande.getByLabel("Prix Sup de Poulet").fill("500,50");
+    await viande.getByLabel("Prix Sup de Poulet").press("Enter");
     await expect(viande.getByText("Prix invalide.")).toBeVisible();
-    await viande.getByLabel("Prix supplément de Poulet").fill("500");
-    await viande.getByLabel("Prix supplément de Poulet").blur();
-    await expect(viande.getByLabel("Prix supplément de Poulet")).toHaveValue("500,00");
+    await viande.getByLabel("Prix Sup de Poulet").fill("500");
+    await viande.getByLabel("Prix Sup de Poulet").blur();
+    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
     await expect(viande.getByText(/puis \+ 500,00\sFCFA par unité à partir de 2/)).toBeVisible();
     await expect(viande.getByText("Prix et quantités enregistrés.")).toBeVisible();
-    await expect(viande.getByLabel("Prix supplément de Poulet")).toHaveValue("500,00");
+    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
     const rouge = page.getByRole("listitem", { name: "Étape 1 : Choisis ta base" });
     await expect(rouge.getByText("Groupe Base pain burger")).toBeVisible();
     await rouge.getByLabel("Prix de Pain rouge").fill("150");
@@ -201,7 +201,7 @@ test.describe("personnalisation des produits", () => {
 
     // Un supplément facultatif, payé dès le premier : QTE AJOUT SUP à 0 ne bloque pas.
     const sauces = page.getByRole("listitem", { name: "Étape 3 : Choisis ta sauce" });
-    await sauces.getByLabel("Prix supplément de Harissa").fill("100");
+    await sauces.getByLabel("Prix Sup de Harissa").fill("100");
     await sauces.getByLabel("QTE AJOUT SUP de Harissa").fill("0");
     await expect(sauces.getByText(/^100,00\sFCFA, 1 seul possible\.$/)).toBeVisible();
     await sauces.getByLabel("QTE AJOUT SUP de Harissa").blur();
