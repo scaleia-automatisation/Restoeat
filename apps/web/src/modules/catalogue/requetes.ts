@@ -168,6 +168,37 @@ export async function bibliothequeArticles(
   };
 }
 
+/** Produit et ses étapes, pour y envoyer un groupe ou des articles. */
+export interface ProduitEtapes {
+  id: string;
+  nom: string;
+  etapes: { valeur: string; libelle: string }[];
+}
+
+export async function produitsAvecEtapes(restaurantId: string): Promise<ProduitEtapes[]> {
+  const supabase = await creerClientServeur();
+  const [produits, { data: etapes }] = await Promise.all([
+    produitsRestaurant(restaurantId),
+    supabase
+      .from("etapes_composition")
+      .select("id, produit_id, titre, position")
+      .eq("restaurant_id", restaurantId)
+      .order("position"),
+  ]);
+  return produits
+    .map((produit) => ({
+      id: produit.id,
+      nom: produit.nom,
+      etapes: (etapes ?? [])
+        .filter((etape) => etape.produit_id === produit.id)
+        .map((etape, rang) => ({
+          valeur: etape.id as string,
+          libelle: `Étape ${rang + 1} : ${etape.titre}`,
+        })),
+    }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+}
+
 export interface ChoixEtape {
   id: string;
   nom: string;

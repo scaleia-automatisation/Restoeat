@@ -171,6 +171,36 @@ test.describe("personnalisation des produits", () => {
     await rouge.getByRole("button", { name: /Enregistrer les prix/ }).click();
     await expect(rouge.getByText("Prix et quantités enregistrés.")).toBeVisible();
 
+    // Depuis la page « Articles et groupes » : choisir le produit, puis une étape ou une nouvelle.
+    await page.goto(`/app/${restaurant.slug}/catalogue/articles`);
+    const bouton = page.getByRole("button", {
+      name: "Ajouter le groupe Pains du midi à un produit",
+    });
+    await bouton.click();
+    const versEtape = page.getByRole("dialog", { name: "Ajouter à un produit" });
+    await versEtape.getByLabel("1. Choisissez le produit").selectOption({ label: "Bissap" });
+    await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    await expect(versEtape.getByText("Le titre est obligatoire.")).toBeVisible();
+    await versEtape.getByLabel("Titre de l'étape").fill("Avec ton bissap");
+    await versEtape.getByLabel("Articles minimum requis").fill("0");
+    await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    await expect(versEtape.getByText("C'est ajouté à « Bissap ».")).toBeVisible();
+    await versEtape.getByRole("button", { name: "Rester ici" }).click();
+    await articles.getByRole("checkbox", { name: "Sauce algérienne" }).check();
+    await articles.getByRole("button", { name: "Ajouter à un produit" }).click();
+    await versEtape.getByLabel("1. Choisissez le produit").selectOption({ label: "Bissap" });
+    await expect(versEtape.getByLabel("2. Choisissez l'étape de ce produit")).toContainText(
+      "Étape 1 : Avec ton bissap",
+    );
+    await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    await versEtape.getByRole("link", { name: "Régler les prix" }).click();
+    const etapeBissap = page.getByRole("listitem", { name: "Étape 1 : Avec ton bissap" });
+    for (const nom of ["Pain noir", "Pain rouge", "Poulet", "Pain complet", "Sauce algérienne"]) {
+      await expect(etapeBissap.getByLabel(`Prix de ${nom}`)).toBeVisible();
+    }
+    await etapeBissap.getByRole("button", { name: /^Supprimer l'étape/ }).click();
+    await expect(etapeBissap).toBeHidden();
+
     // 5. Le client compose son burger écran par écran.
     const client = await (await browser.newContext(infos.project.use)).newPage();
     client.setDefaultTimeout(10_000);
