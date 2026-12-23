@@ -115,7 +115,7 @@ export function ComposerProduit({
             titre: "Faites un choix",
             message:
               `Choisissez au moins ${minimum} article${minimum > 1 ? "s" : ""} dans ` +
-              `« ${etape.titre} » pour continuer.` +
+              `«\u00a0${etape.titre}\u00a0» pour continuer.` +
               (compte > 0 ? ` Il en manque ${minimum - compte}.` : ""),
           }
         : { titre: "Vérifiez votre choix", message },
