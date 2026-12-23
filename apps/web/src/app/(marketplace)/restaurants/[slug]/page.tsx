@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, MapPin, Phone, ShoppingBag } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
+import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
@@ -68,6 +69,7 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
 
   return (
     <>
+      <BoutonRetour repli="/restaurants" className="self-start" />
       <section className="overflow-hidden rounded-2xl border border-bordure bg-surface">
         <BanniereProfil
           nom={restaurant.nom}

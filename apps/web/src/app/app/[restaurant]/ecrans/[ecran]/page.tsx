@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AFFICHAGES_ECRAN, ORIENTATIONS_ECRAN, TYPES_ECRAN } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
@@ -57,12 +56,6 @@ export default async function PageReglagesEcran({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/ecrans`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Écrans
-      </Link>
       <h1 className="flex items-center gap-2 text-2xl font-bold">
         {ecran.nom} {ecran.actif ? null : <Badge>Désactivé</Badge>}
       </h1>

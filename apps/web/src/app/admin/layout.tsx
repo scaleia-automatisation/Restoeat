@@ -1,3 +1,4 @@
+import { BarreNavigation } from "@/components/navigation/boutons-navigation";
 import { MenuLateral } from "@/components/navigation/menu-lateral";
 import { exigerSuperAdmin } from "@/lib/auth/super-admin";
 import { BarreCompte } from "@/modules/auth/composants/barre-compte";
@@ -17,7 +18,10 @@ export default async function MiseEnPageAdmin({ children }: { children: React.Re
           <p className="px-3 font-semibold">Administration</p>
           <MenuLateral libelle="Menu d'administration" groupes={MENU_ADMIN} />
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col gap-6">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col gap-6">
+          <BarreNavigation base="/admin" tableauDeBord="/admin" />
+          {children}
+        </main>
       </div>
     </>
   );

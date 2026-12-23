@@ -46,12 +46,6 @@ export default async function PageCaisses({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="text-2xl font-bold">Caisses et caisse globale</h1>
 
       {globale ? (

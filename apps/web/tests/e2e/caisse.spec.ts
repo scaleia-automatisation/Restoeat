@@ -88,7 +88,7 @@ test.describe("caisse", () => {
     await expect(ticket).toContainText("3 × Brochette");
     await expect(ticket).toContainText("TVA 18 %");
     await expect(ticket).not.toContainText("DUPLICATA");
-    await page.getByRole("link", { name: "← Commande" }).click();
+    await page.getByRole("button", { name: "Retour" }).click();
     await page.getByRole("button", { name: "Réimprimer le ticket (duplicata)" }).click();
     await expect(page.getByRole("article", { name: "Ticket n° 1" })).toContainText("DUPLICATA");
 

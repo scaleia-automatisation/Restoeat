@@ -67,12 +67,6 @@ export default async function PageVentes({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="text-2xl font-bold">Ventes et chiffre d&apos;affaires</h1>
 
       <Carte>

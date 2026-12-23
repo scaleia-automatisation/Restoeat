@@ -42,12 +42,6 @@ export default async function PageFicheClient({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/clients`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Clients
-      </Link>
       <h1 className="text-2xl font-bold">{nomClient(client)}</h1>
       {anonymise ? (
         <Alerte ton="info">
