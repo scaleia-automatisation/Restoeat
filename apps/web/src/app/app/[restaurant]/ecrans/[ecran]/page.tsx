@@ -130,9 +130,10 @@ export default async function PageReglagesEcran({
                       defaut: String(p.dureePrete),
                     },
                     {
-                      type: "texte",
+                      type: "couleur",
                       name: "couleur",
                       libelle: "Couleur de fond",
+                      aide: "Laissez vide pour garder la couleur du restaurant.",
                       defaut: p.couleur,
                     },
                   ] as const)

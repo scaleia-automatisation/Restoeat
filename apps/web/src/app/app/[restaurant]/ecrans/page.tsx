@@ -209,10 +209,9 @@ export default async function PageEcrans({
                 champs={[
                   { type: "texte", name: "nom", libelle: "Nom du poste" },
                   {
-                    type: "texte",
+                    type: "couleur",
                     name: "couleur",
                     libelle: "Couleur",
-                    aide: "Format #RRVVBB",
                     defaut: "#dc2626",
                   },
                 ]}

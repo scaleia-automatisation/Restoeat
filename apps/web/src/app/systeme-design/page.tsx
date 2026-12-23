@@ -10,6 +10,7 @@ import {
   Carte,
   Cellule,
   Champ,
+  ChampCouleur,
   DescriptionCarte,
   EnTete,
   Tableau,
@@ -70,6 +71,7 @@ export default async function SystemeDesign() {
           <Champ libelle="Nom du restaurant" placeholder="Le Petit Bistrot" />
           <Champ libelle="Prix" inputMode="decimal" aide="Exemple : 8,50" />
           <Champ libelle="E-mail" type="email" erreur="Cette adresse e-mail n'est pas valide." />
+          <ChampCouleur libelle="Couleur" name="couleur" defaultValue="#dc2626" />
         </form>
       </Carte>
 
