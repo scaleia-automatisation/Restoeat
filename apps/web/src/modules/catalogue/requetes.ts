@@ -202,6 +202,8 @@ export interface ChoixEtape {
   nom: string;
   image: string | null;
   groupe: string | null;
+  /** Article de la bibliothèque ; null pour un choix simple ou un produit du menu. */
+  articleId: string | null;
   prixSupplement: number;
   quantiteMax: number;
   quantiteIncluse: number;
@@ -236,7 +238,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
     supabase
       .from("etapes_composition")
       .select(
-        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, actif, position, cree_le, ingredients(image_chemin), groupes_articles(nom))",
+        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, ingredient_id, actif, position, cree_le, ingredients(image_chemin), groupes_articles(nom))",
       )
       .eq("produit_id", produitId)
       .order("position"),
@@ -273,6 +275,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
           ingredients: { image_chemin: string | null } | null;
           groupes_articles: { nom: string } | null;
           produit_lie_id: string | null;
+          ingredient_id: string | null;
           actif: boolean;
           position: number;
           cree_le: string;
@@ -289,6 +292,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
           seuilSupplement: choix.seuil_supplement,
           image: urlImage(choix.ingredients?.image_chemin ?? null),
           groupe: choix.groupes_articles?.nom ?? null,
+          articleId: choix.ingredient_id,
           produitLieId: choix.produit_lie_id,
           actif: choix.actif,
         })),

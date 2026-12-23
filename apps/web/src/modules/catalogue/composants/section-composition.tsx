@@ -24,6 +24,7 @@ import {
   supprimerVariante,
 } from "../compositions";
 import type { Article, CompositionProduit, GroupeArticles } from "../requetes";
+import { AjoutsEtape } from "./ajouts-etape";
 import { BibliothequeArticles } from "./bibliotheque-articles";
 import { FormulaireSimple, type ChampSimple } from "./formulaire-simple";
 import { LignesEtape } from "./lignes-etape";
@@ -162,7 +163,7 @@ export function SectionComposition({
         </TitreCarte>
         <DescriptionCarte>
           {avance
-            ? "Jusqu'à 15 étapes que le client parcourt une par une : « Choisis ta base », « Choisis ta viande », « Choisis ta sauce »… Créez les étapes, puis ajoutez-y des articles ou des groupes ci-dessous."
+            ? "Jusqu'à 15 étapes que le client parcourt une par une : « Choisis ta base », « Choisis ta viande », « Choisis ta sauce »… Créez les étapes, puis ajoutez un groupe entier ou des articles un par un."
             : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Premium."}
         </DescriptionCarte>
         <ol className="mt-4 flex flex-col gap-4">
@@ -245,6 +246,17 @@ export function SectionComposition({
                     ))}
                   </ul>
                 )}
+
+                {avance && variantesIngredients ? (
+                  <AjoutsEtape
+                    restaurantId={restaurantId}
+                    etape={etape}
+                    dejaDansEtape={etape.choix.flatMap((choix) => choix.articleId ?? [])}
+                    articles={bibliotheque.articles}
+                    groupes={bibliotheque.groupes}
+                    ajouter={ajouterALEtape.bind(null, restaurantId, produitId, etape.id)}
+                  />
+                ) : null}
 
                 {avance ? (
                   <div className="mt-3 flex flex-col gap-2 border-t border-bordure pt-3">
