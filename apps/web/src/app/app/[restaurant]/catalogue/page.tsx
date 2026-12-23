@@ -136,11 +136,7 @@ export default async function PageCatalogue({
                         >
                           {produit.nom}
                         </Link>
-                        {!produit.actif ? (
-                          <Badge>Indisponible</Badge>
-                        ) : produit.visibleMarketplace ? (
-                          <Badge ton="succes">En ligne</Badge>
-                        ) : null}
+                        {produit.actif ? null : <Badge>Indisponible</Badge>}
                         <span className="text-sm tabular-nums">
                           {formaterMontant(produit.prix, restaurant.devise)}
                         </span>
