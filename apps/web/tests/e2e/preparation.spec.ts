@@ -38,11 +38,18 @@ test.describe("postes et écrans de préparation", () => {
     await nouveauPoste.getByRole("button", { name: "Ajouter le poste" }).click();
     await expect(page.getByText("Poste « Grill » ajouté.")).toBeVisible();
     await nouveauPoste.getByLabel("Nom du poste").fill("Bar");
-    await nouveauPoste.getByLabel("Couleur").fill("#2563eb");
+    await nouveauPoste.getByRole("textbox", { name: "Couleur" }).fill("#2563eb");
     await nouveauPoste.getByRole("button", { name: "Ajouter le poste" }).click();
     await expect(
       page.getByRole("list", { name: "Postes de préparation" }).getByRole("listitem"),
     ).toHaveCount(2);
+    const { data: poste } = await admin
+      .from("postes_preparation")
+      .select("couleur")
+      .eq("restaurant_id", restaurant.id)
+      .eq("nom", "Bar")
+      .single();
+    expect(poste?.couleur).toBe("#2563eb");
 
     // 2. Chaque produit va vers son poste.
     const { data: produits } = await admin
