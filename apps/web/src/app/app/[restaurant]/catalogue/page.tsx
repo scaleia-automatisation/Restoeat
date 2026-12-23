@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Copy, ImageOff, Plus } from "lucide-react";
 import { formaterMontant } from "@restoeat/shared";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import {
+  archiverProduit,
   creerCategorie,
   deplacerCategorie,
   deplacerProduit,
@@ -11,6 +12,7 @@ import {
   modifierCategorie,
   supprimerCategorie,
 } from "@/modules/catalogue/actions";
+import { BoutonSupprimerProduit } from "@/modules/catalogue/composants/bouton-supprimer-produit";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
 import {
@@ -98,7 +100,7 @@ export default async function PageCatalogue({
                         key={produit.id}
                         className="relative flex items-center gap-3 rounded-xl border border-bordure p-2 transition-colors hover:bg-surface-relief"
                       >
-                        {/* Au-dessus du lien étendu : les flèches et « Dupliquer » gardent leur action. */}
+                        {/* Au-dessus du lien étendu : les flèches et les icônes gardent leur action. */}
                         <div className="relative z-10 flex flex-col">
                           <form
                             action={deplacerProduit.bind(null, restaurant.id, produit.id, "haut")}
@@ -146,19 +148,22 @@ export default async function PageCatalogue({
                             </span>
                           </div>
                         </div>
-                        <form
-                          action={dupliquerProduit.bind(null, restaurant.id, produit.id)}
-                          className="relative z-10"
-                        >
-                          <button
-                            type="submit"
-                            className="rounded-lg p-3 text-texte-doux hover:bg-bordure"
-                            aria-label={`Dupliquer ${produit.nom}`}
-                            title="Dupliquer"
-                          >
-                            <Copy className="size-4" aria-hidden />
-                          </button>
-                        </form>
+                        <div className="relative z-10 flex flex-col sm:flex-row">
+                          <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
+                            <button
+                              type="submit"
+                              className="rounded-lg p-2.5 text-texte-doux hover:bg-bordure"
+                              aria-label={`Dupliquer ${produit.nom}`}
+                              title="Dupliquer"
+                            >
+                              <Copy className="size-4" aria-hidden />
+                            </button>
+                          </form>
+                          <BoutonSupprimerProduit
+                            nom={produit.nom}
+                            supprimer={archiverProduit.bind(null, restaurant.id, produit.id)}
+                          />
+                        </div>
                       </li>
                     );
                   })}
