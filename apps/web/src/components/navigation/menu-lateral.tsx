@@ -66,7 +66,7 @@ export function MenuLateral({ libelle, groupes }: { libelle: string; groupes: Gr
           .filter((groupe) => groupe.liens.length > 0)
           .map((groupe) => (
             <div key={groupe.libelle} className="flex flex-col gap-1">
-              <p className="px-3 text-xs font-semibold uppercase tracking-wide text-texte-doux">
+              <p className="mb-1 rounded-lg bg-black px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white">
                 {groupe.libelle}
               </p>
               {groupe.liens.map((lien) => {
