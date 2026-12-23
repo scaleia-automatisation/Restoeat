@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Copy, ImageOff, Layers, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, ImageOff, Plus } from "lucide-react";
 import { formaterMontant } from "@restoeat/shared";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import {
@@ -14,6 +14,7 @@ import {
   supprimerCategorie,
 } from "@/modules/catalogue/actions";
 import { BoutonSupprimerProduit } from "@/modules/catalogue/composants/bouton-supprimer-produit";
+import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
 import {
@@ -67,25 +68,15 @@ export default async function PageCatalogue({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold">Catalogue</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/app/${slug}/catalogue/articles`}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-bordure bg-surface px-4 text-sm font-semibold hover:bg-surface-relief"
-          >
-            <Layers className="size-4" aria-hidden />
-            Articles et groupes
-          </Link>
-          <Link
-            href={`/app/${slug}/catalogue/produits/nouveau`}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-marque px-4 text-sm font-semibold text-sur-marque"
-          >
-            <Plus className="size-4" aria-hidden />
-            Nouveau produit
-          </Link>
-        </div>
-      </div>
+      <EnTeteCatalogue slug={slug} actif="produits">
+        <Link
+          href={`/app/${slug}/catalogue/produits/nouveau`}
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-marque px-4 text-sm font-semibold text-sur-marque"
+        >
+          <Plus className="size-4" aria-hidden />
+          Nouveau produit
+        </Link>
+      </EnTeteCatalogue>
       {message ? <Alerte ton="succes">{message}</Alerte> : null}
 
       <Carte>

@@ -387,8 +387,53 @@ export async function ajouterVariante(
       valeurs,
     );
   }
-  revalidatePath(contexte.chemin);
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
   return { ok: true, message: `Variante « ${analyse.data.nom} » ajoutée.` };
+}
+
+/** Même ajout depuis l'onglet « Variantes » : le produit se choisit dans une liste. */
+export async function ajouterVarianteAuProduit(
+  restaurantId: string,
+  etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const produitId = String(formData.get("produitId") ?? "");
+  const resultat = z.uuid().safeParse(produitId).success
+    ? await ajouterVariante(restaurantId, produitId, etat, formData)
+    : erreurSimple(
+        "DONNEES_INVALIDES",
+        "Choisissez un produit.",
+        valeursSaisies(formData, ["nom", "prix"]),
+      );
+  return resultat?.valeurs
+    ? { ...resultat, valeurs: { ...resultat.valeurs, produitId } }
+    : resultat;
+}
+
+/** Nom et prix d'une variante, enregistrés en quittant le champ. */
+export async function modifierVariante(
+  restaurantId: string,
+  produitId: string,
+  varianteId: string,
+  saisie: { nom: string; prix: string },
+): Promise<EtatFormulaire> {
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const analyse = schemaVariante(contexte.restaurant.devise).safeParse(saisie);
+  if (!analyse.success) return erreurValidation(analyse.error);
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("variantes_produits")
+    .update({ nom: analyse.data.nom, prix: analyse.data.prix })
+    .eq("id", varianteId)
+    .eq("produit_id", produitId)
+    .eq("restaurant_id", restaurantId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple("ACCES_REFUSE", "Enregistrement impossible. Rechargez la page.");
+  }
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
+  return { ok: true, message: "Enregistré." };
 }
 
 export async function supprimerVariante(
@@ -404,7 +449,7 @@ export async function supprimerVariante(
     .delete()
     .eq("id", varianteId)
     .eq("produit_id", produitId);
-  revalidatePath(contexte.chemin);
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
 }
 
 /** Ajoute un ingrédient au produit, en le créant s'il n'existe pas encore dans le restaurant. */
