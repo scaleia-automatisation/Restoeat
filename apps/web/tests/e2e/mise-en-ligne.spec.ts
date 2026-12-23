@@ -70,6 +70,9 @@ test.describe("mise en ligne d'un produit", () => {
     await page.goto(`/app/${restaurant.slug}/catalogue`);
     await page.getByRole("link", { name: "Burger maison" }).click();
     await expect(page.getByText("Pas en ligne", { exact: true })).toBeVisible();
+    const boutonEnLigne = page.getByRole("button", { name: "Mettre en ligne" });
+    const coche = boutonEnLigne.locator("svg.lucide-square-check-big");
+    await expect(coche).toHaveCount(0);
     await page.getByLabel("Prix TTC (FCFA)").fill("4 800");
     // Les allergènes se cochent ; ceux saisis autrefois en texte sont retrouvés.
     const allergenes = page.getByRole("group", { name: "Allergènes" });
@@ -96,6 +99,8 @@ test.describe("mise en ligne d'un produit", () => {
     await expect(visiteur.getByText("Burger maison").first()).toBeVisible();
     await expect(visiteur.getByText(/4\s800\sFCFA/).first()).toBeVisible();
 
+    // La case cochée du bouton dit que le produit est en ligne.
+    await expect(coche).toBeVisible();
     // Le bouton reste là : il enregistre et publie les changements suivants.
     await page.getByLabel("Prix TTC (FCFA)").fill("4 900");
     await page.getByRole("button", { name: "Mettre en ligne" }).click();
