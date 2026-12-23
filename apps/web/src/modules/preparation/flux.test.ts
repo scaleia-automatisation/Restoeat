@@ -5,6 +5,7 @@ import {
   lireFlux,
   minutesEcoulees,
   minutesRestantes,
+  optionsParEtape,
   type CommandeAffichee,
   type TacheEcran,
 } from "./flux";
@@ -80,6 +81,20 @@ describe("flux d'un écran", () => {
     expect(minutesRestantes(null, maintenant)).toBeNull();
     expect(minutesRestantes("2026-12-08T10:07:10Z", maintenant)).toBe(8);
     expect(minutesRestantes("2026-12-08T09:50:00Z", maintenant)).toBe(0);
+  });
+
+  it("contenu d'une commande : choix regroupés par étape", () => {
+    expect(optionsParEtape([])).toEqual([]);
+    expect(
+      optionsParEtape([
+        { etape: "Cuisson", nom: "À point", quantite: 1 },
+        { etape: "Suppléments", nom: "Fromage", quantite: 2 },
+        { etape: "Suppléments", nom: "Œuf", quantite: 1 },
+      ]),
+    ).toEqual([
+      { etape: "Cuisson", choix: "À point" },
+      { etape: "Suppléments", choix: "2 × Fromage, Œuf" },
+    ]);
   });
 
   it("écran public : deux colonnes, les dernières prêtes en premier", () => {
