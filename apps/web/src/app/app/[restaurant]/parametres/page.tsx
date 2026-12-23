@@ -73,16 +73,17 @@ export default async function PageParametres({
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
               monnaie: monnaieDeDevise(restaurant.devise),
+              fuseauHoraire: restaurant.fuseauHoraire,
               heureDebutJournee: restaurant.heureDebutJournee,
             }}
           />
         </div>
       </Carte>
       <Carte>
-        <TitreCarte>Pays et fuseau horaire</TitreCarte>
+        <TitreCarte>Pays</TitreCarte>
         <DescriptionCarte>
-          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)} · fuseau{" "}
-          {restaurant.fuseauHoraire}. Pour changer de pays, contactez le support.
+          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)}. Pour changer de pays,
+          contactez le support.
         </DescriptionCarte>
       </Carte>
 

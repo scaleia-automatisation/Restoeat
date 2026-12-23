@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { MONNAIES } from "@restoeat/shared";
+import { FUSEAUX, MONNAIES } from "@restoeat/shared";
 import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
@@ -17,6 +17,7 @@ export interface InfosRestaurantInitiales {
   telephone: string;
   emailContact: string;
   monnaie: string;
+  fuseauHoraire: string;
   heureDebutJournee: string;
 }
 
@@ -77,6 +78,12 @@ export function FormulaireInfosRestaurant({
         options={MONNAIES}
         aide="Monnaie des prix, des encaissements et des tickets."
         {...champ("monnaie")}
+      />
+      <Selection
+        libelle="Fuseau horaire"
+        options={FUSEAUX}
+        aide="Heure affichée sur les commandes, la caisse, les écrans et les tickets."
+        {...champ("fuseauHoraire")}
       />
       <div>
         <Bouton type="submit" enCours={enCours}>

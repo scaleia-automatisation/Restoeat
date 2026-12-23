@@ -9,7 +9,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 - R1.1 Un restaurant = un établissement physique = un abonnement.
 - R1.2 Tout restaurant appartient à une organisation. Un indépendant a une organisation à un seul restaurant, invisible pour lui. Une chaîne en a plusieurs.
 - R1.3 Statuts : `actif` → `paiement_en_retard` (alerte, accès maintenu pendant le délai de grâce) → `suspendu` → `actif` (réactivé) ; `resilie` en fin de contrat. Chaque changement est inscrit dans `historique_suspensions` et le journal.
-- R1.4 Toutes les heures sont dans le fuseau horaire du restaurant. La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
+- R1.4 Toutes les heures sont dans le fuseau horaire du restaurant : celui de son pays à la création, modifiable dans ses paramètres (pays proposés et France). La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
 - R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
 - R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active click & collect, livraison, ou les deux.
 - R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
@@ -145,7 +145,7 @@ Dès la suspension, automatique ou manuelle :
 - R10.2 Les commandes d'origine **ne sont ni modifiées ni fusionnées physiquement**. Elles gardent leur numéro, leurs produits et leur historique. Le regroupement est un lien.
 - R10.3 Le paiement global peut utiliser plusieurs encaissements et plusieurs moyens.
 - R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer (validé le 10 décembre 2026). Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
-- R10.5 Écrans et caisse sont actualisés en temps réel.
+- R10.5 Écrans et caisse sont actualisés en temps réel. Une commande prise, préparée, payée ou annulée sur un appareil met à jour les autres caisses (commandes, caisse, tables, tableau de bord), la cuisine, le bar et le comptoir sans recharger la page. Sans signal temps réel, chaque page se met à jour seule : toutes les 15 secondes sur un écran, toutes les 30 secondes sur une caisse.
 - R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont une évolution prévue après la V1, parce que le partage par montant couvre déjà le besoin (validé le 10 décembre 2026).
 
 ## 11. Préparation et écrans

@@ -274,6 +274,7 @@ export default async function PageRestaurantAdmin({ params }: { params: Promise<
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
               monnaie: monnaieDeDevise(restaurant.devise),
+              fuseauHoraire: restaurant.fuseauHoraire,
               heureDebutJournee: restaurant.heureDebutJournee,
             }}
           />
