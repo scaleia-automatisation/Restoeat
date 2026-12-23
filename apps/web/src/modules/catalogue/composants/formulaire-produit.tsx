@@ -7,6 +7,7 @@ import { Badge, Bouton, Carte, Champ, ChampMontant, Selection } from "@/componen
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
+import { CasesAllergenes } from "./cases-allergenes";
 
 export interface ValeursProduit {
   nom: string;
@@ -166,11 +167,8 @@ export function FormulaireProduit({
               <p className="text-sm text-danger">{erreurChamp(etat, "composition")}</p>
             ) : null}
           </div>
-          <Champ
-            libelle="Allergènes"
-            name="allergenes"
-            aide="Séparés par des virgules, par exemple : arachide, lait, gluten."
-            defaultValue={saisies?.allergenes ?? initial.allergenes}
+          <CasesAllergenes
+            coches={(saisies?.allergenes ?? initial.allergenes).split(",")}
             erreur={erreurChamp(etat, "allergenes")}
           />
           <div className="flex flex-col gap-2">

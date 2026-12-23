@@ -42,7 +42,7 @@ describe("catalogue", () => {
     expect(produit.prix).toBe(3500);
     expect(produit.categorieId).toBeNull();
     expect(produit.composition).toBeNull();
-    expect(produit.allergenes).toEqual(["poisson", "arachide"]);
+    expect(produit.allergenes).toEqual(["poissons", "arachides"]);
     expect(produit.actif).toBe(true);
     expect(produit.miseEnLigne).toBeUndefined();
     expect(schemaProduit("XOF").parse({ ...base, miseEnLigne: "oui" }).miseEnLigne).toBe("oui");

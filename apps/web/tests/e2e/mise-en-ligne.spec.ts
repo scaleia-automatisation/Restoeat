@@ -60,13 +60,35 @@ test.describe("mise en ligne d'un produit", () => {
     await expect(aTable.getByRole("button", { name: /Burger maison/ })).toBeVisible();
 
     // 2. « Mettre en ligne » enregistre aussi ce qui vient d'être saisi.
+    await admin
+      .from("produits")
+      .update({ allergenes: ["Arachide"] })
+      .eq("restaurant_id", restaurant.id);
     await page.goto(`/app/${restaurant.slug}/catalogue`);
     await page.getByRole("link", { name: "Burger maison" }).click();
     await expect(page.getByText("Pas en ligne", { exact: true })).toBeVisible();
     await page.getByLabel("Prix TTC (FCFA)").fill("4 800");
+    // Les allergènes se cochent ; ceux saisis autrefois en texte sont retrouvés.
+    const allergenes = page.getByRole("group", { name: "Allergènes" });
+    await expect(allergenes.getByRole("checkbox")).toHaveCount(14);
+    await expect(allergenes.getByLabel("Arachides")).toBeChecked();
+    await allergenes.getByLabel("Gluten").check();
+    await allergenes.getByLabel("Lait").check();
     await page.getByRole("button", { name: "Mettre en ligne" }).click();
     await expect(page.getByText("en ligne : caisse, borne et marketplace.")).toBeVisible();
     await expect(page.getByText("En ligne", { exact: true })).toBeVisible();
+    await expect(allergenes.getByLabel("Gluten")).toBeChecked();
+    await expect(allergenes.getByLabel("Soja")).not.toBeChecked();
+    await expect
+      .poll(async () => {
+        const { data } = await admin
+          .from("produits")
+          .select("allergenes")
+          .eq("restaurant_id", restaurant.id)
+          .single();
+        return data?.allergenes;
+      })
+      .toEqual(["gluten", "arachides", "lait"]);
     await visiteur.reload();
     await expect(visiteur.getByText("Burger maison").first()).toBeVisible();
     await expect(visiteur.getByText(/4\s800\sFCFA/).first()).toBeVisible();

@@ -222,6 +222,8 @@ export async function enregistrerProduit(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
+  // Une case par allergène : elles sont réunies en une seule liste.
+  formData.set("allergenes", formData.getAll("allergenes").join(", "));
   const valeurs = valeursSaisies(formData, CHAMPS_PRODUIT);
   const restaurant = await restaurantModifiable(restaurantId);
   if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);

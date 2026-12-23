@@ -1,3 +1,4 @@
+import { normaliserAllergenes } from "../allergenes";
 import { z } from "zod";
 import { analyserMontant, type Devise } from "../argent";
 
@@ -115,13 +116,7 @@ export function schemaProduit(devise: Devise) {
       .string()
       .trim()
       .max(400, "400 caractères au maximum.")
-      .transform((valeur) =>
-        valeur
-          .split(",")
-          .map((allergene) => allergene.trim())
-          .filter(Boolean)
-          .slice(0, 20),
-      ),
+      .transform((valeur) => normaliserAllergenes(valeur.split(",")).slice(0, 20)),
     // « Mettre en ligne » publie, « Retirer » dépublie ; « Enregistrer » ne change rien (R5.14).
     miseEnLigne: z.enum(["oui", "non"]).optional(),
     actif: caseCochee,
