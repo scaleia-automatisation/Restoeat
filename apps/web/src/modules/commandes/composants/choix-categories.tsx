@@ -1,6 +1,7 @@
 import { UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { CategorieCaisse } from "../requetes";
+import { DefilementHorizontal } from "./defilement-horizontal";
 
 /**
  * Catégories de la carte à la caisse. Dès qu'une catégorie a une image, toutes deviennent des
@@ -17,7 +18,7 @@ export function ChoixCategories({
 }) {
   const enVignettes = categories.some((categorie) => categorie.image);
   return (
-    <nav aria-label="Catégories" className="flex gap-2 overflow-x-auto pb-1">
+    <DefilementHorizontal nom="Catégories">
       {categories.map((categorie) => {
         const active = categorie.id === choisie;
         return (
@@ -54,6 +55,6 @@ export function ChoixCategories({
           </button>
         );
       })}
-    </nav>
+    </DefilementHorizontal>
   );
 }
