@@ -151,7 +151,7 @@ export function LignesEtape({
       {groupes.map((groupe) => (
         <div key={groupe ?? ""} className="flex flex-col gap-2">
           {groupe ? (
-            <p className="w-fit rounded-lg bg-marque px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-sur-marque">
+            <p className="w-fit rounded-lg bg-marque-doux px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-texte">
               Groupe {groupe}
             </p>
           ) : null}
