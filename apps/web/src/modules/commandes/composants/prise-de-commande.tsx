@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
 import type { CategorieCaisse, ModeCommande, ProduitCaisse } from "../requetes";
@@ -203,7 +204,7 @@ export function PriseDeCommande({
             .
           </p>
         ) : null}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
           {visibles.map((produit) => (
             <li key={produit.id}>
               <button
@@ -211,11 +212,14 @@ export function PriseDeCommande({
                 disabled={!produit.disponible}
                 onClick={() => choisirProduit(produit)}
                 aria-label={`Ajouter ${produit.nom}`}
-                className="flex min-h-24 w-full flex-col justify-between rounded-2xl border border-bordure bg-surface p-3 text-left shadow-sm transition active:scale-[0.98] disabled:opacity-40"
+                className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface text-left shadow-sm transition active:scale-[0.98] disabled:opacity-40"
               >
-                <span className="font-semibold">{produit.nom}</span>
-                <span className="text-sm text-texte-doux">
-                  {produit.disponible ? formaterMontant(produit.prix, devise) : "Indisponible"}
+                <VignetteArticle image={produit.image} className="aspect-[4/3] w-full" />
+                <span className="flex flex-1 flex-col justify-between gap-1 p-3">
+                  <span className="break-words font-semibold leading-tight">{produit.nom}</span>
+                  <span className="text-sm text-texte-doux">
+                    {produit.disponible ? formaterMontant(produit.prix, devise) : "Indisponible"}
+                  </span>
                 </span>
               </button>
             </li>
