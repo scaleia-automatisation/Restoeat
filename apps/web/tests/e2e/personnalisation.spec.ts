@@ -185,19 +185,18 @@ test.describe("personnalisation des produits", () => {
     await expect(viande.getByLabel("QTE de Poulet")).toHaveCount(0);
     await viande.getByLabel("NBRE SUP de Poulet").fill("2");
     await viande.getByLabel("Prix Sup de Poulet").fill("500,50");
-    await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await viande.getByLabel("Prix Sup de Poulet").press("Enter");
     await expect(viande.getByText("Prix invalide.")).toBeVisible();
     await viande.getByLabel("Prix Sup de Poulet").fill("500");
     await viande.getByLabel("Prix Sup de Poulet").blur();
     await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
     await expect(viande.getByText(/puis \+ 500,00\sFCFA par unité à partir de 2/)).toBeVisible();
-    await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
     await expect(viande.getByText("Prix et quantités enregistrés.")).toBeVisible();
     await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
     const rouge = page.getByRole("listitem", { name: "Étape 1 : Choisis ta base" });
     await expect(rouge.getByText("Groupe Base pain burger")).toBeVisible();
     await rouge.getByLabel("Prix de Pain rouge").fill("150");
-    await rouge.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await rouge.getByLabel("Prix de Pain rouge").blur();
     await expect(rouge.getByText("Prix et quantités enregistrés.")).toBeVisible();
 
     // Un supplément facultatif, payé dès le premier : QTE SUP à 0 ne bloque pas.
@@ -205,9 +204,18 @@ test.describe("personnalisation des produits", () => {
     await sauces.getByLabel("Prix Sup de Harissa").fill("100");
     await sauces.getByLabel("QTE SUP de Harissa").fill("0");
     await expect(sauces.getByText(/^100,00\sFCFA, 1 seul possible\.$/)).toBeVisible();
-    await sauces.getByRole("button", { name: /Enregistrer les prix/ }).click();
-    await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await sauces.getByLabel("QTE SUP de Harissa").blur();
     await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
+    await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    // La saisie s'enregistre seule : elle ne revient pas à 2 en rechargeant la page.
+    await sauces.getByLabel("QTE SUP de Sauce algérienne").fill("3");
+    await sauces.getByLabel("QTE SUP de Sauce algérienne").blur();
+    await expect(sauces.getByText("Enregistrement…")).toBeHidden();
+    await expect(sauces.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await page.reload();
+    await expect(sauces.getByLabel("QTE SUP de Sauce algérienne")).toHaveValue("3");
+    await expect(sauces.getByLabel("QTE SUP de Harissa")).toHaveValue("1");
+    await expect(viande.getByLabel("NBRE SUP de Poulet")).toHaveValue("2");
 
     // Depuis la page « Articles et groupes » : choisir le produit, puis une étape ou une nouvelle.
     await page.goto(`/app/${restaurant.slug}/catalogue/articles`);

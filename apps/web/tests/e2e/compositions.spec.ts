@@ -62,7 +62,7 @@ test.describe("compositions", () => {
     await etapeSup.getByLabel("Prix de Bacon").fill("300");
     await etapeSup.getByLabel("NBRE SUP de Bacon").fill("2");
     await etapeSup.getByLabel("Prix Sup de Bacon").fill("300");
-    await etapeSup.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await etapeSup.getByLabel("Prix Sup de Bacon").blur();
     await expect(etapeSup.getByText("Prix et quantités enregistrés.")).toBeVisible();
     await etapeSup.getByText("Ajouter un produit du menu").click();
     const produitMenu = page.getByRole("form", { name: "Produit du menu pour Suppléments" });
