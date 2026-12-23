@@ -194,12 +194,12 @@ export async function ajouterALEtape(
   };
 }
 
-/** Crée une étape à la fin du produit et y ajoute aussitôt des articles ou un groupe. */
-export async function ajouterANouvelleEtape(
+/** Crée une étape à la fin du produit, puis la remplit ; si le remplissage échoue, elle est retirée. */
+async function avecNouvelleEtape(
   restaurantId: string,
   produitId: string,
   etape: { titre: string; choixMin: string },
-  source: { articles: string[] } | { groupe: string },
+  remplir: (etapeId: string) => Promise<EtatFormulaire>,
 ): Promise<EtatFormulaire> {
   const analyse = schemaEtape.safeParse({
     ...etape,
@@ -227,12 +227,179 @@ export async function ajouterANouvelleEtape(
       messageBase(error?.message, "Création de l'étape impossible. Réessayez."),
     );
   }
-  const resultat = await ajouterALEtape(restaurantId, produitId, etapeId, source);
+  const resultat = await remplir(etapeId as string);
   if (!resultat?.ok) {
     // Pas d'étape vide laissée derrière : la personne peut réessayer sans doublon.
     await supabase.from("etapes_composition").delete().eq("id", etapeId);
   }
   return resultat;
+}
+
+/** Crée une étape à la fin du produit et y ajoute aussitôt des articles ou un groupe. */
+export async function ajouterANouvelleEtape(
+  restaurantId: string,
+  produitId: string,
+  etape: { titre: string; choixMin: string },
+  source: { articles: string[] } | { groupe: string },
+): Promise<EtatFormulaire> {
+  return avecNouvelleEtape(restaurantId, produitId, etape, (etapeId) =>
+    ajouterALEtape(restaurantId, produitId, etapeId, source),
+  );
+}
+
+/** Copie une étape, avec ses articles, ses groupes et leurs réglages, à la fin d'autres produits (R5.13). */
+export async function dupliquerEtape(
+  restaurantId: string,
+  produitId: string,
+  etapeId: string,
+  produits: string[],
+): Promise<EtatFormulaire> {
+  const analyse = z.array(z.uuid()).min(1).max(200).safeParse(produits);
+  if (!analyse.success) {
+    return erreurSimple("DONNEES_INVALIDES", "Choisissez au moins un produit.");
+  }
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const [{ data: etape }, { data: cibles }] = await Promise.all([
+    supabase
+      .from("etapes_composition")
+      .select(
+        "type, titre, description, obligatoire, choix_min, choix_max, choix_composition(nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, ingredient_id, groupe_id, actif, position)",
+      )
+      .eq("id", etapeId)
+      .eq("produit_id", produitId)
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle(),
+    supabase
+      .from("produits")
+      .select("id, nom")
+      .eq("restaurant_id", restaurantId)
+      .is("archive_le", null)
+      .in("id", [...new Set(analyse.data)]),
+  ]);
+  if (!etape || !cibles?.length) {
+    return erreurSimple("INTROUVABLE", "Cette étape ou ces produits n'existent plus.");
+  }
+
+  /** Renvoie ce qui a empêché la copie, ou null. */
+  const copier = async (cible: { id: string; nom: string }): Promise<string | null> => {
+    const { data: copie, error } = await supabase.rpc("ajouter_etape", {
+      produit: cible.id,
+      type_etape: etape.type,
+      titre_etape: etape.titre,
+      description_etape: etape.description,
+      est_obligatoire: etape.obligatoire,
+      minimum: etape.choix_min,
+      maximum: etape.choix_max,
+    });
+    if (error || !copie) return messageBase(error?.message, "copie impossible");
+    // Un produit ne se propose pas lui-même.
+    const choix = etape.choix_composition.filter((ligne) => ligne.produit_lie_id !== cible.id);
+    if (choix.length === 0) return null;
+    const { error: refus } = await supabase
+      .from("choix_composition")
+      .insert(choix.map((ligne) => ({ ...ligne, restaurant_id: restaurantId, etape_id: copie })));
+    if (!refus) return null;
+    await supabase.from("etapes_composition").delete().eq("id", copie);
+    return messageBase(refus.message, "copie impossible");
+  };
+
+  const refus: string[] = [];
+  // Par petits lots, pour ne pas surcharger la base.
+  for (let debut = 0; debut < cibles.length; debut += 10) {
+    const lot = cibles.slice(debut, debut + 10);
+    const resultats = await Promise.all(lot.map(copier));
+    resultats.forEach((raison, rang) => {
+      if (raison) refus.push(`« ${lot[rang]!.nom} » : ${raison}`);
+    });
+  }
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
+  const reussies = cibles.length - refus.length;
+  const detail = refus.length > 0 ? ` Pas copiée sur ${refus.join(" ; ")}.` : "";
+  if (reussies === 0) return erreurSimple("ACCES_REFUSE", detail.trim());
+  return {
+    ok: true,
+    message: `Étape « ${etape.titre} » copiée sur ${reussies} produit${reussies > 1 ? "s" : ""}.${detail}`,
+  };
+}
+
+/**
+ * Copie un groupe d'une étape, avec les réglages de ses articles, vers une autre étape (R5.13).
+ * Un article déjà présent dans l'étape d'arrivée n'est pas doublé : il prend les mêmes réglages.
+ */
+export async function dupliquerGroupeEtape(
+  restaurantId: string,
+  source: { etapeId: string; groupeId: string },
+  produitId: string,
+  etape: string | { titre: string; choixMin: string },
+): Promise<EtatFormulaire> {
+  if (typeof etape !== "string") {
+    return avecNouvelleEtape(restaurantId, produitId, etape, (etapeId) =>
+      dupliquerGroupeEtape(restaurantId, source, produitId, etapeId),
+    );
+  }
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const [{ data: lignes }, { data: arrivee }] = await Promise.all([
+    supabase
+      .from("choix_composition")
+      .select(
+        "ingredient_id, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement",
+      )
+      .eq("etape_id", source.etapeId)
+      .eq("groupe_id", source.groupeId)
+      .eq("restaurant_id", restaurantId)
+      .not("ingredient_id", "is", null)
+      .order("position"),
+    supabase
+      .from("etapes_composition")
+      .select("id, titre")
+      .eq("id", etape)
+      .eq("produit_id", produitId)
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle(),
+  ]);
+  if (!lignes?.length || !arrivee) {
+    return erreurSimple(
+      "INTROUVABLE",
+      "Ce groupe ou cette étape n'existe plus. Rechargez la page.",
+    );
+  }
+  const { error: refusAjout } = await supabase.rpc("ajouter_articles_etape", {
+    etape,
+    articles: lignes.map((ligne) => ligne.ingredient_id),
+    groupe: source.groupeId,
+  });
+  const { data: copies } = await supabase
+    .from("choix_composition")
+    .select("id, ingredient_id")
+    .eq("etape_id", etape);
+  const reglages = new Map(lignes.map((ligne) => [ligne.ingredient_id, ligne]));
+  const { error } = refusAjout
+    ? { error: refusAjout }
+    : await supabase.rpc("configurer_etape", {
+        etape,
+        lignes: (copies ?? []).flatMap((copie) => {
+          const ligne = reglages.get(copie.ingredient_id);
+          if (!ligne) return [];
+          return {
+            id: copie.id,
+            prix: ligne.prix_supplement,
+            quantite: ligne.quantite_incluse,
+            nombre_sup: ligne.quantite_max - ligne.quantite_incluse,
+            // Un choix d'avant les prix par ligne coûte le même prix à chaque unité.
+            prix_sup: ligne.prix_quantite_sup ?? ligne.prix_supplement,
+            quantite_sup: ligne.seuil_supplement ?? ligne.quantite_incluse + 1,
+          };
+        }),
+      });
+  if (error) {
+    return erreurSimple("ACCES_REFUSE", messageBase(error.message, "Copie impossible. Réessayez."));
+  }
+  revalidatePath(`/app/${contexte.restaurant.slug}/catalogue`, "layout");
+  return { ok: true, message: `Groupe copié dans « ${arrivee.titre} » avec ses réglages.` };
 }
 
 /** Une ligne d'étape telle qu'elle est saisie : tout est du texte. */

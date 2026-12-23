@@ -230,6 +230,79 @@ test.describe("personnalisation des produits", () => {
     await expect(sauces.getByLabel("Qté ajout sup de Harissa")).toHaveValue("1");
     await expect(viande.getByLabel("Nbre sup maxi de Poulet")).toHaveValue("2");
 
+    // Dupliquer les réglages : d'un article à son groupe (et retour), d'une étape, puis d'un groupe.
+    await rouge
+      .getByRole("button", {
+        name: "Appliquer à tous les articles du groupe les réglages de Pain rouge",
+      })
+      .click();
+    await expect(
+      rouge.getByText("Réglages de « Pain rouge » appliqués à 1 autre article."),
+    ).toBeVisible();
+    await expect(rouge.getByLabel("Prix de base de Pain noir")).toHaveValue("150,00");
+    await rouge.getByRole("button", { name: "Annuler" }).click();
+    await expect(rouge.getByText("Réglages précédents remis.")).toBeVisible();
+    await expect(rouge.getByLabel("Prix de base de Pain noir")).toHaveValue("0,00");
+
+    await viande.getByRole("button", { name: /^Dupliquer l'étape/ }).click();
+    const copieEtape = page.getByRole("dialog", {
+      name: "Dupliquer l'étape « Choisis ta viande »",
+    });
+    await expect(copieEtape.getByRole("checkbox", { name: "Burger maison" })).toHaveCount(0);
+    await copieEtape.getByRole("checkbox", { name: "Bissap" }).check();
+    await copieEtape.getByRole("button", { name: "Dupliquer sur 1 produit" }).click();
+    await expect(
+      viande.getByText("Étape « Choisis ta viande » copiée sur 1 produit."),
+    ).toBeVisible();
+
+    await rouge
+      .getByRole("button", { name: "Dupliquer le groupe Base pain burger vers une autre étape" })
+      .click();
+    const copieGroupe = page.getByRole("dialog", {
+      name: "Dupliquer le groupe « Base pain burger »",
+    });
+    await copieGroupe.getByLabel("1. Choisissez le produit").selectOption({ label: "Bissap" });
+    await copieGroupe
+      .getByLabel("2. Choisissez l'étape de ce produit")
+      .selectOption({ label: "Créer une nouvelle étape" });
+    await copieGroupe.getByLabel("Titre de l'étape").fill("Choisis ton pain");
+    await copieGroupe.getByRole("button", { name: "Dupliquer le groupe" }).click();
+    await expect(copieGroupe.getByText("C'est ajouté à « Bissap ».")).toBeVisible();
+    await copieGroupe.getByRole("link", { name: "Voir le produit" }).click();
+
+    // Sur l'autre produit, tout est là avec les mêmes réglages.
+    const viandeBissap = page.getByRole("listitem", { name: "Étape 1 : Choisis ta viande" });
+    const painBissap = page.getByRole("listitem", { name: "Étape 2 : Choisis ton pain" });
+    await expect(viandeBissap.getByLabel("Prix de base de Poulet")).toHaveValue("200,00");
+    await expect(viandeBissap.getByLabel("Prix supplément de Poulet")).toHaveValue("500,00");
+    await expect(viandeBissap.getByLabel("Nbre sup maxi de Poulet")).toHaveValue("2");
+    await expect(painBissap.getByText("Groupe Base pain burger")).toBeVisible();
+    await expect(painBissap.getByLabel("Prix de base de Pain rouge")).toHaveValue("150,00");
+
+    // Vers une étape du même produit, deux fois : pas de doublon, les derniers réglages gagnent.
+    const versViande = async () => {
+      await painBissap
+        .getByRole("button", { name: "Dupliquer le groupe Base pain burger vers une autre étape" })
+        .click();
+      await copieGroupe.getByLabel("1. Choisissez le produit").selectOption({ label: "Bissap" });
+      await expect(copieGroupe.getByLabel("2. Choisissez l'étape de ce produit")).not.toContainText(
+        "Choisis ton pain",
+      );
+      await copieGroupe.getByRole("button", { name: "Dupliquer le groupe" }).click();
+      await copieGroupe.getByRole("button", { name: "Rester ici" }).click();
+    };
+    await versViande();
+    await viandeBissap.getByLabel("Prix de base de Pain rouge").fill("160");
+    await viandeBissap.getByLabel("Prix de base de Pain rouge").blur();
+    await expect(viandeBissap.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await versViande();
+    await expect(viandeBissap.getByLabel("Prix de base de Pain rouge")).toHaveCount(1);
+    await expect(viandeBissap.getByLabel("Prix de base de Pain rouge")).toHaveValue("150,00");
+    await painBissap.getByRole("button", { name: /^Supprimer l'étape/ }).click();
+    await expect(painBissap).toBeHidden();
+    await viandeBissap.getByRole("button", { name: /^Supprimer l'étape/ }).click();
+    await expect(viandeBissap).toBeHidden();
+
     // Onglets du catalogue : variantes de tous les produits, enregistrées en quittant le champ.
     await page.goto(`/app/${restaurant.slug}/catalogue`);
     const onglets = page.getByRole("navigation", { name: "Onglets du catalogue" });
