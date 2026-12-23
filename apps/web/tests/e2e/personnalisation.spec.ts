@@ -187,6 +187,8 @@ test.describe("personnalisation des produits", () => {
     await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
     await expect(viande.getByText("Prix invalide.")).toBeVisible();
     await viande.getByLabel("Prix Sup de Poulet").fill("500");
+    await viande.getByLabel("Prix Sup de Poulet").blur();
+    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
     await expect(viande.getByText(/puis \+ 500,00\sFCFA par unité à partir de 2/)).toBeVisible();
     await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
     await expect(viande.getByText("Prix et quantités enregistrés.")).toBeVisible();

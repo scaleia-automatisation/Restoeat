@@ -203,14 +203,14 @@ export default async function PageParametres({
                               type: "texte",
                               name: "fraisLivraison",
                               libelle: `Frais (${symbole})`,
-                              inputMode: "decimal",
+                              montant: restaurant.devise,
                               defaut: saisieMontant(reglage.fraisLivraison),
                             },
                             {
                               type: "texte",
                               name: "minimumCommande",
                               libelle: `Minimum (${symbole})`,
-                              inputMode: "decimal",
+                              montant: restaurant.devise,
                               defaut: saisieMontant(reglage.minimumCommande),
                             },
                             {

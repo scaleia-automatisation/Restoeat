@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { X } from "lucide-react";
 import {
+  completerMontant,
   formaterMontantDeuxDecimales,
   montantDeuxDecimales,
   schemaLigneEtape,
@@ -170,6 +171,11 @@ export function LignesEtape({
                             aria-invalid={erreurs[`${ligne.id}.${cle}`] ? true : undefined}
                             onFocus={(evenement) => evenement.target.select()}
                             onChange={(evenement) => changer(ligne, cle, evenement.target.value)}
+                            onBlur={() => {
+                              if (mode !== "decimal") return;
+                              const complete = completerMontant(saisie[cle], devise, true);
+                              if (complete !== saisie[cle]) changer(ligne, cle, complete);
+                            }}
                             className={cn(
                               "h-10 w-full min-w-0 rounded-lg border border-bordure bg-surface px-1.5 text-right text-sm tabular-nums",
                               "focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus",

@@ -87,6 +87,23 @@ export function analyserMontant(saisie: string, devise: Devise): number | null {
   return negatif ? -resultat : resultat;
 }
 
+/**
+ * Complète un prix tapé à la main avec les centimes de la devise : en euro, « 1 » devient « 1,00 »
+ * et « 1.1 » devient « 1,10 ». Le franc CFA, sans centimes, reste tel quel, sauf dans les écrans
+ * à deux décimales. Une saisie vide ou incorrecte n'est pas modifiée : l'erreur reste visible.
+ */
+export function completerMontant(saisie: string, devise: Devise, deuxDecimales = false): string {
+  if (DEVISES[devise].decimales === 0 && !deuxDecimales) return saisie;
+  const montant = analyserMontant(
+    saisie
+      .trim()
+      .replace(/^[.,](?=\d)/, "0,")
+      .replace(/(\d)[.,]$/, "$1"),
+    devise,
+  );
+  return montant === null ? saisie : montantDeuxDecimales(montant, devise);
+}
+
 /** Additionne des montants entiers en refusant toute valeur non entière. */
 export function sommeMontants(montants: readonly number[]): number {
   let total = 0;

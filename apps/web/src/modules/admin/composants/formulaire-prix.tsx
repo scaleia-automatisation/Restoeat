@@ -1,19 +1,22 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ } from "@/components/ui";
+import type { Devise } from "@restoeat/shared";
+import { Bouton, Champ, ChampMontant } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
 export function FormulairePrix({
   action: actionServeur,
   libelle,
+  devise,
   montant,
   stripePriceId,
   avecStripe,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   libelle: string;
+  devise: Devise;
   montant: string;
   stripePriceId: string;
   avecStripe: boolean;
@@ -25,10 +28,10 @@ export function FormulairePrix({
       <RetourFormulaire etat={etat} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-40">
-          <Champ
+          <ChampMontant
             libelle={libelle}
             name="montant"
-            inputMode="decimal"
+            devise={devise}
             defaultValue={valeurs.montant}
             erreur={erreurChamp(etat, "montant")}
           />

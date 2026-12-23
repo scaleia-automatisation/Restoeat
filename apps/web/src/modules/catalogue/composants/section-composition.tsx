@@ -139,7 +139,7 @@ export function SectionComposition({
           type: "texte",
           name: "prixSupplement",
           libelle: `Supplément (${symbole})`,
-          inputMode: "decimal",
+          montant: devise,
           aide: "Vide : gratuit",
         },
       ]}
@@ -369,7 +369,7 @@ export function SectionComposition({
                     type: "texte",
                     name: "prix",
                     libelle: `Prix (${symbole})`,
-                    inputMode: "decimal",
+                    montant: devise,
                   },
                 ]}
               />
