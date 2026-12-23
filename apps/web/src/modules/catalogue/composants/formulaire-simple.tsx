@@ -32,11 +32,13 @@ export function FormulaireSimple({
   action: actionServeur,
   champs,
   libelleBouton,
+  varianteBouton = "secondaire",
   nom,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   champs: ChampSimple[];
   libelleBouton: string;
+  varianteBouton?: "principal" | "secondaire";
   /** Nom accessible du formulaire. */
   nom: string;
 }) {
@@ -109,7 +111,7 @@ export function FormulaireSimple({
           );
         })}
         <div className="pb-0.5">
-          <Bouton type="submit" variante="secondaire" enCours={enCours}>
+          <Bouton type="submit" variante={varianteBouton} enCours={enCours}>
             {libelleBouton}
           </Bouton>
         </div>

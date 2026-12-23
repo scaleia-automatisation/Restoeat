@@ -14,7 +14,7 @@ import {
   type StatutCommande,
   type StatutPaiement,
 } from "@/modules/commandes/requetes";
-import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
+import { actionsStatut, TONS_PAIEMENTS, TONS_STATUTS } from "@/modules/commandes/statuts";
 import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
 import { SectionCommandeImpayee } from "@/modules/caisses/composants/formulaire-impayee";
 import { SectionImpression } from "@/modules/impression/composants/section-impression";
@@ -64,6 +64,8 @@ export default async function PageCommande({
   const actions = actionsStatut(commande.statut, commande.mode, commande.origine);
   const dejaPaye = commande.montantPaye - commande.montantRembourse;
   const reste = commande.total - commande.remise - dejaPaye;
+  const encaissable =
+    commande.statut !== "annulee" && reste > 0 && permissions.includes("encaissements.enregistrer");
   const client = [commande.client.prenom, commande.client.nom].filter(Boolean).join(" ");
   const minutes = Math.round(
     ((commande.termineeLe ? new Date(commande.termineeLe) : new Date()).getTime() -
@@ -82,8 +84,18 @@ export default async function PageCommande({
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Commande n° {commande.numero}</h1>
         <Badge ton={TONS_STATUTS[commande.statut]}>{LIBELLES_STATUTS[commande.statut]}</Badge>
-        <Badge>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Badge>
+        <Badge ton={TONS_PAIEMENTS[commande.statutPaiement]}>
+          {LIBELLES_PAIEMENTS[commande.statutPaiement]}
+        </Badge>
         {commande.corrigee ? <Badge ton="alerte">Corrigé</Badge> : null}
+        {encaissable ? (
+          <a
+            href="#encaissement"
+            className="ml-auto inline-flex h-11 items-center rounded-xl bg-marque px-4 text-sm font-medium text-sur-marque shadow-sm hover:bg-marque-survol"
+          >
+            Encaisser {formaterMontant(reste, devise)}
+          </a>
+        ) : null}
       </div>
 
       <Carte>
@@ -186,6 +198,7 @@ export default async function PageCommande({
 
       <SectionCaisse
         restaurantId={restaurant.id}
+        slug={slug}
         commandeId={commande.id}
         devise={devise}
         fuseau={fuseau}

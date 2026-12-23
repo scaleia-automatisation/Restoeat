@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { formaterMontant, montantPourSaisie, type Devise } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
@@ -15,6 +16,7 @@ import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simp
 /** Encaissements d'une commande : saisie, liste, corrections, remise, remboursement, ticket. */
 export async function SectionCaisse({
   restaurantId,
+  slug,
   commandeId,
   devise,
   fuseau,
@@ -26,6 +28,7 @@ export async function SectionCaisse({
   permissions,
 }: {
   restaurantId: string;
+  slug: string;
   commandeId: string;
   devise: Devise;
   fuseau: string;
@@ -47,7 +50,7 @@ export async function SectionCaisse({
   const cle = randomUUID();
 
   return (
-    <Carte>
+    <Carte id="encaissement" className="scroll-mt-24">
       <TitreCarte>Encaissement</TitreCarte>
       <DescriptionCarte>
         Encaissements déclarés par l&apos;équipe : ce ne sont pas des confirmations bancaires.
@@ -120,12 +123,39 @@ export async function SectionCaisse({
         </ul>
       ) : null}
 
+      {!annulee && reste <= 0 && dejaPaye > 0 ? (
+        <p className="mt-4 rounded-xl bg-succes-doux p-3 text-sm font-medium text-succes">
+          Tout est réglé : il n&apos;y a plus rien à encaisser.
+        </p>
+      ) : null}
+      {!annulee && reste > 0 && !peutEncaisser ? (
+        <p className="mt-4 text-sm text-texte-doux">
+          Votre rôle ne permet pas d&apos;encaisser : adressez-vous à la caisse.
+        </p>
+      ) : null}
+      {!annulee && reste > 0 && peutEncaisser && options.length === 0 ? (
+        <p className="mt-4 rounded-xl bg-alerte-doux p-3 text-sm">
+          Aucun moyen de paiement n&apos;est actif.{" "}
+          {permissions.includes("parametres.modifier") ? (
+            <Link
+              href={`/app/${slug}/parametres`}
+              className="font-medium text-marque hover:underline"
+            >
+              Activer un moyen de paiement
+            </Link>
+          ) : (
+            "Demandez au responsable d'en activer un."
+          )}
+        </p>
+      ) : null}
+
       {!annulee && peutEncaisser && reste > 0 && options.length > 0 ? (
         <div className="mt-4 border-t border-bordure pt-4">
           <FormulaireSimple
             action={encaisser.bind(null, restaurantId, commandeId)}
             nom="Nouvel encaissement"
             libelleBouton="Encaisser"
+            varianteBouton="principal"
             champs={[
               { type: "cache", name: "cle", valeur: cle },
               { type: "liste", name: "moyen", libelle: "Moyen", options },

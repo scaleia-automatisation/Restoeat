@@ -1,5 +1,5 @@
 import type { TonBadge } from "@/components/ui";
-import type { ModeCommande, StatutCommande } from "./requetes";
+import type { ModeCommande, StatutCommande, StatutPaiement } from "./requetes";
 
 export const STATUTS_TERMINES: readonly StatutCommande[] = ["servie", "recuperee", "annulee"];
 
@@ -39,3 +39,21 @@ export const TONS_STATUTS: Record<StatutCommande, TonBadge> = {
   recuperee: "neutre",
   annulee: "danger",
 };
+
+export const TONS_PAIEMENTS: Record<StatutPaiement, TonBadge> = {
+  non_payee: "alerte",
+  partiellement_payee: "alerte",
+  payee: "succes",
+  remboursee: "neutre",
+};
+
+/** Une commande se propose à l'encaissement tant qu'elle n'est ni soldée ni annulée. */
+export function resteAEncaisser(commande: {
+  statut: StatutCommande;
+  statutPaiement: StatutPaiement;
+}): boolean {
+  return (
+    commande.statut !== "annulee" &&
+    ["non_payee", "partiellement_payee"].includes(commande.statutPaiement)
+  );
+}

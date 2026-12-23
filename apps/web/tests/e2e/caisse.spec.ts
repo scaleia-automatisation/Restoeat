@@ -91,4 +91,49 @@ test.describe("caisse", () => {
     const totaux = page.getByRole("definition").last();
     await expect(totaux).toHaveText(/4\s000\sFCFA/);
   });
+
+  test("une ligne de la liste ouvre la commande, à encaisser puis payée", async ({
+    page,
+  }, infos) => {
+    test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
+    test.setTimeout(120_000);
+
+    const proprietaire = await creerCompteConfirme("liste", "Awa");
+    const restaurant = await creerRestaurantPour(proprietaire, `Liste ${Date.now()}`);
+    await clientAdmin()
+      .from("produits")
+      .insert({ restaurant_id: restaurant.id, nom: "Thiéboudienne", prix: 3000 });
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Thiéboudienne" }).click();
+    const panier = page.getByRole("region", { name: "Panier" });
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+
+    // 1. Un clic n'importe où sur la ligne ouvre la fiche.
+    const liste = `/app/${restaurant.slug}/commandes`;
+    const table = page.getByRole("table", { name: "Liste des commandes" });
+    await page.goto(liste);
+    await table.getByText("Sur place").click();
+    await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
+
+    // 2. « Encaisser » mène droit au formulaire, prérempli avec le reste à payer.
+    await page.goto(liste);
+    await table.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await expect(page).toHaveURL(/#encaissement$/);
+    const formulaire = page.getByRole("form", { name: "Nouvel encaissement" });
+    await formulaire.getByLabel("Moyen").selectOption({ label: "Espèces" });
+    await formulaire.getByRole("button", { name: "Encaisser" }).click();
+    await expect(page.getByTestId("reste-a-payer")).toHaveText(/^0\sFCFA$/);
+    await expect(page.getByText("Tout est réglé")).toBeVisible();
+    await expect(formulaire).toHaveCount(0);
+
+    // 3. Payée, la commande s'ouvre toujours, sans proposer d'encaisser.
+    await page.goto(liste);
+    await expect(table.getByText("Payée", { exact: true })).toBeVisible();
+    await expect(table.getByRole("link", { name: /^Encaisser/ })).toHaveCount(0);
+    await table.getByText("Sur place").click();
+    await expect(page.getByRole("list", { name: "Encaissements" })).toContainText("Espèces");
+  });
 });

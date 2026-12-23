@@ -111,6 +111,7 @@ Dès la suspension, automatique ou manuelle :
 - R8.7 Protection contre la double validation : chaque validation porte un identifiant unique. Un double clic ou un renvoi réseau ne crée pas de deuxième commande.
 - R8.8 La fiche d'une commande affiche : numéro, client (prénom, nom, téléphone), date et heure, produits, quantités, suppléments, instructions, total, montant payé, reste à payer, moyens de paiement utilisés, mode, table ou chevalet, temps écoulé, temps estimé, statut de paiement et statut de préparation.
 - R8.9 Une perte de connexion n'affiche **jamais** une confirmation qui n'a pas été enregistrée en base. L'interface indique clairement « non envoyé » et propose de réessayer.
+- R8.10 Dans la liste des commandes, toute la ligne ouvre la fiche, que la commande soit payée ou non. Tant qu'il reste à payer, une personne autorisée à encaisser y trouve aussi un bouton « Encaisser » qui mène au formulaire d'encaissement.
 
 ## 9. Encaissements
 
