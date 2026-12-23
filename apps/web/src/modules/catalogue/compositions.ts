@@ -125,6 +125,49 @@ export async function modifierEtape(
   return { ok: true, message: "Étape enregistrée." };
 }
 
+/** Ajoute un produit de la carte comme choix d'un menu : il part vers son propre poste (R5.7). */
+export async function ajouterProduitDuMenu(
+  restaurantId: string,
+  produitId: string,
+  etapeId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const analyse = z.uuid().safeParse(formData.get("produitLieId"));
+  if (!analyse.success) return erreurSimple("DONNEES_INVALIDES", "Choisissez un produit.");
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const [{ data: produit }, { count }] = await Promise.all([
+    supabase
+      .from("produits")
+      .select("nom")
+      .eq("id", analyse.data)
+      .eq("restaurant_id", restaurantId)
+      .is("archive_le", null)
+      .maybeSingle(),
+    supabase
+      .from("choix_composition")
+      .select("id", { count: "exact", head: true })
+      .eq("etape_id", etapeId),
+  ]);
+  if (!produit) return erreurSimple("INTROUVABLE", "Ce produit n'existe plus.");
+  // Le nom d'un choix est plus court que celui d'un produit.
+  const nom = produit.nom.slice(0, 80).trim();
+  const { error } = await supabase.from("choix_composition").insert({
+    restaurant_id: restaurantId,
+    etape_id: etapeId,
+    nom,
+    produit_lie_id: analyse.data,
+    position: (count ?? 0) + 1,
+  });
+  if (error) {
+    return erreurSimple("ACCES_REFUSE", messageBase(error.message, "Ajout impossible. Réessayez."));
+  }
+  revalidatePath(contexte.chemin);
+  return { ok: true, message: `« ${nom} » ajouté. Réglez son prix puis enregistrez.` };
+}
+
 /** Ajoute à une étape des articles choisis un par un, ou tous ceux d'un groupe (R5.10). */
 export async function ajouterALEtape(
   restaurantId: string,

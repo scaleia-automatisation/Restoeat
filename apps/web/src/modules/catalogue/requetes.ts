@@ -202,7 +202,7 @@ export interface ChoixEtape {
   nom: string;
   image: string | null;
   groupe: string | null;
-  /** Article de la bibliothèque ; null pour un choix simple ou un produit du menu. */
+  /** Article de la bibliothèque ; null pour un produit du menu, ou en formule Essentiel. */
   articleId: string | null;
   prixSupplement: number;
   quantiteMax: number;

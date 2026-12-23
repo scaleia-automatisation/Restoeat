@@ -40,11 +40,14 @@ test.describe("compositions", () => {
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Pain » ajoutée.")).toBeVisible();
     const etape = (nom: string) => page.getByRole("listitem", { name: nom });
-    const choixSimple = "Ajouter un produit du menu ou un choix simple";
-    await etape("Étape 1 : Pain").getByText(choixSimple).click();
-    const choixPain = page.getByRole("form", { name: "Nouveau choix pour Pain" });
-    await choixPain.getByLabel("Choix").fill("Brioche");
-    await choixPain.getByRole("button", { name: "Ajouter le choix" }).click();
+    const creerDansEtape = async (nomEtape: string, article: string) => {
+      await page.getByRole("button", { name: `Ajouter un article à ${nomEtape}` }).click();
+      const fenetre = page.getByRole("dialog", { name: `Ajouter un article à « ${nomEtape} »` });
+      await fenetre.getByLabel("Nom de l'article").fill(article);
+      await fenetre.getByRole("button", { name: "Créer et ajouter à l'étape" }).click();
+      await expect(fenetre).toBeHidden();
+    };
+    await creerDansEtape("Pain", "Brioche");
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
@@ -54,19 +57,18 @@ test.describe("compositions", () => {
     await nouvelleEtape.getByLabel("Articles minimum requis").fill("0");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Suppléments » ajoutée.")).toBeVisible();
-    await etape("Étape 2 : Suppléments").getByText(choixSimple).click();
-    const choixSup = page.getByRole("form", { name: "Nouveau choix pour Suppléments" });
-    await choixSup.getByLabel("Choix").fill("Bacon");
-    await choixSup.getByLabel("Supplément (FCFA)").fill("300");
-    await choixSup.getByLabel("Quantité max.").fill("3");
-    await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
-    const listeSup = page.getByRole("list", { name: "Choix de Suppléments" });
-    await expect(listeSup.getByLabel("Prix de Bacon")).toHaveValue("300,00");
-    await expect(listeSup.getByLabel("NBRE SUP de Bacon")).toHaveValue("2");
-    await choixSup.getByLabel("Choix").fill("Boisson");
-    await choixSup.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
-    await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
-    await expect(listeSup.getByText("Boisson → Bissap")).toBeVisible();
+    await creerDansEtape("Suppléments", "Bacon");
+    const etapeSup = etape("Étape 2 : Suppléments");
+    await etapeSup.getByLabel("Prix de Bacon").fill("300");
+    await etapeSup.getByLabel("NBRE SUP de Bacon").fill("2");
+    await etapeSup.getByLabel("Prix Sup de Bacon").fill("300");
+    await etapeSup.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await expect(etapeSup.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await etapeSup.getByText("Ajouter un produit du menu").click();
+    const produitMenu = page.getByRole("form", { name: "Produit du menu pour Suppléments" });
+    await produitMenu.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
+    await produitMenu.getByRole("button", { name: "Ajouter le produit" }).click();
+    await expect(etapeSup.getByLabel("Prix de Bissap")).toBeVisible();
 
     // 3. Variante et ingrédient.
     const variante = page.getByRole("form", { name: "Nouvelle variante" });
