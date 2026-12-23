@@ -18,6 +18,8 @@ import {
   configurerEtape,
   creerModele,
   deplacerEtape,
+  dupliquerEtape,
+  dupliquerGroupeEtape,
   modifierEtape,
   retirerIngredient,
   supprimerChoix,
@@ -26,7 +28,9 @@ import {
 } from "../compositions";
 import type { Article, CompositionProduit, GroupeArticles } from "../requetes";
 import { AjoutsEtape } from "./ajouts-etape";
+import type { CatalogueEtapes } from "./ajout-a-une-etape";
 import { BibliothequeArticles } from "./bibliotheque-articles";
+import { DupliquerEtape } from "./dupliquer-etape";
 import { FormulaireSimple, type ChampSimple } from "./formulaire-simple";
 import { LignesEtape } from "./lignes-etape";
 import { TitreBloc } from "./titre-bloc";
@@ -95,6 +99,7 @@ export function SectionComposition({
   composition,
   bibliotheque,
   autresProduits,
+  catalogue,
   modeles,
   avance,
   variantesIngredients,
@@ -106,6 +111,8 @@ export function SectionComposition({
   composition: CompositionProduit;
   bibliotheque: { articles: Article[]; groupes: GroupeArticles[] };
   autresProduits: { valeur: string; libelle: string }[];
+  /** Tous les produits et leurs étapes, pour y dupliquer une étape ou un groupe. */
+  catalogue: CatalogueEtapes;
   modeles: { id: string; nom: string; nombreEtapes: number }[];
   avance: boolean;
   variantesIngredients: boolean;
@@ -209,6 +216,8 @@ export function SectionComposition({
 
                 {avance ? (
                   <LignesEtape
+                    etapeId={etape.id}
+                    catalogue={catalogue}
                     titre={etape.titre}
                     devise={devise}
                     choix={etape.choix.map((choix) => ({
@@ -217,6 +226,7 @@ export function SectionComposition({
                     }))}
                     enregistrer={configurerEtape.bind(null, restaurantId, produitId, etape.id)}
                     supprimer={supprimerChoix.bind(null, restaurantId, produitId)}
+                    dupliquerGroupe={dupliquerGroupeEtape.bind(null, restaurantId)}
                   />
                 ) : (
                   <ul className="mt-2 flex flex-col gap-1" aria-label={`Choix de ${etape.titre}`}>
@@ -247,6 +257,14 @@ export function SectionComposition({
                     articles={bibliotheque.articles}
                     groupes={bibliotheque.groupes}
                     ajouter={ajouterALEtape.bind(null, restaurantId, produitId, etape.id)}
+                  />
+                ) : null}
+
+                {avance ? (
+                  <DupliquerEtape
+                    titre={etape.titre}
+                    produits={catalogue.produits.filter((produit) => produit.id !== produitId)}
+                    dupliquer={dupliquerEtape.bind(null, restaurantId, produitId, etape.id)}
                   />
                 ) : null}
 

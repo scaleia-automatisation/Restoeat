@@ -12,6 +12,7 @@ import {
   compositionProduit,
   modelesConfiguration,
   produitParId,
+  produitsAvecEtapes,
   produitsRestaurant,
   urlImage,
 } from "@/modules/catalogue/requetes";
@@ -46,6 +47,7 @@ export default async function PageProduit({
     composition,
     bibliotheque,
     produits,
+    produitsEtapes,
     modeles,
     fonctionnalites,
     plagesVente,
@@ -55,6 +57,7 @@ export default async function PageProduit({
     compositionProduit(produit.id),
     bibliothequeArticles(restaurant.id),
     produitsRestaurant(restaurant.id),
+    produitsAvecEtapes(restaurant.id),
     modelesConfiguration(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
     plagesVenteProduit(produit.id),
@@ -115,6 +118,7 @@ export default async function PageProduit({
         autresProduits={produits
           .filter((autre) => autre.id !== produit.id)
           .map((autre) => ({ valeur: autre.id, libelle: autre.nom }))}
+        catalogue={{ chemin: `/app/${slug}/catalogue`, produits: produitsEtapes }}
         modeles={modeles}
         avance={active("compositions_avancees")}
         variantesIngredients={active("variantes_ingredients")}
