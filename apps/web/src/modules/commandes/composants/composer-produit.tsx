@@ -57,6 +57,8 @@ export function ComposerProduit({
   const [ecran, setEcran] = useState(0);
   // Les messages d'une étape n'apparaissent qu'après une tentative d'avancer.
   const [tentees, setTentees] = useState<readonly string[]>([]);
+  // Fenêtre qui prévient qu'un choix manque avant de continuer.
+  const [alerte, setAlerte] = useState<{ titre: string; message: string } | null>(null);
   const haut = useRef<HTMLDivElement>(null);
 
   // Une étape facultative sans aucun article n'a rien à montrer.
@@ -103,10 +105,31 @@ export function ComposerProduit({
     });
   }
 
+  /** Dit au client quoi faire quand une étape l'empêche de continuer. */
+  function prevenir(etape: EtapeCaisse, message: string) {
+    const minimum = minimumEtape(etape);
+    const compte = nombreCompte(etape, selection);
+    setAlerte(
+      compte < minimum
+        ? {
+            titre: "Faites un choix",
+            message:
+              `Choisissez au moins ${minimum} article${minimum > 1 ? "s" : ""} dans ` +
+              `« ${etape.titre} » pour continuer.` +
+              (compte > 0 ? ` Il en manque ${minimum - compte}.` : ""),
+          }
+        : { titre: "Vérifiez votre choix", message },
+    );
+  }
+
   function avancer() {
     if (etapeCourante) {
       setTentees((actuelles) => [...actuelles, etapeCourante.id]);
-      if (problemes.some((probleme) => probleme.etapeId === etapeCourante.id)) return;
+      const probleme = problemes.find((candidat) => candidat.etapeId === etapeCourante.id);
+      if (probleme) {
+        prevenir(etapeCourante, probleme.message);
+        return;
+      }
     }
     setEcran(ecran + 1);
   }
@@ -117,6 +140,8 @@ export function ComposerProduit({
     if (premier) {
       const rang = etapes.findIndex((etape) => etape.id === premier.etapeId);
       if (parEtapes && rang >= 0) setEcran(rang + premiereEtape);
+      const etape = etapes[rang];
+      if (etape) prevenir(etape, premier.message);
       return;
     }
     onAjouter({
@@ -217,126 +242,155 @@ export function ComposerProduit({
   );
 
   return (
-    <Modale
-      ouverte
-      titre={produit.nom}
-      sousTitre={
-        produit.composition ? (
-          <div
-            role="group"
-            aria-label="Composition"
-            className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
-          >
-            <p className="text-xs font-semibold">Composition</p>
-            <p className="whitespace-pre-line break-words text-sm text-texte-doux">
-              {produit.composition}
-            </p>
-          </div>
-        ) : null
-      }
-      taille={parEtapes ? "borne" : "normale"}
-      onFermer={onFermer}
-      actions={
-        <div className="flex w-full flex-wrap items-center gap-3">
-          {titres.length > 0 ? (
-            <Bouton
-              variante="secondaire"
-              taille={parEtapes ? "grande" : "normale"}
-              // À la première étape, « Retour » ramène à la carte.
-              onClick={() => (ecran > 0 ? setEcran(ecran - 1) : onFermer())}
-              className={cn("px-4 sm:px-6", !surRecapitulatif && "flex-1 sm:flex-none")}
+    <>
+      <Modale
+        ouverte
+        titre={produit.nom}
+        sousTitre={
+          produit.composition ? (
+            <div
+              role="group"
+              aria-label="Composition"
+              className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
             >
-              <ArrowLeft className="size-5" aria-hidden />
-              Retour
-            </Bouton>
-          ) : null}
-          {surRecapitulatif ? (
-            <Bouton taille={parEtapes ? "grande" : "normale"} onClick={ajouter} className="flex-1">
-              <span>
-                Ajouter au panier ·{" "}
-                <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
-              </span>
-            </Bouton>
-          ) : (
-            <>
-              <p className="-order-1 flex w-full items-baseline justify-between leading-tight sm:order-none sm:block sm:w-auto sm:flex-1">
-                <span className="text-xs text-texte-doux sm:block">Votre prix</span>
-                <span className="text-lg font-bold" data-testid="prix-composition">
-                  {montant(prix)}
-                </span>
+              <p className="text-xs font-semibold">Composition</p>
+              <p className="whitespace-pre-line break-words text-sm text-texte-doux">
+                {produit.composition}
               </p>
-              <Bouton taille="grande" onClick={avancer} className="flex-1 sm:flex-none">
-                Suivant
-                <ArrowRight className="size-5" aria-hidden />
+            </div>
+          ) : null
+        }
+        taille={parEtapes ? "borne" : "normale"}
+        onFermer={onFermer}
+        actions={
+          <div className="flex w-full flex-wrap items-center gap-3">
+            {titres.length > 0 ? (
+              <Bouton
+                variante="secondaire"
+                taille={parEtapes ? "grande" : "normale"}
+                // À la première étape, « Retour » ramène à la carte.
+                onClick={() => (ecran > 0 ? setEcran(ecran - 1) : onFermer())}
+                className={cn("px-4 sm:px-6", !surRecapitulatif && "flex-1 sm:flex-none")}
+              >
+                <ArrowLeft className="size-5" aria-hidden />
+                Retour
               </Bouton>
-            </>
-          )}
-        </div>
-      }
-    >
-      {parEtapes ? (
-        <div className="flex flex-col gap-5">
-          <div ref={haut} tabIndex={-1} className="scroll-mt-4 outline-none">
-            <Progression titres={titres} ecran={ecran} onAller={setEcran} />
+            ) : null}
+            {surRecapitulatif ? (
+              <Bouton
+                taille={parEtapes ? "grande" : "normale"}
+                onClick={ajouter}
+                className="flex-1"
+              >
+                <span>
+                  Ajouter au panier ·{" "}
+                  <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
+                </span>
+              </Bouton>
+            ) : (
+              <>
+                <p className="-order-1 flex w-full items-baseline justify-between leading-tight sm:order-none sm:block sm:w-auto sm:flex-1">
+                  <span className="text-xs text-texte-doux sm:block">Votre prix</span>
+                  <span className="text-lg font-bold" data-testid="prix-composition">
+                    {montant(prix)}
+                  </span>
+                </p>
+                <Bouton taille="grande" onClick={avancer} className="flex-1 sm:flex-none">
+                  Suivant
+                  <ArrowRight className="size-5" aria-hidden />
+                </Bouton>
+              </>
+            )}
           </div>
-          {surRecapitulatif ? (
-            <section aria-label="Récapitulatif" className="flex flex-col gap-5">
-              <div className="flex items-center gap-4">
-                <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
-                <div>
-                  <h3 className="text-xl font-bold">Vos choix</h3>
-                  <p className="text-texte-doux">Vérifiez, puis ajoutez au panier.</p>
+        }
+      >
+        {parEtapes ? (
+          <div className="flex flex-col gap-5">
+            <div ref={haut} tabIndex={-1} className="scroll-mt-4 outline-none">
+              <Progression titres={titres} ecran={ecran} onAller={setEcran} />
+            </div>
+            {surRecapitulatif ? (
+              <section aria-label="Récapitulatif" className="flex flex-col gap-5">
+                <div className="flex items-center gap-4">
+                  <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
+                  <div>
+                    <h3 className="text-xl font-bold">Vos choix</h3>
+                    <p className="text-texte-doux">Vérifiez, puis ajoutez au panier.</p>
+                  </div>
                 </div>
-              </div>
-              <ul className="divide-y divide-bordure rounded-2xl border border-bordure">
-                {titres.map((titre, rang) => {
-                  const etape = etapes[rang - premiereEtape];
-                  const choisis = etape ? choisisDe(etape, selection) : [];
-                  const texte = etape
-                    ? choisis.map(libelleChoisi).join(", ")
-                    : (variante?.nom ?? "Classique");
-                  const ajout = choisis.reduce(
-                    (total, choisi) => total + prixChoix(parChoix.get(choisi.id)!, choisi.quantite),
-                    0,
-                  );
-                  return (
-                    <li key={rang} className="flex items-center gap-3 px-4 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-texte-doux">{titre}</p>
-                        <p className="break-words font-medium">{texte || "Aucun"}</p>
-                      </div>
-                      {ajout > 0 ? (
-                        <span className="text-sm text-texte-doux">+ {montant(ajout)}</span>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setEcran(rang)}
-                        aria-label={`Modifier : ${titre}`}
-                        className="flex size-11 items-center justify-center rounded-xl text-marque hover:bg-surface-relief"
-                      >
-                        <Pencil className="size-4" aria-hidden />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {finalisation}
-            </section>
-          ) : etapeCourante ? (
-            ecranEtape(etapeCourante)
-          ) : (
-            ecranVariantes
-          )}
-        </div>
-      ) : (
-        <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
-          {produit.variantes.length > 0 ? ecranVariantes : null}
-          {etapes.map(ecranEtape)}
-          {finalisation}
-        </div>
-      )}
-    </Modale>
+                <ul className="divide-y divide-bordure rounded-2xl border border-bordure">
+                  {titres.map((titre, rang) => {
+                    const etape = etapes[rang - premiereEtape];
+                    const choisis = etape ? choisisDe(etape, selection) : [];
+                    const texte = etape
+                      ? choisis.map(libelleChoisi).join(", ")
+                      : (variante?.nom ?? "Classique");
+                    const ajout = choisis.reduce(
+                      (total, choisi) =>
+                        total + prixChoix(parChoix.get(choisi.id)!, choisi.quantite),
+                      0,
+                    );
+                    return (
+                      <li key={rang} className="flex items-center gap-3 px-4 py-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-texte-doux">{titre}</p>
+                          <p className="break-words font-medium">{texte || "Aucun"}</p>
+                        </div>
+                        {ajout > 0 ? (
+                          <span className="text-sm text-texte-doux">+ {montant(ajout)}</span>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setEcran(rang)}
+                          aria-label={`Modifier : ${titre}`}
+                          className="flex size-11 items-center justify-center rounded-xl text-marque hover:bg-surface-relief"
+                        >
+                          <Pencil className="size-4" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {finalisation}
+              </section>
+            ) : etapeCourante ? (
+              ecranEtape(etapeCourante)
+            ) : (
+              ecranVariantes
+            )}
+          </div>
+        ) : (
+          <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
+            {produit.variantes.length > 0 ? ecranVariantes : null}
+            {etapes.map(ecranEtape)}
+            {finalisation}
+          </div>
+        )}
+      </Modale>
+      {alerte ? (
+        <Modale
+          ouverte
+          titre={alerte.titre}
+          onFermer={() => setAlerte(null)}
+          actions={
+            <Bouton taille="grande" onClick={() => setAlerte(null)} className="w-full">
+              J&apos;ai compris
+            </Bouton>
+          }
+        >
+          <p className="text-lg">{alerte.message}</p>
+        </Modale>
+      ) : null}
+    </>
   );
+}
+
+/** Nombre d'articles qui comptent dans le minimum et le maximum de l'étape. */
+function nombreCompte(etape: EtapeCaisse, selection: readonly ChoixSelectionne[]): number {
+  return etape.choix.reduce((total, choix) => {
+    const nombre = selection.find((candidat) => candidat.choixId === choix.id)?.quantite ?? 0;
+    return nombre > 0 ? total + quantiteComptee(choix, nombre) : total;
+  }, 0);
 }
 
 /** Articles choisis d'une étape, dans l'ordre où ils sont proposés. */
@@ -417,10 +471,7 @@ function EcranEtape({
   const minimum = minimumEtape(etape);
   const quantiteDe = (choix: ChoixCaisse) =>
     selection.find((candidat) => candidat.choixId === choix.id)?.quantite ?? 0;
-  const compte = etape.choix.reduce((total, choix) => {
-    const nombre = quantiteDe(choix);
-    return nombre > 0 ? total + quantiteComptee(choix, nombre) : total;
-  }, 0);
+  const compte = nombreCompte(etape, selection);
   const unique = etape.choixMax === 1;
   const complet = !unique && etape.choixMax !== null && compte >= etape.choixMax;
   const avecPhotos = etape.choix.some((choix) => choix.image);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -30,6 +30,8 @@ export function Modale({
   taille = "normale",
 }: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Deux fenêtres peuvent être ouvertes en même temps : chacune a son propre titre.
+  const idTitre = useId();
 
   useEffect(() => {
     const dialogue = ref.current;
@@ -44,7 +46,7 @@ export function Modale({
     <dialog
       ref={ref}
       onClose={onFermer}
-      aria-labelledby="titre-modale"
+      aria-labelledby={idTitre}
       className={cn(
         "m-auto bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50",
         borne
@@ -54,7 +56,7 @@ export function Modale({
     >
       <div className="flex items-start justify-between gap-4 border-b border-bordure px-5 py-4">
         <div className="min-w-0 flex-1">
-          <h2 id="titre-modale" className="text-lg font-semibold">
+          <h2 id={idTitre} className="text-lg font-semibold">
             {titre}
           </h2>
           {sousTitre}

@@ -309,6 +309,12 @@ test.describe("personnalisation des produits", () => {
     const borne = client.getByRole("dialog", { name: "Burger maison" });
     await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
     await borne.getByRole("button", { name: "Suivant" }).click();
+    // Un choix obligatoire manque : une fenêtre le dit et l'étape ne change pas.
+    const alerte = client.getByRole("dialog", { name: "Faites un choix" });
+    await expect(alerte).toContainText("Choisissez au moins 1 article dans « Choisis ta base »");
+    await alerte.getByRole("button", { name: "J'ai compris" }).click();
+    await expect(alerte).toBeHidden();
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
     await expect(borne.getByText("« Choisis ta base » : faites un choix.")).toBeVisible();
     await borne.getByLabel("Pain noir").check();
     await borne.getByLabel("Pain rouge").check();
