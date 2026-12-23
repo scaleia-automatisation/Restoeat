@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { ChampPhoto } from "@/components/formulaire/champ-photo";
 import { DEVISES, type Devise } from "@restoeat/shared";
-import { Bouton, Champ, ChampMontant, Selection } from "@/components/ui";
+import { Badge, Bouton, Carte, Champ, ChampMontant, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
+import { CasesAllergenes } from "./cases-allergenes";
 
 export interface ValeursProduit {
   nom: string;
@@ -18,7 +19,6 @@ export interface ValeursProduit {
   tvaEmporter: string;
   tempsPreparation: string;
   allergenes: string;
-  visibleMarketplace: boolean;
   actif: boolean;
   imprimeEtiquette: boolean;
 }
@@ -29,154 +29,182 @@ export function FormulaireProduit({
   categories,
   devise,
   imageActuelle,
-  nouveau,
+  titre,
+  enLigne,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   initial: ValeursProduit;
   categories: { valeur: string; libelle: string }[];
   devise: Devise;
   imageActuelle: string | null;
-  nouveau: boolean;
+  titre: string;
+  /** Visible sur la marketplace ; null pour un produit pas encore créé. */
+  enLigne: boolean | null;
 }) {
   const [etat, action, enCours] = useActionState(actionServeur, null);
   const saisies = etat?.valeurs;
   // Après une erreur, les cases reprennent ce qui avait été coché.
   const coche = (champ: keyof ValeursProduit) =>
     saisies ? saisies[champ] === "on" : (initial[champ] as boolean);
+  const nouveau = enLigne === null;
+  const idFormulaire = useId();
   return (
-    <form
-      action={action}
-      className="flex flex-col gap-5"
-      noValidate
-      aria-label="Produit"
-      // Après chaque envoi, le formulaire est recréé avec les valeurs saisies : React remet
-      // sinon les listes déroulantes à leur valeur d'origine.
-      key={saisies ? JSON.stringify(saisies) : "initial"}
-    >
-      <RetourFormulaire etat={etat} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Champ
-          libelle="Nom du produit"
-          name="nom"
-          defaultValue={saisies?.nom ?? initial.nom}
-          erreur={erreurChamp(etat, "nom")}
-        />
-        <Selection
-          libelle="Catégorie"
-          name="categorieId"
-          options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories]}
-          defaultValue={saisies?.categorieId ?? initial.categorieId}
-          erreur={erreurChamp(etat, "categorieId")}
-        />
-        <ChampMontant
-          libelle={`Prix TTC (${DEVISES[devise].symbole})`}
-          name="prix"
-          devise={devise}
-          aide="0 si le produit est offert."
-          defaultValue={saisies?.prix ?? initial.prix}
-          erreur={erreurChamp(etat, "prix")}
-        />
-        <Champ
-          libelle="Temps de préparation (minutes)"
-          name="tempsPreparation"
-          inputMode="numeric"
-          aide="Laissez vide pour reprendre celui de la catégorie."
-          defaultValue={saisies?.tempsPreparation ?? initial.tempsPreparation}
-          erreur={erreurChamp(etat, "tempsPreparation")}
-        />
-        <Champ
-          libelle="TVA sur place (%)"
-          name="tvaSurPlace"
-          inputMode="decimal"
-          defaultValue={saisies?.tvaSurPlace ?? initial.tvaSurPlace}
-          erreur={erreurChamp(etat, "tvaSurPlace")}
-        />
-        <Champ
-          libelle="TVA à emporter (%)"
-          name="tvaEmporter"
-          inputMode="decimal"
-          defaultValue={saisies?.tvaEmporter ?? initial.tvaEmporter}
-          erreur={erreurChamp(etat, "tvaEmporter")}
-        />
-      </div>
-      <p className="-mt-2 text-sm text-texte-doux">
-        Les taux proposés sont un point de départ : faites-les confirmer par votre comptable.
-      </p>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="description-produit" className="text-sm font-medium">
-          Description
-        </label>
-        <textarea
-          id="description-produit"
-          name="description"
-          rows={3}
-          defaultValue={saisies?.description ?? initial.description}
-          className="rounded-xl border border-bordure bg-surface px-3.5 py-2 text-base"
-        />
-        {erreurChamp(etat, "description") ? (
-          <p className="text-sm text-danger">{erreurChamp(etat, "description")}</p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="composition-produit" className="text-sm font-medium">
-          Composition
-        </label>
-        <textarea
-          id="composition-produit"
-          name="composition"
-          rows={2}
-          maxLength={500}
-          aria-describedby="aide-composition-produit"
-          defaultValue={saisies?.composition ?? initial.composition}
-          className="rounded-xl border border-bordure bg-surface px-3.5 py-2 text-base"
-        />
-        <p id="aide-composition-produit" className="text-sm text-texte-doux">
-          Facultatif. Le client la voit sous le nom du produit quand il commande, par exemple :
-          pain, steak, cheddar, salade.
-        </p>
-        {erreurChamp(etat, "composition") ? (
-          <p className="text-sm text-danger">{erreurChamp(etat, "composition")}</p>
-        ) : null}
-      </div>
-      <Champ
-        libelle="Allergènes"
-        name="allergenes"
-        aide="Séparés par des virgules, par exemple : arachide, lait, gluten."
-        defaultValue={saisies?.allergenes ?? initial.allergenes}
-        erreur={erreurChamp(etat, "allergenes")}
-      />
-      <div className="flex flex-col gap-2">
-        <ChampPhoto
-          libelle={imageActuelle ? "Remplacer la photo" : "Photo"}
-          name="image"
-          actuelle={imageActuelle}
-          erreur={erreurChamp(etat, "image")}
-        />
-        {imageActuelle ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}
-      </div>
-      <div className="flex flex-col gap-3">
-        <CaseACocher
-          libelle="Disponible à la vente"
-          aide="Décochez pour masquer le produit de la caisse et de la marketplace."
-          name="actif"
-          defaultChecked={coche("actif")}
-        />
-        <CaseACocher
-          libelle="Visible sur la marketplace"
-          name="visibleMarketplace"
-          defaultChecked={coche("visibleMarketplace")}
-        />
-        <CaseACocher
-          libelle="Imprimer une étiquette"
-          name="imprimeEtiquette"
-          defaultChecked={coche("imprimeEtiquette")}
-        />
-      </div>
-      <div>
-        <Bouton type="submit" enCours={enCours}>
-          {nouveau ? "Créer le produit" : "Enregistrer le produit"}
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="min-w-0 break-words text-2xl font-bold">{titre}</h1>
+          {nouveau ? null : enLigne ? (
+            <Badge ton="succes">En ligne</Badge>
+          ) : (
+            <Badge>Pas en ligne</Badge>
+          )}
+        </div>
+        {/* Envoie tout le formulaire : le produit est enregistré en même temps. */}
+        <Bouton
+          type="submit"
+          form={idFormulaire}
+          name="miseEnLigne"
+          value={enLigne ? "non" : "oui"}
+          variante={enLigne ? "secondaire" : "principal"}
+          enCours={enCours}
+        >
+          {enLigne ? "Retirer de la marketplace" : "Mettre en ligne"}
         </Bouton>
       </div>
-    </form>
+      <Carte>
+        <form
+          id={idFormulaire}
+          action={action}
+          className="flex flex-col gap-5"
+          noValidate
+          aria-label="Produit"
+          // Après chaque envoi, le formulaire est recréé avec les valeurs saisies : React remet
+          // sinon les listes déroulantes à leur valeur d'origine.
+          key={saisies ? JSON.stringify(saisies) : "initial"}
+        >
+          <RetourFormulaire etat={etat} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Champ
+              libelle="Nom du produit"
+              name="nom"
+              defaultValue={saisies?.nom ?? initial.nom}
+              erreur={erreurChamp(etat, "nom")}
+            />
+            <Selection
+              libelle="Catégorie"
+              name="categorieId"
+              options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories]}
+              defaultValue={saisies?.categorieId ?? initial.categorieId}
+              erreur={erreurChamp(etat, "categorieId")}
+            />
+            <ChampMontant
+              libelle={`Prix TTC (${DEVISES[devise].symbole})`}
+              name="prix"
+              devise={devise}
+              aide="0 si le produit est offert."
+              defaultValue={saisies?.prix ?? initial.prix}
+              erreur={erreurChamp(etat, "prix")}
+            />
+            <Champ
+              libelle="Temps de préparation (minutes)"
+              name="tempsPreparation"
+              inputMode="numeric"
+              aide="Laissez vide pour reprendre celui de la catégorie."
+              defaultValue={saisies?.tempsPreparation ?? initial.tempsPreparation}
+              erreur={erreurChamp(etat, "tempsPreparation")}
+            />
+            <Champ
+              libelle="TVA sur place (%)"
+              name="tvaSurPlace"
+              inputMode="decimal"
+              defaultValue={saisies?.tvaSurPlace ?? initial.tvaSurPlace}
+              erreur={erreurChamp(etat, "tvaSurPlace")}
+            />
+            <Champ
+              libelle="TVA à emporter (%)"
+              name="tvaEmporter"
+              inputMode="decimal"
+              defaultValue={saisies?.tvaEmporter ?? initial.tvaEmporter}
+              erreur={erreurChamp(etat, "tvaEmporter")}
+            />
+          </div>
+          <p className="-mt-2 text-sm text-texte-doux">
+            Les taux proposés sont un point de départ : faites-les confirmer par votre comptable.
+          </p>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="description-produit" className="text-sm font-medium">
+              Description
+            </label>
+            <textarea
+              id="description-produit"
+              name="description"
+              rows={3}
+              defaultValue={saisies?.description ?? initial.description}
+              className="rounded-xl border border-bordure bg-surface px-3.5 py-2 text-base"
+            />
+            {erreurChamp(etat, "description") ? (
+              <p className="text-sm text-danger">{erreurChamp(etat, "description")}</p>
+            ) : null}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="composition-produit" className="text-sm font-medium">
+              Composition
+            </label>
+            <textarea
+              id="composition-produit"
+              name="composition"
+              rows={2}
+              maxLength={500}
+              aria-describedby="aide-composition-produit"
+              defaultValue={saisies?.composition ?? initial.composition}
+              className="rounded-xl border border-bordure bg-surface px-3.5 py-2 text-base"
+            />
+            <p id="aide-composition-produit" className="text-sm text-texte-doux">
+              Facultatif. Le client la voit sous le nom du produit quand il commande, par exemple :
+              pain, steak, cheddar, salade.
+            </p>
+            {erreurChamp(etat, "composition") ? (
+              <p className="text-sm text-danger">{erreurChamp(etat, "composition")}</p>
+            ) : null}
+          </div>
+          <CasesAllergenes
+            coches={(saisies?.allergenes ?? initial.allergenes).split(",")}
+            erreur={erreurChamp(etat, "allergenes")}
+          />
+          <div className="flex flex-col gap-2">
+            <ChampPhoto
+              libelle={imageActuelle ? "Remplacer la photo" : "Photo"}
+              name="image"
+              actuelle={imageActuelle}
+              erreur={erreurChamp(etat, "image")}
+            />
+            {imageActuelle ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}
+          </div>
+          <div className="flex flex-col gap-3">
+            <CaseACocher
+              libelle="Disponible à la vente"
+              aide="Décochez pour masquer le produit partout : caisse, borne et marketplace."
+              name="actif"
+              defaultChecked={coche("actif")}
+            />
+            <CaseACocher
+              libelle="Imprimer une étiquette"
+              name="imprimeEtiquette"
+              defaultChecked={coche("imprimeEtiquette")}
+            />
+          </div>
+          <div className="flex flex-col items-start gap-2">
+            <Bouton type="submit" enCours={enCours}>
+              {nouveau ? "Créer le produit" : "Enregistrer le produit"}
+            </Bouton>
+            <p className="text-sm text-texte-doux">
+              {enLigne
+                ? "Vos changements s'affichent à la caisse, sur la borne et sur la marketplace."
+                : "Le produit s'affiche à la caisse et sur la borne. Avec « Mettre en ligne », en haut, il s'affiche aussi sur la marketplace."}
+            </p>
+          </div>
+        </form>
+      </Carte>
+    </>
   );
 }

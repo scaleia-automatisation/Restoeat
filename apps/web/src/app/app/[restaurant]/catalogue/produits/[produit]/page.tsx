@@ -75,40 +75,37 @@ export default async function PageProduit({
       >
         ← Catalogue
       </Link>
-      <h1 className="text-2xl font-bold">{produit.nom}</h1>
       {copie ? (
         <Alerte ton="info">
           Copie créée et désactivée. Vérifiez-la puis cochez « Disponible à la vente ».
         </Alerte>
       ) : null}
-      <Carte>
-        <FormulaireProduit
-          key={produit.id}
-          action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
-          nouveau={false}
-          imageActuelle={urlImage(produit.imageChemin)}
-          devise={restaurant.devise}
-          categories={categories.map((categorie) => ({
-            valeur: categorie.id,
-            libelle: categorie.nom,
-          }))}
-          initial={{
-            nom: produit.nom,
-            description: produit.description ?? "",
-            composition: produit.composition ?? "",
-            categorieId: produit.categorieId ?? "",
-            prix: montantPourSaisie(produit.prix, restaurant.devise),
-            tvaSurPlace: formaterTaux(produit.tvaSurPlace),
-            tvaEmporter: formaterTaux(produit.tvaEmporter),
-            tempsPreparation:
-              produit.tempsPreparation === null ? "" : String(produit.tempsPreparation),
-            allergenes: produit.allergenes.join(", "),
-            visibleMarketplace: produit.visibleMarketplace,
-            actif: produit.actif,
-            imprimeEtiquette: produit.imprimeEtiquette,
-          }}
-        />
-      </Carte>
+      <FormulaireProduit
+        titre={produit.nom}
+        key={produit.id}
+        action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
+        enLigne={produit.visibleMarketplace && produit.actif}
+        imageActuelle={urlImage(produit.imageChemin)}
+        devise={restaurant.devise}
+        categories={categories.map((categorie) => ({
+          valeur: categorie.id,
+          libelle: categorie.nom,
+        }))}
+        initial={{
+          nom: produit.nom,
+          description: produit.description ?? "",
+          composition: produit.composition ?? "",
+          categorieId: produit.categorieId ?? "",
+          prix: montantPourSaisie(produit.prix, restaurant.devise),
+          tvaSurPlace: formaterTaux(produit.tvaSurPlace),
+          tvaEmporter: formaterTaux(produit.tvaEmporter),
+          tempsPreparation:
+            produit.tempsPreparation === null ? "" : String(produit.tempsPreparation),
+          allergenes: produit.allergenes.join(", "),
+          actif: produit.actif,
+          imprimeEtiquette: produit.imprimeEtiquette,
+        }}
+      />
       <SectionComposition
         restaurantId={restaurant.id}
         produitId={produit.id}

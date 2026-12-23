@@ -42,9 +42,10 @@ describe("catalogue", () => {
     expect(produit.prix).toBe(3500);
     expect(produit.categorieId).toBeNull();
     expect(produit.composition).toBeNull();
-    expect(produit.allergenes).toEqual(["poisson", "arachide"]);
+    expect(produit.allergenes).toEqual(["poissons", "arachides"]);
     expect(produit.actif).toBe(true);
-    expect(produit.visibleMarketplace).toBe(false);
+    expect(produit.miseEnLigne).toBeUndefined();
+    expect(schemaProduit("XOF").parse({ ...base, miseEnLigne: "oui" }).miseEnLigne).toBe("oui");
     expect(schemaProduit("EUR").parse({ ...base, prix: "12,50" }).prix).toBe(1250);
   });
 

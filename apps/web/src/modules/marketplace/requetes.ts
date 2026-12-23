@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Devise } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
@@ -147,6 +148,12 @@ export interface ProduitVitrine {
 export async function vitrine(slug: string): Promise<Vitrine | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
   const supabase = await creerClientServeur();
+  // À table, la borne montre aussi les produits qui ne sont pas en ligne (R5.14).
+  const qr = await emplacementScanne(slug);
+  if (qr?.commande_possible) {
+    const { data } = await supabase.rpc("vitrine_sur_place", { jeton: qr.jeton });
+    if (data) return data as Vitrine;
+  }
   const { data } = await supabase.rpc("vitrine_restaurant", { slug_restaurant: slug });
   return (data as Vitrine | null) ?? null;
 }
@@ -189,6 +196,14 @@ export async function detailProduit(
 ): Promise<DetailProduit | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !/^[0-9a-f-]{36}$/.test(produitId)) return null;
   const supabase = await creerClientServeur();
+  const qr = await emplacementScanne(slug);
+  if (qr?.commande_possible) {
+    const { data } = await supabase.rpc("produit_sur_place", {
+      jeton: qr.jeton,
+      produit: produitId,
+    });
+    if (data) return data as DetailProduit;
+  }
   const { data } = await supabase.rpc("produit_vitrine", {
     slug_restaurant: slug,
     produit: produitId,
@@ -425,12 +440,12 @@ export interface CarteQr {
   commande_possible: boolean;
 }
 
-export async function carteQr(jeton: string | undefined): Promise<CarteQr | null> {
+export const carteQr = cache(async (jeton: string | undefined): Promise<CarteQr | null> => {
   if (!jeton || !/^[0-9a-f]{32}$/.test(jeton)) return null;
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("carte_qr", { jeton });
   return (data as CarteQr | null) ?? null;
-}
+});
 
 /** Nom du cookie qui garde la table scannée, le temps du repas. */
 export const COOKIE_QR = "restoeat_qr";
