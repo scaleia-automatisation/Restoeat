@@ -299,7 +299,6 @@ export function BibliothequeArticles({
       {enModification ? (
         <Modale ouverte titre="Modifier l'article" onFermer={() => setModifie(null)}>
           <div className="flex flex-col gap-4">
-            <VignetteArticle image={enModification.image} className="size-28 rounded-xl" />
             <FormulaireArticle
               key={enModification.id}
               nom="Article"
@@ -403,7 +402,11 @@ function FormulaireArticle({
           defaultValue={saisies?.nom ?? article?.nom}
           erreur={erreurChamp(etat, "nom")}
         />
-        <ChampPhoto libelle={article?.image ? "Remplacer la photo" : "Photo"} name="image" />
+        <ChampPhoto
+          libelle={article?.image ? "Remplacer la photo" : "Photo"}
+          name="image"
+          actuelle={article?.image}
+        />
       </div>
       {article?.image ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}
       <div>
