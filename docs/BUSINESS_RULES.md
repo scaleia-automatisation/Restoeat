@@ -16,33 +16,33 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 
 ## 2. Formules et fonctionnalités
 
-| Fonctionnalité                                                              |        Essentiel 24 900 FCFA         |          Premium 39 900 FCFA          |
-| --------------------------------------------------------------------------- | :----------------------------------: | :-----------------------------------: |
-| Espace sécurisé, tableau de bord, statistiques essentielles                 |                  ✓                   |                   ✓                   |
-| Catalogue, catégories, prix et TVA                                          |                  ✓                   |                   ✓                   |
-| Suppléments simples (groupes de suppléments)                                |                  ✓                   |                   ✓                   |
-| Étapes de composition (jusqu'à 15 par produit), suppléments avancés         |                  🔒                  |                   ✓                   |
-| Variantes, sous-produits et ingrédients                                     |                  🔒                  |                   ✓                   |
-| Duplication avancée (copier une configuration vers d'autres produits)       |                  🔒                  |                   ✓                   |
-| Commandes, statuts, prise de commande sur tablette                          |                  ✓                   |                   ✓                   |
-| Encaissements manuels, moyens de paiement, paiements partagés               |                  ✓                   |                   ✓                   |
-| Regroupement de commandes et paiement groupé                                |                  🔒                  |                   ✓                   |
-| Horaires, disponibilités, ruptures simples                                  |                  ✓                   |                   ✓                   |
-| Ruptures avancées (ingrédients, variantes, durées personnalisées)           |                  🔒                  |                   ✓                   |
-| Imprimantes                                                                 |                  1                   | illimité, avec destinations par poste |
-| Écrans                                                                      | 1 écran cuisine « toutes commandes » |               illimité                |
-| Postes de préparation, écrans par catégorie ou poste                        |                  🔒                  |                   ✓                   |
-| Écran comptoir, écran public des commandes prêtes                           |                  🔒                  |                   ✓                   |
-| Tables, chevalets, QR codes de commande                                     |                  🔒                  |                   ✓                   |
-| Temps de préparation avancés, mode rush, commandes programmées avancées     |                  🔒                  |                   ✓                   |
-| Clients                                                                     |                  ✓                   |                   ✓                   |
-| Employés avec rôles de base                                                 |                  ✓                   |                   ✓                   |
-| Permissions personnalisées                                                  |                  🔒                  |                   ✓                   |
-| Marketplace : vitrine et click & collect                                    |                  ✓                   |                   ✓                   |
-| Livraison                                                                   |                  ✓                   |                   ✓                   |
-| Statistiques avancées, export CSV                                           |                  🔒                  |                   ✓                   |
-| Plusieurs établissements, cartes centralisées, paramètres par établissement |                  🔒                  |                   ✓                   |
-| Historique avancé des opérations                                            |                  🔒                  |                   ✓                   |
+| Fonctionnalité | Essentiel 24 900 FCFA | Premium 39 900 FCFA |
+|---|:-:|:-:|
+| Espace sécurisé, tableau de bord, statistiques essentielles | ✓ | ✓ |
+| Catalogue, catégories, prix et TVA | ✓ | ✓ |
+| Suppléments simples (groupes de suppléments) | ✓ | ✓ |
+| Étapes de composition (jusqu'à 15 par produit), suppléments avancés | 🔒 | ✓ |
+| Variantes, sous-produits et ingrédients | 🔒 | ✓ |
+| Duplication avancée (copier une configuration vers d'autres produits) | 🔒 | ✓ |
+| Commandes, statuts, prise de commande sur tablette | ✓ | ✓ |
+| Encaissements manuels, moyens de paiement, paiements partagés | ✓ | ✓ |
+| Regroupement de commandes et paiement groupé | 🔒 | ✓ |
+| Horaires, disponibilités, ruptures simples | ✓ | ✓ |
+| Ruptures avancées (ingrédients, variantes, durées personnalisées) | 🔒 | ✓ |
+| Imprimantes | 1 | illimité, avec destinations par poste |
+| Écrans | 1 écran cuisine « toutes commandes » | illimité |
+| Postes de préparation, écrans par catégorie ou poste | 🔒 | ✓ |
+| Écran comptoir, écran public des commandes prêtes | 🔒 | ✓ |
+| Tables, chevalets, QR codes de commande | 🔒 | ✓ |
+| Temps de préparation avancés, mode rush, commandes programmées avancées | 🔒 | ✓ |
+| Clients | ✓ | ✓ |
+| Employés avec rôles de base | ✓ | ✓ |
+| Permissions personnalisées | 🔒 | ✓ |
+| Marketplace : vitrine et click & collect | ✓ | ✓ |
+| Livraison | ✓ | ✓ |
+| Statistiques avancées, export CSV | 🔒 | ✓ |
+| Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
+| Historique avancé des opérations | 🔒 | ✓ |
 
 🔒 = visible avec un cadenas et une invitation à passer en Premium, **jamais utilisable** sans la formule. Le blocage est vérifié côté serveur et en base, pas seulement dans l'interface.
 
@@ -57,7 +57,6 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 ## 3. Suspension
 
 Dès la suspension, automatique ou manuelle :
-
 - R3.1 Toutes les sessions des employés et des appareils du restaurant sont fermées.
 - R3.2 L'espace restaurant, la caisse, les écrans et le Print Bridge sont bloqués. Aucune commande ne peut être prise ni validée. Les impressions automatiques sont arrêtées.
 - R3.3 La vitrine publique reste visible, mais les commandes y sont désactivées.
