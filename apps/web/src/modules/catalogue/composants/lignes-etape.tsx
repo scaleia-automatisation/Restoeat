@@ -81,11 +81,7 @@ export function LignesEtape({
   const [enCours, demarrer] = useTransition();
 
   if (choix.length === 0) {
-    return (
-      <p className="mt-3 text-sm text-texte-doux">
-        Aucun article. Choisissez-en ci-dessous, dans « Articles » ou « Groupes ».
-      </p>
-    );
+    return <p className="mt-3 text-sm text-texte-doux">Aucun article pour l&apos;instant.</p>;
   }
 
   const saisieDe = (ligne: ChoixEtape) => modifiees[ligne.id] ?? saisieInitiale(ligne, devise);

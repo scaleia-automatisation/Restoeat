@@ -142,16 +142,42 @@ test.describe("personnalisation des produits", () => {
     );
 
     // 3. Le groupe va dans l'étape 1 ; les articles vont directement dans les étapes 2 et 3.
-    const groupe = groupes.getByRole("listitem", { name: "Base pain burger" });
-    await groupe.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    const etape1 = page.getByRole("listitem", { name: "Étape 1 : Choisis ta base" });
+    await etape1.getByRole("button", { name: "Ajouter un groupe à Choisis ta base" }).click();
+    const choixGroupe = page.getByRole("dialog", {
+      name: "Ajouter un groupe à « Choisis ta base »",
+    });
+    await choixGroupe.getByRole("button", { name: "Ajouter le groupe Base pain burger" }).click();
+    await expect(choixGroupe).toBeHidden();
     await expect(page.getByText(/2 articles ajoutés à l'étape/)).toBeVisible();
     await articles.getByRole("checkbox", { name: "Poulet" }).check();
     await articles.getByLabel("Étape").selectOption({ label: "Étape 2 : Choisis ta viande" });
     await articles.getByRole("button", { name: "Ajouter à l'étape" }).click();
     await expect(articles.getByText(/1 article ajouté à l'étape/)).toBeVisible();
-    await articles.getByRole("checkbox", { name: "Sauce algérienne" }).check();
-    await articles.getByLabel("Étape").selectOption({ label: "Étape 3 : Choisis ta sauce" });
-    await articles.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    // Sur l'étape 3, un par un et sans groupe : un article existant, puis un article créé sur place.
+    const etape3 = page.getByRole("listitem", { name: "Étape 3 : Choisis ta sauce" });
+    const ajouterArticle = etape3.getByRole("button", {
+      name: "Ajouter un article à Choisis ta sauce",
+    });
+    await ajouterArticle.click();
+    const choixArticle = page.getByRole("dialog", {
+      name: "Ajouter un article à « Choisis ta sauce »",
+    });
+    await choixArticle.getByRole("checkbox", { name: "Sauce algérienne" }).check();
+    await choixArticle.getByRole("button", { name: "Ajouter à l'étape (1)" }).click();
+    await expect(etape3.getByLabel("Prix de Sauce algérienne")).toBeVisible();
+    await ajouterArticle.click();
+    await expect(choixArticle.getByRole("checkbox", { name: "Sauce algérienne" })).toHaveCount(0);
+    await choixArticle.getByLabel("Nom de l'article").fill("Harissa");
+    await choixArticle.getByRole("button", { name: "Créer et ajouter à l'étape" }).click();
+    await expect(etape3.getByLabel("Prix de Harissa")).toBeVisible();
+    await expect(etape3.getByText(/^Groupe /)).toHaveCount(0);
+    // Un groupe déjà présent ne peut pas être ajouté deux fois.
+    await etape1.getByRole("button", { name: "Ajouter un groupe à Choisis ta base" }).click();
+    await expect(
+      choixGroupe.getByRole("button", { name: "Ajouter le groupe Base pain burger" }),
+    ).toBeDisabled();
+    await choixGroupe.getByRole("button", { name: "Fermer" }).click();
 
     // 4. Prix, QTE, NBRE SUP, Prix Sup et QTE SUP sur la ligne du poulet.
     const viande = page.getByRole("listitem", { name: "Étape 2 : Choisis ta viande" });

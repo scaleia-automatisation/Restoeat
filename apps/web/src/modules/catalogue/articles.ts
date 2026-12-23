@@ -38,14 +38,17 @@ function messageBase(erreur: { code?: string; message: string } | null, doublon:
 /** Résultat d'une duplication : l'identifiant de la copie permet de l'ouvrir aussitôt. */
 export type ResultatCopie = { etat: EtatFormulaire; id?: string };
 
+/** Où ranger un article dès sa création. */
+export type DestinationArticle = { groupe: string } | { etape: string };
+
 /**
  * Crée un article, ou modifie son nom et sa photo quand `articleId` est donné. Un nouvel article
- * peut entrer tout de suite dans un groupe.
+ * peut entrer tout de suite dans un groupe ou une étape.
  */
 export async function enregistrerArticle(
   restaurantId: string,
   articleId: string | null,
-  groupeId: string | null,
+  destination: DestinationArticle | null,
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
@@ -82,15 +85,26 @@ export async function enregistrerArticle(
       valeurs,
     );
   }
-  if (!articleId && groupeId) {
-    const { error: erreurLien } = await supabase
-      .from("articles_groupes")
-      .insert({ restaurant_id: restaurantId, groupe_id: groupeId, ingredient_id: data[0]!.id });
+  const lieu = destination && "groupe" in destination ? "au groupe" : "à l'étape";
+  if (!articleId && destination) {
+    const nouvel = data[0]!.id;
+    const { error: erreurLien } =
+      "groupe" in destination
+        ? await supabase.from("articles_groupes").insert({
+            restaurant_id: restaurantId,
+            groupe_id: destination.groupe,
+            ingredient_id: nouvel,
+          })
+        : await supabase.rpc("ajouter_articles_etape", {
+            etape: destination.etape,
+            articles: [nouvel],
+            groupe: null,
+          });
     if (erreurLien) {
       revalidatePath(chemin, "layout");
       return erreurSimple(
         "ACCES_REFUSE",
-        `Article « ${analyse.data.nom} » créé, mais pas ajouté au groupe. Cochez-le dans la liste.`,
+        `Article « ${analyse.data.nom} » créé, mais pas ajouté ${lieu}. Cochez-le dans la liste.`,
       );
     }
   }
@@ -99,7 +113,7 @@ export async function enregistrerArticle(
     ok: true,
     message: articleId
       ? "Article enregistré."
-      : `Article « ${analyse.data.nom} » créé${groupeId ? " et ajouté au groupe" : ""}.`,
+      : `Article « ${analyse.data.nom} » créé${destination ? ` et ajouté ${lieu}` : ""}.`,
   };
 }
 
