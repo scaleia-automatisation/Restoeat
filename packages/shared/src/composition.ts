@@ -13,7 +13,7 @@ export interface ChoixDisponible {
   quantiteIncluse?: number;
   /** PRIX SUP : prix de chaque unité facturée en plus ; null : prixSupplement × quantité. */
   prixQuantiteSup?: number | null;
-  /** QTE SUP : quantité totale à partir de laquelle PRIX SUP s'ajoute. */
+  /** QTE AJOUT SUP : quantité totale à partir de laquelle PRIX SUP s'ajoute. */
   seuilSupplement?: number | null;
   actif: boolean;
 }

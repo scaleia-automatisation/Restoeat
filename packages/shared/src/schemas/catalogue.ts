@@ -182,7 +182,7 @@ const entierLigne = (minimum: number, maximum: number) =>
     .transform(Number)
     .refine((v) => v >= minimum && v <= maximum, `Entre ${minimum} et ${maximum}.`);
 
-/** Une ligne d'étape : Prix, quantité servie (1), NBRE SUP, Prix Sup, QTE SUP (R5.11). */
+/** Une ligne d'étape : Prix, quantité servie (1), NBRE SUP MAXI, Prix Sup, QTE AJOUT SUP (R5.11). */
 export function schemaLigneEtape(devise: Devise) {
   const prix = z.string().transform((valeur, contexte) => {
     const montant = valeur.trim() === "" ? 0 : analyserMontant(valeur, devise);
@@ -204,11 +204,11 @@ export function schemaLigneEtape(devise: Devise) {
     })
     .refine((ligne) => ligne.quantite + ligne.nombreSup <= 20, {
       path: ["nombreSup"],
-      message: "NBRE SUP trop grand : 20 unités au maximum, article compris.",
+      message: "NBRE SUP MAXI trop grand : 20 unités au maximum, article compris.",
     })
     .refine((ligne) => ligne.quantiteSup >= ligne.quantite, {
       path: ["quantiteSup"],
-      message: "QTE SUP doit être au moins égale à la quantité servie.",
+      message: "QTE AJOUT SUP doit être au moins égale à la quantité servie.",
     });
 }
 
