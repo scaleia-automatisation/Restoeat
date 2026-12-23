@@ -10,10 +10,8 @@ import {
   schemaLigneEtape,
   type Devise,
 } from "@restoeat/shared";
-import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
-import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import type { EtatFormulaire } from "@/lib/formulaire";
+import { erreurSimple, type EtatFormulaire } from "@/lib/formulaire";
 import type { SaisieLigne } from "../compositions";
 import type { ChoixEtape } from "../requetes";
 import { VignetteArticle } from "./vignette-article";
@@ -34,6 +32,15 @@ const CHAMPS = [
     aide: "À partir de combien d'articles le Prix Sup s'ajoute (1 ou vide : dès le premier)",
   },
 ] as const;
+
+type CleChamp = (typeof CHAMPS)[number]["cle"];
+
+/** Prix à deux décimales ; une quantité vidée prend sa valeur de départ. */
+function completer(cle: CleChamp, valeur: string, devise: Devise): string {
+  if (cle === "prix" || cle === "prixSup") return completerMontant(valeur || "0", devise, true);
+  if (cle === "nombreSup") return valeur.trim() || "0";
+  return ["", "0"].includes(valeur.trim()) ? "1" : valeur.trim();
+}
 
 function saisieInitiale(choix: ChoixEtape, devise: Devise): SaisieLigne {
   return {
@@ -86,8 +93,9 @@ export function LignesEtape({
   enregistrer: (lignes: SaisieLigne[]) => Promise<EtatFormulaire>;
   supprimer: (choixId: string) => Promise<void>;
 }) {
-  // Seules les lignes modifiées sont gardées ici : un article ajouté entre-temps apparaît aussitôt.
-  const [modifiees, setModifiees] = useState<Record<string, SaisieLigne>>({});
+  // Ce qui a été tapé reste affiché ; un article ajouté entre-temps apparaît aussitôt.
+  const [saisies, setSaisies] = useState<Record<string, SaisieLigne>>({});
+  const [enregistrees, setEnregistrees] = useState<Record<string, SaisieLigne>>({});
   const [etat, setEtat] = useState<EtatFormulaire>(null);
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const [enCours, demarrer] = useTransition();
@@ -96,35 +104,44 @@ export function LignesEtape({
     return <p className="mt-3 text-sm text-texte-doux">Aucun article pour l&apos;instant.</p>;
   }
 
-  const saisieDe = (ligne: ChoixEtape) => modifiees[ligne.id] ?? saisieInitiale(ligne, devise);
+  const saisieDe = (ligne: ChoixEtape) => saisies[ligne.id] ?? saisieInitiale(ligne, devise);
 
-  function changer(ligne: ChoixEtape, cle: (typeof CHAMPS)[number]["cle"], valeur: string) {
-    const saisie = { ...saisieDe(ligne), [cle]: valeur };
-    setModifiees((actuelles) => ({ ...actuelles, [ligne.id]: saisie }));
+  function changer(ligne: ChoixEtape, cle: CleChamp, valeur: string) {
+    setSaisies((actuelles) => ({
+      ...actuelles,
+      [ligne.id]: { ...saisieDe(ligne), [cle]: valeur },
+    }));
     setErreurs((actuelles) => ({ ...actuelles, [`${ligne.id}.${cle}`]: "" }));
     setEtat(null);
   }
 
-  function valider() {
-    const lignes = choix.filter((ligne) => modifiees[ligne.id]).map(saisieDe);
-    if (lignes.length === 0) return;
+  /** En quittant un champ : la saisie est complétée, puis la ligne s'enregistre si elle a changé. */
+  function quitter(ligne: ChoixEtape, cle: CleChamp) {
+    const avant = saisieDe(ligne);
+    const saisie = { ...avant, [cle]: completer(cle, avant[cle], devise) };
+    if (saisie[cle] !== avant[cle]) {
+      setSaisies((actuelles) => ({ ...actuelles, [ligne.id]: saisie }));
+    }
+    const reference = enregistrees[ligne.id] ?? saisieInitiale(ligne, devise);
+    if (CHAMPS.every((champ) => saisie[champ.cle] === reference[champ.cle])) return;
     demarrer(async () => {
-      const resultat = await enregistrer(lignes);
-      setEtat(resultat);
-      if (resultat?.ok) {
-        setModifiees({});
-        setErreurs({});
-        return;
-      }
-      // « 0.prix » désigne la première ligne envoyée.
-      setErreurs(
-        Object.fromEntries(
-          Object.entries(resultat?.erreur?.champs ?? {}).map(([chemin, message]) => {
-            const [rang, champ] = chemin.split(".");
-            return [`${lignes[Number(rang)]?.id}.${champ}`, message];
-          }),
-        ),
+      const resultat = await enregistrer([saisie]).catch(() => null);
+      setEtat(
+        resultat ??
+          erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Vérifiez internet."),
       );
+      if (resultat?.ok) {
+        setEnregistrees((actuelles) => ({ ...actuelles, [ligne.id]: saisie }));
+      }
+      // « 0.prix » désigne le prix de la ligne envoyée.
+      const champs = Object.entries(resultat?.erreur?.champs ?? {});
+      setErreurs((actuelles) => ({
+        ...actuelles,
+        ...Object.fromEntries(CHAMPS.map((champ) => [`${ligne.id}.${champ.cle}`, ""])),
+        ...Object.fromEntries(
+          champs.map(([chemin, message]) => [`${ligne.id}.${chemin.split(".")[1]}`, message]),
+        ),
+      }));
     });
   }
 
@@ -134,7 +151,7 @@ export function LignesEtape({
       {groupes.map((groupe) => (
         <div key={groupe ?? ""} className="flex flex-col gap-2">
           {groupe ? (
-            <p className="text-xs font-semibold uppercase tracking-wide text-texte-doux">
+            <p className="w-fit rounded-lg bg-marque px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-sur-marque">
               Groupe {groupe}
             </p>
           ) : null}
@@ -158,7 +175,6 @@ export function LignesEtape({
                       </div>
                       <button
                         type="button"
-                        disabled={enCours}
                         onClick={() => demarrer(() => supprimer(ligne.id))}
                         aria-label={`Supprimer le choix ${ligne.nom}`}
                         title="Retirer de l'étape"
@@ -178,10 +194,9 @@ export function LignesEtape({
                             aria-invalid={erreurs[`${ligne.id}.${cle}`] ? true : undefined}
                             onFocus={(evenement) => evenement.target.select()}
                             onChange={(evenement) => changer(ligne, cle, evenement.target.value)}
-                            onBlur={() => {
-                              if (mode !== "decimal") return;
-                              const complete = completerMontant(saisie[cle], devise, true);
-                              if (complete !== saisie[cle]) changer(ligne, cle, complete);
+                            onBlur={() => quitter(ligne, cle)}
+                            onKeyDown={(evenement) => {
+                              if (evenement.key === "Enter") evenement.currentTarget.blur();
                             }}
                             className={cn(
                               "h-10 w-full min-w-0 rounded-lg border border-bordure bg-surface px-1.5 text-right text-sm tabular-nums",
@@ -203,17 +218,16 @@ export function LignesEtape({
           </ul>
         </div>
       ))}
-      <RetourFormulaire etat={etat} />
-      <div>
-        <Bouton
-          onClick={valider}
-          enCours={enCours}
-          disabled={Object.keys(modifiees).length === 0}
-          aria-label={`Enregistrer les prix de ${titre}`}
-        >
-          Enregistrer les prix
-        </Bouton>
-      </div>
+      <p
+        role="status"
+        className={cn("text-sm text-texte-doux", !enCours && etat?.ok === false && "text-danger")}
+      >
+        {enCours
+          ? "Enregistrement…"
+          : etat?.ok
+            ? etat.message
+            : (etat?.erreur?.message ?? "Vos changements s'enregistrent tout seuls.")}
+      </p>
     </div>
   );
 }

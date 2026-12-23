@@ -165,7 +165,7 @@ export async function ajouterProduitDuMenu(
     return erreurSimple("ACCES_REFUSE", messageBase(error.message, "Ajout impossible. Réessayez."));
   }
   revalidatePath(contexte.chemin);
-  return { ok: true, message: `« ${nom} » ajouté. Réglez son prix puis enregistrez.` };
+  return { ok: true, message: `« ${nom} » ajouté. Réglez son prix sur sa ligne.` };
 }
 
 /** Ajoute à une étape des articles choisis un par un, ou tous ceux d'un groupe (R5.10). */
@@ -190,7 +190,7 @@ export async function ajouterALEtape(
   if (nombre === 0) return { ok: true, message: "Ces articles étaient déjà dans l'étape." };
   return {
     ok: true,
-    message: `${nombre} article${nombre > 1 ? "s ajoutés" : " ajouté"} à l'étape. Réglez les prix puis enregistrez.`,
+    message: `${nombre} article${nombre > 1 ? "s ajoutés" : " ajouté"} à l'étape. Réglez les prix sur chaque ligne.`,
   };
 }
 

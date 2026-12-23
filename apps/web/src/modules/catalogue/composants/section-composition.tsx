@@ -167,10 +167,12 @@ export function SectionComposition({
                 aria-label={`Étape ${index + 1} : ${etape.titre}`}
                 className="rounded-xl border border-bordure p-3"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge ton="info">Étape {index + 1}</Badge>
+                <div className="-mx-3 -mt-3 flex flex-wrap items-center gap-2 rounded-t-[0.6875rem] bg-marque px-3 py-2 text-sur-marque [&_button:hover]:bg-marque-survol [&_button]:text-sur-marque">
+                  <span className="rounded-full bg-sur-marque px-2 py-0.5 text-xs font-semibold text-marque">
+                    Étape {index + 1}
+                  </span>
                   <h3 className="font-semibold">{etape.titre}</h3>
-                  <span className="text-xs text-texte-doux">
+                  <span className="text-xs">
                     {minimum === 0
                       ? "Facultative"
                       : `${minimum} article${minimum > 1 ? "s" : ""} minimum`}
