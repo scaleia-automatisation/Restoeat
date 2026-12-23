@@ -265,7 +265,7 @@ export function ComposerProduit({
           <p
             data-testid="prix-en-cours"
             aria-live="polite"
-            className="shrink-0 whitespace-nowrap rounded-xl bg-orange px-3 py-1.5 text-xl font-bold tabular-nums text-white sm:px-4 sm:text-2xl"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-marque px-3 py-1.5 text-xl font-bold tabular-nums text-sur-marque sm:px-4 sm:text-2xl"
           >
             <span className="sr-only">Prix en cours : </span>
             {montant(prix * quantite)}
