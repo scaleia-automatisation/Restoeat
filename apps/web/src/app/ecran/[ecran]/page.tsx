@@ -9,7 +9,7 @@ import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes"
 
 export const metadata: Metadata = { title: "Écran" };
 
-/** Un employé ouvre un écran depuis son compte (Cuisine → Ouvrir). */
+/** Un employé ouvre un écran depuis son compte (ECRANS → écran choisi). */
 export default async function PageEcran({ params }: { params: Promise<{ ecran: string }> }) {
   const { ecran } = await params;
   await exigerUtilisateur(`/ecran/${ecran}`);

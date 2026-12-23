@@ -31,7 +31,7 @@ test.describe("postes et écrans de préparation", () => {
 
     // 1. Postes de préparation (Premium).
     await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
-      name: "Écrans",
+      name: "Réglages des écrans",
     });
     const nouveauPoste = page.getByRole("form", { name: "Nouveau poste" });
     await nouveauPoste.getByLabel("Nom du poste").fill("Grill");

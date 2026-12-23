@@ -25,7 +25,7 @@ import {
 } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
-export const metadata: Metadata = { title: "Écrans" };
+export const metadata: Metadata = { title: "Réglages des écrans" };
 
 export default async function PageEcrans({
   params,
@@ -53,7 +53,7 @@ export default async function PageEcrans({
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Écrans</h1>
+      <h1 className="text-2xl font-bold">Réglages des écrans</h1>
       {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
 
       <Carte>

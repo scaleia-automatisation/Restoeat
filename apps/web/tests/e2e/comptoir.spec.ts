@@ -37,7 +37,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
 
     // 2. Mode rush lancé puis arrêté depuis la page Cuisine.
-    await cliquerDansLeMenu(menu, { name: "Cuisine" });
+    await cliquerDansLeMenu(menu, { name: "ECRANS" });
     const rush = page.getByRole("form", { name: "Lancer le mode rush" });
     await rush.getByLabel("Valeur").fill("500");
     await rush.getByRole("button", { name: "Lancer le mode rush" }).click();

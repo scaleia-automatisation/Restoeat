@@ -24,7 +24,7 @@ Internet : une box avec un secours 4G est recommandée. Si la connexion coupe, l
 
 Les écrans n'utilisent pas de compte personnel : ils sont « appairés » au restaurant avec un code à usage unique.
 
-1. Dans l'espace restaurant, menu **Écrans** : « Nouvel écran » (cuisine, bar, comptoir…), puis ouvrir l'écran et choisir les postes qu'il affiche.
+1. Dans l'espace restaurant, menu **Réglages des écrans** : « Nouvel écran » (cuisine, bar, comptoir…), puis ouvrir l'écran et choisir les postes qu'il affiche.
 2. Cliquer sur « Créer un code d'appairage » : un code s'affiche pendant 10 minutes.
 3. Sur l'appareil de l'écran, ouvrir `https://<adresse de Restoeat>/appareil` et saisir le code.
 4. L'écran s'ouvre et reste connecté. Pour le retirer, cliquer sur « Révoquer l'appareil » dans la page de l'écran : il se déconnecte aussitôt.

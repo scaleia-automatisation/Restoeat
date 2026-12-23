@@ -16,7 +16,7 @@ export default async function PageAppareil({
         <p className="mt-1 text-texte-doux">
           {revoque
             ? "Cet appareil n'est plus relié à un écran. Saisissez un nouveau code."
-            : "Dans l'espace restaurant, ouvrez Écrans, choisissez l'écran puis créez un code."}
+            : "Dans l'espace restaurant, ouvrez Réglages des écrans, choisissez l'écran puis créez un code."}
         </p>
       </div>
       <FormulaireAppairage />
