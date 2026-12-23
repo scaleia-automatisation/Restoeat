@@ -9,7 +9,7 @@ import { FormulaireRush } from "@/modules/preparation/composants/formulaire-rush
 import { ecransRestaurant, LIBELLES_TYPE_ECRAN, rushEnCours } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
-export const metadata: Metadata = { title: "Cuisine" };
+export const metadata: Metadata = { title: "ECRANS" };
 
 /** Accès de l'équipe de cuisine aux écrans actifs du restaurant. */
 export default async function PageCuisine({ params }: { params: Promise<{ restaurant: string }> }) {
@@ -32,7 +32,7 @@ export default async function PageCuisine({ params }: { params: Promise<{ restau
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Cuisine</h1>
+      <h1 className="text-2xl font-bold">ECRANS</h1>
       <Carte>
         <TitreCarte>Écrans de préparation</TitreCarte>
         <DescriptionCarte>
@@ -41,7 +41,7 @@ export default async function PageCuisine({ params }: { params: Promise<{ restau
         </DescriptionCarte>
         {ecrans.length === 0 ? (
           <p className="mt-3 text-sm text-texte-doux">
-            Aucun écran actif. Un responsable peut en créer dans « Écrans ».
+            Aucun écran actif. Un responsable peut en créer dans « Réglages des écrans ».
           </p>
         ) : (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Écrans actifs">
