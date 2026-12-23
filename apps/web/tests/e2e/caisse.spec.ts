@@ -66,7 +66,7 @@ test.describe("caisse", () => {
       .getByRole("list", { name: "Encaissements" })
       .getByRole("listitem")
       .filter({ hasText: "reçu" });
-    await especes.getByText("Supprimer", { exact: true }).click();
+    await especes.getByRole("button", { name: "Supprimer" }).click();
     const annulation = page.getByRole("form", { name: "Supprimer l'encaissement Espèces" });
     await annulation.getByLabel("Motif").fill("Erreur de moyen");
     await annulation.getByRole("button", { name: "Confirmer la suppression" }).click();
@@ -145,7 +145,7 @@ test.describe("caisse", () => {
 
     // 4. Modifier : 1 000 par Wave au lieu de 3 000 en espèces.
     const reste = page.getByTestId("reste-a-payer");
-    await encaissements.getByText("Modifier", { exact: true }).click();
+    await encaissements.getByRole("button", { name: "Modifier" }).click();
     const modification = page.getByRole("form", { name: "Modifier l'encaissement Espèces" });
     await modification.getByLabel("Nouveau moyen").selectOption({ label: "Wave" });
     await modification.getByLabel("Nouveau montant").fill("1000");
@@ -155,7 +155,7 @@ test.describe("caisse", () => {
     await expect(encaissements).not.toContainText("Espèces");
 
     // 5. Supprimer : la commande redevient non payée, avec son montant initial.
-    await encaissements.getByText("Supprimer", { exact: true }).click();
+    await encaissements.getByRole("button", { name: "Supprimer" }).click();
     await page
       .getByRole("form", { name: "Supprimer l'encaissement Wave" })
       .getByRole("button", { name: "Confirmer la suppression" })

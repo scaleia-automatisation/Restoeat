@@ -54,12 +54,22 @@ test.describe("regroupement, historique et clôtures", () => {
     // Le paiement groupé soldé se corrige : le reste à payer revient sur le groupe.
     await page
       .getByRole("list", { name: "Encaissements du groupe" })
-      .getByText("Modifier", { exact: true })
+      .getByRole("button", { name: "Modifier" })
       .click();
     const modification = page.getByRole("form", { name: "Modifier l'encaissement Wave" });
     await modification.getByLabel("Nouveau montant").fill("3000");
     await modification.getByRole("button", { name: "Enregistrer la modification" }).click();
     await expect(page.getByTestId("reste-groupe")).toHaveText(/^500\sFCFA$/);
+    // Supprimé, il laisse le groupe à son montant initial.
+    await page
+      .getByRole("list", { name: "Encaissements du groupe" })
+      .getByRole("button", { name: "Supprimer" })
+      .click();
+    await page
+      .getByRole("form", { name: "Supprimer l'encaissement Wave" })
+      .getByRole("button", { name: "Confirmer la suppression" })
+      .click();
+    await expect(page.getByTestId("reste-groupe")).toHaveText(/^3\s500\sFCFA$/);
 
     // 2. Journal des opérations du jour.
     await page.goto(`/app/${restaurant.slug}/caisse/historique`);

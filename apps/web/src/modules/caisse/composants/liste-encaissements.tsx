@@ -4,12 +4,8 @@ import { formaterMontant, montantPourSaisie, type Devise } from "@restoeat/share
 import { Badge } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
 import { annulerEncaissement, modifierEncaissement } from "@/modules/caisse/actions";
+import { ActionsEncaissement } from "@/modules/caisse/composants/actions-encaissement";
 import type { EncaissementCommande } from "@/modules/caisse/requetes";
-import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
-
-const MOTIF_HABITUEL = "Erreur de saisie";
-const STYLE_ACTION =
-  "inline-flex h-9 cursor-pointer select-none items-center rounded-xl border border-bordure px-3 font-medium hover:bg-surface-relief";
 
 function Ligne({
   ligne,
@@ -89,63 +85,16 @@ export function ListeEncaissements({
                   </Link>
                 </p>
               ) : peutCorriger ? (
-                <div className="flex flex-wrap items-start gap-2">
-                  <details className="open:w-full">
-                    <summary className={STYLE_ACTION}>Modifier</summary>
-                    <div className="mt-3">
-                      <FormulaireSimple
-                        action={modifierEncaissement.bind(null, restaurantId, ligne.id)}
-                        nom={`Modifier l'encaissement ${ligne.moyen}`}
-                        libelleBouton="Enregistrer la modification"
-                        varianteBouton="principal"
-                        champs={[
-                          { type: "cache", name: "cle", valeur: randomUUID() },
-                          {
-                            type: "liste",
-                            name: "moyen",
-                            libelle: "Nouveau moyen",
-                            options,
-                            defaut: ligne.moyenId,
-                          },
-                          {
-                            type: "texte",
-                            name: "montant",
-                            libelle: "Nouveau montant",
-                            inputMode: "decimal",
-                            defaut: montantPourSaisie(ligne.recu ?? ligne.montant, devise),
-                          },
-                          {
-                            type: "texte",
-                            name: "motif",
-                            libelle: "Motif",
-                            defaut: MOTIF_HABITUEL,
-                          },
-                        ]}
-                      />
-                    </div>
-                  </details>
-                  <details className="open:w-full">
-                    <summary className={`${STYLE_ACTION} text-danger`}>Supprimer</summary>
-                    <div className="mt-3">
-                      <p className="mb-3 text-texte-doux">
-                        {formaterMontant(ligne.montant, devise)} reviendront dans le reste à payer.
-                      </p>
-                      <FormulaireSimple
-                        action={annulerEncaissement.bind(null, restaurantId, ligne.id)}
-                        nom={`Supprimer l'encaissement ${ligne.moyen}`}
-                        libelleBouton="Confirmer la suppression"
-                        champs={[
-                          {
-                            type: "texte",
-                            name: "motif",
-                            libelle: "Motif",
-                            defaut: MOTIF_HABITUEL,
-                          },
-                        ]}
-                      />
-                    </div>
-                  </details>
-                </div>
+                <ActionsEncaissement
+                  modifier={modifierEncaissement.bind(null, restaurantId, ligne.id)}
+                  supprimer={annulerEncaissement.bind(null, restaurantId, ligne.id)}
+                  cle={randomUUID()}
+                  moyen={ligne.moyen}
+                  moyenId={ligne.moyenId}
+                  montant={formaterMontant(ligne.montant, devise)}
+                  montantSaisie={montantPourSaisie(ligne.recu ?? ligne.montant, devise)}
+                  options={options}
+                />
               ) : null}
             </li>
           ))}
