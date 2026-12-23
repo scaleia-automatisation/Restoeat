@@ -123,13 +123,10 @@ export function FormulaireProduit({
         erreur={erreurChamp(etat, "allergenes")}
       />
       <div className="flex flex-col gap-2">
-        {imageActuelle ? (
-          // eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase
-          <img src={imageActuelle} alt="" className="h-28 w-28 rounded-xl object-cover" />
-        ) : null}
         <ChampPhoto
           libelle={imageActuelle ? "Remplacer la photo" : "Photo"}
           name="image"
+          actuelle={imageActuelle}
           erreur={erreurChamp(etat, "image")}
         />
         {imageActuelle ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}

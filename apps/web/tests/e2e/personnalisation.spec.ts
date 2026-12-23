@@ -19,8 +19,12 @@ async function creerArticle(page: Page, nom: string, couleur: string) {
   await formulaire
     .getByLabel("Photo")
     .setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: await photo(couleur) });
+  // La photo choisie s'affiche avant l'enregistrement, puis disparaît avec le formulaire vidé.
+  const apercu = formulaire.getByAltText("Aperçu de la photo choisie");
+  await expect(apercu).toHaveJSProperty("naturalWidth", 640);
   await formulaire.getByRole("button", { name: "Créer l'article" }).click();
   await expect(page.getByText(`Article « ${nom} » créé.`)).toBeVisible();
+  await expect(apercu).toBeHidden();
 }
 
 test.describe("personnalisation des produits", () => {
