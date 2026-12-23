@@ -1,0 +1,206 @@
+import sharp from "sharp";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  clientAdmin,
+  creerCompteConfirme,
+  creerRestaurantPour,
+  seConnecter,
+  supabaseDisponible,
+} from "./outils";
+
+const photo = (couleur: string) =>
+  sharp({ create: { width: 640, height: 480, channels: 3, background: couleur } })
+    .jpeg()
+    .toBuffer();
+
+async function creerArticle(page: Page, nom: string, couleur: string) {
+  const formulaire = page.getByRole("form", { name: "Nouvel article" });
+  await formulaire.getByLabel("Nom de l'article").fill(nom);
+  await formulaire
+    .getByLabel("Photo")
+    .setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: await photo(couleur) });
+  await formulaire.getByRole("button", { name: "Créer l'article" }).click();
+  await expect(page.getByText(`Article « ${nom} » créé.`)).toBeVisible();
+}
+
+test.describe("personnalisation des produits", () => {
+  test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
+
+  test("articles, groupes et étapes, puis commande étape par étape comme sur une borne", async ({
+    page,
+    browser,
+  }, infos) => {
+    test.skip(infos.project.name === "tablette", "Vérifié sur ordinateur et mobile");
+    test.setTimeout(120_000);
+
+    const proprietaire = await creerCompteConfirme("borne", "Awa");
+    const restaurant = await creerRestaurantPour(proprietaire, `Borne ${Date.now()}`);
+    const admin = clientAdmin();
+    await admin
+      .from("restaurants")
+      .update({ presence_marketplace: "commande" })
+      .eq("id", restaurant.id);
+    await admin
+      .from("modes_commande")
+      .update({ actif: true })
+      .eq("restaurant_id", restaurant.id)
+      .eq("mode", "click_collect");
+    const { data: categories } = await admin
+      .from("categories")
+      .select("id, nom")
+      .eq("restaurant_id", restaurant.id);
+    const categorie = (nom: string) => categories!.find((c) => c.nom === nom)!.id;
+    const { data: burger } = await admin
+      .from("produits")
+      .insert({
+        restaurant_id: restaurant.id,
+        nom: "Burger maison",
+        prix: 3000,
+        categorie_id: categorie("Burgers"),
+      })
+      .select("id")
+      .single();
+    await admin.from("produits").insert({
+      restaurant_id: restaurant.id,
+      nom: "Bissap",
+      prix: 500,
+      categorie_id: categorie("Boissons"),
+    });
+
+    // 1. Trois étapes avec leur nombre d'articles minimum requis.
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page.goto(`/app/${restaurant.slug}/catalogue/produits/${burger!.id}`);
+    const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
+    for (const [titre, minimum, maximum] of [
+      ["Choisis ta base", "1", "1"],
+      ["Choisis ta viande", "1", ""],
+      ["Choisis ta sauce", "0", ""],
+    ] as const) {
+      await nouvelleEtape.getByLabel("Titre de l'étape").fill(titre);
+      await nouvelleEtape.getByLabel("Articles minimum requis").fill(minimum);
+      await nouvelleEtape.getByLabel("Articles maximum").fill(maximum);
+      await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
+      await expect(page.getByText(`Étape « ${titre} » ajoutée.`)).toBeVisible();
+    }
+
+    // 2. Articles avec photo, puis un groupe qui en réunit deux.
+    await creerArticle(page, "Pain noir", "#2b2320");
+    await creerArticle(page, "Pain rouge", "#b3261e");
+    await creerArticle(page, "Poulet", "#e0a458");
+    await creerArticle(page, "Sauce algérienne", "#d9722e");
+    const { data: enregistres } = await admin
+      .from("ingredients")
+      .select("image_chemin")
+      .eq("restaurant_id", restaurant.id);
+    expect(enregistres).toHaveLength(4);
+    for (const { image_chemin } of enregistres!) expect(image_chemin).toMatch(/\.webp$/);
+
+    const groupes = page.getByRole("region", { name: "Groupes" });
+    await groupes.getByLabel("Nom du groupe").fill("Base pain burger");
+    await groupes.getByRole("button", { name: "Créer le groupe" }).click();
+    await expect(page.getByText("Groupe « Base pain burger » créé.")).toBeVisible();
+    const articles = page.getByRole("region", { name: "Articles" });
+    await articles.getByRole("checkbox", { name: "Pain noir" }).check();
+    await articles.getByRole("checkbox", { name: "Pain rouge" }).check();
+    await articles.getByRole("button", { name: "Ajouter au groupe" }).click();
+    await expect(page.getByText("Articles ajoutés au groupe.")).toBeVisible();
+
+    // 3. Le groupe va dans l'étape 1 ; les articles vont directement dans les étapes 2 et 3.
+    const groupe = groupes.getByRole("listitem", { name: "Base pain burger" });
+    await groupe.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    await expect(page.getByText(/2 articles ajoutés à l'étape/)).toBeVisible();
+    await articles.getByRole("checkbox", { name: "Poulet" }).check();
+    await articles.getByLabel("Étape").selectOption({ label: "Étape 2 : Choisis ta viande" });
+    await articles.getByRole("button", { name: "Ajouter à l'étape" }).click();
+    await expect(articles.getByText(/1 article ajouté à l'étape/)).toBeVisible();
+    await articles.getByRole("checkbox", { name: "Sauce algérienne" }).check();
+    await articles.getByLabel("Étape").selectOption({ label: "Étape 3 : Choisis ta sauce" });
+    await articles.getByRole("button", { name: "Ajouter à l'étape" }).click();
+
+    // 4. Prix, QTE, NBRE SUP, Prix Sup et QTE SUP sur la ligne du poulet.
+    const viande = page.getByRole("listitem", { name: "Étape 2 : Choisis ta viande" });
+    await viande.getByLabel("Prix de Poulet").fill("200,00");
+    await viande.getByLabel("NBRE SUP de Poulet").fill("2");
+    await viande.getByLabel("Prix Sup de Poulet").fill("500,50");
+    await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await expect(viande.getByText("Prix invalide.")).toBeVisible();
+    await viande.getByLabel("Prix Sup de Poulet").fill("500");
+    await expect(viande.getByText(/puis \+ 500,00\sFCFA par unité à partir de 2/)).toBeVisible();
+    await viande.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await expect(viande.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await expect(viande.getByLabel("Prix Sup de Poulet")).toHaveValue("500,00");
+    const rouge = page.getByRole("listitem", { name: "Étape 1 : Choisis ta base" });
+    await expect(rouge.getByText("Groupe Base pain burger")).toBeVisible();
+    await rouge.getByLabel("Prix de Pain rouge").fill("150");
+    await rouge.getByRole("button", { name: /Enregistrer les prix/ }).click();
+    await expect(rouge.getByText("Prix et quantités enregistrés.")).toBeVisible();
+
+    // 5. Le client compose son burger écran par écran.
+    const client = await (await browser.newContext(infos.project.use)).newPage();
+    client.setDefaultTimeout(10_000);
+    await client.goto(`/restaurants/${restaurant.slug}`);
+    await client.getByRole("link", { name: "Commencer ma commande" }).click();
+    await expect(client).toHaveURL(/\/commander$/);
+    await client.getByRole("button", { name: "Boissons" }).click();
+    await client.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await expect(client.getByTestId("total-borne")).toHaveText(/^500,00\sFCFA$/);
+    await client.getByRole("button", { name: "Burgers" }).click();
+    await client.getByRole("button", { name: "Composer Burger maison" }).click();
+    const borne = client.getByRole("dialog", { name: "Burger maison" });
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
+    await borne.getByRole("button", { name: "Suivant" }).click();
+    await expect(borne.getByText("« Choisis ta base » : faites un choix.")).toBeVisible();
+    await borne.getByLabel("Pain noir").check();
+    await borne.getByLabel("Pain rouge").check();
+    await expect(borne.getByRole("radio", { name: /Pain noir/ })).not.toBeChecked();
+    await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s150,00\sFCFA/);
+    await borne.getByRole("button", { name: "Suivant" }).click();
+    await expect(borne.getByText("Étape 2 sur 3")).toBeVisible();
+    await borne.getByLabel("Poulet").check();
+    await borne.getByRole("button", { name: "Plus de Poulet" }).click();
+    await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
+    await borne.getByRole("button", { name: "Suivant" }).click();
+    await borne.getByRole("button", { name: "Passer" }).click();
+    const recapitulatif = borne.getByRole("region", { name: "Récapitulatif" });
+    await expect(recapitulatif).toContainText("Pain rouge");
+    await expect(recapitulatif).toContainText("2 × Poulet");
+
+    // Retour en arrière pour ajouter une sauce : les autres choix sont gardés.
+    await borne.getByRole("button", { name: "Modifier : Choisis ta sauce" }).click();
+    await borne.getByLabel("Sauce algérienne").check();
+    await borne.getByRole("button", { name: "Suivant" }).click();
+    await expect(recapitulatif).toContainText("2 × Poulet");
+    await borne.getByRole("button", { name: /^Ajouter au panier/ }).click();
+    await expect(client.getByText("Burger maison ajouté à votre commande.")).toBeVisible();
+    await expect(client.getByTestId("total-borne")).toHaveText(/4\s350,00\sFCFA/);
+    await client.getByRole("button", { name: "Ma commande" }).click();
+    const commande = client.getByRole("region", { name: "Ma commande" });
+    await expect(commande).toContainText("Pain rouge, 2 × Poulet, Sauce algérienne");
+    await commande.getByRole("button", { name: "Retirer un Bissap" }).click();
+    await expect(client.getByTestId("total-borne")).toHaveText(/3\s850,00\sFCFA/);
+    await client.getByRole("link", { name: "Valider" }).click();
+    await expect(client.getByRole("list", { name: "Panier" })).toContainText("2 × Poulet");
+    await expect(client.getByTestId("total-panier")).toHaveText(/3\s850\sFCFA/);
+    await client.context().close();
+
+    // 6. Le même parcours en caisse : la base recalcule le même total.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Burger maison" }).click();
+    const caisse = page.getByRole("dialog", { name: "Burger maison" });
+    await caisse.getByLabel("Pain noir").check();
+    await caisse.getByRole("button", { name: "Suivant" }).click();
+    await caisse.getByLabel("Poulet").check();
+    await caisse.getByRole("button", { name: "Plus de Poulet" }).click();
+    await caisse.getByRole("button", { name: "Suivant" }).click();
+    await caisse.getByRole("button", { name: "Passer" }).click();
+    await caisse.getByRole("button", { name: /^Ajouter au panier/ }).click();
+    await page.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await page.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByRole("list", { name: "Produits de la commande" })).toContainText(
+      /Choisis ta viande : 2 × Poulet \(\+ 700\sFCFA\)/,
+    );
+    await expect(page.getByText(/3\s700\sFCFA/).first()).toBeVisible();
+  });
+});

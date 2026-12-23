@@ -67,7 +67,7 @@ describe("catalogue", () => {
   });
 });
 
-import { schemaChoix, schemaEtape } from "./catalogue";
+import { schemaChoix, schemaEtape, schemaLigneEtape } from "./catalogue";
 
 describe("étapes et choix", () => {
   it("vérifie le minimum et le maximum", () => {
@@ -102,6 +102,37 @@ describe("étapes et choix", () => {
         quantiteMax: "21",
         produitLieId: "",
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("schemaLigneEtape", () => {
+  const ligne = {
+    id: "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    prix: "200,00",
+    quantite: "1",
+    nombreSup: "3",
+    prixSup: "500,00",
+    quantiteSup: "2",
+  };
+
+  it("lit les prix avec deux décimales", () => {
+    expect(schemaLigneEtape("XOF").parse(ligne)).toEqual({
+      id: ligne.id,
+      prix: 200,
+      quantite: 1,
+      nombreSup: 3,
+      prixSup: 500,
+      quantiteSup: 2,
+    });
+    expect(schemaLigneEtape("EUR").parse(ligne).prixSup).toBe(50000);
+  });
+
+  it("refuse une quantité de supplément qui commence dans la quantité incluse", () => {
+    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "2" }).success).toBe(false);
+    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, nombreSup: "19" }).success).toBe(true);
+    expect(
+      schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "5", nombreSup: "16" }).success,
     ).toBe(false);
   });
 });

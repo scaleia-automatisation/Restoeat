@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { urlImage } from "@/modules/catalogue/requetes";
+import { BorneCommande } from "@/modules/marketplace/composants/borne-commande";
+import {
+  commandePossible,
+  emplacementScanne,
+  sectionsCarte,
+  vitrine,
+} from "@/modules/marketplace/requetes";
+
+type Parametres = Promise<{ slug: string }>;
+
+export async function generateMetadata({ params }: { params: Parametres }): Promise<Metadata> {
+  const donnees = await vitrine((await params).slug);
+  return {
+    title: donnees ? `Commander · ${donnees.restaurant.nom}` : "Restaurant introuvable",
+    robots: { index: false },
+  };
+}
+
+/** Commande en plein écran, comme sur une borne en restaurant (R17.19). */
+export default async function PageBorne({ params }: { params: Parametres }) {
+  const { slug } = await params;
+  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
+  if (!donnees) notFound();
+  const sections = sectionsCarte(donnees);
+  if (!commandePossible(donnees, qr) || sections.length === 0) redirect(`/restaurants/${slug}`);
+  const { restaurant } = donnees;
+  return (
+    <BorneCommande
+      slug={restaurant.slug}
+      nom={restaurant.nom}
+      logo={urlImage(restaurant.logo)}
+      devise={restaurant.devise}
+      emplacement={qr?.commande_possible ? qr.emplacement : null}
+      sections={sections.map((section) => {
+        const produits = section.produits.map((produit) => ({
+          id: produit.id,
+          nom: produit.nom,
+          description: produit.description,
+          prix: produit.prix,
+          image: urlImage(produit.image),
+          disponible: produit.disponible,
+          personnalisable: produit.personnalisable,
+        }));
+        return {
+          id: section.id,
+          nom: section.nom,
+          // Sans image de catégorie, la photo du premier plat illustre la rubrique.
+          image:
+            urlImage(section.image) ?? produits.find((produit) => produit.image)?.image ?? null,
+          produits,
+        };
+      })}
+    />
+  );
+}

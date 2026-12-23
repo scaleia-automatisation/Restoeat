@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   analyserMontant,
   estDevise,
+  formaterMontantDeuxDecimales,
   formaterMontant,
   montantPourSaisie,
   sommeMontants,
@@ -21,6 +22,11 @@ describe("formaterMontant", () => {
     expect(normaliser(formaterMontant(5000, "XOF"))).toBe("5 000 FCFA");
     expect(normaliser(formaterMontant(1500, "XAF"))).toBe("1 500 FCFA");
     expect(normaliser(formaterMontant(4550, "MAD"))).toBe("45,50 DH");
+  });
+
+  it("affiche toujours deux décimales dans la personnalisation", () => {
+    expect(normaliser(formaterMontantDeuxDecimales(5000, "XOF"))).toBe("5 000,00 FCFA");
+    expect(normaliser(formaterMontantDeuxDecimales(1250, "EUR"))).toBe("12,50 €");
   });
 
   it("refuse un montant à virgule", () => {
@@ -46,6 +52,12 @@ describe("analyserMontant", () => {
     expect(analyserMontant("abc", "EUR")).toBeNull();
     expect(analyserMontant("", "EUR")).toBeNull();
     expect(analyserMontant("10,5", "XOF")).toBeNull();
+    expect(analyserMontant("500,50", "XOF")).toBeNull();
+  });
+
+  it("accepte « ,00 » en franc CFA", () => {
+    expect(analyserMontant("500,00", "XOF")).toBe(500);
+    expect(analyserMontant("1 500,0", "XAF")).toBe(1500);
   });
 
   it("gère les montants négatifs (contre-passation)", () => {

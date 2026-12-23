@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import {
-  formaterMontant,
+  formaterMontantDeuxDecimales,
+  minimumEtape,
+  prixChoix,
   prixUnitaire,
+  quantiteComptee,
   verifierSelection,
   type ChoixSelectionne,
   type Devise,
 } from "@restoeat/shared";
 import { Bouton, Champ, Modale } from "@/components/ui";
-import type { ProduitCaisse } from "../requetes";
+import { cn } from "@/lib/cn";
+import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
+import type { EtapeCaisse, ProduitCaisse } from "../requetes";
 
 export interface LignePanier {
   cleLocale: string;
@@ -23,7 +29,14 @@ export interface LignePanier {
   prixUnitaire: number;
 }
 
-/** Fenêtre de composition : variante, choix de chaque étape, quantité et instructions. */
+type ChoixCaisse = EtapeCaisse["choix"][number];
+
+const TITRE_VARIANTES = "Taille ou variante";
+
+/**
+ * Composition d'un produit comme sur une borne de commande : un écran par étape avec les photos
+ * des articles, puis un récapitulatif. Un produit à une seule étape tient sur un seul écran.
+ */
 export function ComposerProduit({
   produit,
   devise,
@@ -41,34 +54,71 @@ export function ComposerProduit({
   const [selection, setSelection] = useState<ChoixSelectionne[]>([]);
   const [quantite, setQuantite] = useState(1);
   const [instructions, setInstructions] = useState("");
-  const [tente, setTente] = useState(false);
+  const [ecran, setEcran] = useState(0);
+  // Les messages d'une étape n'apparaissent qu'après une tentative d'avancer.
+  const [tentees, setTentees] = useState<readonly string[]>([]);
+  const haut = useRef<HTMLDivElement>(null);
+
+  // Une étape facultative sans aucun article n'a rien à montrer.
+  const etapes = produit.etapes.filter(
+    (etape) => etape.choix.length > 0 || minimumEtape(etape) > 0,
+  );
+  const titres = [
+    ...(produit.variantes.length > 0 ? [TITRE_VARIANTES] : []),
+    ...etapes.map((etape) => etape.titre),
+  ];
+  const parEtapes = titres.length > 1;
+  const surRecapitulatif = !parEtapes || ecran === titres.length;
+  const premiereEtape = produit.variantes.length > 0 ? 1 : 0;
+  const etapeCourante = parEtapes && !surRecapitulatif ? etapes[ecran - premiereEtape] : undefined;
 
   const variante = produit.variantes.find((candidat) => candidat.id === varianteId) ?? null;
-  const problemes = verifierSelection(produit.etapes, selection);
-  const prix = prixUnitaire(produit.prix, variante?.prix ?? null, produit.etapes, selection);
+  const problemes = verifierSelection(etapes, selection);
+  const prix = prixUnitaire(produit.prix, variante?.prix ?? null, etapes, selection);
+  const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
+  const parChoix = new Map(
+    etapes.flatMap((etape) => etape.choix.map((choix) => [choix.id, choix] as const)),
+  );
 
-  function quantiteDe(choixId: string) {
-    return selection.find((choix) => choix.choixId === choixId)?.quantite ?? 0;
-  }
+  // À chaque écran, on repart du haut et le lecteur d'écran annonce la nouvelle étape.
+  useEffect(() => {
+    if (!parEtapes) return;
+    haut.current?.scrollIntoView({ block: "end" });
+    haut.current?.focus({ preventScroll: true });
+  }, [ecran, parEtapes]);
 
-  function changer(etapeId: string, choixId: string, nouvelle: number, unique: boolean) {
-    const etape = produit.etapes.find((candidat) => candidat.id === etapeId);
-    const idsEtape = new Set(etape?.choix.map((choix) => choix.id));
+  function changer(etape: EtapeCaisse, choixId: string, nouvelle: number) {
+    const idsEtape = new Set(etape.choix.map((choix) => choix.id));
     setSelection((actuelle) => {
-      // Étape à choix unique : choisir un choix remplace le précédent.
-      const base = unique
-        ? actuelle.filter((choix) => !idsEtape.has(choix.choixId))
-        : actuelle.filter((choix) => choix.choixId !== choixId);
+      if (nouvelle > 0 && actuelle.some((choix) => choix.choixId === choixId)) {
+        return actuelle.map((choix) =>
+          choix.choixId === choixId ? { choixId, quantite: nouvelle } : choix,
+        );
+      }
+      // Étape à choix unique : choisir un article remplace le précédent.
+      const base = actuelle.filter((choix) =>
+        etape.choixMax === 1 ? !idsEtape.has(choix.choixId) : choix.choixId !== choixId,
+      );
       return nouvelle > 0 ? [...base, { choixId, quantite: nouvelle }] : base;
     });
   }
 
+  function avancer() {
+    if (etapeCourante) {
+      setTentees((actuelles) => [...actuelles, etapeCourante.id]);
+      if (problemes.some((probleme) => probleme.etapeId === etapeCourante.id)) return;
+    }
+    setEcran(ecran + 1);
+  }
+
   function ajouter() {
-    setTente(true);
-    if (problemes.length > 0) return;
-    const nomsChoix = new Map(
-      produit.etapes.flatMap((etape) => etape.choix.map((choix) => [choix.id, choix.nom] as const)),
-    );
+    setTentees(etapes.map((etape) => etape.id));
+    const premier = problemes[0];
+    if (premier) {
+      const rang = etapes.findIndex((etape) => etape.id === premier.etapeId);
+      if (parEtapes && rang >= 0) setEcran(rang + premiereEtape);
+      return;
+    }
     onAjouter({
       produitId: produit.id,
       varianteId,
@@ -77,175 +127,447 @@ export function ComposerProduit({
       options: selection,
       nom: variante ? `${produit.nom} · ${variante.nom}` : produit.nom,
       details: [
-        ...selection.map(
-          (choix) =>
-            `${choix.quantite > 1 ? `${choix.quantite} × ` : ""}${nomsChoix.get(choix.choixId) ?? ""}`,
-        ),
+        // Dans l'ordre des étapes, même si le client est revenu en arrière.
+        ...etapes.flatMap((etape) => choisisDe(etape, selection).map(libelleChoisi)),
         ...(instructions.trim() ? [instructions.trim()] : []),
       ],
       prixUnitaire: prix,
     });
   }
 
+  const erreurDe = (etape: EtapeCaisse) =>
+    tentees.includes(etape.id)
+      ? problemes.find((probleme) => probleme.etapeId === etape.id)?.message
+      : undefined;
+
+  const ecranVariantes = (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-3 text-xl font-bold">{TITRE_VARIANTES}</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[
+          { id: null, nom: "Classique", prix: produit.prix, disponible: true },
+          ...produit.variantes,
+        ].map((option) => (
+          <label
+            key={option.id ?? "classique"}
+            className={cn(
+              "flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2",
+              varianteId === option.id ? "border-marque bg-marque/5" : "border-bordure",
+              !option.disponible && "cursor-not-allowed opacity-50",
+            )}
+          >
+            <span className="flex items-center gap-3 font-medium">
+              <input
+                type="radio"
+                name="variante"
+                checked={varianteId === option.id}
+                disabled={!option.disponible}
+                onChange={() => setVarianteId(option.id)}
+                className="size-5 accent-marque"
+              />
+              {option.nom}
+              {option.disponible ? null : <span className="text-xs text-danger">épuisé</span>}
+            </span>
+            <span className="text-sm text-texte-doux">{montant(option.prix)}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  const ecranEtape = (etape: EtapeCaisse) => (
+    <EcranEtape
+      key={etape.id}
+      etape={etape}
+      selection={selection}
+      montant={montant}
+      erreur={erreurDe(etape)}
+      onChanger={(choixId, nouvelle) => changer(etape, choixId, nouvelle)}
+    />
+  );
+
+  const finalisation = (
+    <div className="flex flex-col gap-5">
+      <Champ
+        libelle="Instructions"
+        placeholder="Sans oignon, bien cuit…"
+        value={instructions}
+        maxLength={200}
+        onChange={(evenement) => setInstructions(evenement.target.value)}
+      />
+      <div className="flex items-center gap-3">
+        <span className="font-semibold">Quantité</span>
+        <BoutonQuantite
+          libelle="Diminuer la quantité"
+          onClick={() => setQuantite((actuelle) => Math.max(1, actuelle - 1))}
+        >
+          −
+        </BoutonQuantite>
+        <span className="w-8 text-center text-lg font-bold" aria-live="polite">
+          {quantite}
+        </span>
+        <BoutonQuantite
+          libelle="Augmenter la quantité"
+          onClick={() => setQuantite((actuelle) => Math.min(99, actuelle + 1))}
+        >
+          +
+        </BoutonQuantite>
+      </div>
+    </div>
+  );
+
+  const passer =
+    etapeCourante !== undefined &&
+    minimumEtape(etapeCourante) === 0 &&
+    choisisDe(etapeCourante, selection).length === 0;
+
   return (
     <Modale
       ouverte
       titre={produit.nom}
+      taille={parEtapes ? "borne" : "normale"}
       onFermer={onFermer}
       actions={
-        <Bouton type="button" onClick={ajouter} className="w-full">
-          Ajouter au panier · {formaterMontant(prix * quantite, devise)}
-        </Bouton>
+        <div className="flex w-full items-center gap-3">
+          {parEtapes && ecran > 0 ? (
+            <Bouton
+              variante="secondaire"
+              taille="grande"
+              onClick={() => setEcran(ecran - 1)}
+              aria-label="Étape précédente"
+              className="px-4"
+            >
+              <ChevronLeft className="size-5" aria-hidden />
+              <span className="hidden sm:inline">Précédent</span>
+            </Bouton>
+          ) : null}
+          {surRecapitulatif ? (
+            <Bouton taille={parEtapes ? "grande" : "normale"} onClick={ajouter} className="flex-1">
+              <span>
+                Ajouter au panier ·{" "}
+                <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
+              </span>
+            </Bouton>
+          ) : (
+            <>
+              <p className="min-w-0 flex-1 leading-tight">
+                <span className="block text-xs text-texte-doux">Votre prix</span>
+                <span className="text-lg font-bold" data-testid="prix-composition">
+                  {montant(prix)}
+                </span>
+              </p>
+              <Bouton taille="grande" onClick={avancer}>
+                {passer ? "Passer" : "Suivant"}
+                <ChevronRight className="size-5" aria-hidden />
+              </Bouton>
+            </>
+          )}
+        </div>
       }
     >
-      <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
-        {produit.variantes.length > 0 ? (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 font-semibold">Taille ou variante</legend>
-            <label className="flex items-center justify-between gap-2 rounded-xl border border-bordure px-3 py-2">
-              <span className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="variante"
-                  checked={varianteId === null}
-                  onChange={() => setVarianteId(null)}
-                  className="size-4"
-                />
-                Classique
-              </span>
-              <span className="text-sm text-texte-doux">
-                {formaterMontant(produit.prix, devise)}
-              </span>
-            </label>
-            {produit.variantes.map((option) => (
-              <label
-                key={option.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-bordure px-3 py-2"
+      {parEtapes ? (
+        <div className="flex flex-col gap-5">
+          <div ref={haut} tabIndex={-1} className="scroll-mt-4 outline-none">
+            <Progression titres={titres} ecran={ecran} onAller={setEcran} />
+          </div>
+          {surRecapitulatif ? (
+            <section aria-label="Récapitulatif" className="flex flex-col gap-5">
+              <div className="flex items-center gap-4">
+                <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
+                <div>
+                  <h3 className="text-xl font-bold">Votre composition</h3>
+                  <p className="text-texte-doux">Vérifiez, puis ajoutez au panier.</p>
+                </div>
+              </div>
+              <ul className="divide-y divide-bordure rounded-2xl border border-bordure">
+                {titres.map((titre, rang) => {
+                  const etape = etapes[rang - premiereEtape];
+                  const choisis = etape ? choisisDe(etape, selection) : [];
+                  const texte = etape
+                    ? choisis.map(libelleChoisi).join(", ")
+                    : (variante?.nom ?? "Classique");
+                  const ajout = choisis.reduce(
+                    (total, choisi) => total + prixChoix(parChoix.get(choisi.id)!, choisi.quantite),
+                    0,
+                  );
+                  return (
+                    <li key={rang} className="flex items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm text-texte-doux">{titre}</p>
+                        <p className="break-words font-medium">{texte || "Aucun"}</p>
+                      </div>
+                      {ajout > 0 ? (
+                        <span className="text-sm text-texte-doux">+ {montant(ajout)}</span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setEcran(rang)}
+                        aria-label={`Modifier : ${titre}`}
+                        className="flex size-11 items-center justify-center rounded-xl text-marque hover:bg-surface-relief"
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {finalisation}
+            </section>
+          ) : etapeCourante ? (
+            ecranEtape(etapeCourante)
+          ) : (
+            ecranVariantes
+          )}
+        </div>
+      ) : (
+        <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
+          {produit.variantes.length > 0 ? ecranVariantes : null}
+          {etapes.map(ecranEtape)}
+          {finalisation}
+        </div>
+      )}
+    </Modale>
+  );
+}
+
+/** Articles choisis d'une étape, dans l'ordre où ils sont proposés. */
+function choisisDe(etape: EtapeCaisse, selection: readonly ChoixSelectionne[]) {
+  return etape.choix.flatMap((choix) => {
+    const trouve = selection.find((candidat) => candidat.choixId === choix.id);
+    return trouve ? [{ id: choix.id, nom: choix.nom, quantite: trouve.quantite }] : [];
+  });
+}
+
+function libelleChoisi({ nom, quantite }: { nom: string; quantite: number }) {
+  return quantite > 1 ? `${quantite} × ${nom}` : nom;
+}
+
+/** Où en est le client : « Étape 2 sur 4 », avec retour possible aux étapes déjà vues. */
+function Progression({
+  titres,
+  ecran,
+  onAller,
+}: {
+  titres: string[];
+  ecran: number;
+  onAller: (rang: number) => void;
+}) {
+  const fini = ecran === titres.length;
+  return (
+    <nav aria-label="Étapes de la composition" className="flex flex-col gap-2">
+      <p className="text-sm font-semibold text-marque" aria-live="polite">
+        {fini ? "Récapitulatif" : `Étape ${ecran + 1} sur ${titres.length}`}
+      </p>
+      <ol className="flex gap-1.5">
+        {titres.map((titre, rang) => (
+          <li key={rang} className="min-w-0 flex-1">
+            <button
+              type="button"
+              disabled={rang >= ecran}
+              onClick={() => onAller(rang)}
+              aria-label={`Revenir à : ${titre}`}
+              aria-current={rang === ecran ? "step" : undefined}
+              className="block w-full py-1 text-left enabled:cursor-pointer"
+            >
+              <span
+                className={cn(
+                  "block h-2 rounded-full",
+                  rang <= ecran ? "bg-marque" : "bg-surface-relief",
+                )}
+              />
+              <span
+                className={cn(
+                  "mt-1 hidden truncate text-xs sm:block",
+                  rang === ecran ? "font-semibold" : "text-texte-doux",
+                )}
               >
-                <span className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="variante"
-                    checked={varianteId === option.id}
-                    disabled={!option.disponible}
-                    onChange={() => setVarianteId(option.id)}
-                    className="size-4"
-                  />
-                  {option.nom}
-                  {option.disponible ? null : <span className="text-xs text-danger">épuisé</span>}
-                </span>
-                <span className="text-sm text-texte-doux">
-                  {formaterMontant(option.prix, devise)}
+                {titre}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** Une étape : les articles en grandes vignettes à toucher. */
+function EcranEtape({
+  etape,
+  selection,
+  montant,
+  erreur,
+  onChanger,
+}: {
+  etape: EtapeCaisse;
+  selection: readonly ChoixSelectionne[];
+  montant: (valeur: number) => string;
+  erreur: string | undefined;
+  onChanger: (choixId: string, quantite: number) => void;
+}) {
+  const minimum = minimumEtape(etape);
+  const quantiteDe = (choix: ChoixCaisse) =>
+    selection.find((candidat) => candidat.choixId === choix.id)?.quantite ?? 0;
+  const compte = etape.choix.reduce((total, choix) => {
+    const nombre = quantiteDe(choix);
+    return nombre > 0 ? total + quantiteComptee(choix, nombre) : total;
+  }, 0);
+  const unique = etape.choixMax === 1;
+  const complet = !unique && etape.choixMax !== null && compte >= etape.choixMax;
+  const avecPhotos = etape.choix.some((choix) => choix.image);
+  const consigne = [
+    minimum === 0
+      ? "Facultatif"
+      : `Choisissez au moins ${minimum} article${minimum > 1 ? "s" : ""}`,
+    ...(etape.choixMax !== null ? [`${etape.choixMax} au maximum`] : []),
+  ].join(" · ");
+
+  return (
+    <fieldset className="flex flex-col" aria-label={etape.titre}>
+      <legend className="text-xl font-bold">{etape.titre}</legend>
+      <p className="mb-3 text-texte-doux">{consigne}</p>
+      {erreur ? (
+        <p role="alert" className="mb-3 rounded-xl bg-danger-doux px-3 py-2 text-sm text-danger">
+          {erreur}
+        </p>
+      ) : null}
+      <div
+        className={cn(
+          "grid gap-3",
+          avecPhotos ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" : "sm:grid-cols-2",
+        )}
+      >
+        {etape.choix.map((choix) => {
+          const nombre = quantiteDe(choix);
+          const incluse = choix.quantiteIncluse ?? 1;
+          const bloque = !choix.disponible || (complet && nombre === 0);
+          return (
+            <div
+              key={choix.id}
+              className={cn(
+                "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition-colors",
+                nombre > 0 ? "border-marque" : "border-bordure",
+                bloque && "opacity-50",
+              )}
+            >
+              <label
+                className={cn(
+                  "relative flex flex-1 flex-col has-focus-visible:ring-4 has-focus-visible:ring-focus",
+                  bloque ? "cursor-not-allowed" : "cursor-pointer",
+                )}
+              >
+                <input
+                  type={unique ? "radio" : "checkbox"}
+                  name={`etape-${etape.id}`}
+                  checked={nombre > 0}
+                  disabled={bloque}
+                  onChange={(evenement) =>
+                    onChanger(choix.id, evenement.target.checked ? incluse : 0)
+                  }
+                  className="absolute inset-0 size-full cursor-[inherit] opacity-0"
+                />
+                {avecPhotos ? (
+                  <VignetteArticle image={choix.image} className="aspect-[4/3] w-full" />
+                ) : null}
+                <span className="flex flex-1 flex-col gap-0.5 p-3 pr-10">
+                  <span className="break-words font-semibold leading-tight">
+                    {incluse > 1 ? `${incluse} × ` : ""}
+                    {choix.nom}
+                  </span>
+                  <span className="text-sm text-texte-doux">
+                    {choix.disponible ? (
+                      choix.prixSupplement > 0 ? (
+                        `+ ${montant(prixChoix(choix, incluse))}`
+                      ) : (
+                        "Inclus"
+                      )
+                    ) : (
+                      <span className="text-danger">épuisé</span>
+                    )}
+                  </span>
                 </span>
               </label>
-            ))}
-          </fieldset>
-        ) : null}
-
-        {produit.etapes.map((etape) => {
-          const unique = etape.choixMax === 1;
-          const erreur = tente
-            ? problemes.find((probleme) => probleme.etapeId === etape.id)?.message
-            : undefined;
-          return (
-            <fieldset key={etape.id} className="flex flex-col gap-2" aria-label={etape.titre}>
-              <legend className="mb-1 font-semibold">
-                {etape.titre}{" "}
-                <span className="text-sm font-normal text-texte-doux">
-                  {etape.obligatoire ? "obligatoire" : "facultatif"}
-                  {etape.choixMax !== null && etape.choixMax > 1
-                    ? ` · ${etape.choixMax} au maximum`
-                    : ""}
-                </span>
-              </legend>
-              {etape.choix.map((choix) => {
-                const nombre = quantiteDe(choix.id);
-                return (
-                  <div
-                    key={choix.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-bordure px-3 py-2"
-                  >
-                    <label className="flex flex-1 items-center gap-2">
-                      <input
-                        type={unique ? "radio" : "checkbox"}
-                        name={`etape-${etape.id}`}
-                        checked={nombre > 0}
-                        disabled={!choix.disponible}
-                        onChange={(evenement) =>
-                          changer(etape.id, choix.id, evenement.target.checked ? 1 : 0, unique)
-                        }
-                        className="size-4"
-                      />
-                      {choix.nom}
-                      {choix.disponible ? null : (
-                        <span className="text-xs text-danger">épuisé</span>
-                      )}
-                    </label>
-                    <span className="flex items-center gap-2 text-sm text-texte-doux">
-                      {choix.prixSupplement > 0
-                        ? `+ ${formaterMontant(choix.prixSupplement, devise)}`
-                        : null}
-                      {choix.quantiteMax > 1 && nombre > 0 ? (
-                        <span className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            className="size-8 rounded-lg border border-bordure"
-                            aria-label={`Moins de ${choix.nom}`}
-                            onClick={() => changer(etape.id, choix.id, nombre - 1, unique)}
-                          >
-                            −
-                          </button>
-                          <span className="w-5 text-center font-semibold text-texte">{nombre}</span>
-                          <button
-                            type="button"
-                            className="size-8 rounded-lg border border-bordure disabled:opacity-30"
-                            aria-label={`Plus de ${choix.nom}`}
-                            disabled={nombre >= choix.quantiteMax}
-                            onClick={() => changer(etape.id, choix.id, nombre + 1, unique)}
-                          >
-                            +
-                          </button>
-                        </span>
-                      ) : null}
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute right-2 flex size-7 items-center justify-center rounded-full border-2",
+                  avecPhotos ? "top-2" : "top-3",
+                  nombre > 0
+                    ? "border-marque bg-marque text-sur-marque"
+                    : "border-bordure bg-surface",
+                )}
+              >
+                {nombre > 0 ? <Check className="size-4" /> : null}
+              </span>
+              {choix.quantiteMax > incluse && nombre > 0 ? (
+                <div className="flex flex-col gap-1 border-t border-bordure p-2">
+                  <div className="flex items-center justify-between">
+                    <BoutonQuantite
+                      libelle={`Moins de ${choix.nom}`}
+                      onClick={() => onChanger(choix.id, nombre > incluse ? nombre - 1 : 0)}
+                    >
+                      −
+                    </BoutonQuantite>
+                    <span className="text-lg font-bold" aria-live="polite">
+                      {nombre}
                     </span>
+                    <BoutonQuantite
+                      libelle={`Plus de ${choix.nom}`}
+                      disabled={
+                        nombre >= choix.quantiteMax ||
+                        (etape.choixMax !== null &&
+                          compte -
+                            quantiteComptee(choix, nombre) +
+                            quantiteComptee(choix, nombre + 1) >
+                            etape.choixMax)
+                      }
+                      onClick={() => onChanger(choix.id, nombre + 1)}
+                    >
+                      +
+                    </BoutonQuantite>
                   </div>
-                );
-              })}
-              {erreur ? <p className="text-sm text-danger">{erreur}</p> : null}
-            </fieldset>
+                  <p className="text-center text-xs text-texte-doux">
+                    {texteSupplement(choix, nombre, montant)}
+                  </p>
+                </div>
+              ) : null}
+            </div>
           );
         })}
-
-        <Champ
-          libelle="Instructions"
-          placeholder="Sans oignon, bien cuit…"
-          value={instructions}
-          maxLength={200}
-          onChange={(evenement) => setInstructions(evenement.target.value)}
-        />
-        <div className="flex items-center gap-3">
-          <span className="font-semibold">Quantité</span>
-          <button
-            type="button"
-            className="size-10 rounded-xl border border-bordure text-lg"
-            aria-label="Diminuer la quantité"
-            onClick={() => setQuantite((actuelle) => Math.max(1, actuelle - 1))}
-          >
-            −
-          </button>
-          <span className="w-8 text-center text-lg font-bold" aria-live="polite">
-            {quantite}
-          </span>
-          <button
-            type="button"
-            className="size-10 rounded-xl border border-bordure text-lg"
-            aria-label="Augmenter la quantité"
-            onClick={() => setQuantite((actuelle) => Math.min(99, actuelle + 1))}
-          >
-            +
-          </button>
-        </div>
       </div>
-    </Modale>
+    </fieldset>
+  );
+}
+
+/** Ce que coûte l'unité suivante d'un article déjà choisi. */
+function texteSupplement(
+  choix: ChoixCaisse,
+  nombre: number,
+  montant: (valeur: number) => string,
+): string {
+  if (nombre >= choix.quantiteMax) return `${choix.quantiteMax} au maximum`;
+  const suivant = prixChoix(choix, nombre + 1) - prixChoix(choix, nombre);
+  return suivant > 0 ? `Un de plus : + ${montant(suivant)}` : "Un de plus : offert";
+}
+
+function BoutonQuantite({
+  libelle,
+  children,
+  ...props
+}: {
+  libelle: string;
+  children: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={libelle}
+      className="size-11 rounded-xl border border-bordure bg-surface text-lg font-semibold hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus disabled:opacity-30"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

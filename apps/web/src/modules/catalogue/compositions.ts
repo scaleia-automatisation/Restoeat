@@ -1,7 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { schemaChoix, schemaEtape, schemaNomSimple, schemaVariante } from "@restoeat/shared";
+import { z } from "zod";
+import {
+  schemaChoix,
+  schemaEtape,
+  schemaLigneEtape,
+  schemaNomSimple,
+  schemaVariante,
+} from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
   donneesFormulaire,
@@ -49,7 +56,6 @@ export async function ajouterEtape(
     "titre",
     "description",
     "type",
-    "obligatoire",
     "choixMin",
     "choixMax",
   ]);
@@ -63,7 +69,7 @@ export async function ajouterEtape(
     type_etape: analyse.data.type,
     titre_etape: analyse.data.titre,
     description_etape: analyse.data.description,
-    est_obligatoire: analyse.data.obligatoire,
+    est_obligatoire: analyse.data.obligatoire || (analyse.data.choixMin ?? 0) >= 1,
     minimum: analyse.data.choixMin ?? 0,
     maximum: analyse.data.choixMax,
   });
@@ -76,6 +82,116 @@ export async function ajouterEtape(
   }
   revalidatePath(contexte.chemin);
   return { ok: true, message: `Étape « ${analyse.data.titre} » ajoutée.` };
+}
+
+/** Change le titre, le minimum et le maximum d'une étape. */
+export async function modifierEtape(
+  restaurantId: string,
+  produitId: string,
+  etapeId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["titre", "choixMin", "choixMax"]);
+  const analyse = schemaEtape.safeParse({
+    type: "composition",
+    description: "",
+    ...donneesFormulaire(formData),
+  });
+  if (!analyse.success) return erreurValidation(analyse.error, valeurs);
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
+  const minimum = analyse.data.choixMin ?? 0;
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("etapes_composition")
+    .update({
+      titre: analyse.data.titre,
+      obligatoire: minimum >= 1,
+      choix_min: minimum,
+      choix_max: analyse.data.choixMax,
+    })
+    .eq("id", etapeId)
+    .eq("produit_id", produitId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple(
+      "ACCES_REFUSE",
+      messageBase(error?.message, "Enregistrement impossible. Réessayez."),
+      valeurs,
+    );
+  }
+  revalidatePath(contexte.chemin);
+  return { ok: true, message: "Étape enregistrée." };
+}
+
+/** Ajoute à une étape des articles choisis un par un, ou tous ceux d'un groupe (R5.10). */
+export async function ajouterALEtape(
+  restaurantId: string,
+  produitId: string,
+  etapeId: string,
+  source: { articles: string[] } | { groupe: string },
+): Promise<EtatFormulaire> {
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const { data: nombre, error } = await supabase.rpc("ajouter_articles_etape", {
+    etape: etapeId,
+    articles: "articles" in source ? source.articles : null,
+    groupe: "groupe" in source ? source.groupe : null,
+  });
+  if (error) {
+    return erreurSimple("ACCES_REFUSE", messageBase(error.message, "Ajout impossible. Réessayez."));
+  }
+  revalidatePath(contexte.chemin);
+  if (nombre === 0) return { ok: true, message: "Ces articles étaient déjà dans l'étape." };
+  return {
+    ok: true,
+    message: `${nombre} article${nombre > 1 ? "s ajoutés" : " ajouté"} à l'étape. Réglez les prix puis enregistrez.`,
+  };
+}
+
+/** Une ligne d'étape telle qu'elle est saisie : tout est du texte. */
+export interface SaisieLigne {
+  id: string;
+  prix: string;
+  quantite: string;
+  nombreSup: string;
+  prixSup: string;
+  quantiteSup: string;
+}
+
+/** Enregistre toutes les lignes d'une étape ; les erreurs sont rangées par « ligne.champ ». */
+export async function configurerEtape(
+  restaurantId: string,
+  produitId: string,
+  etapeId: string,
+  lignes: SaisieLigne[],
+): Promise<EtatFormulaire> {
+  const contexte = await contexteProduit(restaurantId, produitId);
+  if (!contexte) return erreurSimple("ACCES_REFUSE", REFUS);
+  const analyse = z.array(schemaLigneEtape(contexte.restaurant.devise)).max(200).safeParse(lignes);
+  if (!analyse.success) return erreurValidation(analyse.error);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("configurer_etape", {
+    etape: etapeId,
+    lignes: analyse.data.map((ligne) => ({
+      id: ligne.id,
+      prix: ligne.prix,
+      quantite: ligne.quantite,
+      nombre_sup: ligne.nombreSup,
+      prix_sup: ligne.prixSup,
+      quantite_sup: ligne.quantiteSup,
+    })),
+  });
+  if (error) {
+    return erreurSimple(
+      "ACCES_REFUSE",
+      messageBase(error.message, "Enregistrement impossible. Rechargez la page et réessayez."),
+    );
+  }
+  revalidatePath(contexte.chemin);
+  return { ok: true, message: "Prix et quantités enregistrés." };
 }
 
 export async function supprimerEtape(restaurantId: string, produitId: string, etapeId: string) {

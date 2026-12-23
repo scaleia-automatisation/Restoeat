@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 export interface ModaleProps {
   ouverte: boolean;
@@ -9,10 +10,22 @@ export interface ModaleProps {
   onFermer: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  /**
+   * « borne » : plein écran sur téléphone, très grande fenêtre ailleurs. L'en-tête et les actions
+   * restent en place, seul le contenu défile.
+   */
+  taille?: "normale" | "borne";
 }
 
 /** Fenêtre modale accessible, basée sur l'élément natif <dialog>. */
-export function Modale({ ouverte, titre, onFermer, children, actions }: ModaleProps) {
+export function Modale({
+  ouverte,
+  titre,
+  onFermer,
+  children,
+  actions,
+  taille = "normale",
+}: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -22,12 +35,19 @@ export function Modale({ ouverte, titre, onFermer, children, actions }: ModalePr
     if (!ouverte && dialogue.open) dialogue.close();
   }, [ouverte]);
 
+  const borne = taille === "borne";
+
   return (
     <dialog
       ref={ref}
       onClose={onFermer}
       aria-labelledby="titre-modale"
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50"
+      className={cn(
+        "m-auto bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50",
+        borne
+          ? "h-dvh max-h-none w-full max-w-none flex-col open:flex sm:h-[min(56rem,calc(100dvh-2rem))] sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-3xl sm:border sm:border-bordure"
+          : "w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure",
+      )}
     >
       <div className="flex items-start justify-between gap-4 border-b border-bordure px-5 py-4">
         <h2 id="titre-modale" className="text-lg font-semibold">
@@ -42,7 +62,7 @@ export function Modale({ ouverte, titre, onFermer, children, actions }: ModalePr
           <X className="size-5" aria-hidden />
         </button>
       </div>
-      <div className="px-5 py-4">{children}</div>
+      <div className={cn("px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>{children}</div>
       {actions ? (
         <div className="flex justify-end gap-2 border-t border-bordure px-5 py-4">{actions}</div>
       ) : null}

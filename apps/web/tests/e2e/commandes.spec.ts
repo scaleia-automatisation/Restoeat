@@ -71,8 +71,10 @@ test.describe("prise de commande", () => {
     await page.getByRole("button", { name: "Ajouter Burger" }).click();
     const fenetre = page.getByRole("dialog", { name: "Burger" });
     await fenetre.getByLabel("Double").check();
+    await fenetre.getByRole("button", { name: "Suivant" }).click();
     await fenetre.getByLabel("Bacon").check();
     await fenetre.getByRole("button", { name: "Plus de Bacon" }).click();
+    await fenetre.getByRole("button", { name: "Suivant" }).click();
     await fenetre.getByRole("button", { name: /Ajouter au panier/ }).click();
     await expect(fenetre).toBeHidden();
     await expect(panier.getByText("Burger · Double")).toBeVisible();

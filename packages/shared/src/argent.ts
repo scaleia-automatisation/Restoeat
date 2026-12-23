@@ -39,6 +39,22 @@ export function formaterMontant(montant: number, devise: Devise): string {
   return `${texte}\u00a0${symbole}`;
 }
 
+/**
+ * Montant toujours affiché avec deux chiffres après la virgule, même en franc CFA
+ * (« 500,00 FCFA ») : écrans de personnalisation des produits.
+ */
+export function formaterMontantDeuxDecimales(montant: number, devise: Devise): string {
+  return `${montantDeuxDecimales(montant, devise)}\u00a0${DEVISES[devise].symbole}`;
+}
+
+/** Même montant sans symbole, prêt à être ressaisi : « 500,00 ». */
+export function montantDeuxDecimales(montant: number, devise: Devise): string {
+  verifierEntier(montant);
+  return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    .format(montant / 10 ** DEVISES[devise].decimales)
+    .replace(/\s/gu, " ");
+}
+
 /** Montant prêt à être ressaisi dans un champ : « 32 732 », « 49,90 » (sans symbole). */
 export function montantPourSaisie(montant: number, devise: Devise): string {
   verifierEntier(montant);
@@ -53,17 +69,20 @@ export function montantPourSaisie(montant: number, devise: Devise): string {
 
 /**
  * Convertit une saisie (« 12,5 », « 12.50 », « 5 000 ») en unités minimales.
+ * Le franc CFA n'a pas de centimes : « 500,00 » est accepté, « 500,50 » ne l'est pas.
  * Renvoie null si la saisie n'est pas un montant valide pour la devise.
  */
 export function analyserMontant(saisie: string, devise: Devise): number | null {
   const { decimales } = DEVISES[devise];
   const nettoyee = saisie.replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
-  const motif = decimales === 0 ? /^-?\d+$/ : new RegExp(`^-?\\d+(\\.\\d{1,${decimales}})?$`);
+  const motif =
+    decimales === 0 ? /^-?\d+(\.0{1,2})?$/ : new RegExp(`^-?\\d+(\\.\\d{1,${decimales}})?$`);
   if (!motif.test(nettoyee)) return null;
   const negatif = nettoyee.startsWith("-");
   const [entiere = "0", fraction = ""] = nettoyee.replace("-", "").split(".");
   const resultat =
-    Number(entiere) * 10 ** decimales + Number(fraction.padEnd(decimales, "0") || "0");
+    Number(entiere) * 10 ** decimales +
+    (decimales === 0 ? 0 : Number(fraction.padEnd(decimales, "0") || "0"));
   if (!Number.isSafeInteger(resultat)) return null;
   return negatif ? -resultat : resultat;
 }

@@ -1,21 +1,57 @@
 import { ArrowDown, ArrowUp, Lock, X } from "lucide-react";
-import { DEVISES, formaterMontant, type Devise } from "@restoeat/shared";
+import {
+  DEVISES,
+  formaterMontant,
+  formaterMontantDeuxDecimales,
+  minimumEtape,
+  type Devise,
+} from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import {
+  ajouterALEtape,
   ajouterChoix,
   ajouterEtape,
   ajouterIngredient,
   ajouterVariante,
   appliquerModele,
+  configurerEtape,
   creerModele,
   deplacerEtape,
+  modifierEtape,
   retirerIngredient,
   supprimerChoix,
   supprimerEtape,
   supprimerVariante,
 } from "../compositions";
-import type { CompositionProduit } from "../requetes";
+import type { Article, CompositionProduit, GroupeArticles } from "../requetes";
+import { BibliothequeArticles } from "./bibliotheque-articles";
 import { FormulaireSimple, type ChampSimple } from "./formulaire-simple";
+import { LignesEtape } from "./lignes-etape";
+
+/** Champs d'une étape Premium : titre, nombre d'articles minimum requis et maximum. */
+function champsEtape(valeurs: { titre: string; minimum: string; maximum: string }): ChampSimple[] {
+  return [
+    { type: "texte", name: "titre", libelle: "Titre de l'étape", defaut: valeurs.titre },
+    {
+      type: "texte",
+      name: "choixMin",
+      libelle: "Articles minimum requis",
+      inputMode: "numeric",
+      defaut: valeurs.minimum,
+      aide: "0 : étape facultative",
+    },
+    {
+      type: "texte",
+      name: "choixMax",
+      libelle: "Articles maximum",
+      inputMode: "numeric",
+      defaut: valeurs.maximum,
+      aide: "Vide : sans limite",
+    },
+    { type: "cache", name: "type", valeur: "composition" },
+    { type: "cache", name: "description", valeur: "" },
+  ];
+}
 
 function BoutonIcone({
   action,
@@ -54,6 +90,7 @@ export function SectionComposition({
   produitId,
   devise,
   composition,
+  bibliotheque,
   autresProduits,
   modeles,
   avance,
@@ -64,6 +101,7 @@ export function SectionComposition({
   produitId: string;
   devise: Devise;
   composition: CompositionProduit;
+  bibliotheque: { articles: Article[]; groupes: GroupeArticles[] };
   autresProduits: { valeur: string; libelle: string }[];
   modeles: { id: string; nom: string; nombreEtapes: number }[];
   avance: boolean;
@@ -75,142 +113,171 @@ export function SectionComposition({
   const peutAjouterEtape = avance
     ? composition.etapes.length < 15
     : composition.etapes.length === 0;
-  const champsEtape: ChampSimple[] = avance
-    ? [
-        { type: "texte", name: "titre", libelle: "Titre de l'étape" },
-        {
-          type: "liste",
-          name: "type",
-          libelle: "Type",
-          options: [
-            { valeur: "composition", libelle: "Composition" },
-            { valeur: "supplements", libelle: "Suppléments" },
-          ],
-          defaut: "composition",
-        },
-        { type: "texte", name: "choixMin", libelle: "Minimum", inputMode: "numeric" },
+  const champsListe: ChampSimple[] = [
+    { type: "texte", name: "titre", libelle: "Titre de la liste", defaut: "Suppléments" },
+    { type: "cache", name: "type", valeur: "supplements" },
+    { type: "cache", name: "choixMin", valeur: "" },
+    { type: "cache", name: "choixMax", valeur: "" },
+    { type: "cache", name: "description", valeur: "" },
+  ];
+  const formulaireChoix = (etape: { id: string; titre: string }) => (
+    <FormulaireSimple
+      nom={`Nouveau choix pour ${etape.titre}`}
+      action={ajouterChoix.bind(null, restaurantId, produitId, etape.id)}
+      libelleBouton="Ajouter le choix"
+      champs={[
+        { type: "texte", name: "nom", libelle: "Choix" },
         {
           type: "texte",
-          name: "choixMax",
-          libelle: "Maximum",
-          inputMode: "numeric",
-          aide: "Vide : sans limite",
+          name: "prixSupplement",
+          libelle: `Supplément (${symbole})`,
+          inputMode: "decimal",
+          aide: "Vide : gratuit",
         },
-        { type: "case", name: "obligatoire", libelle: "Obligatoire" },
-        { type: "cache", name: "description", valeur: "" },
-      ]
-    : [
-        { type: "texte", name: "titre", libelle: "Titre de la liste", defaut: "Suppléments" },
-        { type: "cache", name: "type", valeur: "supplements" },
-        { type: "cache", name: "choixMin", valeur: "" },
-        { type: "cache", name: "choixMax", valeur: "" },
-        { type: "cache", name: "description", valeur: "" },
-      ];
+        ...(avance
+          ? ([
+              {
+                type: "texte",
+                name: "quantiteMax",
+                libelle: "Quantité max.",
+                inputMode: "numeric",
+              },
+              {
+                type: "liste",
+                name: "produitLieId",
+                libelle: "Produit du menu",
+                options: [{ valeur: "", libelle: "Aucun" }, ...autresProduits],
+              },
+            ] satisfies ChampSimple[])
+          : []),
+      ]}
+    />
+  );
 
   return (
     <>
       <Carte>
         <TitreCarte className="flex items-center gap-2">
-          Étapes et suppléments {avance ? null : <BadgeFormulePro />}
+          Étapes de personnalisation {avance ? null : <BadgeFormulePro />}
         </TitreCarte>
         <DescriptionCarte>
           {avance
-            ? "Jusqu'à 15 étapes : choix du pain, cuisson, boisson du menu, suppléments payants… Le prix du client est recalculé à chaque commande."
+            ? "Jusqu'à 15 étapes que le client parcourt une par une : « Choisis ta base », « Choisis ta viande », « Choisis ta sauce »… Créez les étapes, puis ajoutez-y des articles ou des groupes ci-dessous."
             : "Une liste de suppléments simples par produit. Les étapes de composition, les quantités et les menus sont disponibles en Premium."}
         </DescriptionCarte>
         <ol className="mt-4 flex flex-col gap-4">
-          {composition.etapes.map((etape, index) => (
-            <li key={etape.id} className="rounded-xl border border-bordure p-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-texte-doux">{index + 1}.</span>
-                <h3 className="font-semibold">{etape.titre}</h3>
-                <Badge>{etape.type === "composition" ? "Composition" : "Suppléments"}</Badge>
-                {etape.obligatoire ? <Badge ton="info">Obligatoire</Badge> : null}
-                <span className="text-xs text-texte-doux">
-                  {etape.choixMax === null
-                    ? `${etape.choixMin} choix minimum`
-                    : `${etape.choixMin} à ${etape.choixMax} choix`}
-                </span>
-                <div className="ml-auto flex">
-                  <BoutonIcone
-                    action={deplacerEtape.bind(null, restaurantId, produitId, etape.id, -1)}
-                    libelle={`Monter l'étape ${etape.titre}`}
-                  >
-                    <ArrowUp className="size-4" aria-hidden />
-                  </BoutonIcone>
-                  <BoutonIcone
-                    action={deplacerEtape.bind(null, restaurantId, produitId, etape.id, 1)}
-                    libelle={`Descendre l'étape ${etape.titre}`}
-                  >
-                    <ArrowDown className="size-4" aria-hidden />
-                  </BoutonIcone>
-                  <BoutonIcone
-                    action={supprimerEtape.bind(null, restaurantId, produitId, etape.id)}
-                    libelle={`Supprimer l'étape ${etape.titre}`}
-                  >
-                    <X className="size-4" aria-hidden />
-                  </BoutonIcone>
-                </div>
-              </div>
-              <ul className="mt-2 flex flex-col gap-1" aria-label={`Choix de ${etape.titre}`}>
-                {etape.choix.map((choix) => (
-                  <li key={choix.id} className="flex items-center gap-2 text-sm">
-                    <span className="flex-1">
-                      {choix.nom}
-                      {choix.quantiteMax > 1 ? ` (× ${choix.quantiteMax} max.)` : ""}
-                      {choix.produitLieId
-                        ? ` → ${nomProduitLie.get(choix.produitLieId) ?? "produit"}`
-                        : ""}
-                    </span>
-                    <span className="tabular-nums text-texte-doux">
-                      {choix.prixSupplement === 0
-                        ? "Gratuit"
-                        : `+ ${formaterMontant(choix.prixSupplement, devise)}`}
-                    </span>
+          {composition.etapes.map((etape, index) => {
+            const minimum = minimumEtape(etape);
+            const actifs = etape.choix.filter((choix) => choix.actif).length;
+            return (
+              <li
+                key={etape.id}
+                aria-label={`Étape ${index + 1} : ${etape.titre}`}
+                className="rounded-xl border border-bordure p-3"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge ton="info">Étape {index + 1}</Badge>
+                  <h3 className="font-semibold">{etape.titre}</h3>
+                  <span className="text-xs text-texte-doux">
+                    {minimum === 0
+                      ? "Facultative"
+                      : `${minimum} article${minimum > 1 ? "s" : ""} minimum`}
+                    {etape.choixMax === null ? "" : `, ${etape.choixMax} maximum`}
+                  </span>
+                  <div className="ml-auto flex">
                     <BoutonIcone
-                      action={supprimerChoix.bind(null, restaurantId, produitId, choix.id)}
-                      libelle={`Supprimer le choix ${choix.nom}`}
+                      action={deplacerEtape.bind(null, restaurantId, produitId, etape.id, -1)}
+                      libelle={`Monter l'étape ${etape.titre}`}
+                    >
+                      <ArrowUp className="size-4" aria-hidden />
+                    </BoutonIcone>
+                    <BoutonIcone
+                      action={deplacerEtape.bind(null, restaurantId, produitId, etape.id, 1)}
+                      libelle={`Descendre l'étape ${etape.titre}`}
+                    >
+                      <ArrowDown className="size-4" aria-hidden />
+                    </BoutonIcone>
+                    <BoutonIcone
+                      action={supprimerEtape.bind(null, restaurantId, produitId, etape.id)}
+                      libelle={`Supprimer l'étape ${etape.titre}`}
                     >
                       <X className="size-4" aria-hidden />
                     </BoutonIcone>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-3">
-                <FormulaireSimple
-                  nom={`Nouveau choix pour ${etape.titre}`}
-                  action={ajouterChoix.bind(null, restaurantId, produitId, etape.id)}
-                  libelleBouton="Ajouter le choix"
-                  champs={[
-                    { type: "texte", name: "nom", libelle: "Choix" },
-                    {
-                      type: "texte",
-                      name: "prixSupplement",
-                      libelle: `Supplément (${symbole})`,
-                      inputMode: "decimal",
-                      aide: "Vide : gratuit",
-                    },
-                    ...(avance
-                      ? ([
-                          {
-                            type: "texte",
-                            name: "quantiteMax",
-                            libelle: "Quantité max.",
-                            inputMode: "numeric",
-                          },
-                          {
-                            type: "liste",
-                            name: "produitLieId",
-                            libelle: "Produit du menu",
-                            options: [{ valeur: "", libelle: "Aucun" }, ...autresProduits],
-                          },
-                        ] satisfies ChampSimple[])
-                      : []),
-                  ]}
-                />
-              </div>
-            </li>
-          ))}
+                  </div>
+                </div>
+                {minimum > actifs ? (
+                  <p className="mt-2 text-sm text-danger">
+                    Cette étape demande {minimum} article{minimum > 1 ? "s" : ""} mais n&apos;en
+                    propose que {actifs} : ajoutez-en, sinon le produit ne peut pas être commandé.
+                  </p>
+                ) : null}
+
+                {avance ? (
+                  <LignesEtape
+                    titre={etape.titre}
+                    devise={devise}
+                    choix={etape.choix.map((choix) => ({
+                      ...choix,
+                      nom: choix.produitLieId
+                        ? `${choix.nom} → ${nomProduitLie.get(choix.produitLieId) ?? "produit"}`
+                        : choix.nom,
+                    }))}
+                    enregistrer={configurerEtape.bind(null, restaurantId, produitId, etape.id)}
+                    supprimer={supprimerChoix.bind(null, restaurantId, produitId)}
+                  />
+                ) : (
+                  <ul className="mt-2 flex flex-col gap-1" aria-label={`Choix de ${etape.titre}`}>
+                    {etape.choix.map((choix) => (
+                      <li key={choix.id} className="flex items-center gap-2 text-sm">
+                        <span className="flex-1">{choix.nom}</span>
+                        <span className="tabular-nums text-texte-doux">
+                          {choix.prixSupplement === 0
+                            ? "Gratuit"
+                            : `+ ${formaterMontantDeuxDecimales(choix.prixSupplement, devise)}`}
+                        </span>
+                        <BoutonIcone
+                          action={supprimerChoix.bind(null, restaurantId, produitId, choix.id)}
+                          libelle={`Supprimer le choix ${choix.nom}`}
+                        >
+                          <X className="size-4" aria-hidden />
+                        </BoutonIcone>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {avance ? (
+                  <div className="mt-3 flex flex-col gap-2 border-t border-bordure pt-3">
+                    <details>
+                      <summary className="cursor-pointer text-sm font-medium text-marque">
+                        Modifier l&apos;étape
+                      </summary>
+                      <div className="mt-3">
+                        <FormulaireSimple
+                          nom={`Modifier ${etape.titre}`}
+                          action={modifierEtape.bind(null, restaurantId, produitId, etape.id)}
+                          libelleBouton="Enregistrer l'étape"
+                          champs={champsEtape({
+                            titre: etape.titre,
+                            minimum: String(minimum),
+                            maximum: etape.choixMax === null ? "" : String(etape.choixMax),
+                          })}
+                        />
+                      </div>
+                    </details>
+                    <details>
+                      <summary className="cursor-pointer text-sm font-medium text-marque">
+                        Ajouter un produit du menu ou un choix simple
+                      </summary>
+                      <div className="mt-3">{formulaireChoix(etape)}</div>
+                    </details>
+                  </div>
+                ) : (
+                  <div className="mt-3">{formulaireChoix(etape)}</div>
+                )}
+              </li>
+            );
+          })}
         </ol>
         {peutAjouterEtape ? (
           <div className="mt-4">
@@ -218,11 +285,26 @@ export function SectionComposition({
               nom="Nouvelle étape"
               action={ajouterEtape.bind(null, restaurantId, produitId)}
               libelleBouton={avance ? "Ajouter l'étape" : "Créer la liste"}
-              champs={champsEtape}
+              champs={avance ? champsEtape({ titre: "", minimum: "1", maximum: "" }) : champsListe}
             />
           </div>
         ) : null}
       </Carte>
+
+      {avance && variantesIngredients ? (
+        <BibliothequeArticles
+          restaurantId={restaurantId}
+          articles={bibliotheque.articles}
+          groupes={bibliotheque.groupes}
+          cible={{
+            etapes: composition.etapes.map((etape, index) => ({
+              valeur: etape.id,
+              libelle: `Étape ${index + 1} : ${etape.titre}`,
+            })),
+            ajouter: ajouterALEtape.bind(null, restaurantId, produitId),
+          }}
+        />
+      ) : null}
 
       <Carte>
         <TitreCarte className="flex items-center gap-2">

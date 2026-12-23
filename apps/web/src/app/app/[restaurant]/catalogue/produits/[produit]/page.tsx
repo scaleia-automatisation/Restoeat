@@ -7,6 +7,7 @@ import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
 import { SectionComposition } from "@/modules/catalogue/composants/section-composition";
 import {
+  bibliothequeArticles,
   categoriesRestaurant,
   compositionProduit,
   modelesConfiguration,
@@ -41,16 +42,25 @@ export default async function PageProduit({
     searchParams,
   ]);
   if (!produit) notFound();
-  const [composition, produits, modeles, fonctionnalites, plagesVente, postes, postesProduit] =
-    await Promise.all([
-      compositionProduit(produit.id),
-      produitsRestaurant(restaurant.id),
-      modelesConfiguration(restaurant.id),
-      fonctionnalitesRestaurant(restaurant.id),
-      plagesVenteProduit(produit.id),
-      postesRestaurant(restaurant.id),
-      postesDuProduit(produit.id),
-    ]);
+  const [
+    composition,
+    bibliotheque,
+    produits,
+    modeles,
+    fonctionnalites,
+    plagesVente,
+    postes,
+    postesProduit,
+  ] = await Promise.all([
+    compositionProduit(produit.id),
+    bibliothequeArticles(restaurant.id),
+    produitsRestaurant(restaurant.id),
+    modelesConfiguration(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
+    plagesVenteProduit(produit.id),
+    postesRestaurant(restaurant.id),
+    postesDuProduit(produit.id),
+  ]);
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
 
@@ -100,6 +110,7 @@ export default async function PageProduit({
         produitId={produit.id}
         devise={restaurant.devise}
         composition={composition}
+        bibliotheque={bibliotheque}
         autresProduits={produits
           .filter((autre) => autre.id !== produit.id)
           .map((autre) => ({ valeur: autre.id, libelle: autre.nom }))}

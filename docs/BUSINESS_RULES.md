@@ -79,10 +79,13 @@ Dès la suspension, automatique ou manuelle :
 - R5.3 **Catégorie commerciale ≠ poste de préparation.** La catégorie classe et filtre les produits. Le poste désigne qui les prépare. Un produit peut être affecté à **plusieurs postes** quand sa préparation demande plusieurs interventions.
 - R5.4 Un produit peut coûter 0. Les prix sont TTC. Chaque produit a un taux de TVA sur place et un taux à emporter, configurables. **Les taux sont à confirmer par le comptable du restaurant selon son pays.** Restoeat propose des valeurs par défaut par pays, sans décider de la fiscalité.
 - R5.5 Étapes de composition : jusqu'à 15 par produit. Chaque étape a un titre, une description, des choix avec prix (gratuits ou payants), un caractère obligatoire ou facultatif, un minimum et un maximum de choix, et un ordre. Un choix peut avoir une quantité maximale (ex. bacon × 3).
-- R5.6 Prix final = prix du produit (ou de la variante) + somme des suppléments choisis × quantités. Il est toujours recalculé côté serveur.
+- R5.6 Prix final = prix du produit (ou de la variante) + somme des prix des choix (R5.11). Il est toujours recalculé côté serveur.
 - R5.7 Menus : un choix peut correspondre à un vrai produit (ex. la boisson du menu). Il devient alors une ligne enfant qui part vers son propre poste.
 - R5.8 **Duplication** : dupliquer un produit copie toutes ses étapes, choix, variantes et paramètres. Appliquer une configuration à d'autres produits la **copie** aussi. Aucune duplication ne crée de lien caché : modifier la copie ne touche jamais l'original.
 - R5.9 Un produit désactivé ou archivé disparaît des interfaces de commande. Il reste dans l'historique.
+- R5.10 **Articles et groupes** (Premium) : un article (« Pain noir », « Poulet ») a un nom et une photo ; un groupe (« Viandes ») réunit des articles. Articles et groupes sont communs à toute la carte. On les ajoute à une étape d'un produit, un par un ou par groupe entier. Ajouter un groupe **copie** ses articles dans l'étape : modifier le groupe ensuite ne change pas les étapes déjà remplies. Un article en rupture rend indisponible le choix partout.
+- R5.11 **Prix d'un article dans une étape** : PRIX (pour la quantité servie), QTE (quantité servie), NBRE SUP (nombre de suppléments autorisés), PRIX SUP (prix de chaque supplément) et QTE SUP (quantité à partir de laquelle ce prix s'applique, toujours supérieure à QTE). Pour n unités : PRIX + PRIX SUP × max(0, n − QTE SUP + 1). QTE + NBRE SUP ne dépasse pas 20. Les suppléments ne comptent pas dans le minimum et le maximum de l'étape. Ces réglages valent pour ce produit seulement.
+- R5.12 **Images** : 3 Mo au plus, formats JPEG, PNG, WebP, AVIF, GIF, TIFF et HEIC. Toutes les images et tous les logos sont convertis et stockés en WebP.
 
 ## 6. Ruptures et disponibilités
 
@@ -217,6 +220,7 @@ Dès la suspension, automatique ou manuelle :
 - R17.16 **Modalités de remise** : le restaurant décrit comment la commande est remise (paiement à la livraison, appel à l'arrivée…). L'adresse, les indications et le téléphone figurent sur les bons ; les frais seulement sur le ticket client.
 - R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
 - R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
+- R17.19 **Commande comme sur une borne** : depuis la vitrine, « Commencer ma commande » ouvre un écran plein écran avec les rubriques, les produits en grandes vignettes et le total toujours visible. Un produit personnalisable se compose un écran par étape, avec retour possible et récapitulatif avant l'ajout. Un produit simple s'ajoute en un geste. La validation passe par le panier habituel (R17.12, R17.13). L'écran n'est proposé que si la commande est possible (en ligne ou à table par QR code).
 
 ## 18. Organisations (Premium)
 

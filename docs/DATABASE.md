@@ -56,7 +56,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | notifications | `notifications` | |
 | parametres_restaurants | `parametres_restaurants` | |
 
-Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
 
 ---
 
@@ -275,11 +275,11 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | choix_min, choix_max | integer | |
 | position | integer 1–15 | contrainte : 15 étapes maximum par produit |
 
-**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null, `position`, `actif`.
+**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null (l'article), `groupe_id` null (groupe d'où vient l'article), `quantite_incluse` (QTE), `prix_quantite_sup` null (PRIX SUP ; null = ancien calcul, prix × quantité), `seuil_supplement` (QTE SUP), `position`, `actif`. Le prix est calculé par `prive.prix_choix`.
 
 **configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 
-**ingredients** (Premium) : `id`, `restaurant_id`, `nom`, `actif`. **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
+**ingredients** (Premium), appelés « articles » dans l'interface : `id`, `restaurant_id`, `nom`, `image_chemin`, `actif`. **groupes_articles** : `id`, `restaurant_id`, `nom` ; **articles_groupes** : `groupe_id`, `ingredient_id`, `cree_le` (ordre d'ajout). **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
 
 **ruptures_stock** : historique et état des ruptures
 | colonne | type | note |
@@ -396,7 +396,7 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 | instructions | text | « sans oignon » |
 | statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | calculé à partir des tâches |
 
-**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `produit_lie_id`, `nom_choix`, `prix_supplement`, `quantite` (toutes copiées). Les composants d'un menu sont des options liées à un produit (`produit_lie_id`), pas des lignes enfants.
+**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `produit_lie_id`, `nom_choix`, `prix_supplement`, `quantite`, `montant` (total de l'option, suppléments compris ; toutes copiées). Les composants d'un menu sont des options liées à un produit (`produit_lie_id`), pas des lignes enfants.
 
 Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, contenu jsonb)`, `public.changer_statut_commande` et `public.annuler_commande` : le serveur recalcule les prix, vérifie la disponibilité au moment de la commande (ou de l'heure programmée) et les bornes de chaque étape. Statut initial : « nouvelle » si la politique de préparation est immédiate, sinon « en_attente » (attente du paiement, ou commande programmée).
 
