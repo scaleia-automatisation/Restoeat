@@ -155,6 +155,7 @@ Dès la suspension, automatique ou manuelle :
 - R11.9 Types d'écran : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. Affichage par commande complète ou par produit individuel (carte : numéro, produit, quantité, suppléments, instructions, heure, temps écoulé, temps estimé).
 - R11.10 Paramètres de chaque écran : nom, type, postes, catégories, statuts visibles, taille des cartes, son, chronomètre, affichage des retards, historique des produits terminés, plein écran, orientation (auto, paysage, portrait).
 - R11.11 Code couleur selon le temps d'attente, avec des seuils réglables.
+- R11.12 Sur l'écran comptoir, toucher une commande (en cuisine ou à remettre) ouvre son contenu : produits, quantités, variantes, suppléments, notes, mode, emplacement et heure. Jamais le nom, le téléphone ni les montants. L'écran public n'ouvre rien.
 
 ## 12. Écran public des commandes
 
