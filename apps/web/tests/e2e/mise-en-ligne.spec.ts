@@ -14,10 +14,13 @@ test.describe("mise en ligne d'un produit", () => {
   test("enregistrer, mettre en ligne, puis retirer de la marketplace", async ({
     page,
     browser,
-  }) => {
+  }, infos) => {
     test.slow();
     const proprietaire = await creerCompteConfirme("en-ligne", "Awa");
-    const restaurant = await creerRestaurantPour(proprietaire, `En ligne ${Date.now()}`);
+    const restaurant = await creerRestaurantPour(
+      proprietaire,
+      `En ligne ${infos.project.name} ${Date.now()}`,
+    );
     const admin = clientAdmin();
     await admin
       .from("restaurants")
@@ -93,12 +96,40 @@ test.describe("mise en ligne d'un produit", () => {
     await expect(visiteur.getByText("Burger maison").first()).toBeVisible();
     await expect(visiteur.getByText(/4\s800\sFCFA/).first()).toBeVisible();
 
+    // Le bouton reste là : il enregistre et publie les changements suivants.
+    await page.getByLabel("Prix TTC (FCFA)").fill("4 900");
+    await page.getByRole("button", { name: "Mettre en ligne" }).click();
+    await expect(page.getByLabel("Prix TTC (FCFA)")).toHaveValue("4 900");
+    await expect
+      .poll(async () => {
+        await visiteur.reload();
+        return visiteur.getByText(/4\s900\sFCFA/).count();
+      })
+      .toBeGreaterThan(0);
+
     // 3. « Enregistrer » garde le produit en ligne ; « Retirer » l'enlève de la marketplace.
     await page.getByRole("button", { name: "Enregistrer le produit" }).click();
+    await expect(page.getByText("En ligne", { exact: true })).toBeVisible();
+    // La touche Entrée enregistre aussi, sans retirer le produit.
+    await expect(page.getByRole("button", { name: "Enregistrer le produit" })).toBeEnabled();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByLabel("Prix TTC (FCFA)").fill("5 000");
+    await page.getByLabel("Prix TTC (FCFA)").press("Enter");
+    await expect
+      .poll(async () => {
+        const { data } = await admin
+          .from("produits")
+          .select("prix, visible_marketplace")
+          .eq("restaurant_id", restaurant.id)
+          .single();
+        return data;
+      })
+      .toEqual({ prix: 5000, visible_marketplace: true });
     await expect(page.getByText("En ligne", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Retirer de la marketplace" }).click();
     await expect(page.getByText("Il est visible à la caisse et sur la borne.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Mettre en ligne" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retirer de la marketplace" })).toHaveCount(0);
     await visiteur.reload();
     await expect(visiteur.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(visiteur.getByText("Burger maison")).toHaveCount(0);
