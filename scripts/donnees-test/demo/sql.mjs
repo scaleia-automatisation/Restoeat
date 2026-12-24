@@ -1,7 +1,7 @@
 // Construit le SQL (un seul bloc « do ») qui crée les restaurants de démonstration.
 // Chaque action passe par le compte qui la ferait dans l'application (le propriétaire,
 // puis le Super Admin de test s'il existe) : les règles de sécurité de la base s'appliquent.
-import { produitVedette } from "./restaurants.mjs";
+import { cleProduit, produitVedette } from "./restaurants.mjs";
 
 /** Littéral SQL sûr (texte entre apostrophes doublées). */
 export function texteSql(valeur) {
@@ -46,8 +46,8 @@ function sqlRestaurant(r, position) {
     ${texteSql(r.pays)}, ${texteSql(r.devise)}, ${texteSql(r.fuseau)});
   update public.restaurants set adresse = ${texteSql(r.adresse)}, telephone = ${texteSql(r.telephone)},
     email_contact = ${texteSql(r.proprietaire.email)}, latitude = ${r.latitude}, longitude = ${r.longitude},
-    couleur_principale = ${texteSql(r.couleur)}, logo_chemin = resto || '/logo.png',
-    couverture_chemin = resto || '/couverture.png', presence_marketplace = 'commande',
+    couleur_principale = ${texteSql(r.couleur)}, logo_chemin = resto || '/profil.jpg',
+    couverture_chemin = resto || '/banniere.jpg', presence_marketplace = 'commande',
     description_vitrine = ${texteSql(r.description)}
   where id = resto;
   update public.parametres_restaurants set commandes_programmees_actives = true,
@@ -78,7 +78,7 @@ function sqlRestaurant(r, position) {
   insert into public.produits (restaurant_id, categorie_id, nom, description, prix, tva_sur_place_pdm,
     tva_emporter_pdm, image_chemin, position)
   values (resto, categorie, ${texteSql(nom)}, ${texteSql(description)}, ${verifierEntier(prix, nom)},
-    ${verifierEntier(r.tvaPdm, "tva")}, ${r.tvaPdm}, ${estVedette ? "resto || '/produits/vedette.png'" : "null"},
+    ${verifierEntier(r.tvaPdm, "tva")}, ${r.tvaPdm}, resto || ${texteSql(`/produits/${cleProduit(nom)}.jpg`)},
     ${indexProduit + 1}) returning id into produit;${estVedette ? "\n  vedette := produit;" : ""}`);
     });
   });
@@ -91,11 +91,13 @@ function sqlRestaurant(r, position) {
   -- Assistant de mise en service : commande de test, puis restaurant mis en service.
   perform public.creer_commande_test(resto);
   perform public.terminer_mise_en_service(resto);
+  -- Le restaurateur choisit son produit vedette (« ${vedette.nom} ») pour la bannière « à la une ».
+  update public.restaurants set produit_vedette_id = vedette where id = resto;
 
-  -- Bannière de la marketplace : le restaurant et son produit vedette (« ${vedette.nom} »).
+  -- Bannière de la marketplace : le restaurant à la une (son produit vedette est celui qu'il a choisi).
   reset role;
-  insert into public.mises_en_avant (restaurant_id, produit_id, titre, position, cree_par)
-  values (resto, vedette, ${texteSql(r.accroche)}, ${position}, admin);
+  insert into public.mises_en_avant (restaurant_id, titre, position, cree_par)
+  values (resto, ${texteSql(r.accroche)}, ${position}, admin);
 
   -- Abonnement payé un an (paiement fictif « TEST ») si le Super Admin de test existe.
   if admin is not null then`);
@@ -141,8 +143,7 @@ $demo$;
 export const SQL_BILAN_DEMO = `select coalesce(json_agg(x order by x.nom), '[]'::json) as restaurants from (
   select r.id, r.nom, r.slug, r.ville, r.devise, a.statut as abonnement,
     (select count(*) from public.produits p where p.restaurant_id = r.id) as produits,
-    (select p.nom from public.mises_en_avant m join public.produits p on p.id = m.produit_id
-     where m.restaurant_id = r.id limit 1) as vedette,
+    (select p.nom from public.produits p where p.id = r.produit_vedette_id) as vedette,
     u.email as proprietaire
   from public.restaurants r
   join auth.users u on u.id = r.cree_par
