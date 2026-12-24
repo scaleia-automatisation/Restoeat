@@ -5,10 +5,21 @@ import {
   dureeRestante,
   formaterDateHeure,
   formaterHeure,
+  prochainsQuarts,
   versInstant,
 } from "./dates";
 
 describe("dates", () => {
+  it("propose les quarts d'heure suivants, jamais avant 15 minutes", () => {
+    const quarts = prochainsQuarts(Date.parse("2026-12-24T19:01:00Z"), 3);
+    expect(quarts).toEqual([
+      "2026-12-24T19:30:00.000Z",
+      "2026-12-24T19:45:00.000Z",
+      "2026-12-24T20:00:00.000Z",
+    ]);
+    expect(prochainsQuarts(Date.parse("2026-12-24T19:00:00Z"))[0]).toBe("2026-12-24T19:15:00.000Z");
+  });
+
   it("affiche l'heure dans le fuseau du restaurant", () => {
     const iso = "2026-12-08T13:05:00Z";
     expect(formaterHeure(iso, "Africa/Dakar")).toBe("13:05");

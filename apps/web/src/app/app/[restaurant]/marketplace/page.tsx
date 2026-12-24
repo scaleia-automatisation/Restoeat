@@ -50,7 +50,7 @@ export default async function PageMarketplace({
         ) : null}
         {reglages.presence === "commande" && reglages.modesEnLigne.length === 0 ? (
           <p className="mt-3 text-sm text-alerte">
-            Activez le click &amp; collect ou la livraison dans{" "}
+            Activez « À emporter » ou la livraison dans{" "}
             <Link href={`/app/${slug}/parametres`} className="underline">
               Paramètres
             </Link>{" "}

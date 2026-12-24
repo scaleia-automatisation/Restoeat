@@ -110,7 +110,13 @@ export default async function PageCommande({
           </div>
           {commande.programmeePour ? (
             <div>
-              <dt className="text-texte-doux">Programmée pour</dt>
+              <dt className="text-texte-doux">
+                {commande.mode === "livraison"
+                  ? "Livraison prévue"
+                  : commande.mode === "sur_place"
+                    ? "Programmée pour"
+                    : "Retrait prévu"}
+              </dt>
               <dd className="font-medium">{formaterDateHeure(commande.programmeePour, fuseau)}</dd>
             </div>
           ) : null}

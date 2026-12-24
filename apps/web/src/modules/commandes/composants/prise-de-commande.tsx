@@ -6,6 +6,7 @@ import { ShoppingBag } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { formaterHeure, prochainsQuarts } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
@@ -18,7 +19,7 @@ import { ComposerProduit, type LignePanier } from "./composer-produit";
 const LIBELLES_MODES: Record<ModeCommande, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
@@ -48,6 +49,7 @@ export function PriseDeCommande({
   chevalets,
   programmation,
   fermeMaintenant,
+  fuseau,
   peutEncaisser,
   moyens,
   caisseAOuvrir,
@@ -63,6 +65,7 @@ export function PriseDeCommande({
   chevalets: { id: string; numero: number }[];
   programmation: boolean;
   fermeMaintenant: boolean;
+  fuseau: string;
   /** Montre « Encaisser la commande » à côté de « Valider la commande ». */
   peutEncaisser: boolean;
   moyens: MoyenCaisse[];
@@ -89,6 +92,11 @@ export function PriseDeCommande({
   const [client, setClient] = useState({ prenom: "", nom: "", telephone: "" });
   const [instructions, setInstructions] = useState("");
   const [programmee, setProgrammee] = useState("");
+  const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
+  const [adresseManquante, setAdresseManquante] = useState(false);
+  const refAdresse = useRef<HTMLInputElement>(null);
+  const [heure, setHeure] = useState("");
+  const [heures, setHeures] = useState<string[]>([]);
   // La même clé accompagne chaque nouvel essai d'une même commande (R8.7, R8.9).
   const [cle, setCle] = useState(nouvelleCle);
   const [envoi, setEnvoi] = useState<Envoi>({ etat: "pret" });
@@ -104,7 +112,23 @@ export function PriseDeCommande({
   const surPlace = mode === "sur_place";
   const encaissable = peutEncaisser && moyens.length > 0 && total > 0;
 
+  /** Les heures proposées partent de maintenant, même si l'écran est resté ouvert longtemps. */
+  function rafraichirHeures() {
+    const proposees = prochainsQuarts();
+    setHeures(proposees);
+    setHeure((choisie) => (proposees.includes(choisie) ? choisie : ""));
+  }
+
+  /** En livraison, l'adresse est demandée avant de valider ou d'encaisser. */
+  function adresseComplete() {
+    if (mode !== "livraison" || livraison.adresse.trim().length >= 5) return true;
+    setAdresseManquante(true);
+    refAdresse.current?.focus();
+    return false;
+  }
+
   function ajouterLigne(ligne: Omit<LignePanier, "cleLocale">) {
+    if (panier.length === 0) rafraichirHeures();
     setEnvoi({ etat: "pret" });
     setPanier((actuel) => {
       const identique = actuel.find(
@@ -156,7 +180,7 @@ export function PriseDeCommande({
 
   /** Sans paiement : la commande est validée et s'encaisse plus tard. */
   function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
-    if (!mode || panier.length === 0) return;
+    if (!mode || panier.length === 0 || !adresseComplete()) return;
     const commande: NouvelleCommande = {
       cle,
       mode,
@@ -165,6 +189,8 @@ export function PriseDeCommande({
       programmeePour: programmee || null,
       client,
       instructions,
+      livraison: mode === "livraison" ? livraison : null,
+      heureSouhaitee: surPlace || programmee ? null : heure || null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
         varianteId: ligne.varianteId,
@@ -191,6 +217,8 @@ export function PriseDeCommande({
           setChevaletId("");
           setClient({ prenom: "", nom: "", telephone: "" });
           setInstructions("");
+          setLivraison({ adresse: "", indications: "" });
+          setHeure("");
           setProgrammee("");
           setCle(nouvelleCle());
         } else {
@@ -205,6 +233,17 @@ export function PriseDeCommande({
       }
     });
   }
+
+  // En livraison, le téléphone est demandé avec l'adresse : le livreur en a besoin.
+  const champTelephone = (
+    <Champ
+      libelle="Téléphone du client"
+      type="tel"
+      value={client.telephone}
+      maxLength={20}
+      onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
+    />
+  );
 
   if (modes.length === 0) {
     return (
@@ -374,7 +413,11 @@ export function PriseDeCommande({
                       name="mode"
                       value={option}
                       checked={mode === option}
-                      onChange={() => setMode(option)}
+                      onChange={() => {
+                        setMode(option);
+                        setAdresseManquante(false);
+                        rafraichirHeures();
+                      }}
                       className="sr-only"
                     />
                     {LIBELLES_MODES[option]}
@@ -408,6 +451,50 @@ export function PriseDeCommande({
                 />
               ) : null}
 
+              {mode === "livraison" ? (
+                <>
+                  <Champ
+                    ref={refAdresse}
+                    libelle="Adresse de livraison"
+                    value={livraison.adresse}
+                    maxLength={300}
+                    autoComplete="off"
+                    erreur={adresseManquante ? "Indiquez l'adresse de livraison." : undefined}
+                    onChange={(evenement) => {
+                      setAdresseManquante(false);
+                      setLivraison({ ...livraison, adresse: evenement.target.value });
+                    }}
+                  />
+                  <Champ
+                    libelle="Repère (facultatif)"
+                    value={livraison.indications}
+                    maxLength={300}
+                    autoComplete="off"
+                    placeholder="Étage, code, à côté de…"
+                    onChange={(evenement) =>
+                      setLivraison({ ...livraison, indications: evenement.target.value })
+                    }
+                  />
+                  {champTelephone}
+                </>
+              ) : null}
+              {!surPlace && !programmee ? (
+                <Selection
+                  libelle={
+                    mode === "livraison" ? "Heure de livraison souhaitée" : "Heure de retrait"
+                  }
+                  value={heure}
+                  onChange={(evenement) => setHeure(evenement.target.value)}
+                  options={[
+                    { valeur: "", libelle: "Dès que possible" },
+                    ...heures.map((instant) => ({
+                      valeur: instant,
+                      libelle: formaterHeure(instant, fuseau),
+                    })),
+                  ]}
+                />
+              ) : null}
+
               <details className="rounded-xl border border-bordure p-3">
                 <summary className="cursor-pointer text-sm font-medium">
                   Client et instructions
@@ -427,15 +514,7 @@ export function PriseDeCommande({
                     maxLength={60}
                     onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
                   />
-                  <Champ
-                    libelle="Téléphone du client"
-                    type="tel"
-                    value={client.telephone}
-                    maxLength={20}
-                    onChange={(evenement) =>
-                      setClient({ ...client, telephone: evenement.target.value })
-                    }
-                  />
+                  {mode === "livraison" ? null : champTelephone}
                   <Champ
                     libelle="Instructions pour la commande"
                     value={instructions}
@@ -473,6 +552,7 @@ export function PriseDeCommande({
               {encaissable ? (
                 <Bouton
                   onClick={() => {
+                    if (!adresseComplete()) return;
                     setEnvoi({ etat: "pret" });
                     setPaiementOuvert(true);
                   }}

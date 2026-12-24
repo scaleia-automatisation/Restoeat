@@ -32,6 +32,19 @@ export const schemaNouvelleCommande = z
       })
       .default({ prenom: "", nom: "", telephone: "" }),
     instructions: texteFacultatif(500),
+    /** Livraison seulement (R8.11). */
+    livraison: z
+      .object({
+        adresse: z.string().trim().max(300, "300 caractères au maximum."),
+        indications: texteFacultatif(300),
+      })
+      .nullable()
+      .default(null),
+    /** Heure de retrait ou de livraison demandée (instant ISO), ou null pour « dès que possible ». */
+    heureSouhaitee: z.iso
+      .datetime({ offset: true, message: "Heure souhaitée invalide." })
+      .nullable()
+      .default(null),
     lignes: z
       .array(
         z.object({
@@ -59,7 +72,11 @@ export const schemaNouvelleCommande = z
       path: ["mode"],
       message: "La table ou le chevalet ne concerne que le sur place.",
     },
-  );
+  )
+  .refine((c) => c.mode !== "livraison" || (c.livraison?.adresse.length ?? 0) >= 5, {
+    path: ["livraison", "adresse"],
+    message: "Indiquez l'adresse de livraison.",
+  });
 
 export type NouvelleCommande = z.input<typeof schemaNouvelleCommande>;
 

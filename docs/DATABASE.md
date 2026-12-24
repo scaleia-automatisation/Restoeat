@@ -366,6 +366,7 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 | mode | enum `sur_place`, `emporter`, `click_collect`, `livraison` | |
 | origine | enum `caisse`, `marketplace`, `qr_code` | |
 | programmee_pour | timestamptz null | commande programmée |
+| heure_souhaitee | timestamptz null | heure de retrait ou de livraison demandée à la caisse (R8.11) |
 | statut | enum `nouvelle`, `en_attente`, `en_preparation`, `prete`, `servie`, `recuperee`, `annulee` | |
 | statut_paiement | enum `non_payee`, `partiellement_payee`, `payee`, `remboursee` | séparé du statut opérationnel |
 | client_id | uuid null | |

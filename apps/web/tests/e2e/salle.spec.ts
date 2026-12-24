@@ -42,14 +42,14 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     await page.getByRole("button", { name: "Supprimer Free Money" }).click();
     await expect(page.getByRole("form", { name: "Moyen Free Money" })).toHaveCount(0);
 
-    // 2. Click & collect activé avec un délai de 20 minutes.
-    const clickCollect = page.getByRole("form", { name: "Réglages Click & collect" });
-    await clickCollect.getByLabel("Actif").check();
-    await clickCollect.getByLabel("Délai minimum (min)").fill("20");
-    await clickCollect.getByRole("button", { name: "Enregistrer" }).click();
+    // 2. À emporter activé avec un délai de 20 minutes.
+    const emporter = page.getByRole("form", { name: "Réglages À emporter" });
+    await emporter.getByLabel("Actif").check();
+    await emporter.getByLabel("Délai minimum (min)").fill("20");
+    await emporter.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Mode de commande enregistré.")).toBeVisible();
     await page.reload();
-    const apres = page.getByRole("form", { name: "Réglages Click & collect" });
+    const apres = page.getByRole("form", { name: "Réglages À emporter" });
     await expect(apres.getByLabel("Actif")).toBeChecked();
     await expect(apres.getByLabel("Délai minimum (min)")).toHaveValue("20");
 

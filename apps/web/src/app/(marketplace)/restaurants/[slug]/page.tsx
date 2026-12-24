@@ -23,7 +23,7 @@ import {
 const LIBELLES_MODES: Record<ModeEnLigne, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
@@ -232,14 +232,19 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
             </ul>
             {donnees.modes.length > 0 ? (
               <ul className="mt-3 flex flex-col gap-1 text-sm" aria-label="Modes de commande">
-                {donnees.modes.map((mode) => (
-                  <li key={mode.mode}>
-                    <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
-                    {mode.mode === "livraison"
-                      ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
-                      : ""}
-                  </li>
-                ))}
+                {donnees.modes
+                  .filter(
+                    ({ mode }, _, tous) =>
+                      mode !== "click_collect" || !tous.some((m) => m.mode === "emporter"),
+                  )
+                  .map((mode) => (
+                    <li key={mode.mode}>
+                      <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
+                      {mode.mode === "livraison"
+                        ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
+                        : ""}
+                    </li>
+                  ))}
               </ul>
             ) : null}
             {donnees.moyens_paiement.length > 0 ? (

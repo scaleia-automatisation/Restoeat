@@ -76,7 +76,7 @@ test.describe("marketplace : découverte et vitrines", () => {
     await vitrine.getByRole("button", { name: "Enregistrer la vitrine" }).click();
     await expect(vitrine.getByText("Vitrine enregistrée.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Voir ma vitrine" })).toBeVisible();
-    await expect(page.getByText("Activez le click & collect ou la livraison")).toBeVisible();
+    await expect(page.getByText("Activez « À emporter » ou la livraison")).toBeVisible();
 
     // 3. Un visiteur le trouve par son nom (sans accents), puis par sa cuisine.
     await visiteur.goto("/");

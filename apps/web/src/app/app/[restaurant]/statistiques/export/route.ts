@@ -52,7 +52,7 @@ export async function GET(
         c.jour_service,
         c.numero,
         c.cree_le,
-        c.mode,
+        c.mode === "click_collect" ? "emporter" : c.mode,
         c.origine,
         c.statut,
         c.statut_paiement,

@@ -10,10 +10,10 @@ export const JOURS_SEMAINE = [
   { valeur: 7, libelle: "Dimanche" },
 ] as const;
 
+/** « À emporter » vaut aussi pour les commandes en ligne à retirer (`click_collect` en base, R8.2). */
 export const MODES_HORAIRE = [
   { valeur: "sur_place", libelle: "Sur place" },
   { valeur: "emporter", libelle: "À emporter" },
-  { valeur: "click_collect", libelle: "Click & collect" },
   { valeur: "livraison", libelle: "Livraison" },
 ] as const;
 
