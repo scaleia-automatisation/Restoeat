@@ -170,13 +170,25 @@ export async function horairesRestaurant(restaurantId: string) {
     ]);
   const fermeesJusquA = parametres?.commandes_en_ligne_fermees_jusqu_a as string | null;
   return {
-    plages: (plages ?? []).map((plage): PlageHoraire => ({
-      id: plage.id,
-      mode: plage.mode,
-      jour: plage.jour_semaine,
-      ouverture: (plage.heure_ouverture as string).slice(0, 5),
-      fermeture: (plage.heure_fermeture as string).slice(0, 5),
-    })),
+    // « À emporter » : la même plage en caisse et en ligne ne s'affiche qu'une fois (R8.2).
+    plages: (plages ?? [])
+      .map((plage): PlageHoraire => ({
+        id: plage.id,
+        mode: plage.mode === "click_collect" ? "emporter" : plage.mode,
+        jour: plage.jour_semaine,
+        ouverture: (plage.heure_ouverture as string).slice(0, 5),
+        fermeture: (plage.heure_fermeture as string).slice(0, 5),
+      }))
+      .filter(
+        (plage, rang, toutes) =>
+          toutes.findIndex(
+            (autre) =>
+              autre.mode === plage.mode &&
+              autre.jour === plage.jour &&
+              autre.ouverture === plage.ouverture &&
+              autre.fermeture === plage.fermeture,
+          ) === rang,
+      ),
     fermetures: (fermetures ?? []).map((fermeture) => ({
       id: fermeture.id as string,
       type: fermeture.type as "exceptionnelle" | "ferie" | "vacances",
@@ -188,8 +200,7 @@ export async function horairesRestaurant(restaurantId: string) {
       fermeesJusquA && new Date(fermeesJusquA) > new Date() ? fermeesJusquA : null,
     ouvert: {
       sur_place: ouverts[0]?.data === true,
-      emporter: ouverts[1]?.data === true,
-      click_collect: ouverts[2]?.data === true,
+      emporter: ouverts[1]?.data === true || ouverts[2]?.data === true,
       livraison: ouverts[3]?.data === true,
     } as Record<string, boolean>,
   };

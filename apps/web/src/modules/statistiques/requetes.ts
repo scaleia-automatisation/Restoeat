@@ -37,7 +37,19 @@ export async function statistiquesRestaurant(
     fin,
   });
   if (error) return null;
-  return data as Statistiques;
+  const stats = data as Statistiques;
+  // « À emporter » en caisse et en ligne : une seule ligne (R8.2).
+  const modes = new Map<string, Statistiques["modes"][number]>();
+  for (const ligne of stats.modes) {
+    const mode = ligne.mode === "click_collect" ? "emporter" : ligne.mode;
+    const deja = modes.get(mode);
+    modes.set(mode, {
+      mode,
+      commandes: ligne.commandes + (deja?.commandes ?? 0),
+      montant: ligne.montant + (deja?.montant ?? 0),
+    });
+  }
+  return { ...stats, modes: [...modes.values()].sort((a, b) => b.montant - a.montant) };
 }
 
 export interface StatistiquesGlobales {

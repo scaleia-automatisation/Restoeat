@@ -7,7 +7,7 @@ import {
   supabaseDisponible,
 } from "./outils";
 
-test.describe("marketplace : panier et click & collect", () => {
+test.describe("marketplace : panier et commande à emporter", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
 
   test("panier, composition, validation, arrivée en caisse et suivi", async ({

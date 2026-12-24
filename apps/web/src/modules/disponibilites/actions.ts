@@ -86,6 +86,11 @@ export async function leverRupture(restaurantId: string, ruptureId: string): Pro
 // -----------------------------------------------------------------------------
 // Horaires
 // -----------------------------------------------------------------------------
+/** « À emporter » : les mêmes horaires en caisse et en ligne (R8.2). */
+function modesHoraire(mode: string): string[] {
+  return mode === "emporter" || mode === "click_collect" ? ["emporter", "click_collect"] : [mode];
+}
+
 export async function ajouterPlageHoraire(
   restaurantId: string,
   _etat: EtatFormulaire,
@@ -108,13 +113,15 @@ export async function ajouterPlageHoraire(
     );
   const supabase = await creerClientServeur();
   const { error } = await supabase.from("horaires_restaurants").insert(
-    analyse.data.jours.map((jour) => ({
-      restaurant_id: restaurantId,
-      mode: analyse.data.mode,
-      jour_semaine: jour,
-      heure_ouverture: analyse.data.ouverture,
-      heure_fermeture: analyse.data.fermeture,
-    })),
+    modesHoraire(analyse.data.mode).flatMap((mode) =>
+      analyse.data.jours.map((jour) => ({
+        restaurant_id: restaurantId,
+        mode,
+        jour_semaine: jour,
+        heure_ouverture: analyse.data.ouverture,
+        heure_fermeture: analyse.data.fermeture,
+      })),
+    ),
   );
   if (error)
     return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.", valeurs);
@@ -126,11 +133,21 @@ export async function supprimerPlageHoraire(restaurantId: string, plageId: strin
   const restaurant = await restaurantAvec(restaurantId, "horaires.modifier");
   if (!restaurant) return;
   const supabase = await creerClientServeur();
+  const { data: plage } = await supabase
+    .from("horaires_restaurants")
+    .select("mode, jour_semaine, heure_ouverture, heure_fermeture")
+    .eq("id", plageId)
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  if (!plage) return;
   await supabase
     .from("horaires_restaurants")
     .delete()
-    .eq("id", plageId)
-    .eq("restaurant_id", restaurantId);
+    .eq("restaurant_id", restaurantId)
+    .in("mode", modesHoraire(plage.mode))
+    .eq("jour_semaine", plage.jour_semaine)
+    .eq("heure_ouverture", plage.heure_ouverture)
+    .eq("heure_fermeture", plage.heure_fermeture);
   revalidatePath(`/app/${restaurant.slug}/horaires`);
 }
 

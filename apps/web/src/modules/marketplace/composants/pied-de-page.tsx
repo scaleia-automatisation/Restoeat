@@ -76,7 +76,7 @@ export async function PiedDePage() {
               Vous tenez un restaurant&nbsp;?
             </p>
             <p className="text-sm text-white/60">
-              Recevez vos commandes en ligne, à retirer ou en livraison, et gérez votre carte
+              Recevez vos commandes en ligne, à emporter ou en livraison, et gérez votre carte
               simplement.
             </p>
           </div>
@@ -99,7 +99,7 @@ export async function PiedDePage() {
               <Logo variante="empile-sombre" className="h-16" />
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-white/60">
-              Les restaurants près de chez vous, à retirer ou en livraison. Paiement au restaurant
+              Les restaurants près de chez vous, à emporter ou en livraison. Paiement au restaurant
               ou à la livraison, aucun paiement en ligne.
             </p>
             <div className="flex flex-col gap-3">

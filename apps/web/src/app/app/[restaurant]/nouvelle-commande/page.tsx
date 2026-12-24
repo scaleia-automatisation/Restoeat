@@ -44,6 +44,7 @@ export default async function PageNouvelleCommande({
         chevalets={carte.chevalets}
         programmation={carte.programmation}
         fermeMaintenant={ouvert === false}
+        fuseau={restaurant.fuseauHoraire}
         peutEncaisser={permissions.includes("encaissements.enregistrer")}
         moyens={moyens.map((moyen) => ({
           id: moyen.id,

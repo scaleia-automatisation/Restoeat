@@ -63,6 +63,15 @@ export function versInstant(saisieLocale: string, fuseau: string): string | null
   return new Date(instant).toISOString();
 }
 
+/** Les prochains quarts d'heure (instants ISO), à partir de 15 minutes, sur 12 heures. */
+export function prochainsQuarts(maintenant = Date.now(), nombre = 48): string[] {
+  const quart = 15 * 60_000;
+  const premier = Math.ceil((maintenant + quart) / quart) * quart;
+  return Array.from({ length: nombre }, (_, rang) =>
+    new Date(premier + rang * quart).toISOString(),
+  );
+}
+
 /** Durée restante lisible : « 45 min », « 2 h 10 », « 3 j ». */
 export function dureeRestante(finIso: string, maintenant = Date.now()): string {
   const minutes = Math.max(0, Math.round((new Date(finIso).getTime() - maintenant) / 60_000));
