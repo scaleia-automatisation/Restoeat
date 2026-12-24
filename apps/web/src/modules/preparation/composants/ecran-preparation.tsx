@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Clock, Maximize2, X } from "lucide-re
 import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { LigneDeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   lignesDeChoix,
   grouperParCommande,
@@ -477,7 +478,7 @@ function LigneTache({
   return (
     <li
       className={cn(
-        "flex break-inside-avoid flex-wrap items-start justify-between gap-2 p-3",
+        "flex break-inside-avoid flex-wrap items-start justify-between gap-x-2 gap-y-1 p-3",
         prete && "opacity-50",
       )}
     >
@@ -485,33 +486,6 @@ function LigneTache({
         <p className={cn("text-2xl leading-tight font-bold break-words", prete && "line-through")}>
           {tache.quantite} × {tache.produit}
           {tache.variante ? ` (${tache.variante})` : ""}
-        </p>
-        {tache.options.length > 0 ? (
-          <ul className="mt-1" aria-label={`Choix pour ${tache.produit}`}>
-            {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
-              <li key={rang} className="font-bold break-words">
-                {ligneDeChoix}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {tache.instructions ? (
-          <p className="text-sm font-medium text-alerte">{tache.instructions}</p>
-        ) : null}
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-texte-doux">
-          {tache.poste ? (
-            <span
-              className="rounded-full px-2 py-0.5 font-medium text-white"
-              style={{ backgroundColor: tache.poste.couleur }}
-            >
-              {tache.poste.nom}
-            </span>
-          ) : null}
-          {tache.quantite > 1 ? (
-            <span>
-              {tache.quantite_prete} / {tache.quantite} prêt(s)
-            </span>
-          ) : null}
         </p>
       </div>
       {prete ? (
@@ -541,6 +515,36 @@ function LigneTache({
           </Bouton>
         </div>
       )}
+      {/* La composition prend toute la largeur, sous les boutons : « Oignons rouges » reste entier. */}
+      <div className="w-full min-w-0">
+        {tache.options.length > 0 ? (
+          <ul aria-label={`Choix pour ${tache.produit}`}>
+            {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
+              <li key={rang} className="font-bold break-words">
+                <LigneDeChoix>{ligneDeChoix}</LigneDeChoix>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {tache.instructions ? (
+          <p className="text-sm font-medium text-alerte">{tache.instructions}</p>
+        ) : null}
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-texte-doux">
+          {tache.poste ? (
+            <span
+              className="rounded-full px-2 py-0.5 font-medium text-white"
+              style={{ backgroundColor: tache.poste.couleur }}
+            >
+              {tache.poste.nom}
+            </span>
+          ) : null}
+          {tache.quantite > 1 ? (
+            <span>
+              {tache.quantite_prete} / {tache.quantite} prêt(s)
+            </span>
+          ) : null}
+        </p>
+      </div>
     </li>
   );
 }

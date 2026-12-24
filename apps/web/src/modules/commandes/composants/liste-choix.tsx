@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { cn } from "@/lib/cn";
 
 /** Regroupe les choix par étape, dans l'ordre reçu : une ligne « Tomates, Oignons rouges » par étape. */
@@ -10,6 +11,19 @@ export function lignesParEtape(choix: { etape: string; libelle: string }[]): str
 }
 
 /**
+ * « Tomates, Oignons rouges » : le retour à la ligne se fait entre deux ingrédients, jamais au milieu
+ * d'un nom (« Oignons / rouges »), sauf si ce nom est à lui seul plus large que la ligne.
+ */
+export function LigneDeChoix({ children }: { children: string }) {
+  return children.split(/(?<=,) /).map((nom, rang) => (
+    <Fragment key={rang}>
+      {rang > 0 ? " " : null}
+      <span className="inline-block max-w-full">{nom}</span>
+    </Fragment>
+  ));
+}
+
+/**
  * Ce que contient un produit personnalisé (R5.16) : une ligne par étape, en gras, sans le titre de
  * l'étape. Le nom du produit, écrit au-dessus, est plus grand.
  */
@@ -18,7 +32,9 @@ export function ListeChoix({ lignes, className }: { lignes: string[]; className?
   return (
     <span className={cn("flex flex-col text-sm font-bold break-words", className)}>
       {lignes.map((ligne, rang) => (
-        <span key={rang}>{ligne}</span>
+        <span key={rang}>
+          <LigneDeChoix>{ligne}</LigneDeChoix>
+        </span>
       ))}
     </span>
   );

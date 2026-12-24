@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check } from "lucide-react";
 import { Bouton, Modale } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import { LigneDeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   lignesDeChoix,
   LIBELLES_MODE_ECRAN,
@@ -186,7 +187,7 @@ function Contenu({ contenu }: { contenu: ContenuCommande }) {
               </p>
               {lignesDeChoix(ligne.options).map((ligneDeChoix, rang) => (
                 <p key={rang} className="font-bold">
-                  {ligneDeChoix}
+                  <LigneDeChoix>{ligneDeChoix}</LigneDeChoix>
                 </p>
               ))}
               {ligne.instructions ? (
