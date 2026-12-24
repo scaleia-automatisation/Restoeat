@@ -179,7 +179,7 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                         />
                       ) : null}
                       {produit.disponible || section.fermee ? null : (
-                        <VoileBientot place="droite" />
+                        <VoileBientot place="droite" className="rounded-xl" />
                       )}
                     </li>
                   ))}
