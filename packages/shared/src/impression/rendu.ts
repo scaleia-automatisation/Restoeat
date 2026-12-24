@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { libelleRemise } from "../schemas/promo";
+import { detailRemise } from "../schemas/fidelite";
 import { estDevise, formaterMontant, type Devise } from "../argent";
 import { numeroCommande } from "../numero-commande";
 import { lignesEtiquette, type ContenuEtiquette } from "./etiquettes";
@@ -206,6 +206,9 @@ export interface ContenuBon {
   remise?: number | null;
   code_promo?: string | null;
   code_promo_pourcentage?: number | null;
+  /** Part de la remise due aux points de fidélité (R16.7). */
+  remise_points?: number | null;
+  points_utilises?: number | null;
   carte_fidelite?: string | null;
   /** Livraison (B19) : adresse, indications, téléphone du client, frais (bon client). */
   livraison?: {
@@ -253,7 +256,10 @@ export interface ContenuTicketCaisse {
     remise?: number;
     code_promo?: string | null;
     code_promo_pourcentage?: number | null;
+    remise_points?: number | null;
+    points_utilises?: number | null;
     carte_fidelite?: string | null;
+    points?: { solde: number; gagnes: number } | null;
     a_payer?: number;
     tva?: { taux_pdm: number; base_ttc: number; tva: number }[];
     paiements?: { moyen: string; montant: number; recu?: number | null; rendu?: number | null }[];
@@ -345,6 +351,26 @@ function enTeteDuplicata(duplicata: boolean): Bloc[] {
     : [];
 }
 
+/** Remise et points de fidélité, un montant par ligne. */
+function lignesRemise(
+  c: Pick<
+    ContenuBon,
+    "remise" | "code_promo" | "code_promo_pourcentage" | "remise_points" | "points_utilises"
+  >,
+  devise: Devise,
+  largeur: number,
+): Bloc[] {
+  return detailRemise({
+    remise: c.remise,
+    codePromo: c.code_promo,
+    pourcentage: c.code_promo_pourcentage,
+    remisePoints: c.remise_points,
+    pointsUtilises: c.points_utilises,
+  }).flatMap((l) =>
+    ligneDeuxColonnes(l.libelle, `-${montant(l.montant, devise)}`, largeur).map((t) => texte(t)),
+  );
+}
+
 function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   const blocs: Bloc[] = [...enTeteDuplicata(duplicata)];
   const devise = deviseOuDefaut(c.devise);
@@ -412,12 +438,7 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
         blocs.push(texte(t));
       }
     }
-    if (c.remise) {
-      const libelle = libelleRemise(c.code_promo, c.code_promo_pourcentage);
-      for (const t of ligneDeuxColonnes(libelle, `-${montant(c.remise, devise)}`, largeur)) {
-        blocs.push(texte(t));
-      }
-    }
+    blocs.push(...lignesRemise(c, devise, largeur));
     for (const t of ligneDeuxColonnes("TOTAL", montant(c.total, devise), largeur)) {
       blocs.push(texte(t, { gras: true }));
     }
@@ -484,12 +505,7 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
   if (t.remise) {
     for (const x of ligneDeuxColonnes("Sous-total", montant(t.total ?? 0, devise), largeur))
       blocs.push(texte(x));
-    for (const x of ligneDeuxColonnes(
-      libelleRemise(t.code_promo, t.code_promo_pourcentage),
-      `-${montant(t.remise, devise)}`,
-      largeur,
-    ))
-      blocs.push(texte(x));
+    blocs.push(...lignesRemise(t, devise, largeur));
   }
   for (const x of ligneDeuxColonnes(
     "TOTAL TTC",
@@ -512,6 +528,10 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
         blocs.push(texte(x));
   }
   if (t.carte_fidelite) blocs.push(texte(`Carte de fidélité : ${t.carte_fidelite}`));
+  if (t.points) {
+    const gagnes = t.points.gagnes > 0 ? ` (+${t.points.gagnes})` : "";
+    blocs.push(texte(`Points de fidélité : ${t.points.solde}${gagnes}`));
+  }
   blocs.push({ type: "avance", lignes: 1 });
   blocs.push(texte("Merci de votre visite !", { alignement: "centre" }));
   return blocs;

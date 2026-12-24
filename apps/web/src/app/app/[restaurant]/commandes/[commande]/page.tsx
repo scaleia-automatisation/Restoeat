@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formaterMontant, libelleRemise } from "@restoeat/shared";
+import { detailRemise, formaterMontant } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { annulerCommande, changerStatutCommande } from "@/modules/commandes/actions";
@@ -128,6 +128,15 @@ export default async function PageCommande({
               {commande.client.telephone ? ` · ${commande.client.telephone}` : ""}
             </dd>
           </div>
+          {commande.points ? (
+            <div>
+              <dt className="text-texte-doux">Points de fidélité du client</dt>
+              <dd className="font-medium">
+                {commande.points.solde} points
+                {commande.points.gagnes > 0 ? ` (+${commande.points.gagnes} ici)` : ""}
+              </dd>
+            </div>
+          ) : null}
           {commande.carteFidelite ? (
             <div>
               <dt className="text-texte-doux">Carte de fidélité</dt>
@@ -198,10 +207,14 @@ export default async function PageCommande({
                 <dt>Sous-total</dt>
                 <dd>{formaterMontant(commande.total, devise)}</dd>
               </div>
-              <div className="flex justify-between">
-                <dt>{libelleRemise(commande.codePromo, commande.codePromoPourcentage)}</dt>
-                <dd>− {formaterMontant(commande.remise, devise)}</dd>
-              </div>
+              {detailRemise({ ...commande, pourcentage: commande.codePromoPourcentage }).map(
+                (ligne) => (
+                  <div key={ligne.libelle} className="flex justify-between">
+                    <dt>{ligne.libelle}</dt>
+                    <dd>− {formaterMontant(ligne.montant, devise)}</dd>
+                  </div>
+                ),
+              )}
             </>
           ) : null}
           <div className="flex justify-between text-base font-bold">

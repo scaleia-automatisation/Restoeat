@@ -476,6 +476,7 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 **codes_promo** (R9.19) : `restaurant_id`, `code` (4 chiffres, unique par restaurant), `pourcentage`, `debut_le`, `fin_le`, `actif`. Lecture et écriture réservées à la permission `parametres.modifier`. `verifier_code_promo(restaurant, code)` rend le pourcentage ou la raison du refus ; `essais_codes_promo` compte les codes erronés saisis en ligne.
 
 **commandes** (codes promo et fidélité) : `code_promo_id`, `code_promo` et `code_promo_pourcentage` (copies), `carte_fidelite`. La réduction est dans `remise` ; `total` reste le montant avant remise.
+**Points de fidélité** (R16.7) : `mouvements_fidelite` (`client_id`, `commande_id`, `type` gain ou utilisation, `points`) ; le solde d'un client est la somme de ses mouvements. `parametres_restaurants.fidelite_depuis` (null : désactivée), `clients.carte_fidelite` (unique par restaurant), `commandes.points_utilises` et `remise_points` (part de `remise`). Le trigger `commandes_points_fidelite` accorde les points à l'état de la commande. `chercher_clients` (caisse), `mes_points_fidelite` (client connecté) et `points_commande` (fiche) rendent les points. Les montants par devise sont dans `prive.montant_fidelite` et `MONTANTS_FIDELITE` (packages/shared).
 
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 

@@ -50,7 +50,7 @@ export default async function PageFicheClient({
         </Alerte>
       ) : null}
 
-      <dl className="grid gap-3 sm:grid-cols-3" aria-label="Totaux du client">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Totaux du client">
         <Carte>
           <dt className="text-sm text-texte-doux">Commandes</dt>
           <dd className="text-2xl font-bold">{client.totaux.commandes}</dd>
@@ -58,6 +58,10 @@ export default async function PageFicheClient({
         <Carte>
           <dt className="text-sm text-texte-doux">Total dépensé</dt>
           <dd className="text-2xl font-bold">{montant(client.totaux.total)}</dd>
+        </Carte>
+        <Carte>
+          <dt className="text-sm text-texte-doux">Points de fidélité</dt>
+          <dd className="text-2xl font-bold">{client.points}</dd>
         </Carte>
         <Carte>
           <dt className="text-sm text-texte-doux">Dernière commande</dt>
@@ -72,6 +76,7 @@ export default async function PageFicheClient({
           <TitreCarte>Coordonnées et préférences</TitreCarte>
           <DescriptionCarte>
             Téléphone : {client.telephone ?? "—"}
+            {client.carte_fidelite ? ` · Carte de fidélité : ${client.carte_fidelite}` : ""}
             {client.compte_connecte ? " · compte Eatresto" : ""}
           </DescriptionCarte>
           <div className="mt-4">
@@ -82,7 +87,13 @@ export default async function PageFicheClient({
               champs={[
                 { type: "texte", name: "prenom", libelle: "Prénom", defaut: client.prenom ?? "" },
                 { type: "texte", name: "nom", libelle: "Nom", defaut: client.nom ?? "" },
-                { type: "texte", name: "email", libelle: "E-mail", defaut: client.email ?? "" },
+                {
+                  type: "texte",
+                  name: "email",
+                  libelle: "E-mail",
+                  aide: "Avec l'e-mail de son compte, le client utilise aussi ses points en ligne.",
+                  defaut: client.email ?? "",
+                },
                 {
                   type: "texte",
                   name: "preferences",

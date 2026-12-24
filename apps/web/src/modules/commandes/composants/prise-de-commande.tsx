@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { ShoppingBag } from "lucide-react";
-import { formaterMontant, libelleRemise, type Devise } from "@restoeat/shared";
+import {
+  formaterMontant,
+  libelleRemise,
+  MONTANTS_FIDELITE,
+  POINTS_REDUCTION,
+  type Devise,
+} from "@restoeat/shared";
 import {
   Alerte,
   BIENTOT,
@@ -17,6 +23,12 @@ import { cn } from "@/lib/cn";
 import { decalerJour, formaterHeure, jourLocal, libelleJour, quartsDuJour } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
+import {
+  ClientCaisse,
+  useClientCaisse,
+  type ChercherClients,
+} from "@/modules/fidelite/composants/client-caisse";
+import { pointsUtilisables } from "@/modules/fidelite/composants/reduction-points";
 import {
   ChampCodePromo,
   useCodePromo,
@@ -70,6 +82,8 @@ export function PriseDeCommande({
   peutEncaisser,
   moyens,
   caisseAOuvrir,
+  fidelite,
+  chercherClients,
   valider,
   verifierPromo,
   encaisser,
@@ -92,6 +106,9 @@ export function PriseDeCommande({
   moyens: MoyenCaisse[];
   /** L'employé doit d'abord ouvrir sa caisse (R9.13). */
   caisseAOuvrir: boolean;
+  /** Points de fidélité activés (R16.7). */
+  fidelite: boolean;
+  chercherClients: ChercherClients;
   valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
   verifierPromo: VerifierCodePromo;
   encaisser: (
@@ -116,6 +133,14 @@ export function PriseDeCommande({
   const [instructions, setInstructions] = useState("");
   const [carteFidelite, setCarteFidelite] = useState("");
   const promo = useCodePromo(verifierPromo);
+  const fidele = useClientCaisse(chercherClients, client.telephone, carteFidelite, (trouve) => {
+    setClient((actuel) => ({
+      prenom: trouve.prenom || actuel.prenom,
+      nom: trouve.nom || actuel.nom,
+      telephone: trouve.telephone || actuel.telephone,
+    }));
+    setCarteFidelite(trouve.carte);
+  });
   const [programmee, setProgrammee] = useState("");
   const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
   const [adresseManquante, setAdresseManquante] = useState(false);
@@ -137,7 +162,13 @@ export function PriseDeCommande({
     categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
   );
   const sousTotal = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
-  const reduction = promo.reduction(sousTotal);
+  const reductionCode = promo.reduction(sousTotal);
+  const avecPoints =
+    fidelite &&
+    fidele.utiliser &&
+    pointsUtilisables(fidele.client?.points ?? null, sousTotal - reductionCode, devise);
+  const reductionPoints = avecPoints ? MONTANTS_FIDELITE[devise] : 0;
+  const reduction = reductionCode + reductionPoints;
   const total = sousTotal - reduction;
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
@@ -242,6 +273,7 @@ export function PriseDeCommande({
       instructions,
       codePromo: promo.code,
       carteFidelite,
+      utiliserPoints: avecPoints,
       livraison: mode === "livraison" ? livraison : null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
@@ -271,6 +303,7 @@ export function PriseDeCommande({
           setClient({ prenom: "", nom: "", telephone: "" });
           setInstructions("");
           setCarteFidelite("");
+          fidele.vider();
           promo.vider();
           setLivraison({ adresse: "", indications: "" });
           setHeure("");
@@ -290,6 +323,20 @@ export function PriseDeCommande({
     });
   }
 
+  const blocClient = (
+    <ClientCaisse
+      etat={fidele}
+      fidelite={fidelite}
+      devise={devise}
+      avantPoints={sousTotal - reductionCode}
+      aPayer={total}
+      onRetirer={() => {
+        fidele.vider();
+        setClient({ prenom: "", nom: "", telephone: "" });
+        setCarteFidelite("");
+      }}
+    />
+  );
   const champsClient = (
     <>
       <div className="grid grid-cols-2 gap-3">
@@ -554,6 +601,7 @@ export function PriseDeCommande({
                 />
               ) : null}
 
+              {mode ? blocClient : null}
               {surPlace ? (
                 <details className="rounded-xl border border-bordure p-3">
                   <summary className="cursor-pointer text-sm font-medium">
@@ -641,10 +689,22 @@ export function PriseDeCommande({
                   <span>Sous-total</span>
                   <span>{formaterMontant(sousTotal, devise)}</span>
                 </p>
-                <p className="flex justify-between font-semibold text-succes">
-                  <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
-                  <span data-testid="reduction-panier">− {formaterMontant(reduction, devise)}</span>
-                </p>
+                {reductionCode > 0 ? (
+                  <p className="flex justify-between font-semibold text-succes">
+                    <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+                    <span data-testid="reduction-panier">
+                      − {formaterMontant(reductionCode, devise)}
+                    </span>
+                  </p>
+                ) : null}
+                {reductionPoints > 0 ? (
+                  <p className="flex justify-between font-semibold text-succes">
+                    <span>{POINTS_REDUCTION} points de fidélité</span>
+                    <span data-testid="reduction-points">
+                      − {formaterMontant(reductionPoints, devise)}
+                    </span>
+                  </p>
+                ) : null}
               </div>
             ) : null}
             <div className="flex items-center justify-between text-lg font-bold">

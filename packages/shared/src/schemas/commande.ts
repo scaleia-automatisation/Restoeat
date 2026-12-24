@@ -35,6 +35,8 @@ export const schemaNouvelleCommande = z
     instructions: texteFacultatif(500),
     codePromo: champCodePromo,
     carteFidelite: champCarteFidelite,
+    /** Dépense 100 points de fidélité du client (R16.7). */
+    utiliserPoints: z.boolean().optional().default(false),
     /** Livraison seulement (R8.11). */
     livraison: z
       .object({
@@ -127,6 +129,8 @@ export const schemaCommandeEnLigne = z
     instructions: texteFacultatif(500),
     codePromo: champCodePromo,
     carteFidelite: champCarteFidelite,
+    /** Dépense 100 points de fidélité du client (R16.7). */
+    utiliserPoints: z.boolean().optional().default(false),
     /** Livraison seulement : adresse, indications et position facultative (R17.15). */
     livraison: z
       .object({

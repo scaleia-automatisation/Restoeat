@@ -40,6 +40,8 @@ export interface FicheClient {
   cree_le: string;
   anonymise_le: string | null;
   compte_connecte: boolean;
+  carte_fidelite: string | null;
+  points: number;
   totaux: { commandes: number; total: number; premiere: string | null; derniere: string | null };
   commandes: {
     id: string;

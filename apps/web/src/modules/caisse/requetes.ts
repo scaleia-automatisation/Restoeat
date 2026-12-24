@@ -191,6 +191,10 @@ export interface ContenuTicket {
   code_promo?: string | null;
   code_promo_pourcentage?: number | null;
   carte_fidelite?: string | null;
+  /** Absents des tickets émis avant les points de fidélité. */
+  remise_points?: number;
+  points_utilises?: number;
+  points?: { solde: number; gagnes: number } | null;
   a_payer: number;
   tva: { taux_pdm: number; base_ttc: number; tva: number }[];
   paiements: { moyen: string; montant: number; recu: number | null; rendu: number | null }[];
