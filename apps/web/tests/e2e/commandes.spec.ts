@@ -96,8 +96,9 @@ test.describe("prise de commande", () => {
       /\/commandes\/[0-9a-f-]{36}#encaissement$/,
     );
 
-    // 4. Fiche complète et statuts.
-    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    // 4. « Encaisser » mène au paiement ; la fiche montre aussi le détail et les statuts.
+    await panier.getByRole("link", { name: "Encaisser la commande" }).click();
+    await expect(page.getByRole("form", { name: "Nouvel encaissement" })).toBeInViewport();
     await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
     await expect(page.getByText("Sur place · Table T1")).toBeVisible();
     await expect(page.getByText("Moussa")).toBeVisible();
