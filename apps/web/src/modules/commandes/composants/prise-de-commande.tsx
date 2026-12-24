@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { ShoppingBag } from "lucide-react";
-import { formaterMontant, type Devise } from "@restoeat/shared";
+import { formaterMontant, libelleRemise, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { decalerJour, formaterHeure, jourLocal, libelleJour, quartsDuJour } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
+import {
+  ChampCodePromo,
+  useCodePromo,
+  type VerifierCodePromo,
+} from "@/modules/promos/composants/champ-code-promo";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
@@ -35,6 +40,8 @@ type Envoi =
       numero: number;
       /** Encaissée depuis le panier ; `null` : validée, à encaisser plus tard. */
       paiement: { rendu: number; nonPayee: string | null } | null;
+      /** Code promo de 100 % : rien à encaisser. */
+      offerte: boolean;
     };
 
 /** Écran de caisse : carte par catégorie, panier, mode, table, client, validation (R8). */
@@ -54,6 +61,7 @@ export function PriseDeCommande({
   moyens,
   caisseAOuvrir,
   valider,
+  verifierPromo,
   encaisser,
 }: {
   slug: string;
@@ -75,6 +83,7 @@ export function PriseDeCommande({
   /** L'employé doit d'abord ouvrir sa caisse (R9.13). */
   caisseAOuvrir: boolean;
   valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
+  verifierPromo: VerifierCodePromo;
   encaisser: (
     commande: NouvelleCommande,
     paiement: { moyenId: string; recu: number },
@@ -94,6 +103,8 @@ export function PriseDeCommande({
   const [chevaletId, setChevaletId] = useState("");
   const [client, setClient] = useState({ prenom: "", nom: "", telephone: "" });
   const [instructions, setInstructions] = useState("");
+  const [carteFidelite, setCarteFidelite] = useState("");
+  const promo = useCodePromo(verifierPromo);
   const [programmee, setProgrammee] = useState("");
   const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
   const [adresseManquante, setAdresseManquante] = useState(false);
@@ -114,7 +125,9 @@ export function PriseDeCommande({
   const visibles = produits.filter((produit) =>
     categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
   );
-  const total = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
+  const sousTotal = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
+  const reduction = promo.reduction(sousTotal);
+  const total = sousTotal - reduction;
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
   const surPlace = mode === "sur_place";
@@ -207,7 +220,7 @@ export function PriseDeCommande({
 
   /** Sans paiement : la commande est validée et s'encaisse plus tard. */
   function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
-    if (!mode || panier.length === 0 || !adresseComplete()) return;
+    if (!mode || panier.length === 0 || !adresseComplete() || !promo.pret()) return;
     const commande: NouvelleCommande = {
       cle,
       mode,
@@ -216,6 +229,8 @@ export function PriseDeCommande({
       ...momentDemande(),
       client,
       instructions,
+      codePromo: promo.code,
+      carteFidelite,
       livraison: mode === "livraison" ? livraison : null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
@@ -236,6 +251,7 @@ export function PriseDeCommande({
             id: resultat.id,
             numero: resultat.numero,
             paiement: paiement ? { rendu: resultat.rendu, nonPayee: resultat.nonPayee } : null,
+            offerte: total === 0 && reduction > 0,
           });
           setPaiementOuvert(false);
           setPanier([]);
@@ -243,6 +259,8 @@ export function PriseDeCommande({
           setChevaletId("");
           setClient({ prenom: "", nom: "", telephone: "" });
           setInstructions("");
+          setCarteFidelite("");
+          promo.vider();
           setLivraison({ adresse: "", indications: "" });
           setHeure("");
           setJour("");
@@ -290,13 +308,23 @@ export function PriseDeCommande({
     </>
   );
   const champInstructions = (
-    <Champ
-      libelle="Instructions pour la commande"
-      value={instructions}
-      maxLength={500}
-      autoComplete="off"
-      onChange={(evenement) => setInstructions(evenement.target.value)}
-    />
+    <>
+      <Champ
+        libelle="Instructions pour la commande"
+        value={instructions}
+        maxLength={500}
+        autoComplete="off"
+        onChange={(evenement) => setInstructions(evenement.target.value)}
+      />
+      <Champ
+        libelle="Carte de fidélité"
+        value={carteFidelite}
+        maxLength={30}
+        autoComplete="off"
+        placeholder="Code de la carte"
+        onChange={(evenement) => setCarteFidelite(evenement.target.value)}
+      />
+    </>
   );
   const aujourdhui = creneaux.jours[0] ?? "";
   const quoi = mode === "livraison" ? "livraison" : "retrait";
@@ -406,7 +434,12 @@ export function PriseDeCommande({
           <>
             <Alerte ton="succes">
               Commande n° {envoi.numero}{" "}
-              {envoi.paiement && !envoi.paiement.nonPayee ? "validée et payée" : "enregistrée"}.{" "}
+              {envoi.offerte
+                ? "enregistrée, rien à payer"
+                : envoi.paiement && !envoi.paiement.nonPayee
+                  ? "validée et payée"
+                  : "enregistrée"}
+              .{" "}
               <Link href={`/app/${slug}/commandes/${envoi.id}`} className="font-semibold underline">
                 Voir la commande
               </Link>
@@ -420,7 +453,7 @@ export function PriseDeCommande({
                 <span>{formaterMontant(envoi.paiement.rendu, devise)}</span>
               </p>
             ) : null}
-            {peutEncaisser && (!envoi.paiement || envoi.paiement.nonPayee) ? (
+            {peutEncaisser && !envoi.offerte && (!envoi.paiement || envoi.paiement.nonPayee) ? (
               <Link
                 href={`/app/${slug}/commandes/${envoi.id}#encaissement`}
                 className="inline-flex h-14 items-center justify-center rounded-xl bg-marque px-6 text-lg font-medium text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
@@ -611,7 +644,22 @@ export function PriseDeCommande({
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between border-t border-bordure pt-3 text-lg font-bold">
+            <div className="border-t border-bordure pt-3">
+              <ChampCodePromo promo={promo} />
+            </div>
+            {reduction > 0 ? (
+              <div className="flex flex-col gap-1 text-sm">
+                <p className="flex justify-between">
+                  <span>Sous-total</span>
+                  <span>{formaterMontant(sousTotal, devise)}</span>
+                </p>
+                <p className="flex justify-between font-semibold text-succes">
+                  <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+                  <span data-testid="reduction-panier">− {formaterMontant(reduction, devise)}</span>
+                </p>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between text-lg font-bold">
               <span>Total</span>
               <span data-testid="total-panier">{formaterMontant(total, devise)}</span>
             </div>
@@ -629,7 +677,7 @@ export function PriseDeCommande({
               {encaissable ? (
                 <Bouton
                   onClick={() => {
-                    if (!adresseComplete()) return;
+                    if (!adresseComplete() || !promo.pret()) return;
                     setEnvoi({ etat: "pret" });
                     setPaiementOuvert(true);
                   }}

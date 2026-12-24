@@ -410,6 +410,9 @@ export interface SuiviCommande {
   motif_annulation: string | null;
   total: number;
   remise: number;
+  code_promo: string | null;
+  code_promo_pourcentage: number | null;
+  carte_fidelite: string | null;
   montant_paye: number;
   instructions: string | null;
   adresse_livraison: string | null;

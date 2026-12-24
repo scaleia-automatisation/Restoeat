@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { formaterMontant, type CommandeEnLigne, type Devise } from "@restoeat/shared";
+import {
+  formaterMontant,
+  libelleRemise,
+  type CommandeEnLigne,
+  type Devise,
+} from "@restoeat/shared";
 import { Alerte, Bouton, Carte, Champ, Selection, TitreCarte } from "@/components/ui";
 import {
   ecrirePanier,
@@ -12,6 +17,11 @@ import {
   type LignePanier,
 } from "@/modules/marketplace/panier";
 import { VignettePlat } from "@/modules/marketplace/composants/vignette-plat";
+import {
+  ChampCodePromo,
+  useCodePromo,
+  type VerifierCodePromo,
+} from "@/modules/promos/composants/champ-code-promo";
 
 export type ResultatCommandeEnLigne = { ok: true; code: string } | { ok: false; message: string };
 
@@ -36,6 +46,7 @@ export function PanierEnLigne({
   images = {},
   passer,
   client = null,
+  verifierPromo,
 }: {
   slug: string;
   devise: Devise;
@@ -47,6 +58,7 @@ export function PanierEnLigne({
   passer: (saisie: CommandeEnLigne) => Promise<ResultatCommandeEnLigne>;
   /** Client connecté : coordonnées préremplies, commande rangée dans « Mes commandes ». */
   client?: { prenom: string; nom: string; telephone: string; email: string } | null;
+  verifierPromo: VerifierCodePromo;
 }) {
   const router = useRouter();
   const lignes = usePanier(slug);
@@ -58,6 +70,7 @@ export function PanierEnLigne({
   const reglage = modes.find((m) => m.mode === modeChoisi) ?? modes[0];
   const [enCours, demarrer] = useTransition();
   const cle = useRef<string | null>(null);
+  const promo = useCodePromo(verifierPromo);
   const montant = (valeur: number) => formaterMontant(valeur, devise);
 
   function changerQuantite(ligne: LignePanier, quantite: number) {
@@ -74,6 +87,10 @@ export function PanierEnLigne({
 
   function valider(formData: FormData) {
     setErreur(null);
+    if (!promo.pret()) {
+      setErreur("Vérifiez le code promo, ou effacez-le.");
+      return;
+    }
     cle.current ??= crypto.randomUUID();
     const creneau = String(formData.get("creneau") ?? "");
     const saisie: CommandeEnLigne = {
@@ -96,6 +113,8 @@ export function PanierEnLigne({
         email: String(formData.get("email") ?? ""),
       },
       instructions: String(formData.get("instructions") ?? ""),
+      codePromo: promo.code,
+      carteFidelite: String(formData.get("carteFidelite") ?? ""),
       lignes: lignes.map((ligne) => ({
         produitId: ligne.produitId,
         varianteId: ligne.varianteId,
@@ -159,6 +178,8 @@ export function PanierEnLigne({
     : [];
   const sousTotal = totalPanier(lignes);
   const frais = modeChoisi === "livraison" ? (reglage?.frais ?? 0) : 0;
+  const reduction = promo.reduction(sousTotal);
+  const aPayer = sousTotal - reduction + frais;
   const sousMinimum = modeChoisi === "livraison" && sousTotal < (reglage?.minimum ?? 0);
 
   return (
@@ -212,6 +233,21 @@ export function PanierEnLigne({
         >
           + Ajouter un autre produit
         </Link>
+        <div className="mt-3 max-w-sm">
+          <ChampCodePromo promo={promo} onChange={() => (cle.current = null)} />
+        </div>
+        {reduction > 0 ? (
+          <>
+            <p className="mt-3 flex justify-between text-sm">
+              <span>Sous-total</span>
+              <span>{montant(sousTotal)}</span>
+            </p>
+            <p className="mt-1 flex justify-between text-sm font-semibold text-succes">
+              <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+              <span data-testid="reduction-panier">− {montant(reduction)}</span>
+            </p>
+          </>
+        ) : null}
         {frais > 0 ? (
           <p className="mt-3 flex justify-between text-sm">
             <span>Frais de livraison</span>
@@ -220,7 +256,7 @@ export function PanierEnLigne({
         ) : null}
         <p className="mt-3 flex justify-between text-lg font-bold">
           <span>Total</span>
-          <span data-testid="total-panier">{montant(sousTotal + frais)}</span>
+          <span data-testid="total-panier">{montant(aPayer)}</span>
         </p>
         <p className="mt-1 text-sm text-texte-doux">
           {modeChoisi === "livraison"
@@ -387,9 +423,16 @@ export function PanierEnLigne({
               aide="Pour recevoir la confirmation et le lien de suivi."
             />
             <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />
+            <Champ
+              libelle="Carte de fidélité (facultatif)"
+              name="carteFidelite"
+              autoComplete="off"
+              maxLength={30}
+              aide="Le code inscrit sur votre carte."
+            />
             {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
             <Bouton type="submit" taille="grande" enCours={enCours} disabled={sousMinimum}>
-              Valider la commande · {montant(sousTotal + frais)}
+              Valider la commande · {montant(aPayer)}
             </Bouton>
           </form>
         )}

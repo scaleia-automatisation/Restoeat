@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Phone } from "lucide-react";
-import { formaterMontant } from "@restoeat/shared";
+import { formaterMontant, libelleRemise } from "@restoeat/shared";
 import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import {
@@ -121,7 +121,7 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         ) : null}
         {suivi.remise > 0 ? (
           <p className="mt-2 flex justify-between text-sm">
-            <span>Remise</span>
+            <span>{libelleRemise(suivi.code_promo, suivi.code_promo_pourcentage)}</span>
             <span>− {montant(suivi.remise)}</span>
           </p>
         ) : null}
@@ -129,6 +129,9 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
           <span>Total</span>
           <span>{montant(suivi.total - suivi.remise)}</span>
         </p>
+        {suivi.carte_fidelite ? (
+          <p className="mt-1 text-sm">Carte de fidélité : {suivi.carte_fidelite}</p>
+        ) : null}
         <p className="mt-1 text-sm text-texte-doux">
           {LIBELLES_PAIEMENTS[suivi.statut_paiement as StatutPaiement]}
           {reste > 0 && statut !== "annulee"

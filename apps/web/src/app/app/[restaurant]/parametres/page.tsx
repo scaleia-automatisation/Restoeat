@@ -17,6 +17,7 @@ import {
   supprimerMoyenPaiement,
 } from "@/modules/salle/actions";
 import { modesCommande, moyensPaiement } from "@/modules/salle/requetes";
+import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -173,6 +174,8 @@ export default async function PageParametres({
           />
         </div>
       </Carte>
+
+      <SectionCodesPromo restaurantId={restaurant.id} fuseau={restaurant.fuseauHoraire} />
 
       <Carte>
         <TitreCarte>Modes de commande</TitreCarte>

@@ -13,6 +13,7 @@ export * from "./schemas/horaires";
 export * from "./schemas/salle";
 export * from "./schemas/commande";
 export * from "./schemas/caisse";
+export * from "./schemas/promo";
 export * from "./schemas/preparation";
 export * from "./impression/rendu";
 export * from "./impression/escpos";

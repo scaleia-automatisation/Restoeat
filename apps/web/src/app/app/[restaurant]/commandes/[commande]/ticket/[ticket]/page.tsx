@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formaterMontant, formaterTaux } from "@restoeat/shared";
+import { formaterMontant, formaterTaux, libelleRemise } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
 import { BoutonImprimer } from "@/modules/caisse/composants/bouton-imprimer";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -119,7 +119,7 @@ export default async function PageTicket({
                 <span>{montant(contenu.total)}</span>
               </p>
               <p className="flex justify-between">
-                <span>Remise</span>
+                <span>{libelleRemise(contenu.code_promo, contenu.code_promo_pourcentage)}</span>
                 <span>− {montant(contenu.remise)}</span>
               </p>
             </>
@@ -154,6 +154,9 @@ export default async function PageTicket({
                 </p>
               ))}
           </div>
+        ) : null}
+        {contenu.carte_fidelite ? (
+          <p className="mt-2">Carte de fidélité : {contenu.carte_fidelite}</p>
         ) : null}
         <p className="mt-3 text-center text-xs">
           Encaissements déclarés par le restaurant. Merci de votre visite !
