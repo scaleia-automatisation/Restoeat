@@ -151,7 +151,26 @@ test.describe("écran cuisine", () => {
     await page.getByRole("button", { name: "Commandes précédentes (8)" }).click();
     await expect(cartes).toHaveCount(8);
 
-    // 5. La croix demande confirmation ; la commande suivante prend la place libre.
+    // 5. Agrandir une commande, valider un produit, puis refermer : l'écran revient comme avant.
+    await page.getByRole("button", { name: "Commandes suivantes (2)" }).click();
+    await page.getByRole("button", { name: "Agrandir la commande 9", exact: true }).click();
+    const grande = page
+      .getByRole("list", { name: "Commande agrandie" })
+      .getByRole("listitem", { name: "Commande 9", exact: true });
+    await expect(grande).toBeVisible();
+    await expect(liste).toHaveCount(0);
+    await expect(page.getByText("9 autres commandes en attente")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Supprimer la commande/ })).toHaveCount(0);
+    await grande.getByRole("button", { name: "Jus de bissap prêt (commande 9)" }).click();
+    await page.getByRole("button", { name: "Confirmer", exact: true }).click();
+    await expect(grande.getByText("Prêt", { exact: true })).toBeVisible();
+    await page.screenshot({ path: infos.outputPath("agrandie.png"), fullPage: true });
+    await grande.getByRole("button", { name: "Refermer la commande 9" }).click();
+    await expect(grande).toHaveCount(0);
+    await expect(cartes).toHaveCount(2);
+    await page.getByRole("button", { name: "Commandes précédentes (8)" }).click();
+
+    // 6. La croix demande confirmation ; la commande suivante prend la place libre.
     await page.getByRole("button", { name: "Supprimer la commande 1", exact: true }).click();
     const fenetre = page.getByRole("dialog", { name: "Supprimer la commande n° 1 ?" });
     await expect(fenetre).toContainText("Le client a déjà payé");
