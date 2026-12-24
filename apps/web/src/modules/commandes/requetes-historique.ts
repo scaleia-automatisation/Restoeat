@@ -8,6 +8,10 @@ export interface HistoriquePeriode {
   commandes: number;
   annulees: number;
   chiffre_affaires: number | null;
+  /** Détail du chiffre d'affaires : payé + non payé + remboursé. */
+  paye: number | null;
+  non_paye: number | null;
+  rembourse: number | null;
   panier_moyen: number | null;
   /** Tranche de 2 heures la plus chargée : heure de début et nombre de commandes. */
   tranche: { heure: number; commandes: number } | null;

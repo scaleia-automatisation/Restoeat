@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -37,10 +37,21 @@ from (values
   (1, '2026-03-09', 'recuperee', 5000, 0, '2026-03-09 18:15+00', false)
 ) v(n, jour, statut, total, remise, cree, essai);
 
+-- Payée 2 000 ; payée 3 000 puis remboursée ; acompte de 1 500 sur 4 000 ; 1 000 non payée.
+update public.commandes set montant_paye = 2000, statut_paiement = 'payee'
+  where cle_idempotence = 'histo-2026-03-02-1';
+update public.commandes set montant_paye = 3000, montant_rembourse = 3000, statut_paiement = 'remboursee'
+  where cle_idempotence = 'histo-2026-03-02-2';
+update public.commandes set montant_paye = 1500, statut_paiement = 'partiellement_payee'
+  where cle_idempotence = 'histo-2026-03-03-1';
+
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 create temporary table r as select public.historique_periode((select valeur from ids), '2026-03-02', '2026-03-03') j;
 select is((select j ->> 'chiffre_affaires' from r), '10000', 'Total moins remises, sans annulée, test ni autre jour');
+select is((select j ->> 'paye' from r), '3500', 'Payé : paiements complets et acomptes');
+select is((select j ->> 'non_paye' from r), '3500', 'Non payé : ce qui reste dû');
+select is((select j ->> 'rembourse' from r), '3000', 'Une commande remboursée n''est pas « non payée »');
 select is((select j ->> 'commandes' from r), '4', 'Nombre de commandes');
 select is((select j ->> 'annulees' from r), '1', 'Annulées à part');
 select is((select j ->> 'panier_moyen' from r), '2500', 'Panier moyen');
