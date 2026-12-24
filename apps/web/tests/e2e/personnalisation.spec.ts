@@ -419,16 +419,22 @@ test.describe("personnalisation des produits", () => {
     await borne.getByLabel("Sauce algérienne").check();
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(recapitulatif).toContainText("2 × Poulet");
-    await borne.getByRole("button", { name: /^Ajouter au panier/ }).click();
+    await borne.getByRole("button", { name: /^Ajouter à ma commande/ }).click();
     await expect(client.getByText("Burger maison ajouté à votre commande.")).toBeVisible();
     await expect(client.getByTestId("total-borne")).toHaveText(/4\s350,00\sFCFA/);
+    // Le panier reste visible sur la carte : on peut continuer ou valider directement.
+    await expect(client.getByRole("link", { name: "Valider la commande" })).toBeVisible();
+    await client.getByRole("button", { name: "Ma commande" }).click();
+    await client.getByRole("button", { name: "Ajouter un produit" }).click();
+    await expect(client.getByRole("navigation", { name: "Rubriques" })).toBeVisible();
     await client.getByRole("button", { name: "Ma commande" }).click();
     const commande = client.getByRole("region", { name: "Ma commande" });
     await expect(commande).toContainText("Pain rouge, 2 × Poulet, Sauce algérienne");
     await commande.getByRole("button", { name: "Retirer un Bissap" }).click();
     await expect(client.getByTestId("total-borne")).toHaveText(/3\s850,00\sFCFA/);
-    await client.getByRole("link", { name: "Valider" }).click();
+    await client.getByRole("link", { name: "Valider la commande" }).click();
     await expect(client.getByRole("list", { name: "Panier" })).toContainText("2 × Poulet");
+    await expect(client.getByRole("link", { name: "+ Ajouter un autre produit" })).toBeVisible();
     await expect(client.getByTestId("total-panier")).toHaveText(/3\s850\sFCFA/);
     await client.context().close();
 

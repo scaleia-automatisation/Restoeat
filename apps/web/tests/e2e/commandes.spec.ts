@@ -62,6 +62,9 @@ test.describe("prise de commande", () => {
 
     // 1. Produit simple ajouté deux fois : une ligne, quantité 2.
     const panier = page.getByRole("region", { name: "Panier" });
+    // Panier vide : rien à valider. Le total et « Valider » apparaissent au premier ajout.
+    await expect(panier.getByText("Le panier est vide.")).toBeVisible();
+    await expect(panier.getByRole("button", { name: "Valider la commande" })).toHaveCount(0);
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
     await expect(panier.getByRole("listitem")).toHaveCount(1);
@@ -87,10 +90,15 @@ test.describe("prise de commande", () => {
     await panier.getByLabel("Prénom du client").fill("Moussa");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
-    await expect(page.getByTestId("total-panier")).toHaveText(/^0\sFCFA$/);
+    await expect(page.getByTestId("total-panier")).toHaveCount(0);
+    await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveAttribute(
+      "href",
+      /\/commandes\/[0-9a-f-]{36}#encaissement$/,
+    );
 
-    // 4. Fiche complète et statuts.
-    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    // 4. « Encaisser » mène au paiement ; la fiche montre aussi le détail et les statuts.
+    await panier.getByRole("link", { name: "Encaisser la commande" }).click();
+    await expect(page.getByRole("form", { name: "Nouvel encaissement" })).toBeInViewport();
     await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
     await expect(page.getByText("Sur place · Table T1")).toBeVisible();
     await expect(page.getByText("Moussa")).toBeVisible();
@@ -129,5 +137,25 @@ test.describe("prise de commande", () => {
     const resume = page.getByRole("definition").first();
     await expect(resume).toHaveText("1");
     await expect(page.getByText(/5\s800\sFCFA/).first()).toBeVisible();
+
+    // 7. « Encaisser la commande » depuis le panier : validée et payée d'un coup, monnaie calculée.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await panier.getByRole("button", { name: "Encaisser la commande" }).click();
+    const paiement = page.getByRole("dialog", { name: "Encaisser la commande" });
+    await paiement.getByText("Espèces", { exact: true }).click();
+    await paiement.getByLabel("Somme reçue").fill("400");
+    await expect(paiement.getByText(/Il manque 100\sFCFA/)).toBeVisible();
+    await expect(paiement.getByRole("button", { name: /^Encaisser/ })).toBeDisabled();
+    await paiement.getByLabel("Somme reçue").fill("1000");
+    await expect(paiement.getByTestId("monnaie-a-rendre")).toHaveText(/500\sFCFA/);
+    await paiement.getByRole("button", { name: /^Encaisser/ }).click();
+    await expect(paiement).toHaveCount(0);
+    await expect(panier.getByText("Commande n° 3 validée et payée.")).toBeVisible();
+    await expect(panier.getByText(/500\sFCFA/)).toBeVisible();
+    await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveCount(0);
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByText("Payée", { exact: true }).first()).toBeVisible();
+    await expect(page.getByTestId("reste-a-payer")).toHaveText(/^0\sFCFA$/);
   });
 });
