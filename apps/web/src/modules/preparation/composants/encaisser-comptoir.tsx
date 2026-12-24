@@ -6,11 +6,15 @@ import { analyserMontant, formaterMontant, montantPourSaisie, type Devise } from
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { encaisser } from "@/modules/caisse/actions";
+import { ListePaiements } from "@/modules/caisse/composants/liste-paiements";
+import { lirePaiements, type PaiementCommande } from "@/modules/caisse/paiements";
 
 interface AEncaisser {
   devise: Devise;
   reste: number;
   moyens: { id: string; libelle: string; rendu_monnaie: boolean }[];
+  /** Ce qui a déjà été encaissé, quand la commande est payée en plusieurs fois. */
+  paiements: PaiementCommande[];
 }
 
 /** Lu avec les droits du compte ouvert : un appareil appairé n'y a pas accès. */
@@ -19,7 +23,7 @@ async function lireAEncaisser(
   restaurantId: string,
   commandeId: string,
 ): Promise<AEncaisser | null> {
-  const [restaurant, commande, moyens] = await Promise.all([
+  const [restaurant, commande, moyens, paiements] = await Promise.all([
     supabase.from("restaurants").select("devise").eq("id", restaurantId).maybeSingle(),
     supabase
       .from("commandes")
@@ -32,6 +36,7 @@ async function lireAEncaisser(
       .eq("restaurant_id", restaurantId)
       .eq("actif", true)
       .order("position"),
+    lirePaiements(supabase, [{ id: commandeId, statutPaiement: "partiellement_payee" }]),
   ]);
   if (!restaurant.data || !commande.data || !moyens.data) return null;
   const { total, remise, montant_paye, montant_rembourse } = commande.data;
@@ -39,30 +44,37 @@ async function lireAEncaisser(
     devise: restaurant.data.devise as Devise,
     reste: Math.max(total - remise - (montant_paye - montant_rembourse), 0),
     moyens: moyens.data,
+    paiements: paiements?.[commandeId] ?? [],
   };
 }
 
-/** Encaisser sans quitter le comptoir : moyen, somme reçue, monnaie à rendre (R11.22). */
+const nouvelleCle = () => `comptoir-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/** Encaisser sans quitter le comptoir : moyen, somme reçue, monnaie à rendre (R11.22).
+ * En plusieurs fois, la fenêtre reste ouverte avec le nouveau reste jusqu'au solde. */
 export function EncaisserComptoir({
   commande,
   restaurantId,
+  fuseau,
   supabase,
   onFermer,
   onEncaisse,
 }: {
   commande: { id: string; numero: string };
   restaurantId: string;
+  fuseau: string;
   supabase: SupabaseClient;
   onFermer: () => void;
-  onEncaisse: () => void;
+  /** Après chaque encaissement ; `soldee` quand il ne reste rien à payer. */
+  onEncaisse: (soldee: boolean) => void;
 }) {
   const [detail, setDetail] = useState<AEncaisser | null>(null);
   const [moyenId, setMoyenId] = useState<string | null>(null);
   const [saisie, setSaisie] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
-  // Une clé par ouverture : un double appui n'encaisse qu'une fois (R8.7).
-  const [cle] = useState(() => `comptoir-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  // Une clé par encaissement : un double appui n'encaisse qu'une fois (R8.7).
+  const [cle, setCle] = useState(nouvelleCle);
 
   useEffect(() => {
     let annule = false;
@@ -82,10 +94,11 @@ export function EncaisserComptoir({
 
   const moyen = detail?.moyens.find((m) => m.id === moyenId) ?? null;
   const recu = detail ? analyserMontant(saisie, detail.devise) : null;
+  const resteraAPayer = detail && recu ? Math.max(detail.reste - recu, 0) : 0;
   const aRendre = detail && moyen?.rendu_monnaie && recu ? recu - detail.reste : 0;
 
   async function valider() {
-    if (!moyen) return;
+    if (!moyen || !detail) return;
     setEnCours(true);
     setErreur(null);
     const formulaire = new FormData();
@@ -95,7 +108,19 @@ export function EncaisserComptoir({
     try {
       const resultat = await encaisser(restaurantId, commande.id, null, formulaire);
       if (resultat?.ok) {
-        onEncaisse();
+        // Si la relecture échoue, l'encaissement est tout de même enregistré : on le déduit ici.
+        const lu = (await lireAEncaisser(supabase, restaurantId, commande.id).catch(
+          () => null,
+        )) ?? {
+          ...detail,
+          reste: resteraAPayer,
+        };
+        onEncaisse(lu.reste === 0);
+        setDetail(lu);
+        setSaisie(montantPourSaisie(lu.reste, lu.devise));
+        setMoyenId(null);
+        setCle(nouvelleCle());
+        setEnCours(false);
         return;
       }
       setErreur(
@@ -148,10 +173,20 @@ export function EncaisserComptoir({
           <>
             <p>
               Reste à payer
-              <span className="block text-3xl font-bold">
+              <span className="block text-3xl font-bold" data-testid="reste-comptoir">
                 {formaterMontant(detail.reste, detail.devise)}
               </span>
             </p>
+            {detail.paiements.length > 0 ? (
+              <div className="rounded-xl bg-succes-doux p-3">
+                <p className="text-sm font-semibold text-succes">Déjà payé</p>
+                <ListePaiements
+                  paiements={detail.paiements}
+                  devise={detail.devise}
+                  fuseau={fuseau}
+                />
+              </div>
+            ) : null}
             <div role="group" aria-label="Moyen de paiement" className="grid grid-cols-2 gap-2">
               {detail.moyens.map((choix) => (
                 <button
@@ -183,6 +218,11 @@ export function EncaisserComptoir({
                 className="h-14 rounded-xl border border-bordure bg-surface px-4 text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
               />
             </label>
+            {resteraAPayer > 0 ? (
+              <p className="text-lg font-bold text-red-600">
+                Il restera {formaterMontant(resteraAPayer, detail.devise)} à payer
+              </p>
+            ) : null}
             {aRendre > 0 ? (
               <p className="text-lg font-bold">
                 À rendre : {formaterMontant(aRendre, detail.devise)}
