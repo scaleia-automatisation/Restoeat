@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(22);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -89,6 +89,22 @@ select ok((select bool_and(maj_le = '2020-01-01') from public.taches_preparation
 set local role authenticated;
 select is(pg_temp.flux() #>> '{taches,0,statut_paiement}', 'payee', 'Payée sur l''écran');
 select is(pg_temp.flux() #>> '{taches,0,origine}', 'marketplace', 'Origine marketplace sur l''écran');
+
+-- Heure demandée : cuisine et comptoir ; adresse : comptoir seulement ; écran public : rien.
+reset role;
+update public.commandes set mode = 'livraison', heure_souhaitee = '2026-12-24 19:30+00', adresse_livraison = 'Rue 12'
+where id = pg_temp.id('c1');
+set local role authenticated;
+select is((pg_temp.flux() #>> '{taches,0,heure_prevue}')::timestamptz, '2026-12-24 19:30+00'::timestamptz,
+  'La cuisine voit l''heure demandée');
+select ok(pg_temp.flux()::text not like '%Rue 12%', 'La cuisine ne voit pas l''adresse');
+select is(public.flux_ecran(pg_temp.id('comptoir')) #>> '{commandes,0,adresse_livraison}', 'Rue 12',
+  'Le comptoir voit l''adresse de livraison');
+select is((public.flux_ecran(pg_temp.id('comptoir')) #>> '{commandes,0,heure_prevue}')::timestamptz,
+  '2026-12-24 19:30+00'::timestamptz, 'Le comptoir voit l''heure demandée');
+select ok(public.flux_ecran(pg_temp.id('public')) #>> '{commandes,0,heure_prevue}' is null
+  and public.flux_ecran(pg_temp.id('public'))::text not like '%Rue 12%', 'L''écran public ne montre ni heure ni adresse');
+select is(pg_temp.flux() #>> '{restaurant,fuseau}', 'Africa/Dakar', 'Le fuseau du restaurant est donné');
 
 -- La plus ancienne d'abord, quel que soit le numéro.
 reset role;

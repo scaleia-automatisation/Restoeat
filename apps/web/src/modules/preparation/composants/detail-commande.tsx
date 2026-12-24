@@ -7,6 +7,7 @@ import { Bouton, Modale } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import {
   LIBELLES_MODE_ECRAN,
+  libelleHeurePrevue,
   minutesEcoulees,
   optionsParEtape,
   type CommandeAffichee,
@@ -58,6 +59,9 @@ export function DetailCommande({
     };
   }, [supabase, commandeId, ecranId, flux, essai]);
 
+  const heurePrevue = commande
+    ? libelleHeurePrevue(commande.mode, commande.heure_prevue, flux.restaurant.fuseau, maintenant)
+    : null;
   // Un contenu déjà lu reste affiché si une relecture échoue (coupure réseau).
   const affiche = contenu && contenu.id === commandeId ? contenu : null;
 
@@ -84,7 +88,13 @@ export function DetailCommande({
                 {minutesEcoulees(affiche.recue_le, maintenant)} min
               </span>
             ) : null}
-            {affiche?.programmee_pour ? (
+            {heurePrevue ? (
+              <span className="block text-lg font-bold text-texte">{heurePrevue}</span>
+            ) : null}
+            {commande.adresse_livraison ? (
+              <span className="block break-words text-texte">{commande.adresse_livraison}</span>
+            ) : null}
+            {affiche?.programmee_pour && !heurePrevue ? (
               <span className="block text-sm">
                 Programmée pour {formaterDateHeure(affiche.programmee_pour, affiche.fuseau)}
               </span>
