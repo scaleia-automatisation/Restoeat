@@ -11,7 +11,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 - R1.3 Statuts : `actif` → `paiement_en_retard` (alerte, accès maintenu pendant le délai de grâce) → `suspendu` → `actif` (réactivé) ; `resilie` en fin de contrat. Chaque changement est inscrit dans `historique_suspensions` et le journal.
 - R1.4 Toutes les heures sont dans le fuseau horaire du restaurant : celui de son pays à la création, modifiable dans ses paramètres (pays proposés et France). La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
 - R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
-- R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active click & collect, livraison, ou les deux.
+- R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active « À emporter », la livraison, ou les deux.
 - R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
 
 ## 2. Formules et fonctionnalités
@@ -38,7 +38,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 | Clients | ✓ | ✓ |
 | Employés avec rôles de base | ✓ | ✓ |
 | Permissions personnalisées | 🔒 | ✓ |
-| Marketplace : vitrine et click & collect | ✓ | ✓ |
+| Marketplace : vitrine et commande à emporter | ✓ | ✓ |
 | Livraison | ✓ | ✓ |
 | Statistiques avancées, export CSV | 🔒 | ✓ |
 | Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
@@ -102,15 +102,16 @@ Dès la suspension, automatique ou manuelle :
 
 ## 7. Horaires
 
-- R7.1 Plusieurs plages par jour, séparément pour le sur place, le click & collect et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
+- R7.1 Plusieurs plages par jour, séparément pour le sur place, à emporter et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
 - R7.2 Restaurant fermé : affichage de « Fermé actuellement » et des prochains horaires. Les commandes immédiates sont désactivées. Les commandes programmées restent possibles si le restaurant les a activées.
 - R7.3 Hors horaires, la caisse reste utilisable par le personnel, avec un avertissement (validé le 10 décembre 2026).
 
 ## 8. Commandes
 
 - R8.1 Numéro unique affiché : séquence par restaurant et par journée de service, à partir de 1. Un identifiant technique unique existe en plus.
-- R8.2 Modes : sur place, à emporter, click & collect, livraison. Une commande de n'importe quel mode peut être programmée (date et heure).
-- R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, click & collect, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
+- R8.2 Modes : sur place, à emporter, livraison. « À emporter » est un seul mode pour tout le monde, à la caisse comme en ligne : un seul réglage et les mêmes horaires (en base, les commandes en ligne à retirer gardent la valeur `click_collect`). Une commande de n'importe quel mode peut être programmée (date et heure).
+- R8.11 **Adresse et heure à la caisse** : en livraison, l'adresse est obligatoire et le téléphone est proposé à côté ; le client peut demander une heure de livraison. À emporter, il peut demander une heure de retrait. Heures proposées : tous les quarts d'heure sur 12 heures, « dès que possible » par défaut. L'heure est une information pour l'équipe (fiche, liste, écrans, bons imprimés, suivi) : la commande part en préparation normalement. Une commande pour un autre jour reste une commande programmée.
+- R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
 - R8.4 Les statuts de paiement sont **séparés** : Non payée, Partiellement payée, Payée, Remboursée. Une commande qui a eu des annulations ou des corrections porte en plus un badge « Corrigé ».
 - R8.5 À la validation, les noms, prix et taux de TVA sont **copiés** dans la commande. Modifier le catalogue ensuite ne change jamais une commande passée.
 - R8.6 L'envoi en préparation suit la politique du restaurant : immédiat, après un paiement partiel, ou après le paiement complet.
@@ -213,7 +214,7 @@ Dès la suspension, automatique ou manuelle :
 
 - R17.1 Seuls les restaurants `actif` avec une présence `vitrine` ou `commande` apparaissent.
 - R17.2 Recherche par nom, catégorie de cuisine, ville et localisation. Filtre « ouvert maintenant ».
-- R17.3 Click & collect : choix des produits, personnalisation, créneau de retrait, coordonnées.
+- R17.3 À emporter : choix des produits, personnalisation, créneau de retrait, coordonnées.
 - R17.4 Livraison : adresse et coordonnées. Le restaurant définit la zone, les frais, le minimum de commande, les créneaux et les modalités de remise. Pas de gestion de livreurs en V1.
 - R17.5 **Paiement en V1 : au restaurant ou à la livraison**, selon les moyens activés par le restaurant. **Aucun paiement en ligne simulé** (ni carte, ni Wave, ni Orange Money).
 - R17.6 Une commande est impossible hors horaires (sauf commande programmée), sur un produit en rupture, ou quand les commandes en ligne sont fermées.
@@ -224,7 +225,7 @@ Dès la suspension, automatique ou manuelle :
 - R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
 - R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
 - R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Il peut leur associer un **produit vedette** de leur carte en ligne : la bannière « Les plats à la une » de la marketplace montre alors sa photo, son nom et son prix (dans la devise du restaurant) et mène à sa fiche ; un produit retiré de la vente en ligne sort de la bannière. Chaque action est journalisée.
-- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le click & collect est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
+- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le retrait est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
 - R17.13 **Validation en ligne** : prénom et téléphone obligatoires. La base revérifie tout (présence « commande », commandes en ligne ouvertes, mode actif, horaires, produits visibles et disponibles, choix obligatoires) et recalcule les prix. Une commande en ligne ne renomme jamais une fiche client existante. Trois commandes en cours au plus par téléphone en 30 minutes. La commande arrive comme une commande de caisse (origine « marketplace ») : caisse, cuisine, impression.
 - R17.14 **Suivi** : après validation, le client reçoit un lien unique (code de 32 caractères) qui montre l'avancement, le détail et le reste à payer, actualisé automatiquement.
 - R17.15 **Livraison** : le client indique son adresse (et peut partager sa position). Si le restaurant a fixé un rayon et que la position est connue, une adresse hors zone est refusée. Les frais de livraison s'ajoutent au total et le minimum de commande (hors frais) doit être atteint.

@@ -98,6 +98,7 @@ describe("rendu des documents", () => {
           mode: "livraison",
           poste: null,
           total: 7000,
+          pour_le: "2026-12-08T19:30:00Z",
           livraison: {
             adresse: "12 rue Carnot, Plateau",
             indications: "2e étage",
@@ -110,6 +111,7 @@ describe("rendu des documents", () => {
       ),
       80,
     );
+    expect(t).toContain("LIVRAISON : 08/12/2026 19:30");
     expect(t).toContain("Livraison : 12 rue Carnot, Plateau");
     expect(t).toContain("Tél. 77 123 45 67");
     expect(t).toMatch(/Livraison\s+1 000 FCFA/);

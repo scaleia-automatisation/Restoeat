@@ -56,8 +56,8 @@ export default async function PageHoraires({
       <Carte>
         <TitreCarte>Fermer les commandes en ligne</TitreCarte>
         <DescriptionCarte>
-          En cas de rush ou d&apos;imprévu : les clients ne peuvent plus commander en ligne (click
-          &amp; collect et livraison). La caisse continue de fonctionner.
+          En cas de rush ou d&apos;imprévu : les clients ne peuvent plus commander en ligne (à
+          emporter et livraison). La caisse continue de fonctionner.
         </DescriptionCarte>
         {commandesEnLigneFermeesJusquA ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">

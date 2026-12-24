@@ -157,5 +157,43 @@ test.describe("prise de commande", () => {
     await panier.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByText("Payée", { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId("reste-a-payer")).toHaveText(/^0\sFCFA$/);
+
+    // 8. À emporter : une heure de retrait. « À emporter » n'apparaît qu'une fois (R8.2, R8.11).
+    await admin
+      .from("modes_commande")
+      .update({ actif: true })
+      .eq("restaurant_id", restaurant.id)
+      .in("mode", ["click_collect", "livraison"]);
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await expect(panier.getByLabel("Heure de retrait")).toHaveCount(0);
+    await expect(panier.getByText("À emporter", { exact: true })).toHaveCount(1);
+    await panier.getByText("À emporter", { exact: true }).click();
+    const retrait = panier.getByLabel("Heure de retrait");
+    await expect(retrait.getByRole("option").first()).toHaveText("Dès que possible");
+    await retrait.selectOption({ index: 4 });
+    const heureRetrait = await retrait.locator("option:checked").innerText();
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByText("Retrait prévu")).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: heureRetrait })).toHaveCount(1);
+
+    // 9. Livraison : l'adresse est demandée avant de valider, puis visible sur la fiche.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await panier.getByText("Livraison", { exact: true }).click();
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await expect(panier.getByText("Indiquez l'adresse de livraison.")).toBeVisible();
+    await panier.getByRole("button", { name: "Encaisser la commande" }).click();
+    await expect(paiement).toHaveCount(0);
+    await panier.getByLabel("Adresse de livraison").fill("12 rue Carnot, Plateau");
+    await panier.getByLabel("Repère (facultatif)").fill("2e étage");
+    await panier.getByLabel("Téléphone du client").fill("77 123 45 67");
+    await panier.getByLabel("Heure de livraison souhaitée").selectOption({ index: 6 });
+    await panier.getByRole("button", { name: "Valider la commande" }).click();
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByText("Livraison prévue")).toBeVisible();
+    await expect(page.getByText("12 rue Carnot, Plateau · 2e étage")).toBeVisible();
+    await expect(page.getByText(/77 123 45 67/)).toBeVisible();
   });
 });

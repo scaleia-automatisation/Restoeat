@@ -31,7 +31,7 @@ export interface FormatEtiquette {
 const MODES: Record<string, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 

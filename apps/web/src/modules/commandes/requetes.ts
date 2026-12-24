@@ -10,7 +10,7 @@ export type { ModeCommande };
 export const LIBELLES_MODES: Record<ModeCommande, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
@@ -195,6 +195,8 @@ export async function carteCaisse(restaurantId: string) {
     })),
     modes: ((modes ?? []) as { mode: ModeCommande }[])
       .map((ligne) => ligne.mode)
+      // « À emporter » une seule fois, même si les deux modes de la base sont actifs.
+      .filter((mode, _, tous) => mode !== "click_collect" || !tous.includes("emporter"))
       .sort((a, b) => ordreModes.indexOf(a) - ordreModes.indexOf(b)),
     tables:
       salle && parametres?.tables_actives ? ((tables ?? []) as { id: string; nom: string }[]) : [],
@@ -215,6 +217,7 @@ export interface ResumeCommande {
   total: number;
   prenomClient: string | null;
   emplacement: string | null;
+  /** Heure programmée, ou heure de retrait ou de livraison demandée (R8.11). */
   programmeePour: string | null;
   creeLe: string;
 }
@@ -230,7 +233,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, statut, statut_paiement, total, prenom_client, emplacement, programmee_pour, cree_le",
+      "id, numero, mode, statut, statut_paiement, total, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
     .eq("jour_service", jour as string)
@@ -246,7 +249,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
       total: ligne.total,
       prenomClient: ligne.prenom_client,
       emplacement: ligne.emplacement,
-      programmeePour: ligne.programmee_pour,
+      programmeePour: ligne.programmee_pour ?? ligne.heure_souhaitee,
       creeLe: ligne.cree_le,
     })),
   };
@@ -259,7 +262,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("commandes")
       .select(
-        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
       )
       .eq("restaurant_id", restaurantId)
       .eq("id", commandeId)
@@ -306,7 +309,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     corrigee: commande.corrigee as boolean,
     tempsEstime: commande.temps_estime_minutes as number | null,
     instructions: commande.instructions as string | null,
-    programmeePour: commande.programmee_pour as string | null,
+    programmeePour: (commande.programmee_pour ?? commande.heure_souhaitee) as string | null,
     creeLe: commande.cree_le as string,
     preteLe: commande.prete_le as string | null,
     termineeLe: commande.terminee_le as string | null,
@@ -367,7 +370,13 @@ export async function resumeJournee(restaurantId: string) {
         panierMoyen: Number(ligne.panier_moyen),
         enCours: ligne.en_cours,
         annulees: ligne.annulees,
-        parMode: ligne.par_mode,
+        parMode: Object.entries(ligne.par_mode).reduce<Record<string, number>>(
+          (total, [mode, nombre]) => {
+            const cle = mode === "click_collect" ? "emporter" : mode;
+            return { ...total, [cle]: (total[cle] ?? 0) + nombre };
+          },
+          {},
+        ),
       }
     : null;
 }

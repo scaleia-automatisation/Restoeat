@@ -32,7 +32,7 @@ export default async function Accueil() {
       <section className="flex flex-col gap-1">
         <h1 className="sr-only">Eatresto</h1>
         <p className="text-base text-texte-doux sm:text-lg">
-          Trouvez un restaurant près de chez vous, consultez sa carte et commandez à retirer ou en
+          Trouvez un restaurant près de chez vous, consultez sa carte et commandez à emporter ou en
           livraison.
         </p>
       </section>

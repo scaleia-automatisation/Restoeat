@@ -52,7 +52,7 @@ export const ETAPES_MISE_EN_SERVICE = [
   {
     code: "fonctionnalites",
     titre: "Activer les fonctionnalités",
-    texte: "Vitrine sur la marketplace, click & collect, livraison.",
+    texte: "Vitrine sur la marketplace, commandes à emporter, livraison.",
     lien: "marketplace",
     passable: true,
   },

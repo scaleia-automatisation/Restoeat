@@ -174,7 +174,8 @@ export async function enregistrerModeCommande(
         : {}),
     })
     .eq("restaurant_id", restaurantId)
-    .eq("mode", mode);
+    // « À emporter » règle d'un coup la caisse et les commandes en ligne à retirer (R8.2).
+    .in("mode", mode === "emporter" ? ["emporter", "click_collect"] : [mode]);
   if (error) {
     return erreurSimple(
       "ACCES_REFUSE",
