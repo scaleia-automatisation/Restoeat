@@ -6,16 +6,18 @@ import { cn } from "@/lib/cn";
 import { LIBELLES_MODE_ECRAN, minutesRestantes, type FluxEcran } from "../flux";
 import { EnTeteEcran } from "./en-tete-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
+import { SonnerieEcran } from "./sonnerie-ecran";
 
 const LIBELLES_STATUT = { nouvelle: "Nouvelle", en_preparation: "En préparation", prete: "Prête" };
 
 /** Écran comptoir : suivi des commandes et remise au client quand elles sont prêtes. */
 export function EcranComptoir({ initial }: { initial: FluxEcran }) {
-  const { flux, enLigne, maintenant, charger, supabase } = useFluxEcran(
+  const { flux, alerte, enLigne, maintenant, charger, supabase } = useFluxEcran(
     initial,
     (ancien, nouveau) => {
       const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
-      return nouveau.commandes.some((c) => c.statut === "prete" && !pretes.has(c.id));
+      const commandes = nouveau.commandes.filter((c) => c.statut === "prete" && !pretes.has(c.id));
+      return commandes.length > 0 ? { nature: "prete", commandes } : null;
     },
   );
   const [message, setMessage] = useState<string | null>(null);
@@ -34,7 +36,12 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-fond text-texte">
-      <EnTeteEcran nom={flux.ecran.nom} enLigne={enLigne} rushJusquAu={flux.rush_jusqu_au} />
+      <EnTeteEcran
+        nom={flux.ecran.nom}
+        enLigne={enLigne}
+        rushJusquAu={flux.rush_jusqu_au}
+        sonnerie={<SonnerieEcran flux={flux} alerte={alerte} maintenant={maintenant} />}
+      />
       {message ? (
         <p role="alert" className="bg-danger-doux px-4 py-2 text-sm text-danger">
           {message}
