@@ -1,0 +1,196 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { analyserMontant, formaterMontant, montantPourSaisie, type Devise } from "@restoeat/shared";
+import { Bouton, Modale } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { encaisser } from "@/modules/caisse/actions";
+
+interface AEncaisser {
+  devise: Devise;
+  reste: number;
+  moyens: { id: string; libelle: string; rendu_monnaie: boolean }[];
+}
+
+/** Lu avec les droits du compte ouvert : un appareil appairé n'y a pas accès. */
+async function lireAEncaisser(
+  supabase: SupabaseClient,
+  restaurantId: string,
+  commandeId: string,
+): Promise<AEncaisser | null> {
+  const [restaurant, commande, moyens] = await Promise.all([
+    supabase.from("restaurants").select("devise").eq("id", restaurantId).maybeSingle(),
+    supabase
+      .from("commandes")
+      .select("total, remise, montant_paye, montant_rembourse")
+      .eq("id", commandeId)
+      .maybeSingle(),
+    supabase
+      .from("moyens_paiement")
+      .select("id, libelle, rendu_monnaie")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .order("position"),
+  ]);
+  if (!restaurant.data || !commande.data || !moyens.data) return null;
+  const { total, remise, montant_paye, montant_rembourse } = commande.data;
+  return {
+    devise: restaurant.data.devise as Devise,
+    reste: Math.max(total - remise - (montant_paye - montant_rembourse), 0),
+    moyens: moyens.data,
+  };
+}
+
+/** Encaisser sans quitter le comptoir : moyen, somme reçue, monnaie à rendre (R11.22). */
+export function EncaisserComptoir({
+  commande,
+  restaurantId,
+  supabase,
+  onFermer,
+  onEncaisse,
+}: {
+  commande: { id: string; numero: string };
+  restaurantId: string;
+  supabase: SupabaseClient;
+  onFermer: () => void;
+  onEncaisse: () => void;
+}) {
+  const [detail, setDetail] = useState<AEncaisser | null>(null);
+  const [moyenId, setMoyenId] = useState<string | null>(null);
+  const [saisie, setSaisie] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  // Une clé par ouverture : un double appui n'encaisse qu'une fois (R8.7).
+  const [cle] = useState(() => `comptoir-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+  useEffect(() => {
+    let annule = false;
+    void lireAEncaisser(supabase, restaurantId, commande.id).then((lu) => {
+      if (annule) return;
+      if (!lu) {
+        setErreur("Le montant n'a pas pu être chargé. Fermez puis réessayez.");
+        return;
+      }
+      setDetail(lu);
+      setSaisie(montantPourSaisie(lu.reste, lu.devise));
+    });
+    return () => {
+      annule = true;
+    };
+  }, [supabase, restaurantId, commande.id]);
+
+  const moyen = detail?.moyens.find((m) => m.id === moyenId) ?? null;
+  const recu = detail ? analyserMontant(saisie, detail.devise) : null;
+  const aRendre = detail && moyen?.rendu_monnaie && recu ? recu - detail.reste : 0;
+
+  async function valider() {
+    if (!moyen) return;
+    setEnCours(true);
+    setErreur(null);
+    const formulaire = new FormData();
+    formulaire.set("moyen", moyen.id);
+    formulaire.set("montant", saisie);
+    formulaire.set("cle", cle);
+    try {
+      const resultat = await encaisser(restaurantId, commande.id, null, formulaire);
+      if (resultat?.ok) {
+        onEncaisse();
+        return;
+      }
+      setErreur(
+        resultat?.erreur?.champs?.montant ??
+          resultat?.erreur?.message ??
+          "Encaissement non enregistré.",
+      );
+    } catch {
+      setErreur("Encaissement non enregistré. Vérifiez la connexion puis réessayez.");
+    }
+    setEnCours(false);
+  }
+
+  return (
+    <Modale
+      ouverte
+      titre={`Encaisser la commande n° ${commande.numero}`}
+      onFermer={onFermer}
+      actions={
+        <>
+          <Bouton variante="secondaire" taille="grande" onClick={onFermer}>
+            Fermer
+          </Bouton>
+          <Bouton
+            taille="grande"
+            enCours={enCours}
+            disabled={!moyen || !recu || detail?.reste === 0}
+            onClick={() => void valider()}
+          >
+            Valider l&apos;encaissement
+          </Bouton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {erreur ? (
+          <p role="alert" className="rounded-xl bg-danger-doux p-3 text-sm text-danger">
+            {erreur}
+          </p>
+        ) : null}
+        {!detail ? (
+          erreur ? null : (
+            <p role="status" className="text-texte-doux">
+              Chargement…
+            </p>
+          )
+        ) : detail.reste === 0 ? (
+          <p className="font-semibold text-succes">Cette commande est déjà payée.</p>
+        ) : (
+          <>
+            <p>
+              Reste à payer
+              <span className="block text-3xl font-bold">
+                {formaterMontant(detail.reste, detail.devise)}
+              </span>
+            </p>
+            <div role="group" aria-label="Moyen de paiement" className="grid grid-cols-2 gap-2">
+              {detail.moyens.map((choix) => (
+                <button
+                  key={choix.id}
+                  type="button"
+                  aria-pressed={choix.id === moyenId}
+                  onClick={() => setMoyenId(choix.id)}
+                  className={cn(
+                    "min-h-14 rounded-xl border px-3 text-base font-semibold",
+                    "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                    choix.id === moyenId
+                      ? "border-marque bg-marque text-sur-marque"
+                      : "border-bordure bg-surface hover:bg-surface-relief",
+                  )}
+                >
+                  {choix.libelle}
+                </button>
+              ))}
+            </div>
+            {detail.moyens.length === 0 ? (
+              <p className="text-texte-doux">Aucun moyen de paiement actif.</p>
+            ) : null}
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Somme reçue
+              <input
+                inputMode="decimal"
+                value={saisie}
+                onChange={(evenement) => setSaisie(evenement.target.value)}
+                className="h-14 rounded-xl border border-bordure bg-surface px-4 text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              />
+            </label>
+            {aRendre > 0 ? (
+              <p className="text-lg font-bold">
+                À rendre : {formaterMontant(aRendre, detail.devise)}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+    </Modale>
+  );
+}
