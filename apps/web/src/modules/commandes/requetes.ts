@@ -42,6 +42,12 @@ export interface EtapeCaisse extends Omit<EtapeDisponible, "choix"> {
   choix: (ChoixDisponible & { disponible: boolean; image: string | null })[];
 }
 
+export interface CategorieCaisse {
+  id: string;
+  nom: string;
+  image: string | null;
+}
+
 export interface ProduitCaisse {
   id: string;
   nom: string;
@@ -70,7 +76,7 @@ export async function carteCaisse(restaurantId: string) {
   ] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, nom")
+      .select("id, nom, image_chemin")
       .eq("restaurant_id", restaurantId)
       .order("position")
       .order("nom"),
@@ -121,7 +127,11 @@ export async function carteCaisse(restaurantId: string) {
   const parPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 
   return {
-    categories: (categories ?? []) as { id: string; nom: string }[],
+    categories: (categories ?? []).map((categorie): CategorieCaisse => ({
+      id: categorie.id,
+      nom: categorie.nom,
+      image: urlImage(categorie.image_chemin),
+    })),
     produits: (produits ?? []).map((produit): ProduitCaisse => ({
       id: produit.id,
       nom: produit.nom,

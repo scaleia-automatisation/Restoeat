@@ -5,21 +5,26 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { Bouton } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { ImageCategorie } from "./image-categorie";
 
 type Action = (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
 
-/** Une catégorie : nom, temps de préparation, activation, ordre et suppression. */
+/** Une catégorie : image, nom, temps de préparation, activation, ordre et suppression. */
 export function LigneCategorie({
   categorie,
+  image,
   nombreProduits,
   enregistrer,
+  modifierImage,
   supprimer,
   monter,
   descendre,
 }: {
   categorie: { nom: string; tempsPreparation: number | null; actif: boolean };
+  image: string | null;
   nombreProduits: number;
   enregistrer: Action;
+  modifierImage: (formData: FormData) => Promise<EtatFormulaire>;
   supprimer: () => Promise<EtatFormulaire>;
   monter: () => Promise<void>;
   descendre: () => Promise<void>;
@@ -52,6 +57,7 @@ export function LigneCategorie({
             </button>
           </form>
         </div>
+        <ImageCategorie nom={categorie.nom} image={image} modifier={modifierImage} />
         <form action={action} className="flex flex-1 flex-wrap items-center gap-2" noValidate>
           <input type="hidden" name="description" value="" />
           <input

@@ -9,6 +9,7 @@ import {
   deplacerProduit,
   dupliquerProduit,
   modifierCategorie,
+  modifierImageCategorie,
   supprimerCategorie,
 } from "@/modules/catalogue/actions";
 import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
@@ -163,16 +164,19 @@ export default async function PageCatalogue({
       <Carte>
         <TitreCarte>Catégories</TitreCarte>
         <DescriptionCarte>
-          Les catégories rangent la carte ; elles sont facultatives. Une catégorie masquée
-          n&apos;apparaît plus à la caisse ni sur la marketplace.
+          Les catégories rangent la carte ; elles sont facultatives. Touchez le carré à gauche du
+          nom pour ajouter une image : elle s&apos;affiche dans « Nouvelle commande ». Une catégorie
+          masquée n&apos;apparaît plus à la caisse ni sur la marketplace.
         </DescriptionCarte>
         <ul className="mt-4 flex flex-col gap-2">
           {categories.map((categorie) => (
             <LigneCategorie
               key={categorie.id}
               categorie={categorie}
+              image={urlImage(categorie.imageChemin)}
               nombreProduits={parCategorie.get(categorie.id)?.length ?? 0}
               enregistrer={modifierCategorie.bind(null, restaurant.id, categorie.id)}
+              modifierImage={modifierImageCategorie.bind(null, restaurant.id, categorie.id)}
               supprimer={supprimerCategorie.bind(null, restaurant.id, categorie.id)}
               monter={deplacerCategorie.bind(null, restaurant.id, categorie.id, "haut")}
               descendre={deplacerCategorie.bind(null, restaurant.id, categorie.id, "bas")}

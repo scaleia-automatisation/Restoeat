@@ -12,7 +12,8 @@ import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
-import type { ModeCommande, ProduitCaisse } from "../requetes";
+import type { CategorieCaisse, ModeCommande, ProduitCaisse } from "../requetes";
+import { ChoixCategories } from "./choix-categories";
 import { ComposerProduit, type LignePanier } from "./composer-produit";
 
 const LIBELLES_MODES: Record<ModeCommande, string> = {
@@ -58,7 +59,7 @@ export function PriseDeCommande({
 }: {
   slug: string;
   devise: Devise;
-  categories: { id: string; nom: string }[];
+  categories: CategorieCaisse[];
   produits: ProduitCaisse[];
   modes: ModeCommande[];
   tables: { id: string; nom: string }[];
@@ -317,39 +318,14 @@ export function PriseDeCommande({
             Le restaurant est fermé selon ses horaires : la caisse reste utilisable.
           </Alerte>
         ) : null}
-        <nav aria-label="Catégories" className="flex gap-2 overflow-x-auto pb-1">
-          {categoriesUtiles.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={categorie === option.id}
-              onClick={() => setCategorie(option.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-                categorie === option.id
-                  ? "border-marque bg-marque text-white"
-                  : "border-bordure bg-surface",
-              )}
-            >
-              {option.nom}
-            </button>
-          ))}
-          {sansCategorie ? (
-            <button
-              type="button"
-              aria-pressed={categorie === "autres"}
-              onClick={() => setCategorie("autres")}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-                categorie === "autres"
-                  ? "border-marque bg-marque text-white"
-                  : "border-bordure bg-surface",
-              )}
-            >
-              Sans catégorie
-            </button>
-          ) : null}
-        </nav>
+        <ChoixCategories
+          categories={[
+            ...categoriesUtiles,
+            ...(sansCategorie ? [{ id: "autres", nom: "Sans catégorie", image: null }] : []),
+          ]}
+          choisie={categorie}
+          onChoisir={setCategorie}
+        />
         {produits.length === 0 ? (
           <p className="text-texte-doux">
             Aucun produit en vente.{" "}

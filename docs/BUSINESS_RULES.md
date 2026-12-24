@@ -74,7 +74,7 @@ Dès la suspension, automatique ou manuelle :
 
 ## 5. Catalogue
 
-- R5.1 Catégories proposées à la création : Entrées, Plats, Burgers, Pizzas, Sandwichs, Accompagnements, Frites, Boissons, Desserts, Menus, Sauces, Suppléments, Autres. Elles sont modifiables, réordonnables et désactivables.
+- R5.1 Catégories proposées à la création : Entrées, Plats, Burgers, Pizzas, Sandwichs, Accompagnements, Frites, Boissons, Desserts, Menus, Sauces, Suppléments, Autres. Elles sont modifiables, réordonnables et désactivables. Chacune peut avoir une image, affichée dans « Nouvelle commande » ; sans image, une icône la remplace (ou de simples boutons si aucune catégorie n'en a).
 - R5.2 **La catégorie est facultative.** On ne peut supprimer une catégorie que si elle ne contient plus de produits.
 - R5.3 **Catégorie commerciale ≠ poste de préparation.** La catégorie classe et filtre les produits. Le poste désigne qui les prépare. Un produit peut être affecté à **plusieurs postes** quand sa préparation demande plusieurs interventions.
 - R5.4 Un produit peut coûter 0. Les prix sont TTC. En quittant un champ de prix, les centimes de la devise se complètent (en euro : « 1 » devient « 1,00 », « 1.1 » devient « 1,10 »). Chaque produit a un taux de TVA sur place et un taux à emporter, configurables. **Les taux sont à confirmer par le comptable du restaurant selon son pays.** Restoeat propose des valeurs par défaut par pays, sans décider de la fiscalité.
