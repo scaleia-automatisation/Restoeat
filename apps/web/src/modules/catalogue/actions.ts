@@ -225,7 +225,10 @@ async function messageProduitEnregistre(restaurantId: string, produitId: string)
   const supabase = await creerClientServeur();
   const { data } = await supabase
     .from("produits")
-    .select("actif, visible_marketplace, categories(actif), restaurants(presence_marketplace)")
+    // Deux liens existent entre produits et restaurants (produit vedette) : on nomme celui voulu.
+    .select(
+      "actif, visible_marketplace, categories(actif), restaurants!produits_restaurant_id_fkey(presence_marketplace)",
+    )
     .eq("id", produitId)
     .eq("restaurant_id", restaurantId)
     .maybeSingle();
