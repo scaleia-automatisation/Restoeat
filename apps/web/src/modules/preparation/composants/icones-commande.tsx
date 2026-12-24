@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { LIBELLES_MODE_ECRAN, type OrigineCommandeEcran, type StatutPaiementEcran } from "../flux";
 
-/** Grande icône dans un cercle noir, son nom dessous sur fond noir : lisible de loin et sans formation. */
+/** Icône dans un cercle noir, son nom dessous en petit : tient sur la ligne du numéro. */
 function Pastille({
   libelle,
   couleurIcone = "text-white",
@@ -16,8 +16,8 @@ function Pastille({
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-w-0 flex-1 flex-col items-center gap-1">
-      <span className="flex aspect-square w-full max-w-16 items-center justify-center rounded-full bg-black [@media(max-height:50rem)]:max-w-12">
+    <li className="flex min-w-0 flex-col items-center gap-0.5">
+      <span className="flex size-9 items-center justify-center rounded-full bg-black @[22rem]:size-11">
         <svg
           viewBox="0 0 48 48"
           className={cn("size-5/8", couleurIcone)}
@@ -29,7 +29,7 @@ function Pastille({
       </span>
       <span
         className={cn(
-          "rounded-lg bg-black px-1 py-0.5 text-center text-xs font-bold leading-tight tracking-tight",
+          "rounded bg-black px-1 py-0.5 text-center text-[0.65rem] leading-none font-bold tracking-tight",
           couleurTexte,
         )}
       >
@@ -126,7 +126,7 @@ export function IconesCommande({
   const IconeMode = ICONES_MODE[mode];
   const payee = statutPaiement === "payee";
   return (
-    <ul aria-label="Repères" className="flex gap-1.5">
+    <ul aria-label="Repères" className="flex items-start justify-center gap-1.5">
       {origine === "marketplace" ? (
         <Pastille
           libelle="Market place"

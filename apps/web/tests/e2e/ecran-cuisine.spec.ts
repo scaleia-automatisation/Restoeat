@@ -123,22 +123,24 @@ test.describe("écran cuisine", () => {
     expect(new Set(blocs.map((bloc) => bloc.haut)).size).toBe(
       infos.project.name === "mobile" ? parPage : 2,
     );
-    // Le contenu défile dans son bloc, vers le bas puis vers le haut.
-    const contenu = page.getByRole("group", { name: "Contenu de la commande E1", exact: true });
-    const descendre = cartes.nth(1).getByRole("button", { name: "Voir la suite de la commande" });
-    const remonter = cartes.nth(1).getByRole("button", { name: "Remonter dans la commande" });
-    const dernierProduit = contenu.getByRole("button", { name: /^Jus de bissap prêt/ });
-    await expect(remonter).toBeDisabled();
-    while (await descendre.isEnabled()) {
-      await descendre.click();
-      await page.waitForTimeout(500);
+    // Le contenu défile dans son bloc, vers le bas puis vers le haut (sur téléphone, tout tient).
+    if (infos.project.name !== "mobile") {
+      const contenu = page.getByRole("group", { name: "Contenu de la commande E1", exact: true });
+      const descendre = cartes.nth(1).getByRole("button", { name: "Voir la suite de la commande" });
+      const remonter = cartes.nth(1).getByRole("button", { name: "Remonter dans la commande" });
+      const dernierProduit = contenu.getByRole("button", { name: /^Jus de bissap prêt/ });
+      await expect(remonter).toBeDisabled();
+      while (await descendre.isEnabled()) {
+        await descendre.click();
+        await page.waitForTimeout(500);
+      }
+      await expect(dernierProduit).toBeInViewport();
+      while (await remonter.isEnabled()) {
+        await remonter.click();
+        await page.waitForTimeout(500);
+      }
+      await expect(contenu.getByText("Kofi", { exact: true })).toBeInViewport({ ratio: 1 });
     }
-    await expect(dernierProduit).toBeInViewport();
-    while (await remonter.isEnabled()) {
-      await remonter.click();
-      await page.waitForTimeout(500);
-    }
-    await expect(contenu.getByRole("list", { name: "Repères" })).toBeInViewport({ ratio: 1 });
     const debord = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
