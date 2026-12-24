@@ -93,9 +93,9 @@ describe("flux d'un écran", () => {
 
   it("dit depuis combien de temps la commande est enregistrée", () => {
     const maintenant = Date.parse("2026-12-08T10:00:30Z");
-    expect(libelleEcoule("2026-12-08T10:00:00Z", maintenant)).toBe("à l'instant");
-    expect(libelleEcoule("2026-12-08T09:55:00Z", maintenant)).toBe("il y a ~5 min");
-    expect(libelleEcoule("2026-12-08T08:55:00Z", maintenant)).toBe("il y a ~1 h 05");
+    expect(libelleEcoule("2026-12-08T10:00:00Z", maintenant)).toBe("0 MN");
+    expect(libelleEcoule("2026-12-08T09:55:00Z", maintenant)).toBe("5 MN");
+    expect(libelleEcoule("2026-12-08T08:55:00Z", maintenant)).toBe("1h05");
   });
 
   it("compte les minutes écoulées sans valeur négative", () => {

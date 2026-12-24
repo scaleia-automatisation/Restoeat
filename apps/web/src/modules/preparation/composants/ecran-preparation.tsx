@@ -359,7 +359,8 @@ function CarteCommande({
                 niveau === "alerte" && "bg-alerte text-white",
               )}
             >
-              Enregistrée {libelleEcoule(commande.recueLe, maintenant)}
+              <span className="sr-only">Enregistrée il y a </span>
+              {libelleEcoule(commande.recueLe, maintenant)}
             </p>
           ) : null}
         </div>

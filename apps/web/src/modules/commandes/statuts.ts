@@ -41,7 +41,7 @@ export const TONS_STATUTS: Record<StatutCommande, TonBadge> = {
 };
 
 export const TONS_PAIEMENTS: Record<StatutPaiement, TonBadge> = {
-  non_payee: "alerte",
+  non_payee: "urgent",
   partiellement_payee: "alerte",
   payee: "succes",
   remboursee: "neutre",
