@@ -62,6 +62,9 @@ test.describe("prise de commande", () => {
 
     // 1. Produit simple ajouté deux fois : une ligne, quantité 2.
     const panier = page.getByRole("region", { name: "Panier" });
+    // Panier vide : rien à valider. Le total et « Valider » apparaissent au premier ajout.
+    await expect(panier.getByText("Le panier est vide.")).toBeVisible();
+    await expect(panier.getByRole("button", { name: "Valider la commande" })).toHaveCount(0);
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
     await expect(panier.getByRole("listitem")).toHaveCount(1);
@@ -87,7 +90,11 @@ test.describe("prise de commande", () => {
     await panier.getByLabel("Prénom du client").fill("Moussa");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
-    await expect(page.getByTestId("total-panier")).toHaveText(/^0\sFCFA$/);
+    await expect(page.getByTestId("total-panier")).toHaveCount(0);
+    await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveAttribute(
+      "href",
+      /\/commandes\/[0-9a-f-]{36}#encaissement$/,
+    );
 
     // 4. Fiche complète et statuts.
     await panier.getByRole("link", { name: "Voir la commande" }).click();

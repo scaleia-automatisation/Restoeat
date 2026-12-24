@@ -15,7 +15,7 @@ export default async function PageNouvelleCommande({
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
-  const { restaurant } = contexte;
+  const { restaurant, permissions } = contexte;
   const carte = await carteCaisse(restaurant.id);
   const supabase = await creerClientServeur();
   const { data: ouvert } = carte.modes[0]
@@ -38,6 +38,7 @@ export default async function PageNouvelleCommande({
         chevalets={carte.chevalets}
         programmation={carte.programmation}
         fermeMaintenant={ouvert === false}
+        peutEncaisser={permissions.includes("encaissements.enregistrer")}
         valider={validerCommande.bind(null, restaurant.id)}
       />
     </>
