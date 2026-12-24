@@ -17,10 +17,11 @@ import {
   type TacheEcran,
 } from "../flux";
 import { EnTeteEcran } from "./en-tete-ecran";
-import { GrilleCommandes } from "./grille-commandes";
 import { IconesCommande } from "./icones-commande";
+import { useCommandesParPage } from "./use-commandes-par-page";
 import { useFluxEcran } from "./use-flux-ecran";
 import { SonnerieEcran } from "./sonnerie-ecran";
+import { ZoneDefilante } from "./zone-defilante";
 
 const TONS_ATTENTE = {
   normal: "border-bordure bg-danger-doux",
@@ -97,15 +98,16 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
     flux.ecran.affichage === "par_produit"
       ? flux.taches.map((tache) => ({ cle: tache.id, commande: grouperParCommande([tache])[0]! }))
       : grouperParCommande(flux.taches).map((commande) => ({ cle: commande.id, commande }));
-  const { page, pages, visibles, avant, apres } = pageEcran(cartes, pageDemandee);
+  const portrait = flux.ecran.orientation === "portrait";
+  const parPage = useCommandesParPage(portrait);
+  const { page, pages, visibles, avant, apres } = pageEcran(cartes, pageDemandee, parPage);
   // Une commande terminée ou annulée pendant la lecture rend la place à toutes les autres.
   const agrandie = cartes.find((carte) => carte.cle === cleAgrandie) ?? null;
-  const portrait = flux.ecran.orientation === "portrait";
 
   return (
     <div
       className={cn(
-        "flex min-h-dvh flex-col bg-fond text-texte",
+        "flex min-h-dvh flex-col bg-fond text-texte sm:h-dvh",
         parametres.grandesCartes && "text-lg",
       )}
     >
@@ -122,7 +124,8 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         </p>
       ) : null}
 
-      <main className="flex-1 p-4">
+      {/* À partir de la tablette, les 2 rangées remplissent l'écran ; un écran très bas défile. */}
+      <main className="flex flex-1 flex-col p-4 sm:min-h-0 sm:overflow-y-auto">
         {flux.bloque ? (
           <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
         ) : flux.taches.length === 0 ? (
@@ -131,7 +134,7 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
           <>
             <ul
               aria-label="Commande agrandie"
-              className="grid min-h-[calc(100dvh-8rem)]"
+              className="grid flex-1 shrink-0"
               onKeyDown={(evenement) => {
                 if (evenement.key === "Escape") setCleAgrandie(null);
               }}
@@ -157,16 +160,18 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         ) : (
           <div
             className={cn(
-              pages > 1 &&
-                "grid grid-cols-2 gap-3 lg:grid-cols-[4rem_minmax(0,1fr)_4rem] lg:items-stretch",
+              "grid flex-1 gap-3 sm:min-h-[37rem] sm:grid-rows-[minmax(0,1fr)_auto]",
+              pages > 1 ? "grid-cols-2 sm:grid-cols-[4rem_minmax(0,1fr)_4rem]" : "grid-cols-1",
             )}
           >
-            <GrilleCommandes
-              cles={visibles.map(({ cle }) => cle)}
+            <ul
+              aria-label="Commandes en préparation"
               className={cn(
-                "content-start",
-                pages > 1 && "col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1",
-                !portrait && "lg:grid-cols-4",
+                "grid auto-rows-[24rem] grid-cols-1 content-start gap-3 min-[30rem]:grid-cols-2",
+                // Tous les blocs ont la même taille, même s'il n'y a qu'une commande.
+                "sm:grid-rows-[repeat(2,minmax(17rem,1fr))] sm:content-stretch",
+                pages > 1 && "col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1",
+                !portrait && "min-[56rem]:grid-cols-3 min-[80rem]:grid-cols-4",
               )}
             >
               {visibles.map(({ cle, commande }) => (
@@ -182,14 +187,14 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
                   onSupprimer={flux.peut_supprimer ? setASupprimer : undefined}
                 />
               ))}
-            </GrilleCommandes>
+            </ul>
             {pages > 1 ? (
               <>
                 <Fleche sens="precedent" nombre={avant} onClick={() => setPageDemandee(page - 1)} />
                 <Fleche sens="suivant" nombre={apres} onClick={() => setPageDemandee(page + 1)} />
                 <p
                   aria-live="polite"
-                  className="col-span-2 text-center font-semibold lg:col-span-3"
+                  className="col-span-2 text-center font-semibold sm:col-span-3"
                 >
                   Page {page + 1} sur {pages}
                 </p>
@@ -290,11 +295,11 @@ function Fleche({
         "sticky bottom-2 flex min-h-16 items-center justify-center rounded-2xl bg-marque text-sur-marque shadow-lg",
         "hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
         "disabled:bg-surface-relief disabled:text-texte-doux disabled:shadow-none",
-        "lg:static lg:row-start-1",
-        sens === "precedent" ? "lg:col-start-1" : "lg:col-start-3",
+        "sm:static sm:row-start-1",
+        sens === "precedent" ? "sm:col-start-1" : "sm:col-start-3",
       )}
     >
-      <span className="flex items-center gap-1 lg:sticky lg:top-1/2 lg:bottom-1/2 lg:flex-col">
+      <span className="flex items-center gap-1 sm:flex-col">
         <Icone className="size-10" aria-hidden />
         {nombre > 0 ? <span className="text-xl font-bold">{nombre}</span> : null}
       </span>
@@ -328,12 +333,74 @@ function CarteCommande({
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
   const niveau = niveauAttente(minutes, parametres);
   const heurePrevue = libelleHeurePrevue(commande.mode, commande.heurePrevue, fuseau, maintenant);
+  const contenu = (
+    <>
+      <div
+        className={cn("flex flex-col gap-2 border-b border-bordure px-3 pb-3", agrandie && GRAND)}
+      >
+        <div className={cn(agrandie && "max-w-xs")}>
+          <IconesCommande
+            mode={commande.mode}
+            origine={commande.origine}
+            statutPaiement={commande.statutPaiement}
+          />
+        </div>
+        {heurePrevue ? (
+          <p className="flex items-center justify-center gap-1.5 rounded-lg bg-black px-2 py-1.5 text-center text-lg font-bold text-white">
+            <Clock className="size-5 shrink-0" aria-hidden />
+            {heurePrevue}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {commande.emplacement || commande.prenomClient ? (
+            <p className="min-w-0 text-lg font-semibold break-words">
+              {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+          {parametres.chronometre ? (
+            <p
+              className={cn(
+                "grow rounded-lg bg-surface-relief px-2 py-1 text-center text-sm font-semibold tabular-nums",
+                niveau === "retard" && "bg-danger text-white",
+                niveau === "alerte" && "bg-alerte text-white",
+              )}
+            >
+              Enregistrée {libelleEcoule(commande.recueLe, maintenant)}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {commande.instructions ? (
+        <p
+          className={cn("border-b border-bordure px-4 py-2 text-sm font-medium", agrandie && GRAND)}
+        >
+          ⚠ {commande.instructions}
+        </p>
+      ) : null}
+      <ul
+        className={cn(
+          "divide-y divide-bordure",
+          agrandie && GRAND,
+          // Une longue commande tient sur deux colonnes, dans l'ordre : la gauche puis la droite.
+          agrandie && commande.taches.length > 4 && "lg:columns-2",
+        )}
+      >
+        {commande.taches.map((tache) => (
+          <LigneTache key={tache.id} tache={tache} enCours={enCours} onValider={onValider} />
+        ))}
+      </ul>
+    </>
+  );
   return (
     <li
       aria-label={`Commande ${commande.numero}`}
-      className={cn("flex flex-col rounded-2xl border-2 shadow-sm", TONS_ATTENTE[niveau])}
+      className={cn(
+        "flex min-w-0 flex-col rounded-2xl border-2 shadow-sm",
+        !agrandie && "min-h-0 overflow-hidden",
+        TONS_ATTENTE[niveau],
+      )}
     >
-      <div className={cn("flex flex-col gap-2 border-b border-bordure p-3", agrandie && GRAND)}>
+      <div className={cn("p-3 pb-2", agrandie && GRAND)}>
         <div className="flex items-center gap-1.5">
           <p
             className={cn(
@@ -378,55 +445,14 @@ function CarteCommande({
             </button>
           ) : null}
         </div>
-        <div className={cn(agrandie && "max-w-xs")}>
-          <IconesCommande
-            mode={commande.mode}
-            origine={commande.origine}
-            statutPaiement={commande.statutPaiement}
-          />
-        </div>
-        {heurePrevue ? (
-          <p className="flex items-center justify-center gap-1.5 rounded-lg bg-black px-2 py-1.5 text-center text-lg font-bold text-white">
-            <Clock className="size-5 shrink-0" aria-hidden />
-            {heurePrevue}
-          </p>
-        ) : null}
-        {commande.emplacement || commande.prenomClient ? (
-          <p className="text-lg font-semibold break-words">
-            {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}
-          </p>
-        ) : null}
-        {parametres.chronometre ? (
-          <p
-            className={cn(
-              "rounded-lg bg-surface-relief px-2 py-1 text-center text-sm font-semibold tabular-nums",
-              niveau === "retard" && "bg-danger text-white",
-              niveau === "alerte" && "bg-alerte text-white",
-            )}
-          >
-            Enregistrée {libelleEcoule(commande.recueLe, maintenant)}
-          </p>
-        ) : null}
       </div>
-      {commande.instructions ? (
-        <p
-          className={cn("border-b border-bordure px-4 py-2 text-sm font-medium", agrandie && GRAND)}
-        >
-          ⚠ {commande.instructions}
-        </p>
-      ) : null}
-      <ul
-        className={cn(
-          "divide-y divide-bordure",
-          agrandie && GRAND,
-          // Une longue commande tient sur deux colonnes, dans l'ordre : la gauche puis la droite.
-          agrandie && commande.taches.length > 4 && "lg:columns-2",
-        )}
-      >
-        {commande.taches.map((tache) => (
-          <LigneTache key={tache.id} tache={tache} enCours={enCours} onValider={onValider} />
-        ))}
-      </ul>
+      {agrandie ? (
+        contenu
+      ) : (
+        <ZoneDefilante libelle={`Contenu de la commande ${commande.numero}`}>
+          {contenu}
+        </ZoneDefilante>
+      )}
     </li>
   );
 }

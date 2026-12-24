@@ -152,7 +152,7 @@ export function grouperParCommande(taches: TacheEcran[]): CommandeEcran[] {
   return [...commandes.values()];
 }
 
-/** 2 rangées de 4 commandes par page. */
+/** Grand écran : 2 rangées de 4 commandes par page. */
 export const COMMANDES_PAR_PAGE = 8;
 
 /** Une page de l'écran. La page demandée est ramenée à la dernière quand des commandes partent. */
