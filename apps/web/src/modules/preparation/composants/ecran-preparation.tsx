@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
   grouperParCommande,
   libelleEcoule,
+  libelleHeurePrevue,
   minutesEcoulees,
   optionsParEtape,
   pageEcran,
@@ -131,6 +132,7 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
                   key={cle}
                   commande={commande}
                   parametres={parametres}
+                  fuseau={flux.restaurant.fuseau}
                   maintenant={maintenant}
                   enCours={enCours}
                   onValider={demanderValidation}
@@ -260,6 +262,7 @@ function Fleche({
 function CarteCommande({
   commande,
   parametres,
+  fuseau,
   maintenant,
   enCours,
   onValider,
@@ -267,6 +270,7 @@ function CarteCommande({
 }: {
   commande: CommandeEcran;
   parametres: ParametresEcran;
+  fuseau: string;
   maintenant: number;
   enCours: string | null;
   onValider: (tache: TacheEcran, quantite: number | null) => void;
@@ -274,6 +278,7 @@ function CarteCommande({
 }) {
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
   const niveau = niveauAttente(minutes, parametres);
+  const heurePrevue = libelleHeurePrevue(commande.mode, commande.heurePrevue, fuseau, maintenant);
   return (
     <li
       aria-label={`Commande ${commande.numero}`}
@@ -301,6 +306,12 @@ function CarteCommande({
           origine={commande.origine}
           statutPaiement={commande.statutPaiement}
         />
+        {heurePrevue ? (
+          <p className="flex items-center justify-center gap-1.5 rounded-lg bg-black px-2 py-1.5 text-center text-lg font-bold text-white">
+            <Clock className="size-5 shrink-0" aria-hidden />
+            {heurePrevue}
+          </p>
+        ) : null}
         {commande.emplacement || commande.prenomClient ? (
           <p className="text-lg font-semibold break-words">
             {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}

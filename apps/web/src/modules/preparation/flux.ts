@@ -5,6 +5,7 @@ import {
   type ParametresEcran,
   type TypeEcran,
 } from "@restoeat/shared";
+import { formaterHeure } from "@/lib/dates";
 import type { ModeCommande } from "@/modules/salle/requetes";
 
 export type StatutPaiementEcran = "non_payee" | "partiellement_payee" | "payee" | "remboursee";
@@ -22,6 +23,8 @@ export interface TacheEcran {
   commande_recue_le: string;
   statut_paiement: StatutPaiementEcran;
   origine: OrigineCommandeEcran;
+  /** Heure de livraison ou de retrait demandée ; nulle si « dès que possible » ou sur place. */
+  heure_prevue: string | null;
   produit: string;
   variante: string | null;
   instructions: string | null;
@@ -44,6 +47,9 @@ export interface CommandeAffichee {
   emplacement: string | null;
   /** Heure d'enregistrement (absente de l'écran public). */
   recue_le: string | null;
+  /** Heure et adresse demandées par le client (absentes de l'écran public). */
+  heure_prevue: string | null;
+  adresse_livraison: string | null;
   prete_le: string | null;
   estimee_le: string | null;
 }
@@ -76,7 +82,7 @@ export interface FluxEcran {
     orientation: OrientationEcran;
     parametres: ParametresEcran;
   };
-  restaurant: { nom: string; logo_chemin: string | null; couleur: string | null };
+  restaurant: { nom: string; logo_chemin: string | null; couleur: string | null; fuseau: string };
   rush_jusqu_au: string | null;
   appareil: boolean;
   bloque: string | null;
@@ -93,7 +99,7 @@ export function lireFlux(brut: unknown): FluxEcran {
   return {
     ...flux,
     ecran: { ...flux.ecran, parametres: lireParametresEcran(flux.ecran.parametres) },
-    restaurant: flux.restaurant ?? { nom: "", logo_chemin: null, couleur: null },
+    restaurant: flux.restaurant ?? { nom: "", logo_chemin: null, couleur: null, fuseau: "UTC" },
     rush_jusqu_au: flux.rush_jusqu_au ?? null,
     peut_supprimer: flux.peut_supprimer ?? false,
     taches: flux.taches ?? [],
@@ -111,6 +117,7 @@ export interface CommandeEcran {
   recueLe: string;
   statutPaiement: StatutPaiementEcran;
   origine: OrigineCommandeEcran;
+  heurePrevue: string | null;
   taches: TacheEcran[];
 }
 
@@ -130,6 +137,7 @@ export function grouperParCommande(taches: TacheEcran[]): CommandeEcran[] {
         recueLe: tache.commande_recue_le,
         statutPaiement: tache.statut_paiement,
         origine: tache.origine,
+        heurePrevue: tache.heure_prevue,
         taches: [],
       };
       commandes.set(tache.commande_id, commande);
@@ -176,6 +184,22 @@ export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
   click_collect: "À emporter",
   livraison: "Livraison",
 };
+
+/** « Livraison à 19:30 », « Retrait à 19:30 », avec la date si ce n'est pas aujourd'hui. */
+export function libelleHeurePrevue(
+  mode: ModeCommande,
+  heure: string | null,
+  fuseau: string,
+  maintenant: number,
+): string | null {
+  if (!heure || mode === "sur_place") return null;
+  const nom = mode === "livraison" ? "Livraison" : "Retrait";
+  const jour = (instant: Date) =>
+    instant.toLocaleDateString("fr-FR", { timeZone: fuseau, day: "2-digit", month: "2-digit" });
+  const date = jour(new Date(heure));
+  const autreJour = date === jour(new Date(maintenant)) ? "" : ` le ${date}`;
+  return `${nom}${autreJour} à ${formaterHeure(heure, fuseau)}`;
+}
 
 /** Regroupe les choix d'un produit par étape : « Suppléments : 2 × Fromage, Œuf ». */
 export function optionsParEtape(options: ContenuCommande["lignes"][number]["options"]) {

@@ -3,6 +3,7 @@ import {
   colonnesPubliques,
   grouperParCommande,
   libelleEcoule,
+  libelleHeurePrevue,
   lireFlux,
   minutesEcoulees,
   minutesRestantes,
@@ -24,6 +25,7 @@ function tache(id: string, commande: string, numero: number): TacheEcran {
     commande_recue_le: "2026-12-08T10:00:00Z",
     statut_paiement: "non_payee",
     origine: "caisse",
+    heure_prevue: null,
     produit: "Burger",
     variante: null,
     instructions: null,
@@ -45,6 +47,8 @@ function affichee(numero: number, statut: CommandeAffichee["statut"], preteLe: s
     mode: "emporter" as const,
     emplacement: null,
     recue_le: "2026-12-08T10:00:00Z",
+    heure_prevue: null,
+    adresse_livraison: null,
     prete_le: preteLe,
     estimee_le: null,
   };
@@ -145,5 +149,21 @@ describe("flux d'un écran", () => {
     ]);
     expect(enPreparation.map((c) => c.numero)).toEqual([2, 4]);
     expect(pretes.map((c) => c.numero)).toEqual([3, 1]);
+  });
+
+  it("affiche l'heure demandée dans le fuseau du restaurant", () => {
+    const maintenant = Date.parse("2026-12-24T12:00:00Z");
+    const heure = "2026-12-24T18:30:00Z";
+    expect(libelleHeurePrevue("livraison", heure, "Europe/Paris", maintenant)).toBe(
+      "Livraison à 19:30",
+    );
+    expect(libelleHeurePrevue("click_collect", heure, "Africa/Dakar", maintenant)).toBe(
+      "Retrait à 18:30",
+    );
+    expect(libelleHeurePrevue("emporter", "2026-12-25T18:30:00Z", "Africa/Dakar", maintenant)).toBe(
+      "Retrait le 25/12 à 18:30",
+    );
+    expect(libelleHeurePrevue("sur_place", heure, "Africa/Dakar", maintenant)).toBeNull();
+    expect(libelleHeurePrevue("livraison", null, "Africa/Dakar", maintenant)).toBeNull();
   });
 });

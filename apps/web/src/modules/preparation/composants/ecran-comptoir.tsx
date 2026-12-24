@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Badge, Bouton } from "@/components/ui";
-import { LIBELLES_MODE_ECRAN, libelleEcoule, type FluxEcran } from "../flux";
+import {
+  LIBELLES_MODE_ECRAN,
+  libelleEcoule,
+  libelleHeurePrevue,
+  type CommandeAffichee,
+  type FluxEcran,
+} from "../flux";
 import { DetailCommande } from "./detail-commande";
 import { EnTeteEcran } from "./en-tete-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
@@ -78,6 +84,7 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.emplacement ? ` · ${commande.emplacement}` : ""}
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
+                      <Remise commande={commande} flux={flux} maintenant={maintenant} />
                       {commande.recue_le ? (
                         <span className="block text-sm text-texte-doux">
                           Enregistrée {libelleEcoule(commande.recue_le, maintenant)}
@@ -113,6 +120,7 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.emplacement ? ` · ${commande.emplacement}` : ""}
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
+                      <Remise commande={commande} flux={flux} maintenant={maintenant} />
                     </span>
                     <span className="flex shrink-0 items-center gap-2 text-sm">
                       {commande.recue_le ? (
@@ -136,5 +144,31 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
         onFermer={() => setOuverteId(null)}
       />
     </div>
+  );
+}
+
+/** Heure demandée et adresse de livraison, pour remettre la commande au bon moment. */
+function Remise({
+  commande,
+  flux,
+  maintenant,
+}: {
+  commande: CommandeAffichee;
+  flux: FluxEcran;
+  maintenant: number;
+}) {
+  const heure = libelleHeurePrevue(
+    commande.mode,
+    commande.heure_prevue,
+    flux.restaurant.fuseau,
+    maintenant,
+  );
+  return (
+    <>
+      {heure ? <span className="block font-bold">{heure}</span> : null}
+      {commande.adresse_livraison ? (
+        <span className="block break-words">{commande.adresse_livraison}</span>
+      ) : null}
+    </>
   );
 }

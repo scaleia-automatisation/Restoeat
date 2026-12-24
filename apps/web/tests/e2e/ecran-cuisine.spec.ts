@@ -93,6 +93,10 @@ test.describe("écran cuisine", () => {
     };
     await modifier(2, { origine: "marketplace", statut_paiement: "payee" });
     await modifier(4, { origine: "marketplace", mode: "livraison" });
+    // Heures demandées, dans deux jours pour ne pas dépendre de l'heure du test.
+    const demandee = new Date(Date.now() + 2 * 86_400_000).toISOString();
+    await modifier(1, { heure_souhaitee: demandee });
+    await modifier(4, { heure_souhaitee: demandee, adresse_livraison: "Rue 12, Médina" });
 
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
@@ -130,6 +134,11 @@ test.describe("écran cuisine", () => {
       "Sauce : Ketchup, MayoCuisson : À point",
     );
     await page.screenshot({ path: infos.outputPath("page-1.png"), fullPage: true });
+
+    await expect(carte(1).getByText(/^(Retrait|Livraison) (à|le) /)).toHaveCount(0);
+    await expect(carte(2).getByText(/^Retrait le /)).toBeVisible();
+    await expect(carte(5).getByText(/^Livraison le /)).toBeVisible();
+    await expect(page.getByText("Rue 12, Médina")).toHaveCount(0);
 
     // 3. Le paiement passe au vert sans recharger la page.
     await modifier(0, { statut_paiement: "payee" });
