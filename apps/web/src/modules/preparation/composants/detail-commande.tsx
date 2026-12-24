@@ -23,7 +23,10 @@ export function DetailCommande({
   supabase,
   onFermer,
 }: {
-  commande: CommandeAffichee | null;
+  commande:
+    | (Pick<CommandeAffichee, "id" | "numero" | "mode" | "emplacement" | "prenom"> &
+        Partial<Pick<CommandeAffichee, "heure_prevue" | "adresse_livraison">>)
+    | null;
   flux: FluxEcran;
   maintenant: number;
   supabase: SupabaseClient;
@@ -39,7 +42,7 @@ export function DetailCommande({
     if (!commandeId) return;
     let annule = false;
     void (async () => {
-      let { data, error } = await supabase.rpc("contenu_commande_ecran", {
+      let { data, error } = await supabase.rpc("contenu_commande_comptoir", {
         commande: commandeId,
         ecran: ecranId,
       });
@@ -60,7 +63,12 @@ export function DetailCommande({
   }, [supabase, commandeId, ecranId, flux, essai]);
 
   const heurePrevue = commande
-    ? libelleHeurePrevue(commande.mode, commande.heure_prevue, flux.restaurant.fuseau, maintenant)
+    ? libelleHeurePrevue(
+        commande.mode,
+        commande.heure_prevue ?? null,
+        flux.restaurant.fuseau,
+        maintenant,
+      )
     : null;
   // Un contenu déjà lu reste affiché si une relecture échoue (coupure réseau).
   const affiche = contenu && contenu.id === commandeId ? contenu : null;
