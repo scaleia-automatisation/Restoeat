@@ -203,39 +203,38 @@ export function PanierEnLigne({
         <TitreCarte>Votre panier</TitreCarte>
         <ul className="mt-3 divide-y divide-bordure" aria-label="Panier">
           {lignes.map((ligne) => (
-            <li
-              key={ligne.cleLocale}
-              className="flex flex-wrap items-center justify-between gap-3 py-3"
-            >
+            <li key={ligne.cleLocale} className="flex items-center gap-3 py-3">
               <VignettePlat url={images[ligne.produitId]} className="size-14 sm:size-16" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-lg font-bold">{ligne.nom}</span>
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 break-words text-lg font-bold">{ligne.nom}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      className="size-9 rounded-lg border border-bordure"
+                      aria-label={`Retirer un ${ligne.nom}`}
+                      onClick={() => changerQuantite(ligne, ligne.quantite - 1)}
+                    >
+                      −
+                    </button>
+                    <span
+                      className="w-6 text-center font-semibold"
+                      aria-label={`Quantité de ${ligne.nom}`}
+                    >
+                      {ligne.quantite}
+                    </span>
+                    <button
+                      type="button"
+                      className="size-9 rounded-lg border border-bordure"
+                      aria-label={`Ajouter un ${ligne.nom}`}
+                      onClick={() => changerQuantite(ligne, ligne.quantite + 1)}
+                    >
+                      +
+                    </button>
+                  </span>
+                </span>
                 <ListeChoix lignes={ligne.details} />
                 <span className="text-sm">{montant(ligne.prixUnitaire * ligne.quantite)}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="size-9 rounded-lg border border-bordure"
-                  aria-label={`Retirer un ${ligne.nom}`}
-                  onClick={() => changerQuantite(ligne, ligne.quantite - 1)}
-                >
-                  −
-                </button>
-                <span
-                  className="w-6 text-center font-semibold"
-                  aria-label={`Quantité de ${ligne.nom}`}
-                >
-                  {ligne.quantite}
-                </span>
-                <button
-                  type="button"
-                  className="size-9 rounded-lg border border-bordure"
-                  aria-label={`Ajouter un ${ligne.nom}`}
-                  onClick={() => changerQuantite(ligne, ligne.quantite + 1)}
-                >
-                  +
-                </button>
               </span>
             </li>
           ))}

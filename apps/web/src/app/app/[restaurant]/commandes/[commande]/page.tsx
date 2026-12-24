@@ -174,29 +174,29 @@ export default async function PageCommande({
         <TitreCarte>Produits</TitreCarte>
         <ul className="mt-3 divide-y divide-bordure" aria-label="Produits de la commande">
           {commande.lignes.map((ligne) => (
-            <li key={ligne.id} className="flex justify-between gap-3 py-2">
-              <div>
-                <p className="text-lg font-bold">
+            <li key={ligne.id} className="py-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 break-words text-lg font-bold">
                   {ligne.quantite} × {ligne.nomProduit}
                   {ligne.nomVariante ? ` · ${ligne.nomVariante}` : ""}
                 </p>
-                <ListeChoix
-                  lignes={lignesParEtape(
-                    ligne.options.map((option) => ({
-                      etape: option.etape,
-                      libelle: `${option.quantite > 1 ? `${option.quantite} × ` : ""}${option.nom}${
-                        option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""
-                      }`,
-                    })),
-                  )}
-                />
-                {ligne.instructions ? (
-                  <p className="text-sm italic text-texte-doux">« {ligne.instructions} »</p>
-                ) : null}
+                <span className="shrink-0 font-medium">
+                  {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
+                </span>
               </div>
-              <span className="font-medium">
-                {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
-              </span>
+              <ListeChoix
+                lignes={lignesParEtape(
+                  ligne.options.map((option) => ({
+                    etape: option.etape,
+                    libelle: `${option.quantite > 1 ? `${option.quantite} × ` : ""}${option.nom}${
+                      option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""
+                    }`,
+                  })),
+                )}
+              />
+              {ligne.instructions ? (
+                <p className="text-sm italic text-texte-doux">« {ligne.instructions} »</p>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, Phone } from "lucide-react";
 import { detailRemise, formaterMontant } from "@restoeat/shared";
 import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import { adresseEatresto } from "@/lib/email";
@@ -103,15 +104,23 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         <TitreCarte>Détail</TitreCarte>
         <ul className="mt-3 divide-y divide-bordure" aria-label="Produits commandés">
           {suivi.lignes.map((ligne, index) => (
-            <li key={index} className="flex justify-between gap-3 py-2">
-              <span className={ligne.annulee ? "text-texte-doux line-through" : undefined}>
-                <span className="text-lg font-bold">
+            <li key={index} className="py-2">
+              <span className="flex items-baseline justify-between gap-3">
+                <span
+                  className={cn(
+                    "min-w-0 break-words text-lg font-bold",
+                    ligne.annulee && "text-texte-doux line-through",
+                  )}
+                >
                   {ligne.quantite} × {ligne.nom}
                   {ligne.variante ? ` · ${ligne.variante}` : ""}
                 </span>
-                <ListeChoix lignes={ligne.options.length > 0 ? [ligne.options.join(", ")] : []} />
+                <span className="shrink-0">{montant(ligne.prix)}</span>
               </span>
-              <span>{montant(ligne.prix)}</span>
+              <ListeChoix
+                lignes={ligne.options.length > 0 ? [ligne.options.join(", ")] : []}
+                className={ligne.annulee ? "text-texte-doux [&_span]:line-through" : undefined}
+              />
             </li>
           ))}
         </ul>
