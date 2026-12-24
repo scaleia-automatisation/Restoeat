@@ -37,16 +37,22 @@ test.describe("historique des commandes", () => {
       total,
       total_tva: 0,
       remise: 0,
+      montant_paye: total,
       cle_idempotence: `histo-${decalage}-${numero}`,
       cree_le: `${jour(decalage)}T${heure}:00Z`,
       ...plus,
     });
     const { error } = await admin.from("commandes").insert([
-      commande(-1, 1, 2500, "12:10", { prenom_client: "Moussa", remise: 500 }),
-      commande(-1, 2, 4000, "13:20", { mode: "click_collect" }),
+      commande(-1, 1, 2500, "12:10", { prenom_client: "Moussa", remise: 500, montant_paye: 2000 }),
+      commande(-1, 2, 4000, "13:20", {
+        mode: "click_collect",
+        statut_paiement: "partiellement_payee",
+        montant_paye: 1000,
+      }),
       commande(-1, 3, 9000, "19:00", {
         statut: "annulee",
         statut_paiement: "non_payee",
+        montant_paye: 0,
         annulee_le: new Date().toISOString(),
       }),
       commande(-10, 1, 6000, "13:00"),
@@ -71,6 +77,8 @@ test.describe("historique des commandes", () => {
     await page.getByRole("link", { name: "Hier", exact: true }).click();
     const chiffres = page.getByLabel("Chiffres de la période");
     await expect(chiffres).toContainText(/Chiffre d'affaires6\s000\sFCFA/);
+    await expect(chiffres).toContainText(/Payé3\s000\sFCFANon payé3\s000\sFCFA/);
+    await expect(chiffres).not.toContainText("Remboursé");
     await expect(chiffres).toContainText(/Commandes2\+ 1 annulée/);
     await expect(chiffres).toContainText(/Panier moyen3\s000\sFCFA/);
     await expect(chiffres).toContainText("12h–14h");

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -21,17 +22,37 @@ function Chiffre({
   libelle,
   valeur,
   detail,
+  children,
 }: {
   libelle: string;
   valeur: string;
   detail?: string;
+  children?: ReactNode;
 }) {
   return (
     <Carte className="p-4">
       <dt className="text-sm text-texte-doux">{libelle}</dt>
       <dd className="text-xl font-bold sm:text-2xl">{valeur}</dd>
       {detail ? <dd className="text-sm text-texte-doux">{detail}</dd> : null}
+      {children}
     </Carte>
+  );
+}
+
+function LigneDetail({
+  libelle,
+  valeur,
+  classe,
+}: {
+  libelle: string;
+  valeur: string;
+  classe: string;
+}) {
+  return (
+    <dd className="flex flex-wrap justify-between gap-x-2 text-sm">
+      <span className="text-texte-doux">{libelle}</span>
+      <span className={`whitespace-nowrap font-semibold ${classe}`}>{valeur}</span>
+    </dd>
   );
 }
 
@@ -105,7 +126,25 @@ export default async function PageHistoriqueCommandes({
             className={`grid grid-cols-2 gap-3 ${historique.montants_visibles ? "lg:grid-cols-4" : ""}`}
           >
             {historique.montants_visibles ? (
-              <Chiffre libelle="Chiffre d'affaires" valeur={montant(historique.chiffre_affaires)} />
+              <Chiffre libelle="Chiffre d'affaires" valeur={montant(historique.chiffre_affaires)}>
+                <LigneDetail
+                  libelle="Payé"
+                  valeur={montant(historique.paye)}
+                  classe="text-succes"
+                />
+                <LigneDetail
+                  libelle="Non payé"
+                  valeur={montant(historique.non_paye)}
+                  classe={historique.non_paye ? "text-danger" : ""}
+                />
+                {historique.rembourse ? (
+                  <LigneDetail
+                    libelle="Remboursé"
+                    valeur={montant(historique.rembourse)}
+                    classe=""
+                  />
+                ) : null}
+              </Chiffre>
             ) : null}
             <Chiffre
               libelle="Commandes"
