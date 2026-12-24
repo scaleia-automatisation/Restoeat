@@ -66,6 +66,19 @@ Sans clés Stripe, seul le paiement manuel (Orange Money, Wave, virement) est pr
 - Si un code ne part pas, la page le dit clairement, le code non envoyé est annulé et l'utilisateur peut en redemander un tout de suite. La raison donnée par Resend est écrite dans les journaux du serveur (jamais la clé).
 - En local sans Resend, les e-mails vont dans Mailpit (tests de bout en bout).
 
+### Boîtes de réception et formulaire de contact
+
+À créer chez l'hébergeur de messagerie (ou en redirection), sinon les messages ne sont pas reçus :
+
+| Adresse | Reçoit |
+| --- | --- |
+| `bonjour@eatresto.com` | adresse générale, expéditeur des e-mails, messages des clients |
+| `restaurants@eatresto.com` | messages des restaurants, réponses au chiffre du jour |
+| `recrutement@eatresto.com` | candidatures |
+| `commande@eatresto.com` | questions sur une commande (« Répondre à » des confirmations de commande) |
+
+Le formulaire public `/contact` envoie chaque message à la bonne boîte selon l'objet choisi, avec l'adresse du visiteur en « Répondre à » (au plus 3 messages par adresse et par jour, 60 par heure au total). L'expéditeur reste `EMAIL_FROM`.
+
 ## 6. Suivi des erreurs (Sentry, facultatif)
 
 Créer un projet Next.js dans Sentry (région UE), puis `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`. Aucune donnée personnelle n'est envoyée ; côté navigateur, les rapports ne partent qu'après accord (bandeau de consentement).

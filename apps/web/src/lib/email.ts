@@ -1,8 +1,14 @@
 import "server-only";
+import { adresseEmail, type BoiteEmail } from "@restoeat/shared";
 import { adresseExpediteur, verifierExpediteur } from "@/lib/email-expediteur";
 import { MARQUE, rendreEmail, type ContactEmail, type ContenuEmail } from "@/lib/email-gabarit";
 import { lireEnvPublic } from "@/lib/env";
 import { creerClientAdmin } from "@/lib/supabase/admin";
+
+/** Adresse d'une boîte Eatresto (ex. « commande@eatresto.com »). */
+export function adresseEatresto(boite: BoiteEmail): string {
+  return adresseEmail(boite);
+}
 
 /** Contact affiché dans le pied de page si le Super Admin n'en a pas saisi (Paramètres). */
 const CONTACT_PAR_DEFAUT: ContactEmail = { email: "bonjour@eatresto.com", telephone: null };
@@ -60,12 +66,18 @@ export async function envoyerEmail(message: {
   a: string;
   sujet: string;
   contenu: ContenuEmail;
+  /** Adresse qui reçoit les réponses ; sans elle, les réponses vont à l'expéditeur. */
+  repondreA?: string;
 }): Promise<{ ok: true } | { ok: false; message: string }> {
   const cle = process.env.RESEND_API_KEY;
   const expediteur = process.env.EMAIL_FROM;
   const mailpit = process.env.MAILPIT_URL;
   if ((!cle || !expediteur) && mailpit && baseLocale()) {
-    return envoyerVersMailpit(mailpit, { a: message.a, ...(await preparer(message)) });
+    return envoyerVersMailpit(mailpit, {
+      a: message.a,
+      repondreA: message.repondreA,
+      ...(await preparer(message)),
+    });
   }
   if (!cle || !expediteur) {
     return { ok: false, message: "L'envoi d'e-mails n'est pas encore configuré (Resend)." };
@@ -91,6 +103,7 @@ export async function envoyerEmail(message: {
         subject: email.sujet,
         html: email.html,
         text: email.texte,
+        ...(message.repondreA ? { reply_to: [message.repondreA] } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -122,7 +135,7 @@ const MESSAGE_ECHEC =
 
 async function envoyerVersMailpit(
   base: string,
-  message: { a: string; sujet: string; html: string; texte: string },
+  message: { a: string; repondreA?: string; sujet: string; html: string; texte: string },
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const reponse = await fetch(`${base.replace(/\/$/, "")}/api/v1/send`, {
@@ -131,6 +144,7 @@ async function envoyerVersMailpit(
       body: JSON.stringify({
         From: { Email: "bonjour@eatresto.local", Name: MARQUE },
         To: [{ Email: message.a }],
+        ...(message.repondreA ? { ReplyTo: [{ Email: message.repondreA }] } : {}),
         Subject: message.sujet,
         HTML: message.html,
         Text: message.texte,

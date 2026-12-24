@@ -11,7 +11,6 @@ import {
 import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
 import { FormulairePhoto } from "@/modules/marketplace/composants/formulaire-photo";
 import { FormulaireProduitVedette } from "@/modules/marketplace/composants/formulaire-produit-vedette";
-import { urlImage } from "@/modules/catalogue/requetes";
 import { FormulaireVitrine } from "@/modules/marketplace/composants/formulaire-vitrine";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { reglagesVitrine } from "@/modules/marketplace/requetes";

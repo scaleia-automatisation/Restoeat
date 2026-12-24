@@ -6,6 +6,7 @@ import { formaterMontant, libelleRemise } from "@restoeat/shared";
 import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
+import { adresseEatresto } from "@/lib/email";
 import {
   LIBELLES_MODES,
   LIBELLES_PAIEMENTS,
@@ -161,6 +162,16 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         <p className="mt-2 text-sm text-texte-doux">
           Commande passée à {formaterHeure(suivi.cree_le, fuseau)}. Gardez ce lien pour suivre votre
           commande.
+        </p>
+        <p className="mt-2 text-sm text-texte-doux">
+          Un problème avec cette commande ? Écrivez-nous à{" "}
+          <a
+            href={`mailto:${adresseEatresto("commande")}?subject=${encodeURIComponent(`Commande n° ${suivi.numero} chez ${suivi.restaurant.nom}`)}`}
+            className="text-marque hover:underline"
+          >
+            {adresseEatresto("commande")}
+          </a>
+          .
         </p>
         <Link
           href={`/restaurants/${suivi.restaurant.slug}`}

@@ -9,7 +9,7 @@ import {
   type NumeroDeCommande,
 } from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
-import { envoyerEmail } from "@/lib/email";
+import { adresseEatresto, envoyerEmail } from "@/lib/email";
 import { lireEnvPublic } from "@/lib/env";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
@@ -433,6 +433,7 @@ async function confirmerParEmail(resultat: {
   const lien = `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/suivi/${resultat.code_suivi}`;
   await envoyerEmail({
     a: resultat.email,
+    repondreA: adresseEatresto("commande"),
     sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant} · eatresto.com`,
     contenu: {
       titre: `Commande n° ${resultat.numero} bien reçue`,
@@ -441,7 +442,10 @@ async function confirmerParEmail(resultat: {
         `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue sur eatresto.com.`,
       ],
       bouton: { libelle: "Suivre ma commande", href: lien },
-      apres: ["Merci et à bientôt sur eatresto.com."],
+      apres: [
+        `Une question sur cette commande ? Répondez à cet e-mail ou écrivez à ${adresseEatresto("commande")}.`,
+        "Merci et à bientôt sur eatresto.com.",
+      ],
     },
   });
 }
