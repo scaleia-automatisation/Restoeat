@@ -112,6 +112,12 @@ export function LigneCategorie({
           </Bouton>
         </form>
       </div>
+      {nombreProduits === 0 && categorie.actif ? (
+        <p className="text-xs text-texte-doux">
+          Sans produit, cette catégorie n&apos;apparaît ni à la caisse, ni à la borne, ni sur le
+          menu en ligne. Ajoutez-y un produit pour la voir.
+        </p>
+      ) : null}
       <HorairesCategorie
         nom={categorie.nom}
         creneaux={creneaux}
