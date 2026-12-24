@@ -35,6 +35,14 @@ const MODES: Record<ModeCommande, string> = {
   livraison: "Livraison",
 };
 
+/** Le mode tel qu'il se dit à voix haute. */
+const MODES_DITS: Record<ModeCommande, string> = {
+  sur_place: "sur place",
+  emporter: "à emporter",
+  click_collect: "à emporter",
+  livraison: "en livraison",
+};
+
 const ORIGINES = { caisse: null, marketplace: "en ligne", qr_code: "QR code" } as const;
 
 /** « n° 12 · Sur place · Table 4 · QR code » */
@@ -61,7 +69,10 @@ export function texteSonnerie({ nature, commandes }: Sonnerie): string {
     : `${commandes.length} nouvelles commandes : ${numeros}`;
 }
 
-/** Phrase lue à voix haute : « Nouvelle commande numéro 12, sur place, Table 4. » */
+/**
+ * Phrase lue à voix haute : « Nouvelle commande numéro 12, sur place, Table 4. »
+ * ou « Commande numéro 12 à emporter prête. »
+ */
 export function phraseSonnerie({ nature, commandes }: Sonnerie): string {
   if (commandes.length !== 1) {
     return nature === "prete"
@@ -69,8 +80,8 @@ export function phraseSonnerie({ nature, commandes }: Sonnerie): string {
       : `${commandes.length} nouvelles commandes.`;
   }
   const { numero, mode, emplacement } = commandes[0]!;
-  if (nature === "prete") return `Commande numéro ${numero} prête.`;
-  return `${[`Nouvelle commande numéro ${numero}`, MODES[mode].toLowerCase(), emplacement]
+  if (nature === "prete") return `Commande numéro ${numero} ${MODES_DITS[mode]} prête.`;
+  return `${[`Nouvelle commande numéro ${numero}`, MODES_DITS[mode], emplacement]
     .filter(Boolean)
     .join(", ")}.`;
 }

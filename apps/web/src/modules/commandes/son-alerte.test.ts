@@ -45,9 +45,15 @@ describe("son des alertes", () => {
     expect(texteSonnerie({ nature: "nouvelle", commandes })).toBe(
       "2 nouvelles commandes : n° 1, n° 2",
     );
-    expect(phraseSonnerie({ nature: "prete", commandes: [commande(7)] })).toBe(
-      "Commande numéro 7 prête.",
-    );
+  });
+
+  it("dit le mode d'une commande prête", () => {
+    const prete = (mode: CommandeSonnee["mode"]) =>
+      phraseSonnerie({ nature: "prete", commandes: [commande(12, { mode })] });
+    expect(prete("sur_place")).toBe("Commande numéro 12 sur place prête.");
+    expect(prete("emporter")).toBe("Commande numéro 12 à emporter prête.");
+    expect(prete("click_collect")).toBe("Commande numéro 12 à emporter prête.");
+    expect(prete("livraison")).toBe("Commande numéro 12 en livraison prête.");
   });
 
   it("choisit une voix française, installée de préférence", () => {
