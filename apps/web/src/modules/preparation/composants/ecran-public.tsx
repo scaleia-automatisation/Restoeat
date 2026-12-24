@@ -15,10 +15,15 @@ const EVIDENCE_MS = 20_000;
  * quand une commande devient prête, disparition automatique, couleurs et logo du restaurant.
  */
 export function EcranPublic({ initial }: { initial: FluxEcran }) {
-  const { flux, enLigne, maintenant } = useFluxEcran(initial, (ancien, nouveau) => {
-    const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
-    return nouveau.commandes.some((c) => c.statut === "prete" && !pretes.has(c.id));
-  });
+  const { flux, enLigne, maintenant } = useFluxEcran(
+    initial,
+    (ancien, nouveau) => {
+      const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
+      const commandes = nouveau.commandes.filter((c) => c.statut === "prete" && !pretes.has(c.id));
+      return commandes.length > 0 ? { nature: "prete", commandes } : null;
+    },
+    { bipSeul: true },
+  );
   const [recentes, setRecentes] = useState<Set<string>>(new Set());
   const vues = useRef(
     new Set(initial.commandes.filter((c) => c.statut === "prete").map((c) => c.id)),

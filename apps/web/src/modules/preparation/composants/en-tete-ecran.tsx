@@ -11,11 +11,14 @@ export function EnTeteEcran({
   nom,
   enLigne,
   rushJusquAu,
+  sonnerie,
   className,
 }: {
   nom: string;
   enLigne: boolean;
   rushJusquAu?: string | null;
+  /** Dernière commande annoncée et réglage du son. */
+  sonnerie?: React.ReactNode;
   className?: string;
 }) {
   const navigation = useContext(BoutonsDeSortie);
@@ -64,6 +67,9 @@ export function EnTeteEcran({
           <Maximize className="size-4" aria-hidden />
         </Bouton>
       </div>
+      {sonnerie ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-3">{sonnerie}</div>
+      ) : null}
     </header>
   );
 }
