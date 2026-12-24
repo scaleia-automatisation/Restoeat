@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { LoaderCircle, Plus, ShoppingBag, X } from "lucide-react";
 import { formaterMontantDeuxDecimales, type Devise } from "@restoeat/shared";
-import { Bouton } from "@/components/ui";
+import { BIENTOT, Bouton, VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { ComposerProduit } from "@/modules/commandes/composants/composer-produit";
@@ -26,6 +26,8 @@ interface SectionBorne {
   id: string;
   nom: string;
   image: string | null;
+  /** Fermée en ce moment par ses horaires. */
+  fermee: boolean;
   produits: ProduitBorne[];
 }
 
@@ -49,7 +51,9 @@ export function BorneCommande({
   emplacement: string | null;
   sections: SectionBorne[];
 }) {
-  const [rubrique, setRubrique] = useState(sections[0]!.id);
+  const [rubrique, setRubrique] = useState(
+    (sections.find(({ fermee }) => !fermee) ?? sections[0]!).id,
+  );
   const [recapitulatif, setRecapitulatif] = useState(false);
   const [compose, setCompose] = useState<ProduitCaisse | null>(null);
   const [charge, setCharge] = useState<string | null>(null);
@@ -151,7 +155,7 @@ export function BorneCommande({
                   contenu.current?.scrollTo({ top: 0 });
                 }}
                 className={cn(
-                  "flex w-24 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center text-sm font-semibold leading-tight sm:w-full",
+                  "relative flex w-24 shrink-0 flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center text-sm font-semibold leading-tight sm:w-full",
                   "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
                   candidate.id === section.id
                     ? "border-marque bg-marque/5 text-marque"
@@ -163,6 +167,7 @@ export function BorneCommande({
                   className="size-14 rounded-xl sm:size-20"
                 />
                 <span className="line-clamp-2 break-words">{candidate.nom}</span>
+                {candidate.fermee ? <VoileBientot taille="petite" /> : null}
               </button>
             ))}
           </nav>
@@ -244,16 +249,18 @@ export function BorneCommande({
                         disabled={!produit.disponible || charge !== null}
                         aria-busy={charge === produit.id || undefined}
                         aria-label={
-                          produit.personnalisable
-                            ? `Composer ${produit.nom}`
-                            : `Ajouter ${produit.nom}`
+                          !produit.disponible
+                            ? `${produit.nom} : ${BIENTOT}`
+                            : produit.personnalisable
+                              ? `Composer ${produit.nom}`
+                              : `Ajouter ${produit.nom}`
                         }
                         onClick={() => choisir(produit)}
                         className={cn(
-                          "relative flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 bg-surface text-left shadow-sm transition active:scale-[0.98]",
+                          "relative flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 bg-surface text-left shadow-sm transition enabled:active:scale-[0.98]",
                           "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
                           dansPanier > 0 ? "border-marque" : "border-bordure",
-                          !produit.disponible && "cursor-not-allowed opacity-50",
+                          !produit.disponible && "cursor-not-allowed",
                         )}
                       >
                         <VignetteArticle image={produit.image} className="aspect-[4/3] w-full" />
@@ -272,11 +279,7 @@ export function BorneCommande({
                                 {montant(produit.prix)}
                               </span>
                               <span className="block text-xs text-texte-doux">
-                                {produit.disponible
-                                  ? produit.personnalisable
-                                    ? "À composer"
-                                    : null
-                                  : "Indisponible"}
+                                {produit.personnalisable ? "À composer" : null}
                               </span>
                             </span>
                             <span
@@ -296,6 +299,7 @@ export function BorneCommande({
                             {dansPanier}
                           </span>
                         ) : null}
+                        {produit.disponible ? null : <VoileBientot />}
                       </button>
                     </li>
                   );

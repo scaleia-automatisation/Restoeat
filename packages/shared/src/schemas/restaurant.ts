@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Devise } from "../argent";
 import { CODES_FORMULES } from "./abonnement";
+import { schemaHeure } from "./horaires";
 
 /**
  * Pays proposés à la création d'un restaurant (Afrique de l'Ouest et centrale, décision D1/D9),
@@ -128,7 +129,5 @@ export const schemaInfosRestaurant = z.object({
       (valeur) => FUSEAUX.some((fuseau) => fuseau.valeur === valeur),
       "Choisissez un fuseau horaire.",
     ),
-  heureDebutJournee: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (format 04:00)."),
+  heureDebutJournee: schemaHeure,
 });

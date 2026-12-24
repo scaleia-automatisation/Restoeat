@@ -113,6 +113,8 @@ export interface Vitrine {
     fuseau: string;
     presence: "vitrine" | "commande";
     ouvert: boolean;
+    /** Secondes avant que la carte change toute seule (horaires, fin de rupture). */
+    changement_dans: number | null;
     commandes_fermees_jusqu_au: string | null;
   };
   cuisines: { nom: string; slug: string }[];
@@ -129,7 +131,14 @@ export interface Vitrine {
     ouvert: boolean;
   }[];
   moyens_paiement: string[];
-  categories: { id: string; nom: string; description: string | null; image: string | null }[];
+  categories: {
+    id: string;
+    nom: string;
+    description: string | null;
+    image: string | null;
+    /** Fermée en ce moment par ses horaires (R6.7). */
+    fermee: boolean;
+  }[];
   produits: ProduitVitrine[];
 }
 
@@ -342,7 +351,14 @@ export function sectionsCarte(donnees: Vitrine) {
       ...categorie,
       produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
     })),
-    { id: "autres", nom: "Autres", description: null, image: null, produits: sansCategorie },
+    {
+      id: "autres",
+      nom: "Autres",
+      description: null,
+      image: null,
+      fermee: false,
+      produits: sansCategorie,
+    },
   ].filter((section) => section.produits.length > 0);
 }
 

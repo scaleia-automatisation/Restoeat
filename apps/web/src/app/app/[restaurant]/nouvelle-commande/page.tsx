@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RafraichirDans } from "@/components/rafraichir-dans";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { moyensActifs } from "@/modules/caisse/requetes";
 import { caisseAOuvrir } from "@/modules/caisses/requetes";
@@ -35,6 +36,7 @@ export default async function PageNouvelleCommande({
   return (
     <>
       <h1 className="text-2xl font-bold">Nouvelle commande</h1>
+      <RafraichirDans secondes={carte.changementDans} />
       <PriseDeCommande
         slug={slug}
         devise={restaurant.devise}

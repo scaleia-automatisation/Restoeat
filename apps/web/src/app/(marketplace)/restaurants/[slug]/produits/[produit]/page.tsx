@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formaterMontant } from "@restoeat/shared";
 import { BoutonRetour } from "@/components/navigation/boutons-navigation";
-import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { RafraichirDans } from "@/components/rafraichir-dans";
+import { Carte, DescriptionCarte, TitreCarte, VoileBientot } from "@/components/ui";
 import { AjoutProduit } from "@/modules/marketplace/composants/ajout-produit";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
@@ -35,24 +36,23 @@ export default async function PageProduit({ params }: { params: Parametres }) {
 
   return (
     <>
+      <RafraichirDans secondes={donnees.restaurant.changement_dans} />
       <BoutonRetour repli={`/restaurants/${slug}`} className="self-start" />
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl bg-surface-relief">
+        <div className="relative overflow-hidden rounded-2xl bg-surface-relief">
           <ImagePublique
             chemin={produit.image}
             alt={produit.nom}
             className="aspect-square w-full"
           />
+          {produit.disponible ? null : <VoileBientot taille="grande" />}
         </div>
         <div className="flex flex-col gap-3">
           {produit.categorie ? (
             <p className="text-sm text-texte-doux">{produit.categorie}</p>
           ) : null}
           <h1 className="text-2xl font-bold">{produit.nom}</h1>
-          <p className="flex items-center gap-2 text-xl font-semibold">
-            {montant(produit.prix)}
-            {produit.disponible ? null : <Badge ton="alerte">Indisponible</Badge>}
-          </p>
+          <p className="flex items-center gap-2 text-xl font-semibold">{montant(produit.prix)}</p>
           {produit.description ? (
             <p className="whitespace-pre-line text-texte-doux">{produit.description}</p>
           ) : null}
@@ -80,7 +80,7 @@ export default async function PageProduit({ params }: { params: Parametres }) {
                   <li key={variante.id} className="flex justify-between gap-3">
                     <span>
                       {variante.nom}
-                      {variante.disponible ? "" : " (indisponible)"}
+                      {variante.disponible ? "" : " (bientôt de retour)"}
                     </span>
                     <span className="font-medium">{montant(variante.prix)}</span>
                   </li>
@@ -103,7 +103,7 @@ export default async function PageProduit({ params }: { params: Parametres }) {
                   <li key={choix.id} className="flex justify-between gap-3">
                     <span>
                       {choix.nom}
-                      {choix.disponible ? "" : " (indisponible)"}
+                      {choix.disponible ? "" : " (bientôt de retour)"}
                     </span>
                     {choix.prix_supplement > 0 ? (
                       <span className="text-texte-doux">+ {montant(choix.prix_supplement)}</span>

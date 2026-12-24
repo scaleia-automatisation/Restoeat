@@ -28,7 +28,7 @@ export function AjoutProduit({
   if (!produit.disponible) {
     return (
       <p className="text-sm text-texte-doux">
-        Ce produit n&apos;est pas disponible pour le moment.
+        Bientôt de retour : ce produit n&apos;est pas disponible pour le moment.
       </p>
     );
   }
