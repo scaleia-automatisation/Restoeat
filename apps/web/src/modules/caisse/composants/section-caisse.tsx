@@ -47,7 +47,7 @@ export async function SectionCaisse({
   const cle = randomUUID();
 
   return (
-    <Carte>
+    <Carte id="encaissement" className="scroll-mt-24">
       <TitreCarte>Encaissement</TitreCarte>
       <DescriptionCarte>
         Encaissements déclarés par l&apos;équipe : ce ne sont pas des confirmations bancaires.

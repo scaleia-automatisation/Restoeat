@@ -182,21 +182,18 @@ export default async function PageCommande({
         </dl>
       </Carte>
 
-      {/* « Encaisser la commande » arrive ici directement. */}
-      <div id="encaissement" className="scroll-mt-20">
-        <SectionCaisse
-          restaurantId={restaurant.id}
-          commandeId={commande.id}
-          devise={devise}
-          fuseau={fuseau}
-          annulee={commande.statut === "annulee"}
-          total={commande.total}
-          remise={commande.remise}
-          reste={reste}
-          dejaPaye={dejaPaye}
-          permissions={permissions}
-        />
-      </div>
+      <SectionCaisse
+        restaurantId={restaurant.id}
+        commandeId={commande.id}
+        devise={devise}
+        fuseau={fuseau}
+        annulee={commande.statut === "annulee"}
+        total={commande.total}
+        remise={commande.remise}
+        reste={reste}
+        dejaPaye={dejaPaye}
+        permissions={permissions}
+      />
 
       <SectionPreparation
         restaurantId={restaurant.id}
