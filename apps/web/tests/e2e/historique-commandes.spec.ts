@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   clientAdmin,
+  cliquerDansLeMenu,
   creerCompteConfirme,
   creerRestaurantPour,
   seConnecter,
@@ -55,7 +56,15 @@ test.describe("historique des commandes", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/commandes`);
-    await page.getByRole("link", { name: "Historique", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Historique", exact: true }).click();
+    await expect(page.getByText("Aucune commande sur cette période.")).toBeVisible();
+
+    // Même page depuis l'onglet « Historique » de Gestion, seul onglet alors actif.
+    await page.goto(`/app/${restaurant.slug}/commandes`);
+    const menu = page.getByRole("navigation", { name: "Menu du restaurant" });
+    await cliquerDansLeMenu(menu, { name: "Historique" });
+    await expect(page).toHaveURL(/\/commandes\/historique$/);
+    await expect(menu.locator('[aria-current="page"]')).toHaveText("Historique");
     await expect(page.getByText("Aucune commande sur cette période.")).toBeVisible();
 
     // Hier : chiffres et commandes.
