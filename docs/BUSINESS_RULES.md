@@ -141,6 +141,7 @@ Dès la suspension, automatique ou manuelle :
 - R9.16 **Commande non payée** : une commande que le client n'a finalement pas payée (rien d'encaissé) est terminée à la main : elle passe « Annulée » avec le motif « Non payée : commentaire », la signature du code employé et la permission d'annuler. Elle sort du chiffre d'affaires.
 - R9.17 **Caisse globale et responsables** : la caisse globale du jour réunit toutes les sessions (total par moyen, écarts, commandes impayées). L'onglet Responsables liste prénom, nom, e-mail et WhatsApp. Le chiffre du jour s'envoie par e-mail (Resend) ou par WhatsApp (message prérempli ouvert dans WhatsApp ; l'envoi entièrement automatique demandera un compte WhatsApp Business). L'historique des ventes garde chaque encaissement avec date, heure, numéro de ticket et code d'encaissement (`E-000123`) ; le chiffre d'affaires se consulte par jour, semaine et mois.
 - R9.18 **Valider ou encaisser depuis le panier de la caisse** : dès qu'un produit est dans le panier, deux boutons. « Valider la commande » l'enregistre non payée, pour encaisser plus tard. « Encaisser la commande » demande le moyen et, en espèces, la somme reçue (monnaie à rendre calculée) ; une fois encaissée, la commande est validée automatiquement et marquée « Payée ». Ce paiement couvre toujours le total ; un paiement en plusieurs fois se fait depuis la fiche de la commande (R9.4). « Encaisser » demande la permission d'encaisser et une caisse ouverte (R9.13).
+- R9.19 **Codes promo** : dans les paramètres, le propriétaire (permission « Modifier les paramètres ») crée des codes à **4 chiffres**, choisis ou générés, avec un pourcentage (1 à 100) et des jours de validité inclus, dans le fuseau du restaurant. Un code peut être désactivé ou supprimé ; les commandes passées gardent leur réduction. Le code se saisit dans le panier (caisse, menu en ligne, borne, QR code) et se vérifie au quatrième chiffre ; la base revérifie à la validation. La réduction porte sur les produits, pas sur les frais de livraison, et s'enregistre comme une remise : elle figure sur le panier, la fiche, le bon du client, le ticket et le suivi. Une remise accordée ensuite à la main la remplace. Un seul code par commande. En ligne, 30 codes erronés par restaurant en 10 minutes bloquent la saisie quelques minutes.
 
 ## 10. Regroupement et paiement groupé (Premium)
 
@@ -212,6 +213,7 @@ Dès la suspension, automatique ou manuelle :
 - R16.3 Consentement marketing explicite et daté. Un client peut demander l'export ou la suppression (anonymisation) de ses données, sans toucher aux données comptables obligatoires.
 - R16.4 Un client connecté sur la marketplace ne voit que ses propres commandes.
 - R16.5 Anonymisation : prénom, nom, téléphone, e-mail, préférences et adresse de livraison sont effacés de la fiche et des commandes du client ; montants, encaissements et tickets restent. L'action est confirmée, définitive et journalisée. L'export des données d'un client se télécharge depuis sa fiche.
+- R16.6 **Carte de fidélité** : le code de la carte (3 à 30 lettres, chiffres, espaces ou tirets) se saisit avec les instructions du client, à la caisse comme en ligne. Il est gardé sur la commande et visible sur la fiche, le ticket et le suivi, puis effacé avec les coordonnées (R16.5). Il ne donne pas encore d'avantage automatique : les règles de fidélité restent à définir.
 
 ## 17. Marketplace
 
@@ -253,6 +255,7 @@ Dès la suspension, automatique ou manuelle :
 - R19.4 Export CSV (Premium).
 - R19.5 Essentielles (toutes formules) : chiffre d'affaires, commandes, panier moyen, produits les plus vendus, modes et origines, sur aujourd'hui, hier, cette semaine ou ce mois. Avancées (Premium) : période personnalisée (400 jours au plus), produits les moins vendus, moyens de paiement, paiements partiels, reste à encaisser, temps moyen de préparation, annulations, détail jour par jour, export CSV des commandes. Le chiffre d'affaires compte les commandes non annulées, par journée de service.
 - R19.6 Le Super Admin voit les statistiques de la plateforme : restaurants actifs et nouveaux, volume par monnaie, origine des commandes, restaurants les plus actifs.
+- R19.7 Chiffre d'affaires, panier moyen et totaux des clients comptent ce que le client paie : remises et codes promo déduits.
 
 ## 20. Super Admin
 

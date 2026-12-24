@@ -462,6 +462,10 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 **commandes** (ajouts B11) : `montant_rembourse`, `motif_remise`, `corrigee` (badge « Corrigé » après une annulation d'encaissement, un remboursement ou une remise). Reste à payer = `total − remise − (montant_paye − montant_rembourse)`.
 
+**codes_promo** (R9.19) : `restaurant_id`, `code` (4 chiffres, unique par restaurant), `pourcentage`, `debut_le`, `fin_le`, `actif`. Lecture et écriture réservées à la permission `parametres.modifier`. `verifier_code_promo(restaurant, code)` rend le pourcentage ou la raison du refus ; `essais_codes_promo` compte les codes erronés saisis en ligne.
+
+**commandes** (codes promo et fidélité) : `code_promo_id`, `code_promo` et `code_promo_pourcentage` (copies), `carte_fidelite`. La réduction est dans `remise` ; `total` reste le montant avant remise.
+
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 
 **regroupements_commandes** (B12, Premium) : `id`, `restaurant_id`, `statut` (`ouvert`, `solde`, `annule`), `total`, `montant_paye`, `cree_par`. Liaison `regroupements_commandes_commandes` (une commande dans un seul regroupement ouvert). `encaissements.regroupement_id` : un paiement groupé est réparti de la commande la plus ancienne à la plus récente et chaîné une seule fois.

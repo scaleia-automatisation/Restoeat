@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formaterMontant } from "@restoeat/shared";
+import { formaterMontant, libelleRemise } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { annulerCommande, changerStatutCommande } from "@/modules/commandes/actions";
@@ -127,6 +127,12 @@ export default async function PageCommande({
               {commande.client.telephone ? ` · ${commande.client.telephone}` : ""}
             </dd>
           </div>
+          {commande.carteFidelite ? (
+            <div>
+              <dt className="text-texte-doux">Carte de fidélité</dt>
+              <dd className="font-medium">{commande.carteFidelite}</dd>
+            </div>
+          ) : null}
           {commande.livraison ? (
             <div className="sm:col-span-2">
               <dt className="text-texte-doux">Livraison</dt>
@@ -182,9 +188,21 @@ export default async function PageCommande({
           ))}
         </ul>
         <dl className="mt-3 flex flex-col gap-1 border-t border-bordure pt-3 text-sm">
+          {commande.remise > 0 ? (
+            <>
+              <div className="flex justify-between">
+                <dt>Sous-total</dt>
+                <dd>{formaterMontant(commande.total, devise)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>{libelleRemise(commande.codePromo, commande.codePromoPourcentage)}</dt>
+                <dd>− {formaterMontant(commande.remise, devise)}</dd>
+              </div>
+            </>
+          ) : null}
           <div className="flex justify-between text-base font-bold">
             <dt>Total</dt>
-            <dd>{formaterMontant(commande.total, devise)}</dd>
+            <dd>{formaterMontant(commande.total - commande.remise, devise)}</dd>
           </div>
           <div className="flex justify-between text-texte-doux">
             <dt>Dont TVA</dt>

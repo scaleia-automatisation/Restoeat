@@ -231,6 +231,7 @@ export interface ResumeCommande {
   mode: ModeCommande;
   statut: StatutCommande;
   statutPaiement: StatutPaiement;
+  /** Ce que le client paie, remise déduite. */
   total: number;
   prenomClient: string | null;
   emplacement: string | null;
@@ -250,7 +251,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, statut, statut_paiement, total, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
+      "id, numero, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
     // Une commande prise un autre jour pour plus tard reste visible tant qu'elle n'est pas terminée.
@@ -266,7 +267,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
       mode: ligne.mode,
       statut: ligne.statut,
       statutPaiement: ligne.statut_paiement,
-      total: ligne.total,
+      total: ligne.total - ligne.remise,
       prenomClient: ligne.prenom_client,
       emplacement: ligne.emplacement,
       programmeePour: ligne.programmee_pour ?? ligne.heure_souhaitee,
@@ -282,7 +283,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("commandes")
       .select(
-        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
       )
       .eq("restaurant_id", restaurantId)
       .eq("id", commandeId)
@@ -326,6 +327,9 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     montantPaye: commande.montant_paye as number,
     montantRembourse: commande.montant_rembourse as number,
     remise: commande.remise as number,
+    codePromo: commande.code_promo as string | null,
+    codePromoPourcentage: commande.code_promo_pourcentage as number | null,
+    carteFidelite: commande.carte_fidelite as string | null,
     corrigee: commande.corrigee as boolean,
     tempsEstime: commande.temps_estime_minutes as number | null,
     instructions: commande.instructions as string | null,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { champCarteFidelite, champCodePromo } from "./promo";
 
 export const MODES_COMMANDE = ["sur_place", "emporter", "click_collect", "livraison"] as const;
 
@@ -32,6 +33,8 @@ export const schemaNouvelleCommande = z
       })
       .default({ prenom: "", nom: "", telephone: "" }),
     instructions: texteFacultatif(500),
+    codePromo: champCodePromo,
+    carteFidelite: champCarteFidelite,
     /** Livraison seulement (R8.11). */
     livraison: z
       .object({
@@ -122,6 +125,8 @@ export const schemaCommandeEnLigne = z
         .default(""),
     }),
     instructions: texteFacultatif(500),
+    codePromo: champCodePromo,
+    carteFidelite: champCarteFidelite,
     /** Livraison seulement : adresse, indications et position facultative (R17.15). */
     livraison: z
       .object({

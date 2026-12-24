@@ -30,7 +30,7 @@ select is(
      and p.proname not in ('carte_qr', 'commander_en_ligne', 'commander_par_qr', 'creneaux_commande',
        'deposer_demande_rgpd', 'informations_legales',
        'marketplace_accueil', 'marketplace_restaurants', 'produit_vitrine', 'produit_sur_place', 'restaurant_ouvert',
-       'suivi_commande', 'vitrine_restaurant', 'vitrine_sur_place')
+       'suivi_commande', 'verifier_code_promo', 'vitrine_restaurant', 'vitrine_sur_place')
      -- Fonctions des extensions installées dans public (aucune donnée).
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
   '', 'Les visiteurs n''appellent que les fonctions publiques prévues');

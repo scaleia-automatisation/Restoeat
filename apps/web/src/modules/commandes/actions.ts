@@ -60,6 +60,8 @@ export async function validerCommande(
           ? { prenom: client.prenom, nom: client.nom, telephone: client.telephone }
           : null,
       instructions: commande.instructions,
+      code_promo: commande.codePromo || null,
+      carte_fidelite: commande.carteFidelite || null,
       livraison: commande.mode === "livraison" ? commande.livraison : null,
       heure_souhaitee: commande.mode === "sur_place" ? null : commande.heureSouhaitee,
       lignes: commande.lignes.map((ligne) => ({

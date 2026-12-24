@@ -134,7 +134,7 @@ export async function commandesAEncaisser(restaurantId: string) {
     mode: ligne.mode as string,
     emplacement: ligne.emplacement as string | null,
     prenomClient: ligne.prenom_client as string | null,
-    total: ligne.total as number,
+    total: (ligne.total as number) - (ligne.remise as number),
     reste:
       (ligne.total as number) -
       (ligne.remise as number) -
@@ -182,6 +182,10 @@ export interface ContenuTicket {
   }[];
   total: number;
   remise: number;
+  /** Absents des tickets émis avant les codes promo. */
+  code_promo?: string | null;
+  code_promo_pourcentage?: number | null;
+  carte_fidelite?: string | null;
   a_payer: number;
   tva: { taux_pdm: number; base_ttc: number; tva: number }[];
   paiements: { moyen: string; montant: number; recu: number | null; rendu: number | null }[];

@@ -358,6 +358,8 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
     client: commande.client,
     livraison: commande.livraison,
     instructions: commande.instructions,
+    code_promo: commande.codePromo || null,
+    carte_fidelite: commande.carteFidelite || null,
     lignes: commande.lignes.map((ligne) => ({
       produit_id: ligne.produitId,
       variante_id: ligne.varianteId,
@@ -402,6 +404,9 @@ async function enregistrerEnLigne(
 ): Promise<ResultatCommande> {
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc(appel, parametres);
+  // Code promo refusé : la base répond sans erreur pour compter l'essai (R9.19).
+  const refus = (data as { erreur?: string } | null)?.erreur;
+  if (refus) return { ok: false, message: `${refus}.` };
   const resultat = data as {
     numero: number;
     code_suivi: string;

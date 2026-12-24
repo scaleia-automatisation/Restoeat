@@ -5,6 +5,7 @@ import { caisseAOuvrir } from "@/modules/caisses/requetes";
 import { validerCommande, validerEtEncaisser } from "@/modules/commandes/actions";
 import { PriseDeCommande } from "@/modules/commandes/composants/prise-de-commande";
 import { carteCaisse } from "@/modules/commandes/requetes";
+import { verifierCodePromo } from "@/modules/promos/actions";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Nouvelle commande" };
@@ -54,6 +55,7 @@ export default async function PageNouvelleCommande({
         }))}
         caisseAOuvrir={caisseFermee}
         valider={validerCommande.bind(null, restaurant.id)}
+        verifierPromo={verifierCodePromo.bind(null, restaurant.id)}
         encaisser={validerEtEncaisser.bind(null, restaurant.id)}
       />
     </>
