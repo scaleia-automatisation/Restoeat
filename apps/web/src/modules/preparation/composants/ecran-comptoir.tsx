@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Badge, Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { LIBELLES_MODE_ECRAN, minutesRestantes, type FluxEcran } from "../flux";
+import { CommandesProgrammees } from "./commandes-programmees";
 import { EnTeteEcran } from "./en-tete-ecran";
 import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
 import { useFluxEcran } from "./use-flux-ecran";
@@ -30,7 +31,10 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
     await charger();
   }
 
-  const { jour, setJour, commandes, nombres, remises, fuseau } = useJoursComptoir(flux, supabase);
+  const { jour, setJour, commandes, nombres, remises, programmees, fuseau } = useJoursComptoir(
+    flux,
+    supabase,
+  );
   const pretes = commandes.filter((c) => c.statut === "prete");
   const enCours = commandes.filter((c) => c.statut !== "prete");
 
@@ -45,6 +49,13 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
       {flux.bloque ? null : <OngletsJour jour={jour} nombres={nombres} onChoisir={setJour} />}
       {flux.bloque ? (
         <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
+      ) : jour === "programmees" ? (
+        <CommandesProgrammees
+          commandes={programmees}
+          fuseau={fuseau}
+          maintenant={maintenant}
+          onRemettre={(commandeId) => void remettre(commandeId)}
+        />
       ) : (
         <main className="grid flex-1 content-start gap-x-4 gap-y-6 p-4 lg:grid-cols-2">
           <section aria-labelledby="titre-a-remettre">

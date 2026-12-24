@@ -155,7 +155,8 @@ Dès la suspension, automatique ou manuelle :
 - R11.9 Types d'écran : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. Affichage par commande complète ou par produit individuel (carte : numéro, produit, quantité, suppléments, instructions, heure, temps écoulé, temps estimé).
 - R11.10 Paramètres de chaque écran : nom, type, postes, catégories, statuts visibles, taille des cartes, son, chronomètre, affichage des retards, historique des produits terminés, plein écran, orientation (auto, paysage, portrait).
 - R11.11 Code couleur selon le temps d'attente, avec des seuils réglables.
-- R11.20 L'écran comptoir a deux onglets, « Aujourd'hui » (affiché par défaut) et « Hier », avec le nombre de commandes pas encore remises. Chaque onglet montre les commandes à remettre, en cuisine et déjà remises de la journée de service. Une commande prise hier pour aujourd'hui est dans « Aujourd'hui ».
+- R11.20 L'écran comptoir a trois onglets, « Aujourd'hui » (affiché par défaut), « Hier » et « Programmées », avec le nombre de commandes pas encore remises. « Aujourd'hui » et « Hier » montrent les commandes à remettre, en cuisine et déjà remises de leur journée de service. Une commande prise hier pour aujourd'hui est dans « Aujourd'hui ».
+- R11.21 L'onglet « Programmées » liste les commandes à une heure demandée (retrait, livraison ou service), pas encore remises, d'aujourd'hui et des jours suivants, la plus proche en premier. L'heure est dans le fuseau du restaurant ; « Heure passée » signale un retard. Une commande déjà lancée en cuisine reste aussi dans « Aujourd'hui ».
 
 ## 12. Écran public des commandes
 

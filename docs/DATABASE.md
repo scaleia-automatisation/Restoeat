@@ -548,7 +548,7 @@ Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_p
 
 Historique des commandes : `historique_periode(restaurant, debut, fin)` (« commandes.creer ») renvoie les totaux (dont payé, non payé, remboursé), les jours et la tranche de 2 heures la plus chargée d'une période ; montants réservés à « tableau_de_bord.voir » ou « statistiques.voir ».
 
-Écran comptoir par jour : `jours_comptoir(ecran)` complète `flux_ecran` avec les commandes en cours d'hier et les commandes déjà remises des deux jours (mêmes accès que l'écran).
+Écran comptoir par jour : `jours_comptoir(ecran)` complète `flux_ecran` avec les commandes en cours d'hier et les commandes déjà remises des deux jours et les commandes à une heure demandée (mêmes accès que l'écran).
 
 ### 4.10 Statistiques et avis
 

@@ -152,5 +152,35 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(remises).toContainText("Fatou");
     await comptoir.getByRole("button", { name: /^Aujourd'hui/ }).click();
     await expect(remises).toContainText("Moussa");
+
+    // 8. Onglet « Programmées » : trié par heure demandée, avec remise si elle est prête (R11.21).
+    const programmee = (numero: number, statut: string, prenom: string, heures: number) => ({
+      restaurant_id: restaurant.id,
+      numero,
+      jour_service: jourService,
+      mode: numero === 11 ? "livraison" : "emporter",
+      statut,
+      prenom_client: prenom,
+      total: 3000,
+      total_tva: 0,
+      cle_idempotence: `programmee-${numero}`,
+      programmee_pour: new Date(Date.now() + heures * 3_600_000).toISOString(),
+    });
+    const ajout = await clientAdmin()
+      .from("commandes")
+      .insert([programmee(11, "en_attente", "Khady", 48), programmee(12, "prete", "Omar", 0.5)]);
+    expect(ajout.error).toBeNull();
+    await comptoir.getByRole("button", { name: "Programmées (2)" }).click({ timeout: 20_000 });
+    const programmees = comptoir.getByRole("list", { name: "Commandes programmées" });
+    await expect(programmees.getByRole("listitem").first()).toContainText("Omar");
+    await expect(programmees.getByRole("listitem").last()).toContainText(/Livraison · Khady/);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/programmees-mobile.png` });
+      await comptoir.setViewportSize({ width: 1280, height: 720 });
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/programmees-ordinateur.png` });
+    }
+    await programmees.getByRole("button", { name: "Remise au client" }).click();
+    await expect(programmees).not.toContainText("Omar");
+    await expect(programmees).toContainText("Khady");
   });
 });

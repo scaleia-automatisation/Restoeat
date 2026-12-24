@@ -6,7 +6,13 @@ import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { LIBELLES_MODE_ECRAN, type CommandeAffichee, type FluxEcran } from "../flux";
 
-export type JourComptoir = "aujourdhui" | "hier";
+export type JourComptoir = "aujourdhui" | "hier" | "programmees";
+
+const LIBELLES_ONGLET: Record<JourComptoir, string> = {
+  aujourdhui: "Aujourd'hui",
+  hier: "Hier",
+  programmees: "Programmées",
+};
 
 interface CommandeRemise {
   id: string;
@@ -18,10 +24,22 @@ interface CommandeRemise {
   hier: boolean;
 }
 
+/** Commande à une heure demandée (retrait, livraison ou service), pas encore remise. */
+export interface CommandeProgrammee {
+  id: string;
+  numero: number;
+  prenom: string | null;
+  mode: ModeCommande;
+  emplacement: string | null;
+  statut: "en_attente" | CommandeAffichee["statut"];
+  heure: string;
+}
+
 /** Réponse de public.jours_comptoir. */
 interface DetailJours {
   hier: string[];
   remises: CommandeRemise[];
+  programmees?: CommandeProgrammee[];
   fuseau?: string;
 }
 
@@ -44,21 +62,27 @@ export function useJoursComptoir(flux: FluxEcran, supabase: SupabaseClient) {
   }, [flux, supabase]);
 
   const dHier = new Set(detail.hier);
-  const parJour: Record<JourComptoir, CommandeAffichee[]> = {
+  const programmees = detail.programmees ?? [];
+  const parJour = {
     aujourdhui: flux.commandes.filter((commande) => !dHier.has(commande.id)),
     hier: flux.commandes.filter((commande) => dHier.has(commande.id)),
   };
   return {
     jour,
     setJour,
-    commandes: parJour[jour],
-    nombres: { aujourdhui: parJour.aujourdhui.length, hier: parJour.hier.length },
+    commandes: jour === "hier" ? parJour.hier : parJour.aujourdhui,
+    programmees,
+    nombres: {
+      aujourdhui: parJour.aujourdhui.length,
+      hier: parJour.hier.length,
+      programmees: programmees.length,
+    },
     fuseau: detail.fuseau,
     remises: detail.remises.filter((commande) => commande.hier === (jour === "hier")),
   };
 }
 
-/** Deux gros onglets, avec le nombre de commandes pas encore remises. */
+/** Trois gros onglets, avec le nombre de commandes pas encore remises. */
 export function OngletsJour({
   jour,
   nombres,
@@ -69,22 +93,22 @@ export function OngletsJour({
   onChoisir: (jour: JourComptoir) => void;
 }) {
   return (
-    <div role="group" aria-label="Jour affiché" className="grid grid-cols-2 gap-2 px-4 pt-4">
-      {(["aujourdhui", "hier"] as const).map((valeur) => (
+    <div role="group" aria-label="Commandes affichées" className="grid grid-cols-3 gap-2 px-4 pt-4">
+      {(["aujourdhui", "hier", "programmees"] as const).map((valeur) => (
         <button
           key={valeur}
           type="button"
           aria-pressed={jour === valeur}
           onClick={() => onChoisir(valeur)}
           className={cn(
-            "h-14 rounded-xl border px-3 text-base font-semibold",
+            "min-h-14 rounded-xl border px-1 text-sm font-semibold sm:px-3 sm:text-base",
             "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
             jour === valeur
               ? "border-marque bg-marque text-sur-marque"
               : "border-bordure bg-surface hover:bg-surface-relief",
           )}
         >
-          {valeur === "hier" ? "Hier" : "Aujourd'hui"} ({nombres[valeur]})
+          {LIBELLES_ONGLET[valeur]} ({nombres[valeur]})
         </button>
       ))}
     </div>
