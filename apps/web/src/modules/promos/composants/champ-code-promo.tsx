@@ -75,9 +75,7 @@ export function ChampCodePromo({
         className="flex min-h-11 items-center gap-2 rounded-xl bg-succes-doux px-3.5 text-sm font-semibold text-succes"
       >
         <Check className="size-5 shrink-0" aria-hidden />
-        <span className="flex-1">
-          Code promo {promo.saisie} appliqué
-        </span>
+        <span className="flex-1">Code promo {promo.saisie} appliqué</span>
         <button
           type="button"
           aria-label="Retirer le code promo"

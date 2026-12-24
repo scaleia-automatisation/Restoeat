@@ -45,14 +45,12 @@ test.describe("codes promo et carte de fidélité", () => {
         heure_fermeture: "23:59",
       })),
     );
-    await admin
-      .from("produits")
-      .insert({
-        restaurant_id: restaurant.id,
-        nom: "Yassa",
-        prix: 3000,
-        visible_marketplace: true,
-      });
+    await admin.from("produits").insert({
+      restaurant_id: restaurant.id,
+      nom: "Yassa",
+      prix: 3000,
+      visible_marketplace: true,
+    });
 
     // 1. Le propriétaire génère un code, puis en crée un de son choix.
     await seConnecter(page, proprietaire);
