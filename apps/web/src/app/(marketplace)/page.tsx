@@ -1,17 +1,29 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { AutourDeMoi } from "@/modules/marketplace/composants/autour-de-moi";
+import { groupesVilles } from "@/modules/lieux/requetes";
 import { BanniereVedettes } from "@/modules/marketplace/composants/banniere-vedettes";
 import { CarteRestaurant } from "@/modules/marketplace/composants/carte-restaurant";
 import { FiltresCuisines } from "@/modules/marketplace/composants/filtres-cuisines";
 import { FormulaireRecherche } from "@/modules/marketplace/composants/formulaire-recherche";
 import { PaginationListe } from "@/modules/marketplace/composants/pagination-liste";
+import { PlusProches } from "@/modules/marketplace/composants/plus-proches";
+import { paysPresents } from "@/modules/marketplace/lieux";
 import { RESTAURANTS_PAR_PAGE, lienListe, nombreDePages } from "@/modules/marketplace/pagination";
-import { accueilMarketplace, rechercherRestaurants } from "@/modules/marketplace/requetes";
+import {
+  accueilMarketplace,
+  lieuxMarketplace,
+  rechercherRestaurants,
+} from "@/modules/marketplace/requetes";
 
 export default async function Accueil() {
-  const [accueil, tous] = await Promise.all([accueilMarketplace(), rechercherRestaurants({})]);
+  const [accueil, tous, lieux] = await Promise.all([
+    accueilMarketplace(),
+    rechercherRestaurants({}),
+    lieuxMarketplace(),
+  ]);
+  const pays = paysPresents(lieux);
+  const groupes = await groupesVilles(pays.map((p) => p.valeur));
   const cuisines = accueil.cuisines.filter((cuisine) => cuisine.restaurants > 0);
   // Tous les restaurants dès l'ouverture (les restaurants à la une en premier, comme dans la
   // liste) : la première page ici, la suite sur /restaurants?page=2.
@@ -21,9 +33,9 @@ export default async function Accueil() {
     <>
       {/* La recherche d'abord, juste sous l'en-tête : pleine largeur et compacte sur téléphone. */}
       <Carte className="p-3 sm:p-5">
-        <FormulaireRecherche villes={accueil.villes} />
+        <FormulaireRecherche pays={pays} />
         <div className="mt-3">
-          <AutourDeMoi />
+          <PlusProches groupes={groupes} />
         </div>
       </Carte>
 

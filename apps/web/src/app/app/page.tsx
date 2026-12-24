@@ -7,6 +7,7 @@ import { formules } from "@/modules/abonnements/requetes";
 import { accepterInvitation } from "@/modules/equipe/actions";
 import { BoutonAccepterInvitation } from "@/modules/equipe/composants/accepter-invitation";
 import { mesInvitations } from "@/modules/equipe/requetes";
+import { villesParPays } from "@/modules/lieux/requetes";
 import { FormulaireCreationRestaurant } from "@/modules/restaurants/composants/formulaire-creation-restaurant";
 import { mesRestaurants, type StatutRestaurant } from "@/modules/restaurants/requetes";
 
@@ -32,7 +33,9 @@ export default async function PageMesRestaurants({
   ]);
   const creation = restaurants.length === 0 || nouveau === "1";
 
-  const catalogue = creation ? await formules() : [];
+  const [catalogue, villes] = creation
+    ? await Promise.all([formules(), villesParPays()])
+    : [[], {}];
 
   // Un seul restaurant : on y entre directement (s'il est suspendu, la fenêtre de suspension s'affiche).
   const unique = restaurants.length === 1 ? restaurants[0] : undefined;
@@ -77,7 +80,7 @@ export default async function PageMesRestaurants({
             </p>
           </div>
           <Carte>
-            <FormulaireCreationRestaurant formules={catalogue} />
+            <FormulaireCreationRestaurant formules={catalogue} villes={villes} />
           </Carte>
           {restaurants.length > 0 ? (
             <Link href="/app" className="text-sm font-medium text-marque hover:underline">

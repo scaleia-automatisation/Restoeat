@@ -6,12 +6,14 @@ import { deviseDuRestaurant, paysParCode, schemaCreationRestaurant } from "@rest
 import { estSuperAdmin, obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
   donneesFormulaire,
+  erreurChamps,
   erreurSimple,
   erreurValidation,
   valeursSaisies,
   type EtatFormulaire,
 } from "@/lib/formulaire";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { erreursLieu } from "@/modules/lieux/requetes";
 import { enregistrerInfosRestaurant } from "./infos";
 import { mesPermissions, monAccesSupport } from "./requetes";
 
@@ -25,6 +27,9 @@ export async function creerRestaurant(
 
   const utilisateur = await obtenirUtilisateur();
   if (!utilisateur) redirect("/connexion?suivant=/app");
+
+  const erreurs = await erreursLieu(analyse.data);
+  if (Object.keys(erreurs).length > 0) return erreurChamps(erreurs, valeurs);
 
   // Le fuseau découle du pays ; la devise de la monnaie choisie (le franc CFA exact selon le pays).
   const pays = paysParCode(analyse.data.pays)!;

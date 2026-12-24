@@ -29,7 +29,7 @@ select is(
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
      and p.proname not in ('carte_qr', 'commander_en_ligne', 'commander_par_qr', 'creneaux_commande',
        'deposer_demande_rgpd', 'informations_legales',
-       'marketplace_accueil', 'marketplace_restaurants', 'produit_vitrine', 'produit_sur_place', 'restaurant_ouvert',
+       'marketplace_accueil', 'marketplace_lieux', 'marketplace_restaurants', 'produit_vitrine', 'produit_sur_place', 'restaurant_ouvert',
        'suivi_commande', 'vitrine_restaurant', 'vitrine_sur_place')
      -- Fonctions des extensions installées dans public (aucune donnée).
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
@@ -48,8 +48,8 @@ select is(
    from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'v', 'p') and has_table_privilege('anon', c.oid, 'select')
      and c.relname not in ('categories_cuisine', 'fonctionnalites', 'plans_fonctionnalites', 'plans_tarifaires',
-       'prix_plans')),
-  '', 'Les visiteurs ne lisent que les tables de référence (formules, cuisines)');
+       'prix_plans', 'villes')),
+  '', 'Les visiteurs ne lisent que les tables de référence (formules, cuisines, villes)');
 
 select * from finish();
 rollback;

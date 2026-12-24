@@ -4,9 +4,14 @@ export const RESTAURANTS_PAR_PAGE = 16;
 /** Paramètres de la liste conservés d'un lien à l'autre (filtres et page). */
 export interface ParametresListe {
   q?: string;
+  /** Code du pays (SN, CI…). */
+  pays?: string;
   ville?: string;
   cuisine?: string;
   ouvert?: boolean;
+  /** Code de la ville autour de laquelle trier (sn-dakar…), sans filtrer. */
+  pres?: string;
+  /** Position exacte du visiteur : elle passe avant la ville. */
   lat?: number;
   lng?: number;
   page?: number;
@@ -16,12 +21,15 @@ export interface ParametresListe {
 export function lienListe(parametres: ParametresListe): string {
   const recherche = new URLSearchParams();
   if (parametres.q) recherche.set("q", parametres.q);
+  if (parametres.pays) recherche.set("pays", parametres.pays);
   if (parametres.ville) recherche.set("ville", parametres.ville);
   if (parametres.cuisine) recherche.set("cuisine", parametres.cuisine);
   if (parametres.ouvert) recherche.set("ouvert", "1");
   if (parametres.lat !== undefined && parametres.lng !== undefined) {
     recherche.set("lat", String(parametres.lat));
     recherche.set("lng", String(parametres.lng));
+  } else if (parametres.pres) {
+    recherche.set("pres", parametres.pres);
   }
   if (parametres.page && parametres.page > 1) recherche.set("page", String(parametres.page));
   const chaine = recherche.toString();

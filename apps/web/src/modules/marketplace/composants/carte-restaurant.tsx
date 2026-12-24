@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin, Trophy, UtensilsCrossed } from "lucide-react";
 import { Badge } from "@/components/ui";
+import { libelleDistance, nomPays } from "@/modules/marketplace/lieux";
 import type { RestaurantTrouve } from "@/modules/marketplace/requetes";
 import { BoutonFavori } from "./bouton-favori";
 import { ImagePublique } from "./image-publique";
@@ -20,8 +21,8 @@ export function CarteRestaurant({
   restaurant: RestaurantTrouve;
   prioritaire?: boolean;
 }) {
-  const distance =
-    restaurant.distance_km !== null ? `${restaurant.distance_km.toLocaleString("fr-FR")} km` : "";
+  const distance = libelleDistance(restaurant.distance_km, restaurant.position_exacte);
+  const lieu = [restaurant.ville, nomPays(restaurant.pays)].filter(Boolean).join(", ");
   return (
     <div className="group relative flex h-full flex-col sm:overflow-hidden sm:rounded-2xl sm:border sm:border-bordure sm:bg-surface sm:shadow-sm sm:transition sm:hover:shadow-md">
       <div className="relative h-44 overflow-hidden rounded-2xl bg-surface-relief sm:h-32 sm:rounded-none">
@@ -83,18 +84,14 @@ export function CarteRestaurant({
           ) : (
             <span className="font-medium text-texte-doux">Fermé</span>
           )}
-          {restaurant.ville ? (
-            <>
-              <span aria-hidden className="text-texte-doux">
-                •
-              </span>
-              <span className="inline-flex items-center gap-1 text-texte-doux">
-                <MapPin className="size-3.5" aria-hidden />
-                {restaurant.ville}
-                {distance ? ` · ${distance}` : ""}
-              </span>
-            </>
-          ) : null}
+          <span aria-hidden className="text-texte-doux">
+            •
+          </span>
+          <span className="inline-flex items-center gap-1 text-texte-doux">
+            <MapPin className="size-3.5 shrink-0" aria-hidden />
+            {lieu}
+            {distance ? ` · ${distance}` : ""}
+          </span>
         </span>
         {restaurant.commande_en_ligne ? (
           <span className="mt-1 w-fit rounded-md bg-danger-doux px-2 py-1 text-sm font-medium text-marque sm:hidden">
@@ -107,13 +104,11 @@ export function CarteRestaurant({
           {restaurant.ouvert ? <Badge ton="succes">Ouvert</Badge> : <Badge>Fermé</Badge>}
           {restaurant.commande_en_ligne ? <Badge ton="info">Commande en ligne</Badge> : null}
           {restaurant.mis_en_avant ? <Badge ton="premium">À la une</Badge> : null}
-          {restaurant.ville ? (
-            <span className="inline-flex items-center gap-1 text-texte-doux">
-              <MapPin className="size-3.5" aria-hidden />
-              {restaurant.ville}
-              {distance ? ` · ${distance}` : ""}
-            </span>
-          ) : null}
+          <span className="inline-flex items-center gap-1 text-texte-doux">
+            <MapPin className="size-3.5 shrink-0" aria-hidden />
+            {lieu}
+            {distance ? ` · ${distance}` : ""}
+          </span>
         </span>
       </div>
     </div>
