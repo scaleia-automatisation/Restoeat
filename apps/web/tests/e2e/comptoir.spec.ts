@@ -123,9 +123,25 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await ligne.getByRole("button", { name: "Encaisser la commande 1" }).click();
     const encaissement = comptoir.getByRole("dialog", { name: "Encaisser la commande n° 1" });
     await expect(encaissement).toContainText(/3\s000/);
+    // En plusieurs fois : la fenêtre reste ouverte avec le nouveau reste.
+    const reste = encaissement.getByTestId("reste-comptoir");
+    await encaissement.getByRole("button", { name: "Wave" }).click();
+    await encaissement.getByLabel("Somme reçue").fill("1000");
+    await expect(encaissement).toContainText(/Il restera 2\s000\sFCFA à payer/);
+    await encaissement.getByRole("button", { name: "Valider l'encaissement" }).click();
+    await expect(reste).toHaveText(/^2\s000\sFCFA$/);
+    await expect(encaissement.getByRole("list", { name: "Paiements" })).toContainText(
+      /Acompte : Wave 1\s000\sFCFA/,
+    );
+    await expect(
+      encaissement.getByRole("button", { name: "Valider l'encaissement" }),
+    ).toBeDisabled();
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/encaisser-reste.png` });
+    }
     await encaissement.getByRole("button", { name: "Espèces" }).click();
     await encaissement.getByLabel("Somme reçue").fill("5000");
-    await expect(encaissement).toContainText(/À rendre : 2\s000/);
+    await expect(encaissement).toContainText(/À rendre : 3\s000/);
     if (process.env.CAPTURES) {
       await comptoir.screenshot({ path: `${process.env.CAPTURES}/encaisser-ordinateur.png` });
     }
@@ -137,7 +153,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
 
     // Comment elle a été payée : au comptoir, dans « Commandes », l'historique et la fiche (R9.20).
     const paye =
-      /Espèces 3\s000\sFCFA.*\d{2}:\d{2} · par Ibrahim · reçu 5\s000\sFCFA, rendu 2\s000\sFCFA/;
+      /Acompte : Wave 1\s000\sFCFA.*Solde : Espèces 2\s000\sFCFA.*\d{2}:\d{2} · par Ibrahim · reçu 5\s000\sFCFA, rendu 3\s000\sFCFA/;
     await ligne.getByRole("button", { name: "Voir la commande 1" }).click();
     await expect(contenu.getByRole("list", { name: "Paiements" })).toContainText(paye);
     if (process.env.CAPTURES) {

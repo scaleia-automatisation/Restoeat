@@ -200,10 +200,11 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
           key={aEncaisser.id}
           commande={aEncaisser}
           restaurantId={flux.ecran.restaurant_id}
+          fuseau={fuseau ?? "UTC"}
           supabase={supabase}
           onFermer={() => setAEncaisser(null)}
-          onEncaisse={() => {
-            setAEncaisser(null);
+          onEncaisse={(soldee) => {
+            if (soldee) setAEncaisser(null);
             void charger();
           }}
         />
