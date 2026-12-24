@@ -95,10 +95,14 @@ Dès la suspension, automatique ou manuelle :
 - R6.1 On peut mettre en rupture un produit, une variante, un choix de composition ou un ingrédient.
 - R6.2 Durées proposées : 1 h, 3 h, durée personnalisée, jusqu'à la fermeture, une journée, plusieurs jours, jusqu'à réactivation manuelle.
 - R6.3 La réactivation est automatique à l'échéance. Une réactivation manuelle reste possible à tout moment.
-- R6.4 Pendant une rupture, l'élément reste visible dans le catalogue de gestion, avec sa raison et la durée restante. Il est grisé et impossible à sélectionner sur la caisse, la marketplace et les QR codes.
+- R6.4 Pendant une rupture, l'élément reste visible dans le catalogue de gestion, avec sa raison et la durée restante. Il reste visible mais impossible à choisir sur la caisse, la marketplace et la borne, sous un voile transparent « Bientôt de retour » (produit, variante ou article d'une étape).
 - R6.5 Un ingrédient en rupture rend indisponibles tous les produits et choix qui en dépendent. Un menu dont une étape obligatoire n'a plus aucun choix disponible devient indisponible.
 - R6.6 Les commandes déjà validées ne sont jamais modifiées par une rupture, et les écrans cuisine ne perdent jamais une commande.
-- R6.7 Plages de disponibilité : un produit ou une catégorie peut n'être vendu qu'à certaines heures.
+- R6.7 Plages de disponibilité : un produit ou une catégorie peut n'être vendu qu'à certaines heures, dans le fuseau du restaurant.
+  - **Horaires d'une catégorie** : dans le catalogue, « Horaires » choisit un ou plusieurs créneaux (jours, ouverture, fermeture). La catégorie s'ouvre et se ferme toute seule ; sans créneau, elle est toujours ouverte. Une fermeture plus tôt que l'ouverture vaut « après minuit » ; de 00:00 à 00:00, toute la journée.
+  - Fermée, elle reste visible sous le voile « Bientôt de retour » et ses produits ne peuvent être ajoutés ni en ligne, ni sur la borne, ni à la caisse ; la base refuse aussi la commande. Les plages propres à un produit s'ajoutent à celles de sa catégorie : il faut que les deux soient ouvertes.
+  - Un écran resté ouvert se met à jour tout seul au moment de l'ouverture ou de la fermeture, sans perdre le panier.
+- R6.8 **Heures sur 24 h** : toutes les heures s'affichent et se saisissent sur 24 h, même si l'appareil est réglé en AM/PM. On peut taper « 9 », « 930 » ou « 14h » : le champ se complète.
 
 ## 7. Horaires
 

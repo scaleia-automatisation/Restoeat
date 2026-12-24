@@ -12,7 +12,7 @@ import {
   type ChoixSelectionne,
   type Devise,
 } from "@restoeat/shared";
-import { Bouton, Champ, Modale } from "@/components/ui";
+import { Bouton, Champ, Modale, VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { EtapeCaisse, ProduitCaisse } from "../requetes";
@@ -179,9 +179,9 @@ export function ComposerProduit({
           <label
             key={option.id ?? "classique"}
             className={cn(
-              "flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2",
+              "relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2",
               varianteId === option.id ? "border-marque bg-marque/5" : "border-bordure",
-              !option.disponible && "cursor-not-allowed opacity-50",
+              !option.disponible && "cursor-not-allowed",
             )}
           >
             <span className="flex items-center gap-3 font-medium">
@@ -194,9 +194,9 @@ export function ComposerProduit({
                 className="size-5 accent-marque"
               />
               {option.nom}
-              {option.disponible ? null : <span className="text-xs text-danger">épuisé</span>}
             </span>
             <span className="text-sm text-texte-doux">{montant(option.prix)}</span>
+            {option.disponible ? null : <VoileBientot place="droite" />}
           </label>
         ))}
       </div>
@@ -523,7 +523,7 @@ function EcranEtape({
               className={cn(
                 "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition-colors",
                 nombre > 0 ? "border-marque" : "border-bordure",
-                bloque && "opacity-50",
+                bloque && choix.disponible && "opacity-50",
               )}
             >
               <label
@@ -551,21 +551,19 @@ function EcranEtape({
                     {choix.nom}
                   </span>
                   <span className="text-sm text-texte-doux">
-                    {choix.disponible ? (
-                      prixChoix(choix, incluse) > 0 ? (
-                        `+ ${montant(prixChoix(choix, incluse))}`
-                      ) : (
-                        "Inclus"
-                      )
-                    ) : (
-                      <span className="text-danger">épuisé</span>
-                    )}
+                    {prixChoix(choix, incluse) > 0
+                      ? `+ ${montant(prixChoix(choix, incluse))}`
+                      : "Inclus"}
                   </span>
                 </span>
+                {choix.disponible ? null : (
+                  <VoileBientot place={avecPhotos ? "centre" : "droite"} />
+                )}
               </label>
               <span
                 aria-hidden
                 className={cn(
+                  !choix.disponible && "hidden",
                   "pointer-events-none absolute right-2 flex size-7 items-center justify-center rounded-full border-2",
                   avecPhotos ? "top-2" : "top-3",
                   nombre > 0

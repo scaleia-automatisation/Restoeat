@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { RafraichirDans } from "@/components/rafraichir-dans";
 import { urlImage } from "@/modules/catalogue/requetes";
 import { BorneCommande } from "@/modules/marketplace/composants/borne-commande";
 import {
@@ -28,31 +29,35 @@ export default async function PageBorne({ params }: { params: Parametres }) {
   if (!commandePossible(donnees, qr) || sections.length === 0) redirect(`/restaurants/${slug}`);
   const { restaurant } = donnees;
   return (
-    <BorneCommande
-      slug={restaurant.slug}
-      nom={restaurant.nom}
-      logo={urlImage(restaurant.logo)}
-      devise={restaurant.devise}
-      emplacement={qr?.commande_possible ? qr.emplacement : null}
-      sections={sections.map((section) => {
-        const produits = section.produits.map((produit) => ({
-          id: produit.id,
-          nom: produit.nom,
-          description: produit.description,
-          prix: produit.prix,
-          image: urlImage(produit.image),
-          disponible: produit.disponible,
-          personnalisable: produit.personnalisable,
-        }));
-        return {
-          id: section.id,
-          nom: section.nom,
-          // Sans image de catégorie, la photo du premier plat illustre la rubrique.
-          image:
-            urlImage(section.image) ?? produits.find((produit) => produit.image)?.image ?? null,
-          produits,
-        };
-      })}
-    />
+    <>
+      <RafraichirDans secondes={restaurant.changement_dans} />
+      <BorneCommande
+        slug={restaurant.slug}
+        nom={restaurant.nom}
+        logo={urlImage(restaurant.logo)}
+        devise={restaurant.devise}
+        emplacement={qr?.commande_possible ? qr.emplacement : null}
+        sections={sections.map((section) => {
+          const produits = section.produits.map((produit) => ({
+            id: produit.id,
+            nom: produit.nom,
+            description: produit.description,
+            prix: produit.prix,
+            image: urlImage(produit.image),
+            disponible: produit.disponible,
+            personnalisable: produit.personnalisable,
+          }));
+          return {
+            id: section.id,
+            nom: section.nom,
+            fermee: section.fermee,
+            // Sans image de catégorie, la photo du premier plat illustre la rubrique.
+            image:
+              urlImage(section.image) ?? produits.find((produit) => produit.image)?.image ?? null,
+            produits,
+          };
+        })}
+      />
+    </>
   );
 }

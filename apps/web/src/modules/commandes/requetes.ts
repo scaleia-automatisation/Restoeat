@@ -3,6 +3,7 @@ import type { ChoixDisponible, EtapeDisponible } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { etatCarte } from "@/modules/disponibilites/requetes";
 import { urlImage } from "@/modules/catalogue/requetes";
 import type { ModeCommande } from "@/modules/salle/requetes";
 
@@ -46,6 +47,8 @@ export interface CategorieCaisse {
   id: string;
   nom: string;
   image: string | null;
+  /** Fermée en ce moment par ses horaires (R6.7). */
+  fermee: boolean;
 }
 
 export interface ProduitCaisse {
@@ -73,6 +76,7 @@ export async function carteCaisse(restaurantId: string) {
     { data: tables },
     { data: chevalets },
     fonctionnalites,
+    etat,
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -116,6 +120,7 @@ export async function carteCaisse(restaurantId: string) {
       .eq("actif", true)
       .order("numero"),
     fonctionnalitesRestaurant(restaurantId),
+    etatCarte(restaurantId),
   ]);
   const horsVente = new Set(
     ((indisponibles ?? []) as { cible_id: string }[]).map((element) => element.cible_id),
@@ -131,7 +136,9 @@ export async function carteCaisse(restaurantId: string) {
       id: categorie.id,
       nom: categorie.nom,
       image: urlImage(categorie.image_chemin),
+      fermee: etat.categoriesFermees.has(categorie.id),
     })),
+    changementDans: etat.changementDans,
     produits: (produits ?? []).map((produit): ProduitCaisse => ({
       id: produit.id,
       nom: produit.nom,

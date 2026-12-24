@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { ShoppingBag } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
-import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
+import {
+  Alerte,
+  BIENTOT,
+  Bouton,
+  Champ,
+  ChampDateHeure,
+  Selection,
+  VoileBientot,
+} from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { decalerJour, formaterHeure, jourLocal, libelleJour, quartsDuJour } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
@@ -86,7 +94,8 @@ export function PriseDeCommande({
   );
   const sansCategorie = produits.some((produit) => produit.categorieId === null);
   const [categorie, setCategorie] = useState<string | null>(
-    categoriesUtiles[0]?.id ?? (sansCategorie ? "autres" : null),
+    (categoriesUtiles.find(({ fermee }) => !fermee) ?? categoriesUtiles[0])?.id ??
+      (sansCategorie ? "autres" : null),
   );
   const [panier, setPanier] = useState<LignePanier[]>([]);
   const [compose, setCompose] = useState<ProduitCaisse | null>(null);
@@ -321,7 +330,9 @@ export function PriseDeCommande({
         <ChoixCategories
           categories={[
             ...categoriesUtiles,
-            ...(sansCategorie ? [{ id: "autres", nom: "Sans catégorie", image: null }] : []),
+            ...(sansCategorie
+              ? [{ id: "autres", nom: "Sans catégorie", image: null, fermee: false }]
+              : []),
           ]}
           choisie={categorie}
           onChoisir={setCategorie}
@@ -342,16 +353,19 @@ export function PriseDeCommande({
                 type="button"
                 disabled={!produit.disponible}
                 onClick={() => choisirProduit(produit)}
-                aria-label={`Ajouter ${produit.nom}`}
-                className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface text-left shadow-sm transition active:scale-[0.98] disabled:opacity-40"
+                aria-label={
+                  produit.disponible ? `Ajouter ${produit.nom}` : `${produit.nom} : ${BIENTOT}`
+                }
+                className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface text-left shadow-sm transition enabled:active:scale-[0.98] disabled:cursor-not-allowed"
               >
                 <VignetteArticle image={produit.image} className="aspect-[4/3] w-full" />
                 <span className="flex flex-1 flex-col justify-between gap-1 p-3">
                   <span className="break-words font-semibold leading-tight">{produit.nom}</span>
                   <span className="text-sm text-texte-doux">
-                    {produit.disponible ? formaterMontant(produit.prix, devise) : "Indisponible"}
+                    {formaterMontant(produit.prix, devise)}
                   </span>
                 </span>
+                {produit.disponible ? null : <VoileBientot />}
               </button>
             </li>
           ))}
@@ -517,11 +531,10 @@ export function PriseDeCommande({
                     {champsClient}
                     {champInstructions}
                     {programmation ? (
-                      <Champ
+                      <ChampDateHeure
                         libelle="Programmer pour"
-                        type="datetime-local"
-                        value={programmee}
-                        onChange={(evenement) => setProgrammee(evenement.target.value)}
+                        valeurInitiale={programmee}
+                        onChanger={setProgrammee}
                         aide="Laisser vide pour une commande immédiate."
                       />
                     ) : null}

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, MapPin, Phone, ShoppingBag } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
-import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { RafraichirDans } from "@/components/rafraichir-dans";
+import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte, VoileBientot } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
@@ -68,6 +69,7 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
 
   return (
     <>
+      <RafraichirDans secondes={restaurant.changement_dans} />
       <section className="overflow-hidden rounded-2xl border border-bordure bg-surface">
         <BanniereProfil
           nom={restaurant.nom}
@@ -135,7 +137,8 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
             <p className="text-texte-doux">La carte n&apos;est pas encore publiée.</p>
           ) : (
             sections.map((section) => (
-              <Carte key={section.id}>
+              <Carte key={section.id} className="relative">
+                {section.fermee ? <VoileBientot place="haut" taille="grande" /> : null}
                 <TitreCarte>{section.nom}</TitreCarte>
                 {section.description ? (
                   <DescriptionCarte>{section.description}</DescriptionCarte>
@@ -145,7 +148,7 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                   aria-label={`Produits : ${section.nom}`}
                 >
                   {section.produits.map((produit) => (
-                    <li key={produit.id} className="flex items-center gap-3">
+                    <li key={produit.id} className="relative flex items-center gap-3">
                       <Link
                         href={`/restaurants/${restaurant.slug}/produits/${produit.id}`}
                         className="flex flex-1 items-start gap-3 py-3 hover:text-marque"
@@ -161,7 +164,6 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                             <span className="font-semibold text-texte">
                               {montant(produit.prix)}
                             </span>
-                            {produit.disponible ? null : <Badge ton="alerte">Indisponible</Badge>}
                             {produit.personnalisable ? (
                               <span className="text-texte-doux">Personnalisable</span>
                             ) : null}
@@ -176,6 +178,9 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                           produit={produit}
                         />
                       ) : null}
+                      {produit.disponible || section.fermee ? null : (
+                        <VoileBientot place="droite" />
+                      )}
                     </li>
                   ))}
                 </ul>

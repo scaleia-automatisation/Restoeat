@@ -21,6 +21,9 @@ import {
   urlImage,
   type Produit,
 } from "@/modules/catalogue/requetes";
+import { RafraichirDans } from "@/components/rafraichir-dans";
+import { enregistrerHorairesCategorie } from "@/modules/disponibilites/actions";
+import { etatCarte, horairesCategories } from "@/modules/disponibilites/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Catalogue" };
@@ -41,10 +44,12 @@ export default async function PageCatalogue({
   const contexte = await exigerContexte(slug, "catalogue.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [categories, produits, retour] = await Promise.all([
+  const [categories, produits, retour, horaires, etat] = await Promise.all([
     categoriesRestaurant(restaurant.id),
     produitsRestaurant(restaurant.id),
     searchParams,
+    horairesCategories(restaurant.id),
+    etatCarte(restaurant.id),
   ]);
   const message = retour.ajoute ? MESSAGES.ajoute : retour.archive ? MESSAGES.archive : null;
 
@@ -166,8 +171,10 @@ export default async function PageCatalogue({
         <DescriptionCarte>
           Les catégories rangent la carte ; elles sont facultatives. Touchez le carré à gauche du
           nom pour ajouter une image : elle s&apos;affiche dans « Nouvelle commande ». Une catégorie
-          masquée n&apos;apparaît plus à la caisse ni sur la marketplace.
+          masquée n&apos;apparaît plus à la caisse ni sur la marketplace. « Horaires » choisit les
+          jours et les heures où elle est ouverte.
         </DescriptionCarte>
+        <RafraichirDans secondes={etat.changementDans} />
         <ul className="mt-4 flex flex-col gap-2">
           {categories.map((categorie) => (
             <LigneCategorie
@@ -175,6 +182,13 @@ export default async function PageCatalogue({
               categorie={categorie}
               image={urlImage(categorie.imageChemin)}
               nombreProduits={parCategorie.get(categorie.id)?.length ?? 0}
+              creneaux={horaires.get(categorie.id) ?? []}
+              fermee={etat.categoriesFermees.has(categorie.id)}
+              enregistrerHoraires={enregistrerHorairesCategorie.bind(
+                null,
+                restaurant.id,
+                categorie.id,
+              )}
               enregistrer={modifierCategorie.bind(null, restaurant.id, categorie.id)}
               modifierImage={modifierImageCategorie.bind(null, restaurant.id, categorie.id)}
               supprimer={supprimerCategorie.bind(null, restaurant.id, categorie.id)}

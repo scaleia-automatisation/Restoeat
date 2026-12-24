@@ -1,9 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { schemaFermeture, schemaPlageHoraire, schemaRupture } from "./horaires";
+import {
+  completerHeure,
+  libelleJours,
+  schemaFermeture,
+  schemaHorairesCategorie,
+  schemaPlageHoraire,
+  schemaRupture,
+} from "./horaires";
 
 const ID = "8f14e45f-ceea-4672-a5b5-0a6f5b8b0c11";
 
 describe("horaires et ruptures", () => {
+  it("complète une heure sur 24 h", () => {
+    const attendu = {
+      "9": "09:00",
+      "12": "12:00",
+      "930": "09:30",
+      "1430": "14:30",
+      "14h": "14:00",
+      "9h30": "09:30",
+      "12:00": "12:00",
+      "24h00": "00:00",
+      "25": "25",
+      "1275": "1275",
+      midi: "midi",
+      "": "",
+    };
+    for (const [saisie, heure] of Object.entries(attendu)) {
+      expect(completerHeure(saisie)).toBe(heure);
+    }
+  });
+
+  it("valide les créneaux d'une catégorie", () => {
+    const creneau = { jours: [6, 1, 1], debut: "12", fin: "14h" };
+    expect(schemaHorairesCategorie.parse([creneau])).toEqual([
+      { jours: [1, 6], debut: "12:00", fin: "14:00" },
+    ]);
+    expect(schemaHorairesCategorie.safeParse([]).success).toBe(true);
+    expect(schemaHorairesCategorie.safeParse([{ ...creneau, jours: [] }]).success).toBe(false);
+    expect(schemaHorairesCategorie.safeParse([{ ...creneau, fin: "12:00" }]).success).toBe(false);
+    // Toute la journée.
+    expect(
+      schemaHorairesCategorie.safeParse([{ ...creneau, debut: "00:00", fin: "24:00" }]).success,
+    ).toBe(true);
+  });
+
+  it("résume les jours", () => {
+    expect(libelleJours([1, 2, 3, 4, 5, 6])).toBe("Du lundi au samedi");
+    expect(libelleJours([7, 6])).toBe("Samedi, dimanche");
+    expect(libelleJours([3, 1, 5])).toBe("Lundi, mercredi, vendredi");
+    expect(libelleJours([1, 2, 3, 4, 5, 6, 7])).toBe("Tous les jours");
+  });
+
   it("valide une plage horaire, y compris après minuit", () => {
     expect(
       schemaPlageHoraire.safeParse({

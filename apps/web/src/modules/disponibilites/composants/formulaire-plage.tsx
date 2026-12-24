@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { JOURS_SEMAINE, MODES_HORAIRE } from "@restoeat/shared";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { Bouton, ChampHeure, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
@@ -58,19 +58,17 @@ export function FormulairePlage({
           </div>
         ) : null}
         <div className="w-32">
-          <Champ
+          <ChampHeure
             libelle="De"
             name={champs[0]}
-            type="time"
             defaultValue={saisies?.[champs[0]] ?? "11:00"}
             erreur={erreurChamp(etat, champs[0])}
           />
         </div>
         <div className="w-32">
-          <Champ
+          <ChampHeure
             libelle="À"
             name={champs[1]}
-            type="time"
             defaultValue={saisies?.[champs[1]] ?? "15:00"}
             erreur={erreurChamp(etat, champs[1])}
           />

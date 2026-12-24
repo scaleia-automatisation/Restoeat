@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   schemaFermeture,
+  schemaHorairesCategorie,
   schemaPlageHoraire,
   schemaPlageVente,
   schemaRupture,
@@ -265,4 +266,34 @@ export async function supprimerPlageVente(
     .eq("id", plageId)
     .eq("produit_id", produitId);
   revalidatePath(`/app/${restaurant.slug}/catalogue/produits/${produitId}`);
+}
+
+// -----------------------------------------------------------------------------
+// Horaires d'ouverture d'une catégorie (R6.7)
+// -----------------------------------------------------------------------------
+export async function enregistrerHorairesCategorie(
+  restaurantId: string,
+  categorieId: string,
+  creneaux: { jours: number[]; debut: string; fin: string }[],
+): Promise<EtatFormulaire> {
+  const analyse = schemaHorairesCategorie.safeParse(creneaux);
+  if (!analyse.success) return erreurValidation(analyse.error);
+  const restaurant = await restaurantAvec(restaurantId, "catalogue.modifier");
+  if (!restaurant) {
+    return erreurSimple("ACCES_REFUSE", "Vous n'avez pas le droit de modifier le catalogue.");
+  }
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("definir_horaires_categorie", {
+    categorie: categorieId,
+    // En base, minuit en fin de journée s'écrit 24:00.
+    plages: analyse.data.map((creneau) => ({
+      ...creneau,
+      fin: creneau.fin === "00:00" ? "24:00" : creneau.fin,
+    })),
+  });
+  if (error) {
+    return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  }
+  revalidatePath(`/app/${restaurant.slug}`, "layout");
+  return { ok: true, message: "Horaires enregistrés." };
 }

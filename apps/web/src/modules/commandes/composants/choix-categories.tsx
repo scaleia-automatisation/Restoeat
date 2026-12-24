@@ -1,4 +1,5 @@
 import { UtensilsCrossed } from "lucide-react";
+import { BIENTOT, VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { CategorieCaisse } from "../requetes";
 import { DefilementHorizontal } from "./defilement-horizontal";
@@ -28,7 +29,7 @@ export function ChoixCategories({
             aria-pressed={active}
             onClick={() => onChoisir(categorie.id)}
             className={cn(
-              "shrink-0 border text-sm font-semibold",
+              "relative shrink-0 border text-sm font-semibold",
               enVignettes
                 ? "flex w-32 flex-col overflow-hidden rounded-2xl"
                 : "rounded-full px-4 py-2",
@@ -48,7 +49,13 @@ export function ChoixCategories({
                 <span className="flex w-full flex-1 items-center justify-center px-1 py-2 text-center text-xs leading-tight">
                   <span className="line-clamp-2 min-w-0 break-words">{categorie.nom}</span>
                 </span>
+                {categorie.fermee ? <VoileBientot taille="petite" /> : null}
               </>
+            ) : categorie.fermee ? (
+              <span className="flex flex-col leading-tight opacity-60">
+                {categorie.nom}
+                <span className="text-xs font-normal">{BIENTOT}</span>
+              </span>
             ) : (
               categorie.nom
             )}

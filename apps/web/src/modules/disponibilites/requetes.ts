@@ -220,3 +220,39 @@ export async function plagesVenteProduit(produitId: string) {
     fin: (plage.heure_fin as string).slice(0, 5),
   }));
 }
+
+/** Créneaux d'ouverture des catégories qui en ont ; les autres sont toujours ouvertes. */
+export async function horairesCategories(restaurantId: string) {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("disponibilites_produits")
+    .select("categorie_id, jours_semaine, heure_debut, heure_fin")
+    .eq("restaurant_id", restaurantId)
+    .not("categorie_id", "is", null)
+    .order("heure_debut")
+    .order("jours_semaine");
+  const parCategorie = new Map<string, { jours: number[]; debut: string; fin: string }[]>();
+  for (const plage of data ?? []) {
+    const id = plage.categorie_id as string;
+    parCategorie.set(id, [
+      ...(parCategorie.get(id) ?? []),
+      {
+        jours: plage.jours_semaine as number[],
+        debut: (plage.heure_debut as string).slice(0, 5),
+        fin: (plage.heure_fin as string).slice(0, 5).replace("24:00", "00:00"),
+      },
+    ]);
+  }
+  return parCategorie;
+}
+
+/** Catégories fermées maintenant, et secondes avant que la carte change toute seule. */
+export async function etatCarte(restaurantId: string) {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("etat_carte", { restaurant: restaurantId });
+  const etat = data as { categories_fermees: string[]; changement_dans: number | null } | null;
+  return {
+    categoriesFermees: new Set(etat?.categories_fermees ?? []),
+    changementDans: etat?.changement_dans ?? null,
+  };
+}
