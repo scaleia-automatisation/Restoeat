@@ -6,7 +6,7 @@ import { ShoppingBag } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formaterHeure, prochainsQuarts } from "@/lib/dates";
+import { decalerJour, formaterHeure, jourLocal, libelleJour, quartsDuJour } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
@@ -48,6 +48,7 @@ export function PriseDeCommande({
   tables,
   chevalets,
   programmation,
+  joursMax,
   fermeMaintenant,
   fuseau,
   peutEncaisser,
@@ -63,7 +64,10 @@ export function PriseDeCommande({
   modes: ModeCommande[];
   tables: { id: string; nom: string }[];
   chevalets: { id: string; numero: number }[];
+  /** Commandes programmées sur place. */
   programmation: boolean;
+  /** Retrait ou livraison : jusqu'à combien de jours à l'avance. */
+  joursMax: number;
   fermeMaintenant: boolean;
   fuseau: string;
   /** Montre « Encaisser la commande » à côté de « Valider la commande ». */
@@ -96,7 +100,12 @@ export function PriseDeCommande({
   const [adresseManquante, setAdresseManquante] = useState(false);
   const refAdresse = useRef<HTMLInputElement>(null);
   const [heure, setHeure] = useState("");
-  const [heures, setHeures] = useState<string[]>([]);
+  const [jour, setJour] = useState("");
+  /** Jours et heures proposés ; le premier jour est aujourd'hui. */
+  const [creneaux, setCreneaux] = useState<{ jours: string[]; heures: string[] }>({
+    jours: [],
+    heures: [],
+  });
   // La même clé accompagne chaque nouvel essai d'une même commande (R8.7, R8.9).
   const [cle, setCle] = useState(nouvelleCle);
   const [envoi, setEnvoi] = useState<Envoi>({ etat: "pret" });
@@ -112,11 +121,30 @@ export function PriseDeCommande({
   const surPlace = mode === "sur_place";
   const encaissable = peutEncaisser && moyens.length > 0 && total > 0;
 
-  /** Les heures proposées partent de maintenant, même si l'écran est resté ouvert longtemps. */
-  function rafraichirHeures() {
-    const proposees = prochainsQuarts();
-    setHeures(proposees);
-    setHeure((choisie) => (proposees.includes(choisie) ? choisie : ""));
+  /** Les jours et heures proposés partent de maintenant, même si l'écran est resté ouvert longtemps. */
+  function proposerCreneaux(jourVoulu: string) {
+    const aujourdhui = jourLocal(fuseau);
+    const jours = Array.from({ length: joursMax + 1 }, (_, rang) => decalerJour(aujourdhui, rang));
+    const choisi = jours.includes(jourVoulu) ? jourVoulu : aujourdhui;
+    const heures = quartsDuJour(choisi, fuseau, joursMax);
+    const autreJour = choisi !== aujourdhui;
+    // Un autre jour a toujours une heure : midi, que l'employé change s'il le faut.
+    const midi = heures.find((instant) => formaterHeure(instant, fuseau) === "12:00");
+    setCreneaux({ jours, heures });
+    setJour(choisi);
+    setHeure((actuelle) =>
+      heures.includes(actuelle) ? actuelle : autreJour ? (midi ?? heures[0] ?? "") : "",
+    );
+  }
+
+  /** Aujourd'hui (ou cette nuit) : la commande part en préparation. Un autre jour : elle attend. */
+  function momentDemande(): Pick<NouvelleCommande, "programmeePour" | "heureSouhaitee"> {
+    if (surPlace) return { programmeePour: programmee || null, heureSouhaitee: null };
+    const bientot = heure !== "" && Date.parse(heure) - Date.now() <= 4 * 3_600_000;
+    if (!heure || bientot || jour === jourLocal(fuseau)) {
+      return { programmeePour: null, heureSouhaitee: heure || null };
+    }
+    return { programmeePour: `${jour}T${formaterHeure(heure, fuseau)}`, heureSouhaitee: null };
   }
 
   /** En livraison, l'adresse est demandée avant de valider ou d'encaisser. */
@@ -128,7 +156,7 @@ export function PriseDeCommande({
   }
 
   function ajouterLigne(ligne: Omit<LignePanier, "cleLocale">) {
-    if (panier.length === 0) rafraichirHeures();
+    if (panier.length === 0) proposerCreneaux(jour);
     setEnvoi({ etat: "pret" });
     setPanier((actuel) => {
       const identique = actuel.find(
@@ -186,11 +214,10 @@ export function PriseDeCommande({
       mode,
       tableId: surPlace && tableId ? tableId : null,
       chevaletId: surPlace && chevaletId ? chevaletId : null,
-      programmeePour: programmee || null,
+      ...momentDemande(),
       client,
       instructions,
       livraison: mode === "livraison" ? livraison : null,
-      heureSouhaitee: surPlace || programmee ? null : heure || null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
         varianteId: ligne.varianteId,
@@ -219,6 +246,7 @@ export function PriseDeCommande({
           setInstructions("");
           setLivraison({ adresse: "", indications: "" });
           setHeure("");
+          setJour("");
           setProgrammee("");
           setCle(nouvelleCle());
         } else {
@@ -234,16 +262,45 @@ export function PriseDeCommande({
     });
   }
 
-  // En livraison, le téléphone est demandé avec l'adresse : le livreur en a besoin.
-  const champTelephone = (
+  const champsClient = (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <Champ
+          libelle="Prénom du client"
+          value={client.prenom}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(evenement) => setClient({ ...client, prenom: evenement.target.value })}
+        />
+        <Champ
+          libelle="Nom du client"
+          value={client.nom}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
+        />
+      </div>
+      <Champ
+        libelle="Téléphone du client"
+        type="tel"
+        value={client.telephone}
+        maxLength={20}
+        autoComplete="off"
+        onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
+      />
+    </>
+  );
+  const champInstructions = (
     <Champ
-      libelle="Téléphone du client"
-      type="tel"
-      value={client.telephone}
-      maxLength={20}
-      onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
+      libelle="Instructions pour la commande"
+      value={instructions}
+      maxLength={500}
+      autoComplete="off"
+      onChange={(evenement) => setInstructions(evenement.target.value)}
     />
   );
+  const aujourdhui = creneaux.jours[0] ?? "";
+  const quoi = mode === "livraison" ? "livraison" : "retrait";
 
   if (modes.length === 0) {
     return (
@@ -416,7 +473,7 @@ export function PriseDeCommande({
                       onChange={() => {
                         setMode(option);
                         setAdresseManquante(false);
-                        rafraichirHeures();
+                        proposerCreneaux(jour);
                       }}
                       className="sr-only"
                     />
@@ -451,87 +508,83 @@ export function PriseDeCommande({
                 />
               ) : null}
 
-              {mode === "livraison" ? (
-                <>
-                  <Champ
-                    ref={refAdresse}
-                    libelle="Adresse de livraison"
-                    value={livraison.adresse}
-                    maxLength={300}
-                    autoComplete="off"
-                    erreur={adresseManquante ? "Indiquez l'adresse de livraison." : undefined}
-                    onChange={(evenement) => {
-                      setAdresseManquante(false);
-                      setLivraison({ ...livraison, adresse: evenement.target.value });
-                    }}
-                  />
-                  <Champ
-                    libelle="Repère (facultatif)"
-                    value={livraison.indications}
-                    maxLength={300}
-                    autoComplete="off"
-                    placeholder="Étage, code, à côté de…"
-                    onChange={(evenement) =>
-                      setLivraison({ ...livraison, indications: evenement.target.value })
-                    }
-                  />
-                  {champTelephone}
-                </>
-              ) : null}
-              {!surPlace && !programmee ? (
-                <Selection
-                  libelle={
-                    mode === "livraison" ? "Heure de livraison souhaitée" : "Heure de retrait"
-                  }
-                  value={heure}
-                  onChange={(evenement) => setHeure(evenement.target.value)}
-                  options={[
-                    { valeur: "", libelle: "Dès que possible" },
-                    ...heures.map((instant) => ({
-                      valeur: instant,
-                      libelle: formaterHeure(instant, fuseau),
-                    })),
-                  ]}
-                />
-              ) : null}
-
-              <details className="rounded-xl border border-bordure p-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                  Client et instructions
-                </summary>
-                <div className="mt-3 flex flex-col gap-3">
-                  <Champ
-                    libelle="Prénom du client"
-                    value={client.prenom}
-                    maxLength={60}
-                    onChange={(evenement) =>
-                      setClient({ ...client, prenom: evenement.target.value })
-                    }
-                  />
-                  <Champ
-                    libelle="Nom du client"
-                    value={client.nom}
-                    maxLength={60}
-                    onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
-                  />
-                  {mode === "livraison" ? null : champTelephone}
-                  <Champ
-                    libelle="Instructions pour la commande"
-                    value={instructions}
-                    maxLength={500}
-                    onChange={(evenement) => setInstructions(evenement.target.value)}
-                  />
-                  {programmation ? (
-                    <Champ
-                      libelle="Programmer pour"
-                      type="datetime-local"
-                      value={programmee}
-                      onChange={(evenement) => setProgrammee(evenement.target.value)}
-                      aide="Laisser vide pour une commande immédiate."
-                    />
+              {surPlace ? (
+                <details className="rounded-xl border border-bordure p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Client et instructions
+                  </summary>
+                  <div className="mt-3 flex flex-col gap-3">
+                    {champsClient}
+                    {champInstructions}
+                    {programmation ? (
+                      <Champ
+                        libelle="Programmer pour"
+                        type="datetime-local"
+                        value={programmee}
+                        onChange={(evenement) => setProgrammee(evenement.target.value)}
+                        aide="Laisser vide pour une commande immédiate."
+                      />
+                    ) : null}
+                  </div>
+                </details>
+              ) : mode ? (
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="mb-2 text-base font-bold">Instructions du client</legend>
+                  {champsClient}
+                  {mode === "livraison" ? (
+                    <>
+                      <Champ
+                        ref={refAdresse}
+                        libelle="Adresse de livraison"
+                        value={livraison.adresse}
+                        maxLength={300}
+                        autoComplete="off"
+                        erreur={adresseManquante ? "Indiquez l'adresse de livraison." : undefined}
+                        onChange={(evenement) => {
+                          setAdresseManquante(false);
+                          setLivraison({ ...livraison, adresse: evenement.target.value });
+                        }}
+                      />
+                      <Champ
+                        libelle="Repère (facultatif)"
+                        value={livraison.indications}
+                        maxLength={300}
+                        autoComplete="off"
+                        placeholder="Étage, code, à côté de…"
+                        onChange={(evenement) =>
+                          setLivraison({ ...livraison, indications: evenement.target.value })
+                        }
+                      />
+                    </>
                   ) : null}
-                </div>
-              </details>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Selection
+                      libelle={`Jour de ${quoi}`}
+                      value={jour}
+                      onChange={(evenement) => proposerCreneaux(evenement.target.value)}
+                      options={creneaux.jours.map((date) => ({
+                        valeur: date,
+                        libelle: libelleJour(date, aujourdhui),
+                      }))}
+                    />
+                    <Selection
+                      libelle={`Heure de ${quoi}`}
+                      value={heure}
+                      onChange={(evenement) => setHeure(evenement.target.value)}
+                      options={[
+                        ...(jour === aujourdhui
+                          ? [{ valeur: "", libelle: "Dès que possible" }]
+                          : []),
+                        ...creneaux.heures.map((instant) => ({
+                          valeur: instant,
+                          libelle: formaterHeure(instant, fuseau),
+                        })),
+                      ]}
+                    />
+                  </div>
+                  {champInstructions}
+                </fieldset>
+              ) : null}
             </div>
 
             <div className="flex items-center justify-between border-t border-bordure pt-3 text-lg font-bold">

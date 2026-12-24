@@ -43,6 +43,7 @@ export default async function PageNouvelleCommande({
         tables={carte.tables}
         chevalets={carte.chevalets}
         programmation={carte.programmation}
+        joursMax={carte.joursMax}
         fermeMaintenant={ouvert === false}
         fuseau={restaurant.fuseauHoraire}
         peutEncaisser={permissions.includes("encaissements.enregistrer")}
