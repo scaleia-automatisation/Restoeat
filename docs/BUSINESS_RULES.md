@@ -178,6 +178,7 @@ Dès la suspension, automatique ou manuelle :
 - R11.17 Une commande jamais terminée quitte l'écran au changement de journée de service, ou 3 heures après son arrivée si elle était récente. Elle reste dans « Commandes ». Les écrans cuisine et comptoir affichent le temps écoulé depuis l'enregistrement.
 - R11.18 L'heure demandée par le client (« Livraison à 19:30 », « Retrait à 19:30 ») s'affiche en cuisine, au bar et au comptoir, dans le fuseau du restaurant. L'adresse de livraison s'affiche au comptoir seulement.
 - R11.19 Entre le numéro et la croix, un bouton agrandit la commande sur la place des 2 rangées, en gros caractères. Le nombre d'autres commandes en attente reste affiché. Dans cette vue, la croix « Fermer » revient à l'écran précédent, à la même page ; elle ne supprime jamais.
+- R11.20 L'écran comptoir a deux onglets, « Aujourd'hui » (affiché par défaut) et « Hier », avec le nombre de commandes pas encore remises. Chaque onglet montre les commandes à remettre, en cuisine et déjà remises de la journée de service. Une commande prise hier pour aujourd'hui est dans « Aujourd'hui ».
 
 ## 12. Écran public des commandes
 

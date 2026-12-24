@@ -127,5 +127,48 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await aRemettre.getByRole("button", { name: "Servie" }).click();
     await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
     await expect(pretes).not.toContainText("Moussa", { timeout: 20_000 });
+
+    // 7. Onglets par jour : hier garde ses commandes en cours et déjà remises (R11.20).
+    const remises = comptoir.getByRole("list", { name: "Commandes déjà remises" });
+    await expect(remises).toContainText("Moussa");
+    const { data: jourService } = await clientAdmin().rpc("jour_service", {
+      restaurant: restaurant.id,
+    });
+    const hier = new Date(Date.parse(`${jourService}T00:00:00Z`) - 86_400_000);
+    const commandeHier = (numero: number, statut: string, prenom: string) => ({
+      restaurant_id: restaurant.id,
+      numero,
+      jour_service: hier.toISOString().slice(0, 10),
+      mode: "emporter",
+      statut,
+      prenom_client: prenom,
+      total: 3000,
+      total_tva: 0,
+      cle_idempotence: `hier-000${numero}`,
+      terminee_le: statut === "recuperee" ? hier.toISOString() : null,
+    });
+    const { error } = await clientAdmin()
+      .from("commandes")
+      .insert([commandeHier(1, "prete", "Fatou"), commandeHier(2, "recuperee", "Awa")]);
+    expect(error).toBeNull();
+    const ongletHier = comptoir.getByRole("button", { name: "Hier (1)" });
+    await expect(ongletHier).toBeVisible({ timeout: 20_000 });
+    await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
+    await ongletHier.click();
+    await expect(ongletHier).toHaveAttribute("aria-pressed", "true");
+    await expect(comptoir.getByRole("list", { name: "Commandes à remettre" })).toContainText(
+      "Fatou",
+    );
+    await expect(remises).toContainText("Awa");
+    await expect(remises).not.toContainText("Moussa");
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/comptoir-ordinateur.png` });
+      await comptoir.setViewportSize({ width: 390, height: 844 });
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/comptoir-mobile.png` });
+    }
+    await comptoir.getByRole("button", { name: "Remise au client" }).click();
+    await expect(remises).toContainText("Fatou");
+    await comptoir.getByRole("button", { name: /^Aujourd'hui/ }).click();
+    await expect(remises).toContainText("Moussa");
   });
 });

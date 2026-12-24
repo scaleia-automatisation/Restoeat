@@ -12,6 +12,7 @@ import {
 } from "../flux";
 import { DetailCommande } from "./detail-commande";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
 import { useFluxEcran } from "./use-flux-ecran";
 import { SonnerieEcran } from "./sonnerie-ecran";
 
@@ -43,8 +44,9 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
     await charger();
   }
 
-  const pretes = flux.commandes.filter((c) => c.statut === "prete");
-  const enCours = flux.commandes.filter((c) => c.statut !== "prete");
+  const { jour, setJour, commandes, nombres, remises, fuseau } = useJoursComptoir(flux, supabase);
+  const pretes = commandes.filter((c) => c.statut === "prete");
+  const enCours = commandes.filter((c) => c.statut !== "prete");
   // Une commande remise ou annulée pendant la lecture referme la fenêtre.
   const ouverte = flux.commandes.find((c) => c.id === ouverteId) ?? null;
 
@@ -61,10 +63,11 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
           {message}
         </p>
       ) : null}
+      {flux.bloque ? null : <OngletsJour jour={jour} nombres={nombres} onChoisir={setJour} />}
       {flux.bloque ? (
         <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
       ) : (
-        <main className="grid flex-1 gap-4 p-4 lg:grid-cols-2">
+        <main className="grid flex-1 content-start gap-x-4 gap-y-6 p-4 lg:grid-cols-2">
           <section aria-labelledby="titre-a-remettre">
             <h2 id="titre-a-remettre" className="mb-3 text-lg font-semibold">
               À remettre ({pretes.length})
@@ -141,6 +144,7 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
               ))}
             </ul>
           </section>
+          <CommandesRemises commandes={remises} fuseau={fuseau} />
         </main>
       )}
       <DetailCommande
