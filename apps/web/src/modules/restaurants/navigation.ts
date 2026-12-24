@@ -120,6 +120,13 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     groupe: "gestion",
   },
   {
+    segment: "commandes/historique",
+    libelle: "Historique",
+    permission: "commandes.creer",
+    blocAVenir: null,
+    groupe: "gestion",
+  },
+  {
     segment: "clients",
     libelle: "Clients",
     permission: "clients.gerer",
