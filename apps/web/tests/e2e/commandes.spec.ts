@@ -135,6 +135,13 @@ test.describe("prise de commande", () => {
     // 6. Liste du jour et tableau de bord.
     await page.goto(`/app/${restaurant.slug}/commandes?vue=toutes`);
     await expect(page.getByRole("table").getByRole("row")).toHaveCount(3);
+    // Le montant total suit l'onglet et ne compte pas la commande annulée.
+    await expect(page.getByTestId("total-commandes")).toHaveText(/^5\s800\sFCFA$/);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/total-commandes.png` });
+    }
+    await page.getByRole("link", { name: "En cours (0)" }).click();
+    await expect(page.getByTestId("total-commandes")).toHaveText(/^0\sFCFA$/);
     await page.goto(`/app/${restaurant.slug}/tableau-de-bord`);
     const resume = page.getByRole("definition").first();
     await expect(resume).toHaveText("1");

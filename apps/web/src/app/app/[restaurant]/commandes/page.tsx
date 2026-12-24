@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formaterMontant } from "@restoeat/shared";
 import { Carte } from "@/components/ui";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { lirePaiements } from "@/modules/caisse/paiements";
 import { TableauCommandes } from "@/modules/commandes/composants/tableau-commandes";
 import { commandesDuJour } from "@/modules/commandes/requetes";
-import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
+import { STATUTS_TERMINES, totalCommandes } from "@/modules/commandes/statuts";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Commandes" };
@@ -29,6 +30,9 @@ export default async function PageCommandes({
   const affichees = toutes
     ? commandes
     : commandes.filter((commande) => !STATUTS_TERMINES.includes(commande.statut));
+  // Même règle que les chiffres de l'historique (R8.12).
+  const totalVisible =
+    permissions.includes("tableau_de_bord.voir") || permissions.includes("statistiques.voir");
   const paiements = await lirePaiements(await creerClientServeur(), affichees);
 
   return (
@@ -50,23 +54,33 @@ export default async function PageCommandes({
           </Link>
         </div>
       </div>
-      <nav className="flex gap-2 text-sm" aria-label="Filtre des commandes">
-        <Link
-          href={`/app/${slug}/commandes`}
-          aria-current={toutes ? undefined : "page"}
-          className={toutes ? "text-texte-doux hover:underline" : "font-semibold text-marque"}
-        >
-          En cours ({commandes.filter((c) => !STATUTS_TERMINES.includes(c.statut)).length})
-        </Link>
-        <span aria-hidden>·</span>
-        <Link
-          href={`/app/${slug}/commandes?vue=toutes`}
-          aria-current={toutes ? "page" : undefined}
-          className={toutes ? "font-semibold text-marque" : "text-texte-doux hover:underline"}
-        >
-          Toutes ({commandes.length})
-        </Link>
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex gap-2 text-sm" aria-label="Filtre des commandes">
+          <Link
+            href={`/app/${slug}/commandes`}
+            aria-current={toutes ? undefined : "page"}
+            className={toutes ? "text-texte-doux hover:underline" : "font-semibold text-marque"}
+          >
+            En cours ({commandes.filter((c) => !STATUTS_TERMINES.includes(c.statut)).length})
+          </Link>
+          <span aria-hidden>·</span>
+          <Link
+            href={`/app/${slug}/commandes?vue=toutes`}
+            aria-current={toutes ? "page" : undefined}
+            className={toutes ? "font-semibold text-marque" : "text-texte-doux hover:underline"}
+          >
+            Toutes ({commandes.length})
+          </Link>
+        </nav>
+        {totalVisible ? (
+          <p className="ml-auto text-right">
+            <span className="text-sm text-texte-doux">Montant total </span>
+            <strong className="text-xl" data-testid="total-commandes">
+              {formaterMontant(totalCommandes(affichees), restaurant.devise)}
+            </strong>
+          </p>
+        ) : null}
+      </div>
       {affichees.length === 0 ? (
         <Carte>
           <p className="text-texte-doux">

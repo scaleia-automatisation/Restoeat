@@ -57,3 +57,10 @@ export function resteAEncaisser(commande: {
     ["non_payee", "partiellement_payee"].includes(commande.statutPaiement)
   );
 }
+
+/** Montant total d'une liste de commandes, remises déduites, sans les commandes annulées. */
+export function totalCommandes(commandes: { statut: StatutCommande; total: number }[]): number {
+  return commandes
+    .filter((commande) => commande.statut !== "annulee")
+    .reduce((somme, commande) => somme + commande.total, 0);
+}
