@@ -40,6 +40,24 @@ export interface CommandeAffichee {
   estimee_le: string | null;
 }
 
+/** Contenu d'une commande ouverte depuis l'écran comptoir (public.contenu_commande_ecran). */
+export interface ContenuCommande {
+  id: string;
+  recue_le: string;
+  programmee_pour: string | null;
+  fuseau: string;
+  instructions: string | null;
+  lignes: {
+    id: string;
+    quantite: number;
+    produit: string;
+    variante: string | null;
+    instructions: string | null;
+    statut: "en_attente" | "en_preparation" | "prete";
+    options: { etape: string; nom: string; quantite: number }[];
+  }[];
+}
+
 export interface FluxEcran {
   ecran: {
     id: string;
@@ -117,6 +135,17 @@ export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
   click_collect: "Click & collect",
   livraison: "Livraison",
 };
+
+/** Regroupe les choix d'un produit par étape : « Suppléments : 2 × Fromage, Œuf ». */
+export function optionsParEtape(options: ContenuCommande["lignes"][number]["options"]) {
+  const etapes = new Map<string, string[]>();
+  for (const { etape, nom, quantite } of options) {
+    const choix = etapes.get(etape) ?? [];
+    choix.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
+    etapes.set(etape, choix);
+  }
+  return [...etapes].map(([etape, choix]) => ({ etape, choix: choix.join(", ") }));
+}
 
 /** Minutes restantes avant l'heure estimée (null sans estimation, 0 si dépassée). */
 export function minutesRestantes(estimeeLe: string | null, maintenant: number): number | null {

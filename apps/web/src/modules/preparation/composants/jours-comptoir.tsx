@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { LIBELLES_MODE_ECRAN, type CommandeAffichee, type FluxEcran } from "../flux";
+
+export type StatutPaiementComptoir = "non_payee" | "partiellement_payee" | "payee" | "remboursee";
 
 export type JourComptoir = "aujourdhui" | "hier" | "programmees";
 
@@ -40,6 +42,9 @@ interface DetailJours {
   hier: string[];
   remises: CommandeRemise[];
   programmees?: CommandeProgrammee[];
+  /** État du paiement de chaque commande affichée, sans montant. */
+  paiements?: Record<string, StatutPaiementComptoir>;
+  peut_encaisser?: boolean;
   fuseau?: string;
 }
 
@@ -78,6 +83,8 @@ export function useJoursComptoir(flux: FluxEcran, supabase: SupabaseClient) {
       programmees: programmees.length,
     },
     fuseau: detail.fuseau,
+    paiements: detail.paiements ?? {},
+    peutEncaisser: detail.peut_encaisser ?? false,
     remises: detail.remises.filter((commande) => commande.hier === (jour === "hier")),
   };
 }
@@ -119,9 +126,11 @@ export function OngletsJour({
 export function CommandesRemises({
   commandes,
   fuseau,
+  actions,
 }: {
   commandes: CommandeRemise[];
   fuseau?: string;
+  actions: (commande: CommandeRemise) => ReactNode;
 }) {
   return (
     <section aria-labelledby="titre-remises" className="lg:col-span-2">
@@ -131,14 +140,11 @@ export function CommandesRemises({
       {commandes.length === 0 ? (
         <p className="text-texte-doux">Aucune commande remise.</p>
       ) : (
-        <ul
-          className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
-          aria-label="Commandes déjà remises"
-        >
+        <ul className="grid gap-2 lg:grid-cols-2" aria-label="Commandes déjà remises">
           {commandes.map((commande) => (
             <li
               key={commande.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 py-3"
             >
               <span className="min-w-0">
                 <span className="font-semibold">n° {commande.numero}</span>
@@ -149,7 +155,7 @@ export function CommandesRemises({
                 </span>
               </span>
               {commande.remise_le ? (
-                <span className="shrink-0 text-sm text-texte-doux">
+                <span className="ml-auto text-sm text-texte-doux">
                   {new Date(commande.remise_le).toLocaleTimeString("fr-FR", {
                     hour: "2-digit",
                     minute: "2-digit",
@@ -157,6 +163,7 @@ export function CommandesRemises({
                   })}
                 </span>
               ) : null}
+              {actions(commande)}
             </li>
           ))}
         </ul>

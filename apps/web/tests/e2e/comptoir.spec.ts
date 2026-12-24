@@ -80,6 +80,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await panier.getByText("Client et instructions").click();
     await panier.getByLabel("Prénom du client").fill("Moussa");
     await panier.getByLabel("Nom du client", { exact: true }).fill("Diop");
+    await panier.getByLabel("Instructions pour la commande").fill("Client pressé");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
     const lienCommande = await panier
@@ -95,6 +96,43 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
       { timeout: 20_000 },
     );
 
+    // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.
+    await comptoir.getByRole("button", { name: /n° 1/ }).click();
+    const contenu = comptoir.getByRole("dialog", { name: "Commande n° 1" });
+    await expect(contenu.getByRole("list", { name: "Produits de la commande" })).toContainText(
+      "1 × Burger",
+    );
+    await expect(contenu).toContainText("Sur place");
+    await expect(contenu).toContainText("Client pressé");
+    await expect(contenu).toContainText(/\d{2}:\d{2}/);
+    await expect(contenu).not.toContainText("Diop");
+    await contenu.getByRole("button", { name: "Fermer" }).first().click();
+    await expect(contenu).toBeHidden();
+
+    // « Voir » ouvre le même contenu ; « Encaisser » demande le moyen et calcule la monnaie (R11.22).
+    const ligne = comptoir.getByRole("listitem", { name: "Commande 1" });
+    await ligne.getByRole("button", { name: "Voir la commande 1" }).click();
+    await expect(contenu).toContainText("1 × Burger");
+    await contenu.getByRole("button", { name: "Fermer" }).first().click();
+    await expect(ligne).toContainText("Non payé");
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/actions-ordinateur.png` });
+    }
+    await ligne.getByRole("button", { name: "Encaisser la commande 1" }).click();
+    const encaissement = comptoir.getByRole("dialog", { name: "Encaisser la commande n° 1" });
+    await expect(encaissement).toContainText(/3\s000/);
+    await encaissement.getByRole("button", { name: "Espèces" }).click();
+    await encaissement.getByLabel("Somme reçue").fill("5000");
+    await expect(encaissement).toContainText(/À rendre : 2\s000/);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/encaisser-ordinateur.png` });
+    }
+    await encaissement.getByRole("button", { name: "Valider l'encaissement" }).click();
+    await expect(encaissement).toBeHidden();
+    await expect(ligne).toContainText("Payé");
+    await expect(ligne).not.toContainText("Non payé");
+    await expect(ligne.getByRole("button", { name: "Encaisser la commande 1" })).toHaveCount(0);
+
     // 5. La commande est prête : elle passe à droite sur l'écran public.
     await page.goto(lienCommande!);
     await page.getByRole("button", { name: "En préparation" }).click();
@@ -106,7 +144,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     // 6. Remise au client depuis le comptoir.
     const aRemettre = comptoir.getByRole("listitem", { name: "Commande 1" });
     await expect(aRemettre).toBeVisible({ timeout: 20_000 });
-    await aRemettre.getByRole("button").click();
+    await aRemettre.getByRole("button", { name: "Servie" }).click();
     await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
     await expect(pretes).not.toContainText("Moussa", { timeout: 20_000 });
 

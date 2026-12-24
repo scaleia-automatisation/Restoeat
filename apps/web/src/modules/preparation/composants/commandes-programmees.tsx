@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Badge, Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { LIBELLES_MODE_ECRAN } from "../flux";
@@ -26,11 +27,13 @@ export function CommandesProgrammees({
   fuseau,
   maintenant,
   onRemettre,
+  actions,
 }: {
   commandes: CommandeProgrammee[];
   fuseau?: string;
   maintenant: number;
   onRemettre: (commandeId: string) => void;
+  actions: (commande: CommandeProgrammee) => ReactNode;
 }) {
   const aujourdhui = jourDe(maintenant, fuseau);
   return (
@@ -50,7 +53,7 @@ export function CommandesProgrammees({
                 key={commande.id}
                 aria-label={`Commande ${commande.numero}`}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-2xl border-2 p-4",
+                  "flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-4",
                   prete ? "border-succes bg-succes-doux" : "border-bordure bg-surface",
                 )}
               >
@@ -72,19 +75,19 @@ export function CommandesProgrammees({
                     {commande.prenom ? ` · ${commande.prenom}` : ""}
                   </span>
                 </span>
-                <span className="flex shrink-0 flex-col items-end gap-2">
+                <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   {enRetard ? (
                     <span className="rounded-full bg-danger-doux px-3 py-1 text-sm font-semibold text-danger">
                       Heure passée
                     </span>
                   ) : null}
+                  {prete ? null : <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>}
+                  {actions(commande)}
                   {prete ? (
                     <Bouton type="button" onClick={() => onRemettre(commande.id)}>
                       {commande.mode === "sur_place" ? "Servie" : "Remise au client"}
                     </Bouton>
-                  ) : (
-                    <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>
-                  )}
+                  ) : null}
                 </span>
               </li>
             );

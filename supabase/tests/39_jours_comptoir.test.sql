@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(11);
+select plan(17);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -72,11 +72,24 @@ select is((select string_agg(p ->> 'numero', ',')
   from jsonb_array_elements(public.jours_comptoir(pg_temp.id('comptoir')) -> 'programmees') p), '3,1,5',
   'L''heure demandée à la caisse compte aussi');
 
+-- Paiement et « Voir » (R11.22).
+select is((select j -> 'paiements' ->> (j -> 'programmees' -> 1 ->> 'id') from r), 'non_payee', 'Paiement de chaque commande');
+select is((select j ->> 'peut_encaisser' from r), 'true', 'La propriétaire peut encaisser');
+select is(public.contenu_commande_comptoir((select (j -> 'remises' -> 0 ->> 'id')::uuid from r), pg_temp.id('comptoir'))
+  ->> 'fuseau', 'Africa/Dakar', 'Une commande remise s''ouvre encore');
+select ok(public.contenu_commande_comptoir((select (j -> 'programmees' -> 1 ->> 'id')::uuid from r), pg_temp.id('comptoir'))
+  ->> 'recue_le' is not null, 'Une commande pas encore lancée aussi');
+select throws_ok($$ select public.contenu_commande_comptoir((select (j -> 'remises' -> 0 ->> 'id')::uuid from r),
+  pg_temp.id('cuisine')) $$, 'P0002', null, 'Seulement depuis l''écran comptoir');
+
 select throws_ok($$ select public.jours_comptoir(pg_temp.id('cuisine')) $$, 'P0002', 'Écran introuvable',
   'Réservé à l''écran comptoir');
 set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000002"}';
 select throws_ok($$ select public.jours_comptoir(pg_temp.id('comptoir')) $$, 'P0002', 'Écran introuvable',
   'Bruno n''y a pas accès');
+
+select throws_ok($$ select public.contenu_commande_comptoir(pg_temp.id('awa'), pg_temp.id('comptoir')) $$, 'P0002',
+  'Écran introuvable', 'Bruno n''ouvre rien');
 
 select * from finish();
 rollback;
