@@ -12,6 +12,8 @@ export interface EncaissementCommande {
   motif: string | null;
   annule: boolean;
   estAnnulation: boolean;
+  /** Prénom de l'employé qui a encaissé. */
+  par: string | null;
   le: string;
 }
 
@@ -22,7 +24,7 @@ export async function caisseCommande(commandeId: string) {
     supabase
       .from("paiements_commandes")
       .select(
-        "montant, encaissements(id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle))",
+        "montant, encaissements(id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom))",
       )
       .eq("commande_id", commandeId),
     supabase
@@ -47,6 +49,7 @@ export async function caisseCommande(commandeId: string) {
     annule_encaissement_id: string | null;
     enregistre_le: string;
     moyens_paiement: { libelle: string } | null;
+    utilisateurs: { prenom: string } | null;
   };
   const bruts = (paiements ?? [])
     .map((ligne) => ligne.encaissements as unknown as Brut | null)
@@ -64,6 +67,7 @@ export async function caisseCommande(commandeId: string) {
       motif: ligne.motif,
       annule: annules.has(ligne.id),
       estAnnulation: ligne.annule_encaissement_id !== null,
+      par: ligne.utilisateurs?.prenom ?? null,
       le: ligne.enregistre_le,
     }))
     .sort((a, b) => a.le.localeCompare(b.le));

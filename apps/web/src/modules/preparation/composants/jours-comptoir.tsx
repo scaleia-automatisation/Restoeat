@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
+import { EtatCommande } from "./etat-commande";
 import { LIBELLES_MODE_ECRAN, type CommandeAffichee, type FluxEcran } from "../flux";
 
 export type StatutPaiementComptoir = "non_payee" | "partiellement_payee" | "payee" | "remboursee";
@@ -154,15 +155,18 @@ export function CommandesRemises({
                   {commande.prenom ? ` · ${commande.prenom}` : ""}
                 </span>
               </span>
-              {commande.remise_le ? (
-                <span className="ml-auto text-sm text-texte-doux">
-                  {new Date(commande.remise_le).toLocaleTimeString("fr-FR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: fuseau,
-                  })}
-                </span>
-              ) : null}
+              <span className="ml-auto flex items-center gap-2 text-sm text-texte-doux">
+                <EtatCommande etat="remise" />
+                {commande.remise_le ? (
+                  <span>
+                    {new Date(commande.remise_le).toLocaleTimeString("fr-FR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: fuseau,
+                    })}
+                  </span>
+                ) : null}
+              </span>
               {actions(commande)}
             </li>
           ))}

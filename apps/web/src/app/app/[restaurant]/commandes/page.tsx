@@ -3,6 +3,9 @@ import Link from "next/link";
 import { formaterMontant } from "@restoeat/shared";
 import { Badge, Carte, Cellule, EnTete, Tableau } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { ListePaiements } from "@/modules/caisse/composants/liste-paiements";
+import { lirePaiements } from "@/modules/caisse/paiements";
 import {
   commandesDuJour,
   LIBELLES_MODES,
@@ -34,6 +37,7 @@ export default async function PageCommandes({
     ? commandes
     : commandes.filter((commande) => !STATUTS_TERMINES.includes(commande.statut));
   const fuseau = restaurant.fuseauHoraire;
+  const paiements = await lirePaiements(await creerClientServeur(), affichees);
 
   return (
     <>
@@ -122,7 +126,15 @@ export default async function PageCommandes({
                     {LIBELLES_STATUTS[commande.statut]}
                   </Badge>
                 </Cellule>
-                <Cellule>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Cellule>
+                <Cellule>
+                  {LIBELLES_PAIEMENTS[commande.statutPaiement]}
+                  <ListePaiements
+                    paiements={paiements?.[commande.id]}
+                    devise={restaurant.devise}
+                    fuseau={fuseau}
+                    className="text-xs"
+                  />
+                </Cellule>
               </tr>
             ))}
           </tbody>

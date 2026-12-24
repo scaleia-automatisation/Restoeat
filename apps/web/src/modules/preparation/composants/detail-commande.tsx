@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check } from "lucide-react";
 import { Bouton, Modale } from "@/components/ui";
@@ -21,12 +21,15 @@ export function DetailCommande({
   maintenant,
   supabase,
   onFermer,
+  children,
 }: {
   commande: Pick<CommandeAffichee, "id" | "numero" | "mode" | "emplacement" | "prenom"> | null;
   flux: FluxEcran;
   maintenant: number;
   supabase: SupabaseClient;
   onFermer: () => void;
+  /** En petit, en haut à droite : le paiement. */
+  children?: ReactNode;
 }) {
   const [contenu, setContenu] = useState<ContenuCommande | null>(null);
   const [erreurPour, setErreurPour] = useState<string | null>(null);
@@ -71,22 +74,25 @@ export function DetailCommande({
     >
       {commande ? (
         <div className="flex flex-col gap-4">
-          <p className="text-texte-doux">
-            {LIBELLES_MODE_ECRAN[commande.mode]}
-            {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-            {commande.prenom ? ` · ${commande.prenom}` : ""}
-            {affiche ? (
-              <span className="block text-sm">
-                Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)}, il y a{" "}
-                {minutesEcoulees(affiche.recue_le, maintenant)} min
-              </span>
-            ) : null}
-            {affiche?.programmee_pour ? (
-              <span className="block text-sm">
-                Programmée pour {formaterDateHeure(affiche.programmee_pour, affiche.fuseau)}
-              </span>
-            ) : null}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-texte-doux">
+              {LIBELLES_MODE_ECRAN[commande.mode]}
+              {commande.emplacement ? ` · ${commande.emplacement}` : ""}
+              {commande.prenom ? ` · ${commande.prenom}` : ""}
+              {affiche ? (
+                <span className="block text-sm">
+                  Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)}, il y a{" "}
+                  {minutesEcoulees(affiche.recue_le, maintenant)} min
+                </span>
+              ) : null}
+              {affiche?.programmee_pour ? (
+                <span className="block text-sm">
+                  Programmée pour {formaterDateHeure(affiche.programmee_pour, affiche.fuseau)}
+                </span>
+              ) : null}
+            </p>
+            {children}
+          </div>
           {affiche ? (
             <Contenu contenu={affiche} />
           ) : erreurPour === commandeId ? (
