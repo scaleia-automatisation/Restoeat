@@ -104,7 +104,9 @@ test.describe("prise de commande", () => {
     await expect(page.getByText("Moussa")).toBeVisible();
     const produits = page.getByRole("list", { name: "Produits de la commande" });
     await expect(produits).toContainText("1 × Burger · Double");
-    await expect(produits).toContainText("Suppléments : 2 × Bacon");
+    // Les choix sans le titre de leur étape.
+    await expect(produits.getByText(/^2 × Bacon/)).toBeVisible();
+    await expect(produits).not.toContainText("Suppléments");
     await expect(produits).toContainText("2 × Bissap");
     await page.getByRole("button", { name: "En préparation" }).click();
     await expect(page.getByRole("button", { name: "Prête" })).toBeVisible();

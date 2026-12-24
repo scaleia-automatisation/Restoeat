@@ -155,8 +155,10 @@ export function ComposerProduit({
       options: selection,
       nom: variante ? `${produit.nom} · ${variante.nom}` : produit.nom,
       details: [
-        // Dans l'ordre des étapes, même si le client est revenu en arrière.
-        ...etapes.flatMap((etape) => choisisDe(etape, selection).map(libelleChoisi)),
+        // Une ligne par étape, dans leur ordre, même si le client est revenu en arrière.
+        ...etapes
+          .map((etape) => choisisDe(etape, selection).map(libelleChoisi).join(", "))
+          .filter(Boolean),
         ...(instructions.trim() ? [instructions.trim()] : []),
       ],
       prixUnitaire: prix,

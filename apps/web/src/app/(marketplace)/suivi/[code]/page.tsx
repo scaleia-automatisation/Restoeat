@@ -5,6 +5,7 @@ import { CheckCircle2, Phone } from "lucide-react";
 import { formaterMontant, libelleRemise } from "@restoeat/shared";
 import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   LIBELLES_MODES,
   LIBELLES_PAIEMENTS,
@@ -103,11 +104,11 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
           {suivi.lignes.map((ligne, index) => (
             <li key={index} className="flex justify-between gap-3 py-2">
               <span className={ligne.annulee ? "text-texte-doux line-through" : undefined}>
-                {ligne.quantite} × {ligne.nom}
-                {ligne.variante ? ` · ${ligne.variante}` : ""}
-                {ligne.options.length > 0 ? (
-                  <span className="block text-sm text-texte-doux">{ligne.options.join(", ")}</span>
-                ) : null}
+                <span className="text-lg font-bold">
+                  {ligne.quantite} × {ligne.nom}
+                  {ligne.variante ? ` · ${ligne.variante}` : ""}
+                </span>
+                <ListeChoix lignes={ligne.options.length > 0 ? [ligne.options.join(", ")] : []} />
               </span>
               <span>{montant(ligne.prix)}</span>
             </li>
