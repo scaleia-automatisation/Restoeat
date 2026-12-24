@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+  clientAdmin,
+  clientConnecte,
   creerCompteConfirme,
   creerRestaurantPour,
   seConnecter,
@@ -84,5 +86,108 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     await choix.getByLabel("Demander la table").check();
     await choix.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Réglage enregistré.")).toBeVisible();
+  });
+
+  test("libérer une table occupée", async ({ page }, infos) => {
+    test.skip(infos.project.name === "tablette", "Testé sur ordinateur et mobile");
+    test.setTimeout(90_000);
+
+    const proprietaire = await creerCompteConfirme("liberer", "Awa");
+    const restaurant = await creerRestaurantPour(proprietaire, `Maquis ${Date.now()}`);
+    const admin = clientAdmin();
+    const { data: table } = await admin
+      .from("tables_restaurant")
+      .insert({ restaurant_id: restaurant.id, nom: "T1", places: 4 })
+      .select("id")
+      .single();
+    const { data: produit } = await admin
+      .from("produits")
+      .insert({ restaurant_id: restaurant.id, nom: "Attiéké poisson", prix: 2500 })
+      .select("id")
+      .single();
+    const commander = async () => {
+      const caisse = await clientConnecte(proprietaire);
+      const { data, error } = await caisse.rpc("creer_commande", {
+        restaurant: restaurant.id,
+        contenu: {
+          cle: `liberer-${Date.now()}`,
+          mode: "sur_place",
+          table_id: table!.id,
+          lignes: [{ produit_id: produit!.id, quantite: 1 }],
+        },
+      });
+      expect(error).toBeNull();
+      return (data as { id: string }[])[0]!.id;
+    };
+    const commande = await commander();
+
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page.goto(`/app/${restaurant.slug}/tables`);
+    const plan = page.getByRole("list", { name: "Plan des tables" });
+    await expect(plan).toContainText("Occupée");
+
+    // Annuler ne change rien.
+    await plan.getByRole("button", { name: "Libérer la table T1" }).click();
+    const fenetre = page.getByRole("dialog", { name: "Libérer la table T1 ?" });
+    await expect(fenetre).toContainText("Non payée");
+    await fenetre.getByRole("button", { name: "Annuler" }).click();
+    await expect(fenetre).toHaveCount(0);
+    await expect(plan).toContainText("Occupée");
+
+    // Une commande en attente doit d'abord être traitée.
+    await admin.from("commandes").update({ statut: "en_attente" }).eq("id", commande);
+    await page.reload();
+    await plan.getByRole("button", { name: "Libérer la table T1" }).click();
+    await expect(fenetre.getByRole("button", { name: "Libérer la table" })).toBeDisabled();
+    await fenetre.getByRole("button", { name: "Annuler" }).click();
+    await admin.from("commandes").update({ statut: "nouvelle" }).eq("id", commande);
+    await page.reload();
+
+    await plan.getByRole("button", { name: "Libérer la table T1" }).click();
+    await fenetre.getByRole("button", { name: "Libérer la table" }).click();
+    await expect(fenetre).toHaveCount(0);
+    await expect(plan).toContainText("Libre");
+    await expect(plan.getByRole("button")).toHaveCount(0);
+    const { data: apres } = await admin
+      .from("commandes")
+      .select("statut, statut_paiement, table_id")
+      .eq("id", commande)
+      .single();
+    expect(apres).toEqual({
+      statut: "servie",
+      statut_paiement: "non_payee",
+      table_id: table!.id,
+    });
+
+    // Libération automatique (R13.7) : la table se libère dès que la commande est payée.
+    await page.goto(`/app/${restaurant.slug}/parametres`);
+    const reglage = page.getByRole("form", { name: "Libération automatique de la table" });
+    await expect(reglage.getByRole("checkbox")).not.toBeChecked();
+    await reglage.getByRole("checkbox").check();
+    await reglage.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("Réglage enregistré.")).toBeVisible();
+    await page.reload();
+    await expect(reglage.getByRole("checkbox")).toBeChecked();
+
+    const suivante = await commander();
+    await page.goto(`/app/${restaurant.slug}/tables`);
+    await expect(plan).toContainText("Occupée");
+    const { data: moyen } = await admin
+      .from("moyens_paiement")
+      .select("id")
+      .eq("restaurant_id", restaurant.id)
+      .eq("code", "wave")
+      .single();
+    const caisse = await clientConnecte(proprietaire);
+    const { error } = await caisse.rpc("enregistrer_encaissement", {
+      commande: suivante,
+      moyen: moyen!.id,
+      montant: 2500,
+      cle: `paiement-${Date.now()}`,
+    });
+    expect(error).toBeNull();
+    await page.reload();
+    await expect(plan).toContainText("Libre");
   });
 });

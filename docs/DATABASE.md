@@ -313,7 +313,7 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 ### 4.5 Salle
 
-**tables_restaurant** : `id`, `restaurant_id`, `nom` (unique sans tenir compte de la casse), `places`, `zone`, `actif`, `qr_jeton` (aléatoire, 32 caractères). Création réservée à la formule Premium. `public.etat_tables(restaurant)` donne le plan libre ou occupé.
+**tables_restaurant** : `id`, `restaurant_id`, `nom` (unique sans tenir compte de la casse), `places`, `zone`, `actif`, `qr_jeton` (aléatoire, 32 caractères). Création réservée à la formule Premium. `public.etat_tables(restaurant)` donne le plan libre ou occupé ; `public.liberer_table(table, commandes_vues)` termine les commandes en cours d'une table (R13.6).
 
 **chevalets** : `id`, `restaurant_id`, `numero`, `actif`, `qr_jeton`.
 

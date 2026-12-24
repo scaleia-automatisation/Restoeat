@@ -13,6 +13,7 @@ import {
   supprimerChevalet,
   supprimerTable,
 } from "@/modules/salle/actions";
+import { BoutonLibererTable } from "@/modules/salle/composants/bouton-liberer-table";
 import { salleRestaurant } from "@/modules/salle/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -101,7 +102,8 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
       <Carte>
         <TitreCarte>Plan des tables</TitreCarte>
         <DescriptionCarte>
-          Une table est occupée tant qu&apos;elle a une commande en cours.
+          Une table est occupée tant qu&apos;elle a une commande en cours. Les clients sont partis ?
+          Touchez « Libérer la table ».
         </DescriptionCarte>
         {plan.length === 0 ? (
           <p className="mt-3 text-sm text-texte-doux">Aucune table active.</p>
@@ -123,6 +125,14 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
                   {table.places} places{table.zone ? ` · ${table.zone}` : ""}
                 </span>
                 <span className="text-sm font-medium">{table.occupee ? "Occupée" : "Libre"}</span>
+                {table.occupee ? (
+                  <BoutonLibererTable
+                    restaurantId={restaurant.id}
+                    slug={slug}
+                    table={{ id: table.id, nom: table.nom }}
+                    commandes={table.commandes}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

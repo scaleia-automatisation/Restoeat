@@ -1,6 +1,13 @@
 import "server-only";
 import type { CodeMoyenPaiement } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
+import {
+  LIBELLES_PAIEMENTS,
+  LIBELLES_STATUTS,
+  type StatutCommande,
+  type StatutPaiement,
+} from "@/modules/commandes/requetes";
 import { trierTables } from "./tri";
 
 export interface MoyenPaiement {
@@ -76,27 +83,62 @@ export interface TableRestaurant {
   actif: boolean;
 }
 
+/** Commande qui occupe une table du plan. */
+export interface CommandeTable {
+  id: string;
+  numero: string;
+  statut: StatutCommande;
+  libelleStatut: string;
+  statutPaiement: StatutPaiement;
+  libellePaiement: string;
+}
+
 export async function salleRestaurant(restaurantId: string) {
   const supabase = await creerClientServeur();
-  const [{ data: tables }, { data: chevalets }, { data: etat }, { data: parametres }] =
-    await Promise.all([
-      supabase
-        .from("tables_restaurant")
-        .select("id, nom, places, zone, actif")
-        .eq("restaurant_id", restaurantId)
-        .order("nom"),
-      supabase
-        .from("chevalets")
-        .select("id, numero, actif")
-        .eq("restaurant_id", restaurantId)
-        .order("numero"),
-      supabase.rpc("etat_tables", { restaurant: restaurantId }),
-      supabase
-        .from("parametres_restaurants")
-        .select("tables_actives, chevalets_actifs")
-        .eq("restaurant_id", restaurantId)
-        .maybeSingle(),
-    ]);
+  const [
+    { data: tables },
+    { data: chevalets },
+    { data: etat },
+    { data: parametres },
+    { data: enCours },
+  ] = await Promise.all([
+    supabase
+      .from("tables_restaurant")
+      .select("id, nom, places, zone, actif")
+      .eq("restaurant_id", restaurantId)
+      .order("nom"),
+    supabase
+      .from("chevalets")
+      .select("id, numero, actif")
+      .eq("restaurant_id", restaurantId)
+      .order("numero"),
+    supabase.rpc("etat_tables", { restaurant: restaurantId }),
+    supabase
+      .from("parametres_restaurants")
+      .select("tables_actives, chevalets_actifs")
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle(),
+    supabase
+      .from("commandes")
+      .select("id, numero:numero_affiche, statut, statut_paiement, table_id")
+      .eq("restaurant_id", restaurantId)
+      .not("table_id", "is", null)
+      .not("statut", "in", `(${STATUTS_TERMINES.join(",")})`)
+      .order("cree_le"),
+  ]);
+  const commandesParTable = new Map<string, CommandeTable[]>();
+  for (const ligne of enCours ?? []) {
+    const commandes = commandesParTable.get(ligne.table_id) ?? [];
+    commandes.push({
+      id: ligne.id,
+      numero: ligne.numero,
+      statut: ligne.statut,
+      libelleStatut: LIBELLES_STATUTS[ligne.statut as StatutCommande],
+      statutPaiement: ligne.statut_paiement,
+      libellePaiement: LIBELLES_PAIEMENTS[ligne.statut_paiement as StatutPaiement],
+    });
+    commandesParTable.set(ligne.table_id, commandes);
+  }
   return {
     tables: trierTables((tables ?? []) as TableRestaurant[]),
     chevalets: (chevalets ?? []) as { id: string; numero: number; actif: boolean }[],
@@ -108,10 +150,21 @@ export async function salleRestaurant(restaurantId: string) {
         zone: string | null;
         occupee: boolean;
       }[],
-    ),
+    ).map((table) => ({ ...table, commandes: commandesParTable.get(table.id) ?? [] })),
     tablesActives: parametres?.tables_actives ?? false,
     chevaletsActifs: parametres?.chevalets_actifs ?? false,
   };
+}
+
+/** La table se libère-t-elle seule quand sa commande est payée (R13.7) ? */
+export async function liberationAutoTables(restaurantId: string): Promise<boolean> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("parametres_restaurants")
+    .select("liberation_auto_tables")
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  return data?.liberation_auto_tables ?? false;
 }
 
 /** QR codes des tables et chevalets actifs (R13.5), prêts à imprimer. */

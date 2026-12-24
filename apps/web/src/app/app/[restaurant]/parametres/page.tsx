@@ -8,9 +8,10 @@ import {
   deplacerMoyenPaiement,
   enregistrerModeCommande,
   enregistrerMoyenPaiement,
+  reglerLiberationAuto,
   supprimerMoyenPaiement,
 } from "@/modules/salle/actions";
-import { modesCommande, moyensPaiement } from "@/modules/salle/requetes";
+import { liberationAutoTables, modesCommande, moyensPaiement } from "@/modules/salle/requetes";
 import { SectionFidelite } from "@/modules/fidelite/composants/section-fidelite";
 import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
 import { villesParPays } from "@/modules/lieux/requetes";
@@ -36,11 +37,12 @@ export default async function PageParametres({
   const contexte = await exigerContexte(slug, "parametres.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [moyens, modes, fonctionnalites, villes] = await Promise.all([
+  const [moyens, modes, fonctionnalites, villes, liberationAuto] = await Promise.all([
     moyensPaiement(restaurant.id),
     modesCommande(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
     villesParPays(),
+    liberationAutoTables(restaurant.id),
   ]);
   // « À emporter » : un seul réglage pour la caisse et pour les commandes en ligne (R8.2).
   const enLigne = modes.find((mode) => mode.mode === "click_collect");
@@ -58,6 +60,9 @@ export default async function PageParametres({
     );
   const livraisonPremium =
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "livraison")?.active ?? false;
+  const tablesPremium =
+    fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "tables_chevalets")?.active ??
+    false;
   const symbole = DEVISES[restaurant.devise].symbole;
   const saisieMontant = (montant: number) =>
     montant === 0 ? "" : montantPourSaisie(montant, restaurant.devise);
@@ -268,6 +273,33 @@ export default async function PageParametres({
           })}
         </div>
       </Carte>
+
+      {tablesPremium ? (
+        <Carte>
+          <TitreCarte>Libération automatique de la table après paiement</TitreCarte>
+          <DescriptionCarte>
+            Pour les restaurants où le client paie après avoir mangé. Dès qu&apos;une commande sur
+            place est entièrement payée, elle passe à « Servie » et sa table redevient libre. Si le
+            client paie dès la prise de commande, la table reste occupée : libérez-la depuis le plan
+            des tables.
+          </DescriptionCarte>
+          <div className="mt-4">
+            <FormulaireSimple
+              action={reglerLiberationAuto.bind(null, restaurant.id)}
+              nom="Libération automatique de la table"
+              libelleBouton="Enregistrer"
+              champs={[
+                {
+                  type: "case",
+                  name: "liberationAuto",
+                  libelle: "Libérer la table dès que la commande est payée",
+                  defaut: liberationAuto,
+                },
+              ]}
+            />
+          </div>
+        </Carte>
+      ) : null}
     </>
   );
 }
