@@ -1,6 +1,7 @@
 export * from "./allergenes";
 export * from "./resultat";
 export * from "./argent";
+export * from "./geographie";
 export * from "./schemas/auth";
 export * from "./schemas/restaurant";
 export * from "./permissions";

@@ -46,9 +46,23 @@ export async function accueilMarketplace(): Promise<AccueilMarketplace> {
   return (data as AccueilMarketplace | null) ?? { cuisines: [], mis_en_avant: [], villes: [] };
 }
 
+/** Pays et ville où au moins un restaurant est visible, avec leur nombre. */
+export interface LieuMarketplace {
+  pays: string;
+  ville: string | null;
+  restaurants: number;
+}
+
+export async function lieuxMarketplace(): Promise<LieuMarketplace[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("marketplace_lieux");
+  return (data as LieuMarketplace[] | null) ?? [];
+}
+
 export interface FiltresRecherche {
   recherche?: string;
   cuisine?: string;
+  pays?: string;
   ville?: string;
   latitude?: number;
   longitude?: number;
@@ -59,12 +73,15 @@ export interface RestaurantTrouve {
   slug: string;
   nom: string;
   ville: string | null;
+  pays: string;
   logo_chemin: string | null;
   couverture_chemin: string | null;
   cuisines: string[];
   ouvert: boolean;
   commande_en_ligne: boolean;
   distance_km: number | null;
+  /** Faux : la distance part du centre de la ville du restaurant. */
+  position_exacte: boolean;
   mis_en_avant: boolean;
 }
 
@@ -83,6 +100,9 @@ export async function rechercherRestaurants(
     latitude_client: filtres.latitude ?? null,
     longitude_client: filtres.longitude ?? null,
     ouverts_seulement: filtres.ouverts ?? false,
+    pays_cherche: filtres.pays ?? null,
+    // Avec une position, le plus proche d'abord (avant les restaurants à la une).
+    plus_proches: filtres.latitude !== undefined && filtres.longitude !== undefined,
     limite,
   });
   return ((data ?? []) as RestaurantTrouve[]).map((r) => ({

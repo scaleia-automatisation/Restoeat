@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   deviseDuRestaurant,
+  FUSEAUX,
   monnaieDeDevise,
+  PAYS_PARAMETRES,
   paysParCode,
   schemaCreationRestaurant,
   schemaInfosRestaurant,
@@ -10,9 +12,13 @@ import {
 describe("pays", () => {
   it("associe la bonne devise et le bon fuseau", () => {
     expect(paysParCode("SN")).toMatchObject({ devise: "XOF", fuseau: "Africa/Dakar" });
-    expect(paysParCode("FR")).toBeUndefined();
+    // La France : dans les paramètres (comme son fuseau), pas à la création.
+    expect(paysParCode("FR")).toMatchObject({ devise: "EUR", fuseau: "Europe/Paris" });
     expect(paysParCode("CM")).toMatchObject({ devise: "XAF", fuseau: "Africa/Douala" });
     expect(paysParCode("US")).toBeUndefined();
+  });
+  it("propose dans les paramètres exactement les pays des fuseaux horaires", () => {
+    expect(PAYS_PARAMETRES.map((pays) => pays.fuseau)).toEqual(FUSEAUX.map((f) => f.valeur));
   });
 });
 
@@ -66,6 +72,7 @@ describe("schemaInfosRestaurant", () => {
     numeroTva: "",
     adresse: "",
     codePostal: "",
+    pays: "SN",
     ville: "Lyon",
     telephone: "",
     emailContact: "",
@@ -84,6 +91,26 @@ describe("schemaInfosRestaurant", () => {
       schemaInfosRestaurant.safeParse({ ...base, fuseauHoraire }).success;
     expect(avec("Europe/Paris")).toBe(true);
     expect(avec("Lune/Mer")).toBe(false);
+  });
+  it("accepte les pays des paramètres, pas un autre", () => {
+    const avec = (pays: string) => schemaInfosRestaurant.safeParse({ ...base, pays }).success;
+    expect(avec("CI")).toBe(true);
+    expect(avec("FR")).toBe(true);
+    expect(avec("US")).toBe(false);
+    expect(avec("")).toBe(false);
+  });
+  it("position exacte facultative : les deux coordonnées ou aucune", () => {
+    expect(schemaInfosRestaurant.parse(base)).toMatchObject({ latitude: null, longitude: null });
+    expect(
+      schemaInfosRestaurant.parse({ ...base, latitude: "14,6928", longitude: "-17.4467" }),
+    ).toMatchObject({ latitude: 14.6928, longitude: -17.4467 });
+    for (const faux of [
+      { latitude: "14.69", longitude: "" },
+      { latitude: "91", longitude: "0" },
+      { latitude: "nord", longitude: "1" },
+    ]) {
+      expect(schemaInfosRestaurant.safeParse({ ...base, ...faux }).success).toBe(false);
+    }
   });
   it("valide l'e-mail et l'heure", () => {
     expect(schemaInfosRestaurant.safeParse({ ...base, emailContact: "faux" }).success).toBe(false);

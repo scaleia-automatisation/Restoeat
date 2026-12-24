@@ -30,6 +30,9 @@ export interface RestaurantDetail {
   codePostal: string | null;
   ville: string | null;
   pays: string;
+  /** Position exacte (facultative) ; sinon la marketplace utilise le centre de la ville. */
+  latitude: number | null;
+  longitude: number | null;
   telephone: string | null;
   emailContact: string | null;
   devise: Devise;
@@ -69,7 +72,7 @@ export const restaurantParId = cache(async (id: string): Promise<RestaurantDetai
   const { data } = await supabase
     .from("restaurants")
     .select(
-      "id, organisation_id, nom, slug, statut, raison_sociale, numero_entreprise, numero_tva, adresse, code_postal, ville, pays, telephone, email_contact, devise, fuseau_horaire, heure_debut_journee",
+      "id, organisation_id, nom, slug, statut, raison_sociale, numero_entreprise, numero_tva, adresse, code_postal, ville, pays, latitude, longitude, telephone, email_contact, devise, fuseau_horaire, heure_debut_journee",
     )
     .eq("id", id)
     .maybeSingle();
@@ -87,6 +90,8 @@ export const restaurantParId = cache(async (id: string): Promise<RestaurantDetai
     codePostal: data.code_postal,
     ville: data.ville,
     pays: data.pays,
+    latitude: data.latitude === null ? null : Number(data.latitude),
+    longitude: data.longitude === null ? null : Number(data.longitude),
     telephone: data.telephone,
     emailContact: data.email_contact,
     devise: data.devise,

@@ -15,6 +15,7 @@ import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { Formule } from "@/modules/abonnements/requetes";
 import { creerRestaurant } from "../actions";
+import { optionsVilles } from "../options-villes";
 
 const OPTIONS_PAYS = [
   { valeur: "", libelle: "Choisissez un pays" },
@@ -29,7 +30,14 @@ const RESUMES: Record<CodeFormule, string> = {
   premium: "Toutes les fonctionnalités, sans limite d'écrans ni d'imprimantes.",
 };
 
-export function FormulaireCreationRestaurant({ formules }: { formules: Formule[] }) {
+export function FormulaireCreationRestaurant({
+  formules,
+  villes,
+}: {
+  formules: Formule[];
+  /** Noms des villes proposées, par code de pays. */
+  villes: Record<string, string[]>;
+}) {
   const [etat, action, enCours] = useActionState(creerRestaurant, null);
   const valeurs = etat?.valeurs ?? {};
   // La monnaie proposée suit le pays choisi (dirham au Maroc, franc CFA ailleurs), modifiable.
@@ -50,13 +58,6 @@ export function FormulaireCreationRestaurant({ formules }: { formules: Formule[]
         erreur={erreurChamp(etat, "nom")}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Champ
-          libelle="Ville"
-          name="ville"
-          autoComplete="address-level2"
-          defaultValue={valeurs.ville}
-          erreur={erreurChamp(etat, "ville")}
-        />
         <Selection
           libelle="Pays"
           name="pays"
@@ -68,6 +69,14 @@ export function FormulaireCreationRestaurant({ formules }: { formules: Formule[]
           }}
           aide="Détermine le fuseau horaire."
           erreur={erreurChamp(etat, "pays")}
+        />
+        <Selection
+          libelle="Ville"
+          name="ville"
+          key={`ville-${pays}`}
+          options={optionsVilles(villes[pays], pays)}
+          defaultValue={pays === valeurs.pays ? (valeurs.ville ?? "") : ""}
+          erreur={erreurChamp(etat, "ville")}
         />
       </div>
       <Selection

@@ -28,8 +28,9 @@ test.describe("restaurants", () => {
     await expect(page.getByText("Choisissez un pays.")).toBeVisible();
     await expect(page.getByLabel("Nom du restaurant")).toHaveValue("Chez Fatou");
 
-    await page.getByLabel("Ville").fill("Dakar");
+    // Les villes proposées sont celles du pays choisi.
     await page.getByLabel("Pays").selectOption("SN");
+    await page.getByLabel("Ville").selectOption("Dakar");
     await page.getByRole("button", { name: "Créer mon restaurant" }).click();
     await expect(page).toHaveURL(/\/app\/chez-fatou(-\d+)?\/tableau-de-bord$/);
     const slug = new URL(page.url()).pathname.split("/")[2]!;
@@ -62,6 +63,35 @@ test.describe("restaurants", () => {
     await expect(page.getByLabel("Raison sociale")).toHaveValue("Chez Fatou SARL");
     await expect(page.getByLabel("Monnaie")).toHaveValue("euro");
     await expect(page.getByLabel("Fuseau horaire")).toHaveValue("Europe/Paris");
+    await expect(page.getByLabel("Pays")).toHaveValue("SN");
+    await expect(page.getByLabel("Ville")).toHaveValue("Dakar");
+
+    // Changer de pays propose ses villes et son fuseau ; la position doit correspondre à la ville.
+    const infosRestaurant = page.getByRole("form", { name: "Informations du restaurant" });
+    await page.getByLabel("Pays").selectOption("CI");
+    await expect(page.getByLabel("Ville")).toHaveValue("");
+    await expect(page.getByLabel("Fuseau horaire")).toHaveValue("Africa/Abidjan");
+    await page.getByLabel("Ville").selectOption("Bouaké");
+    await page.getByLabel("Latitude").fill("14,6928");
+    await page.getByLabel("Longitude").fill("-17,4467");
+    await infosRestaurant.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText(/Cette position est à .* km de Bouaké/)).toBeVisible();
+    await expect(page.getByLabel("Pays")).toHaveValue("CI");
+    await expect(page.getByLabel("Ville")).toHaveValue("Bouaké");
+
+    // La position de l'appareil remplit les deux champs.
+    await page.context().grantPermissions(["geolocation"]);
+    await page.context().setGeolocation({ latitude: 7.69, longitude: -5.03 });
+    await page.getByRole("button", { name: "Je suis au restaurant" }).click();
+    await expect(page.getByLabel("Latitude")).toHaveValue("7.690000");
+    await infosRestaurant.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("Informations enregistrées.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Pays")).toHaveValue("CI");
+    await expect(page.getByLabel("Ville")).toHaveValue("Bouaké");
+    await expect(page.getByLabel("Fuseau horaire")).toHaveValue("Africa/Abidjan");
+    await expect(page.getByLabel("Latitude")).toHaveValue("7.69");
+    await expect(page.getByLabel("Longitude")).toHaveValue("-5.03");
     // En euro, les centimes se complètent en quittant le champ de prix.
     await page.goto(`/app/${slug}/catalogue/produits/nouveau`);
     const prix = page.getByLabel("Prix TTC (€)");

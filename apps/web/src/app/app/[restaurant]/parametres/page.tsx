@@ -1,11 +1,5 @@
 import type { Metadata } from "next";
-import {
-  DEVISES,
-  monnaieDeDevise,
-  montantPourSaisie,
-  nomDevise,
-  paysParCode,
-} from "@restoeat/shared";
+import { DEVISES, monnaieDeDevise, montantPourSaisie } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -18,6 +12,7 @@ import {
 } from "@/modules/salle/actions";
 import { modesCommande, moyensPaiement } from "@/modules/salle/requetes";
 import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
+import { villesParPays } from "@/modules/lieux/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -40,11 +35,11 @@ export default async function PageParametres({
   const contexte = await exigerContexte(slug, "parametres.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const pays = paysParCode(restaurant.pays);
-  const [moyens, modes, fonctionnalites] = await Promise.all([
+  const [moyens, modes, fonctionnalites, villes] = await Promise.all([
     moyensPaiement(restaurant.id),
     modesCommande(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
+    villesParPays(),
   ]);
   // « À emporter » : un seul réglage pour la caisse et pour les commandes en ligne (R8.2).
   const enLigne = modes.find((mode) => mode.mode === "click_collect");
@@ -77,6 +72,7 @@ export default async function PageParametres({
         <div className="mt-4">
           <FormulaireInfosRestaurant
             action={modifierInfosRestaurant.bind(null, restaurant.id)}
+            villes={villes}
             initial={{
               nom: restaurant.nom,
               raisonSociale: restaurant.raisonSociale ?? "",
@@ -84,7 +80,10 @@ export default async function PageParametres({
               numeroTva: restaurant.numeroTva ?? "",
               adresse: restaurant.adresse ?? "",
               codePostal: restaurant.codePostal ?? "",
+              pays: restaurant.pays,
               ville: restaurant.ville ?? "",
+              latitude: restaurant.latitude?.toString() ?? "",
+              longitude: restaurant.longitude?.toString() ?? "",
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
               monnaie: monnaieDeDevise(restaurant.devise),
@@ -93,13 +92,6 @@ export default async function PageParametres({
             }}
           />
         </div>
-      </Carte>
-      <Carte>
-        <TitreCarte>Pays</TitreCarte>
-        <DescriptionCarte>
-          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)}. Pour changer de pays,
-          contactez le support.
-        </DescriptionCarte>
       </Carte>
 
       <Carte>
