@@ -137,5 +137,25 @@ test.describe("prise de commande", () => {
     const resume = page.getByRole("definition").first();
     await expect(resume).toHaveText("1");
     await expect(page.getByText(/5\s800\sFCFA/).first()).toBeVisible();
+
+    // 7. « Encaisser la commande » depuis le panier : validée et payée d'un coup, monnaie calculée.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await panier.getByRole("button", { name: "Encaisser la commande" }).click();
+    const paiement = page.getByRole("dialog", { name: "Encaisser la commande" });
+    await paiement.getByText("Espèces", { exact: true }).click();
+    await paiement.getByLabel("Somme reçue").fill("400");
+    await expect(paiement.getByText(/Il manque 100\sFCFA/)).toBeVisible();
+    await expect(paiement.getByRole("button", { name: /^Encaisser/ })).toBeDisabled();
+    await paiement.getByLabel("Somme reçue").fill("1000");
+    await expect(paiement.getByTestId("monnaie-a-rendre")).toHaveText(/500\sFCFA/);
+    await paiement.getByRole("button", { name: /^Encaisser/ }).click();
+    await expect(paiement).toHaveCount(0);
+    await expect(panier.getByText("Commande n° 3 validée et payée.")).toBeVisible();
+    await expect(panier.getByText(/500\sFCFA/)).toBeVisible();
+    await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveCount(0);
+    await panier.getByRole("link", { name: "Voir la commande" }).click();
+    await expect(page.getByText("Payée", { exact: true }).first()).toBeVisible();
+    await expect(page.getByTestId("reste-a-payer")).toHaveText(/^0\sFCFA$/);
   });
 });

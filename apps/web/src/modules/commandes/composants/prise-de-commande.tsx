@@ -7,8 +7,9 @@ import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
+import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { NouvelleCommande } from "@restoeat/shared";
-import type { ResultatValidation } from "../actions";
+import type { ResultatEncaissementDirect, ResultatValidation } from "../actions";
 import type { ModeCommande, ProduitCaisse } from "../requetes";
 import { ComposerProduit, type LignePanier } from "./composer-produit";
 
@@ -26,7 +27,13 @@ function nouvelleCle() {
 type Envoi =
   | { etat: "pret" }
   | { etat: "erreur"; message: string }
-  | { etat: "enregistree"; id: string; numero: number };
+  | {
+      etat: "enregistree";
+      id: string;
+      numero: number;
+      /** Encaissée depuis le panier ; `null` : validée, à encaisser plus tard. */
+      paiement: { rendu: number; nonPayee: string | null } | null;
+    };
 
 /** Écran de caisse : carte par catégorie, panier, mode, table, client, validation (R8). */
 export function PriseDeCommande({
@@ -40,7 +47,10 @@ export function PriseDeCommande({
   programmation,
   fermeMaintenant,
   peutEncaisser,
+  moyens,
+  caisseAOuvrir,
   valider,
+  encaisser,
 }: {
   slug: string;
   devise: Devise;
@@ -51,9 +61,16 @@ export function PriseDeCommande({
   chevalets: { id: string; numero: number }[];
   programmation: boolean;
   fermeMaintenant: boolean;
-  /** Montre « Encaisser la commande » dès qu'elle est validée. */
+  /** Montre « Encaisser la commande » à côté de « Valider la commande ». */
   peutEncaisser: boolean;
+  moyens: MoyenCaisse[];
+  /** L'employé doit d'abord ouvrir sa caisse (R9.13). */
+  caisseAOuvrir: boolean;
   valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
+  encaisser: (
+    commande: NouvelleCommande,
+    paiement: { moyenId: string; recu: number },
+  ) => Promise<ResultatEncaissementDirect>;
 }) {
   const categoriesUtiles = categories.filter((categorie) =>
     produits.some((produit) => produit.categorieId === categorie.id),
@@ -74,6 +91,7 @@ export function PriseDeCommande({
   const [cle, setCle] = useState(nouvelleCle);
   const [envoi, setEnvoi] = useState<Envoi>({ etat: "pret" });
   const [enCours, demarrer] = useTransition();
+  const [paiementOuvert, setPaiementOuvert] = useState(false);
 
   const visibles = produits.filter((produit) =>
     categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
@@ -82,6 +100,7 @@ export function PriseDeCommande({
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
   const surPlace = mode === "sur_place";
+  const encaissable = peutEncaisser && moyens.length > 0 && total > 0;
 
   function ajouterLigne(ligne: Omit<LignePanier, "cleLocale">) {
     setEnvoi({ etat: "pret" });
@@ -133,7 +152,8 @@ export function PriseDeCommande({
     );
   }
 
-  function validerPanier() {
+  /** Sans paiement : la commande est validée et s'encaisse plus tard. */
+  function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
     if (!mode || panier.length === 0) return;
     const commande: NouvelleCommande = {
       cle,
@@ -153,9 +173,17 @@ export function PriseDeCommande({
     };
     demarrer(async () => {
       try {
-        const resultat = await valider(commande);
+        const resultat = paiement
+          ? await encaisser(commande, paiement)
+          : { ...(await valider(commande)), rendu: 0, nonPayee: null };
         if (resultat.ok) {
-          setEnvoi({ etat: "enregistree", id: resultat.id, numero: resultat.numero });
+          setEnvoi({
+            etat: "enregistree",
+            id: resultat.id,
+            numero: resultat.numero,
+            paiement: paiement ? { rendu: resultat.rendu, nonPayee: resultat.nonPayee } : null,
+          });
+          setPaiementOuvert(false);
           setPanier([]);
           setTableId("");
           setChevaletId("");
@@ -280,12 +308,22 @@ export function PriseDeCommande({
         {envoi.etat === "enregistree" ? (
           <>
             <Alerte ton="succes">
-              Commande n° {envoi.numero} enregistrée.{" "}
+              Commande n° {envoi.numero}{" "}
+              {envoi.paiement && !envoi.paiement.nonPayee ? "validée et payée" : "enregistrée"}.{" "}
               <Link href={`/app/${slug}/commandes/${envoi.id}`} className="font-semibold underline">
                 Voir la commande
               </Link>
             </Alerte>
-            {peutEncaisser ? (
+            {envoi.paiement?.nonPayee ? (
+              <Alerte ton="danger">Paiement incomplet : {envoi.paiement.nonPayee}</Alerte>
+            ) : null}
+            {envoi.paiement && envoi.paiement.rendu > 0 ? (
+              <p className="flex items-center justify-between rounded-xl bg-surface-relief px-4 py-3 text-lg font-bold">
+                <span>Monnaie à rendre</span>
+                <span>{formaterMontant(envoi.paiement.rendu, devise)}</span>
+              </p>
+            ) : null}
+            {peutEncaisser && (!envoi.paiement || envoi.paiement.nonPayee) ? (
               <Link
                 href={`/app/${slug}/commandes/${envoi.id}#encaissement`}
                 className="inline-flex h-14 items-center justify-center rounded-xl bg-marque px-6 text-lg font-medium text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
@@ -295,7 +333,9 @@ export function PriseDeCommande({
             ) : null}
           </>
         ) : null}
-        {envoi.etat === "erreur" ? <Alerte ton="danger">{envoi.message}</Alerte> : null}
+        {envoi.etat === "erreur" && !paiementOuvert ? (
+          <Alerte ton="danger">{envoi.message}</Alerte>
+        ) : null}
 
         {panier.length === 0 ? (
           <p className="text-sm text-texte-doux">
@@ -442,18 +482,54 @@ export function PriseDeCommande({
               <span>Total</span>
               <span data-testid="total-panier">{formaterMontant(total, devise)}</span>
             </div>
-            <Bouton
-              type="button"
-              onClick={validerPanier}
-              enCours={enCours}
-              disabled={!mode}
-              className="h-14 shrink-0 text-lg"
-            >
-              {envoi.etat === "erreur" ? "Réessayer" : "Valider la commande"}
-            </Bouton>
+            {/* Encaissement après le repas : « Valider ». Paiement à la commande : « Encaisser ». */}
+            <div className="flex shrink-0 gap-2">
+              <Bouton
+                variante={encaissable ? "secondaire" : "principal"}
+                onClick={() => envoyerPanier()}
+                enCours={enCours && !paiementOuvert}
+                disabled={!mode || enCours}
+                className="h-16 flex-1 px-2 text-base leading-tight"
+              >
+                {envoi.etat === "erreur" ? "Réessayer" : "Valider la commande"}
+              </Bouton>
+              {encaissable ? (
+                <Bouton
+                  onClick={() => {
+                    setEnvoi({ etat: "pret" });
+                    setPaiementOuvert(true);
+                  }}
+                  disabled={!mode || enCours || caisseAOuvrir}
+                  className="h-16 flex-1 px-2 text-base leading-tight"
+                >
+                  Encaisser la commande
+                </Bouton>
+              ) : null}
+            </div>
+            {encaissable && caisseAOuvrir ? (
+              <p className="text-sm text-texte-doux">
+                Pour encaisser,{" "}
+                <Link href={`/app/${slug}/caisse`} className="text-marque underline">
+                  ouvrez d&apos;abord votre caisse
+                </Link>
+                .
+              </p>
+            ) : null}
           </>
         )}
       </section>
+
+      {paiementOuvert ? (
+        <EncaisserPanier
+          total={total}
+          devise={devise}
+          moyens={moyens}
+          enCours={enCours}
+          erreur={envoi.etat === "erreur" ? envoi.message : null}
+          onEncaisser={(moyenId, recu) => envoyerPanier({ moyenId, recu })}
+          onFermer={() => setPaiementOuvert(false)}
+        />
+      ) : null}
 
       {compose ? (
         <ComposerProduit
