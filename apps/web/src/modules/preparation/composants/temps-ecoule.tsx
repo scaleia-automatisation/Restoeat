@@ -13,8 +13,10 @@ export function TempsEcoule({ depuis, maintenant }: { depuis: string; maintenant
       )}
     >
       <Clock className="size-4" aria-hidden />
-      <span className="sr-only">{enRetard ? "En retard, reçue il y a" : "Reçue il y a"}</span>
-      {libelle}
+      <span>
+        <span className="sr-only">{enRetard ? "En retard, reçue il y a " : "Reçue il y a "}</span>
+        {libelle}
+      </span>
     </span>
   );
 }
