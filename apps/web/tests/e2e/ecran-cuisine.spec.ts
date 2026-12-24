@@ -131,7 +131,7 @@ test.describe("écran cuisine", () => {
     await expect(reperes(3)).toHaveText("Market placeÀ emporterPayé");
     await expect(reperes(5)).toHaveText("Market placeLivraisonNon payé");
     await expect(carte(1).getByRole("list", { name: "Choix pour Burger maison" })).toHaveText(
-      "Sauce : Ketchup, MayoCuisson : À point",
+      "Ketchup, MayoÀ point",
     );
     await page.screenshot({ path: infos.outputPath("page-1.png"), fullPage: true });
 

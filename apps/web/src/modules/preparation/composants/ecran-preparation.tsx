@@ -6,11 +6,11 @@ import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
+  lignesDeChoix,
   grouperParCommande,
   libelleEcoule,
   libelleHeurePrevue,
   minutesEcoulees,
-  optionsParEtape,
   pageEcran,
   type CommandeEcran,
   type FluxEcran,
@@ -451,16 +451,15 @@ function LigneTache({
       )}
     >
       <div className="min-w-0 flex-[1_1_9rem]">
-        <p className={cn("text-lg font-bold break-words", prete && "line-through")}>
+        <p className={cn("text-2xl leading-tight font-bold break-words", prete && "line-through")}>
           {tache.quantite} × {tache.produit}
           {tache.variante ? ` (${tache.variante})` : ""}
         </p>
         {tache.options.length > 0 ? (
-          <ul aria-label={`Choix pour ${tache.produit}`}>
-            {optionsParEtape(tache.options).map(({ etape, choix }) => (
-              <li key={etape} className="break-words">
-                <span className="text-sm text-texte-doux">{etape} : </span>
-                <span className="font-medium">{choix}</span>
+          <ul className="mt-1" aria-label={`Choix pour ${tache.produit}`}>
+            {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
+              <li key={rang} className="font-bold break-words">
+                {ligneDeChoix}
               </li>
             ))}
           </ul>

@@ -7,7 +7,7 @@ import {
   lireFlux,
   minutesEcoulees,
   minutesRestantes,
-  optionsParEtape,
+  lignesDeChoix,
   pageEcran,
   type CommandeAffichee,
   type TacheEcran,
@@ -83,15 +83,12 @@ describe("flux d'un écran", () => {
 
   it("range les étapes et les choix dans l'ordre de clic", () => {
     expect(
-      optionsParEtape([
+      lignesDeChoix([
         { etape: "Sauce", nom: "Mayo", quantite: 2 },
         { etape: "Cuisson", nom: "À point", quantite: 1 },
         { etape: "Sauce", nom: "Ketchup", quantite: 1 },
       ]),
-    ).toEqual([
-      { etape: "Sauce", choix: "2 × Mayo, Ketchup" },
-      { etape: "Cuisson", choix: "À point" },
-    ]);
+    ).toEqual(["2 × Mayo, Ketchup", "À point"]);
   });
 
   it("dit depuis combien de temps la commande est enregistrée", () => {
@@ -126,18 +123,15 @@ describe("flux d'un écran", () => {
     expect(minutesRestantes("2026-12-08T09:50:00Z", maintenant)).toBe(0);
   });
 
-  it("contenu d'une commande : choix regroupés par étape", () => {
-    expect(optionsParEtape([])).toEqual([]);
+  it("contenu d'une commande : une ligne par étape, sans son titre", () => {
+    expect(lignesDeChoix([])).toEqual([]);
     expect(
-      optionsParEtape([
+      lignesDeChoix([
         { etape: "Cuisson", nom: "À point", quantite: 1 },
         { etape: "Suppléments", nom: "Fromage", quantite: 2 },
         { etape: "Suppléments", nom: "Œuf", quantite: 1 },
       ]),
-    ).toEqual([
-      { etape: "Cuisson", choix: "À point" },
-      { etape: "Suppléments", choix: "2 × Fromage, Œuf" },
-    ]);
+    ).toEqual(["À point", "2 × Fromage, Œuf"]);
   });
 
   it("écran public : deux colonnes, les dernières prêtes en premier", () => {
