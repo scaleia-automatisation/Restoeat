@@ -169,10 +169,11 @@ export function libelleEcoule(depuis: string, maintenant: number): string {
   return `il y a ~${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** Un seul nom pour l'équipe : une commande à retirer est « À emporter », en ligne ou non. */
 export const LIBELLES_MODE_ECRAN: Record<ModeCommande, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
