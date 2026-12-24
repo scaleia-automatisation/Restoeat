@@ -1,17 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge, Bouton } from "@/components/ui";
+import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { LIBELLES_MODE_ECRAN } from "../flux";
+import { EtatCommande } from "./etat-commande";
 import type { CommandeProgrammee } from "./jours-comptoir";
-
-const LIBELLES_STATUT: Record<CommandeProgrammee["statut"], string> = {
-  en_attente: "En attente",
-  nouvelle: "Nouvelle",
-  en_preparation: "En préparation",
-  prete: "Prête",
-};
 
 const jourDe = (instant: number, fuseau?: string) =>
   new Date(instant).toLocaleDateString("fr-FR", {
@@ -81,7 +75,7 @@ export function CommandesProgrammees({
                       Heure passée
                     </span>
                   ) : null}
-                  {prete ? null : <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>}
+                  <EtatCommande etat={commande.statut} />
                   {actions(commande)}
                   {prete ? (
                     <Bouton type="button" onClick={() => onRemettre(commande.id)}>

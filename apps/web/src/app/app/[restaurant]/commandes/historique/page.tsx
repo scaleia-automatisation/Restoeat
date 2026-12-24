@@ -4,6 +4,8 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formaterMontant } from "@restoeat/shared";
 import { Alerte, Carte } from "@/components/ui";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { lirePaiements } from "@/modules/caisse/paiements";
 import { ChoixPeriodeHistorique } from "@/modules/commandes/composants/choix-periode-historique";
 import {
   ListeCommandes,
@@ -89,6 +91,9 @@ export default async function PageHistoriqueCommandes({
     historiquePeriode(restaurant.id, periode.debut, periode.fin),
     unJour ? commandesDuJourService(restaurant.id, periode.debut) : null,
   ]);
+  const paiements = commandes?.length
+    ? await lirePaiements(await creerClientServeur(), commandes)
+    : {};
   const base = `/app/${slug}/commandes/historique`;
   const montant = (valeur: number | null) => formaterMontant(valeur ?? 0, restaurant.devise);
   const vide = historique && historique.commandes + historique.annulees === 0;
@@ -162,6 +167,9 @@ export default async function PageHistoriqueCommandes({
               }
             />
           </dl>
+          {paiements ? null : (
+            <Alerte ton="danger">Le détail des paiements n&apos;a pas pu être chargé.</Alerte>
+          )}
           {vide ? (
             <Carte>
               <p className="text-texte-doux">Aucune commande sur cette période.</p>
@@ -170,6 +178,7 @@ export default async function PageHistoriqueCommandes({
             <ListeCommandes
               slug={slug}
               commandes={commandes ?? []}
+              paiements={paiements ?? {}}
               devise={restaurant.devise}
               fuseau={restaurant.fuseauHoraire}
             />

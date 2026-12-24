@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Carte } from "@/components/ui";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { lirePaiements } from "@/modules/caisse/paiements";
 import { TableauCommandes } from "@/modules/commandes/composants/tableau-commandes";
 import { commandesDuJour } from "@/modules/commandes/requetes";
 import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
@@ -27,6 +29,7 @@ export default async function PageCommandes({
   const affichees = toutes
     ? commandes
     : commandes.filter((commande) => !STATUTS_TERMINES.includes(commande.statut));
+  const paiements = await lirePaiements(await creerClientServeur(), affichees);
 
   return (
     <>
@@ -74,6 +77,7 @@ export default async function PageCommandes({
         <TableauCommandes
           slug={slug}
           commandes={affichees}
+          paiements={paiements ?? {}}
           devise={restaurant.devise}
           fuseau={restaurant.fuseauHoraire}
           peutEncaisser={permissions.includes("encaissements.enregistrer")}

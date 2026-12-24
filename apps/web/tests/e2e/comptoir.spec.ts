@@ -97,7 +97,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     );
     // Au comptoir : le temps passé depuis l'enregistrement, pas le temps restant.
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      /à l'instant|il y a ~\d+ min/,
+      /Reçue il y a \d+ min/,
     );
 
     // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.
@@ -119,6 +119,14 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(contenu).toContainText("1 × Burger");
     await contenu.getByRole("button", { name: "Fermer" }).first().click();
     await expect(ligne).toContainText("Non payé");
+    await expect(ligne).toContainText("En préparation");
+    await expect(ligne).not.toContainText("Nouvelle");
+    // Au-delà de 20 minutes, le temps passe en retard (R11.24).
+    await clientAdmin()
+      .from("commandes")
+      .update({ validee_le: new Date(Date.now() - 271 * 60_000).toISOString() })
+      .eq("restaurant_id", restaurant.id);
+    await expect(ligne).toContainText(/En retard, reçue il y a 4h3\d/, { timeout: 20_000 });
     if (process.env.CAPTURES) {
       await comptoir.screenshot({ path: `${process.env.CAPTURES}/actions-ordinateur.png` });
     }
@@ -137,6 +145,31 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(ligne).not.toContainText("Non payé");
     await expect(ligne.getByRole("button", { name: "Encaisser la commande S1" })).toHaveCount(0);
 
+    // Comment elle a été payée : au comptoir, dans « Commandes », l'historique et la fiche (R9.20).
+    const paye =
+      /Espèces 3\s000\sFCFA.*\d{2}:\d{2} · par Ibrahim · reçu 5\s000\sFCFA, rendu 2\s000\sFCFA/;
+    await ligne.getByRole("button", { name: "Voir la commande S1" }).click();
+    await expect(contenu.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/voir-paiement.png` });
+    }
+    await contenu.getByRole("button", { name: "Fermer" }).first().click();
+    await page.goto(`/app/${restaurant.slug}/commandes`);
+    await expect(page.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/commandes-paiement.png` });
+    }
+    const { data: aujourdhui } = await clientAdmin().rpc("jour_service", {
+      restaurant: restaurant.id,
+    });
+    await page.goto(`/app/${restaurant.slug}/commandes/historique?jour=${aujourdhui}`);
+    await expect(page.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/historique-paiement.png` });
+    }
+    await page.goto(lienCommande!);
+    await expect(page.getByRole("list", { name: "Encaissements" })).toContainText("par Ibrahim");
+
     // 5. La commande est prête : elle passe à droite sur l'écran public.
     await page.goto(lienCommande!);
     await page.getByRole("button", { name: "En préparation" }).click();
@@ -147,7 +180,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
 
     // 6. Remise au client depuis le comptoir.
     const aRemettre = comptoir.getByRole("listitem", { name: "Commande S1" });
-    await expect(aRemettre).toBeVisible({ timeout: 20_000 });
+    await expect(aRemettre).toContainText("Prête", { timeout: 20_000 });
     await aRemettre.getByRole("button", { name: "Servie" }).click();
     await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
     await expect(pretes).not.toContainText("Moussa", { timeout: 20_000 });
@@ -155,6 +188,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     // 7. Onglets par jour : hier garde ses commandes en cours et déjà remises (R11.20).
     const remises = comptoir.getByRole("list", { name: "Commandes déjà remises" });
     await expect(remises).toContainText("Moussa");
+    await expect(remises).toContainText("Remise");
     const { data: jourService } = await clientAdmin().rpc("jour_service", {
       restaurant: restaurant.id,
     });

@@ -3,6 +3,8 @@ import { ChevronRight } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Badge } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
+import { ListePaiements } from "@/modules/caisse/composants/liste-paiements";
+import type { PaiementCommande } from "@/modules/caisse/paiements";
 import { jourEnLettres, jourProche } from "@/modules/commandes/historique";
 import {
   LIBELLES_MODES,
@@ -72,11 +74,13 @@ export function ListeJours({
 export function ListeCommandes({
   slug,
   commandes,
+  paiements,
   devise,
   fuseau,
 }: {
   slug: string;
   commandes: ResumeCommande[];
+  paiements: Record<string, PaiementCommande[]>;
   devise: Devise;
   fuseau: string;
 }) {
@@ -110,6 +114,12 @@ export function ListeCommandes({
                     </Badge>
                   )}
                 </span>
+                <ListePaiements
+                  paiements={paiements[commande.id]}
+                  devise={devise}
+                  fuseau={fuseau}
+                  className="mt-1 text-sm"
+                />
               </span>
               <span
                 className={`whitespace-nowrap text-lg font-bold ${annulee ? "text-texte-doux line-through" : ""}`}

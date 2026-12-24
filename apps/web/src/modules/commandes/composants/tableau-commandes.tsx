@@ -2,6 +2,8 @@ import Link from "next/link";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Badge, Cellule, EnTete, Tableau } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
+import { ListePaiements } from "@/modules/caisse/composants/liste-paiements";
+import type { PaiementCommande } from "@/modules/caisse/paiements";
 import {
   LIBELLES_MODES,
   LIBELLES_PAIEMENTS,
@@ -15,12 +17,14 @@ import { LigneCliquable } from "./ligne-cliquable";
 export function TableauCommandes({
   slug,
   commandes,
+  paiements,
   devise,
   fuseau,
   peutEncaisser,
 }: {
   slug: string;
   commandes: ResumeCommande[];
+  paiements: Record<string, PaiementCommande[]>;
   devise: Devise;
   fuseau: string;
   peutEncaisser: boolean;
@@ -79,6 +83,12 @@ export function TableauCommandes({
                 <Badge ton={TONS_PAIEMENTS[commande.statutPaiement]}>
                   {LIBELLES_PAIEMENTS[commande.statutPaiement]}
                 </Badge>
+                <ListePaiements
+                  paiements={paiements[commande.id]}
+                  devise={devise}
+                  fuseau={fuseau}
+                  className="mt-1 text-xs"
+                />
               </Cellule>
               <Cellule>
                 <Link

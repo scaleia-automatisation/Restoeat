@@ -16,11 +16,13 @@ export interface EncaissementCommande {
   motif: string | null;
   annule: boolean;
   estAnnulation: boolean;
+  /** Prénom de l'employé qui a encaissé. */
+  par: string | null;
   le: string;
 }
 
 const CHAMPS_ENCAISSEMENT =
-  "id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, regroupement_id, enregistre_le, moyen_paiement_id, moyens_paiement(libelle)";
+  "id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, regroupement_id, enregistre_le, moyen_paiement_id, moyens_paiement(libelle), utilisateurs(prenom)";
 
 interface EncaissementBrut {
   id: string;
@@ -35,6 +37,7 @@ interface EncaissementBrut {
   enregistre_le: string;
   moyen_paiement_id: string;
   moyens_paiement: { libelle: string } | null;
+  utilisateurs: { prenom: string } | null;
 }
 
 function versEncaissements(bruts: EncaissementBrut[]): EncaissementCommande[] {
@@ -53,6 +56,7 @@ function versEncaissements(bruts: EncaissementBrut[]): EncaissementCommande[] {
       motif: ligne.motif,
       annule: annules.has(ligne.id),
       estAnnulation: ligne.annule_encaissement_id !== null,
+      par: ligne.utilisateurs?.prenom ?? null,
       le: ligne.enregistre_le,
     }))
     .sort((a, b) => a.le.localeCompare(b.le));

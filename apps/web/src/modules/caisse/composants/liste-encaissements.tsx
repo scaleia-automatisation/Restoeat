@@ -23,6 +23,7 @@ function Ligne({
       <span className={ligne.montant < 0 ? "text-danger" : "font-semibold"}>
         {formaterMontant(ligne.montant, devise)}
       </span>
+      {ligne.par ? <span className="text-texte-doux">par {ligne.par}</span> : null}
       {ligne.payeur ? <Badge>{ligne.payeur}</Badge> : null}
       {ligne.reference ? <span className="text-texte-doux">réf. {ligne.reference}</span> : null}
       {ligne.rendu ? (

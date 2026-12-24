@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, Bouton } from "@/components/ui";
+import { Bouton } from "@/components/ui";
 import {
   LIBELLES_MODE_ECRAN,
-  libelleEcoule,
   libelleHeurePrevue,
   type CommandeAffichee,
   type FluxEcran,
@@ -14,11 +13,13 @@ import { CommandesProgrammees } from "./commandes-programmees";
 import { DetailCommande } from "./detail-commande";
 import { EncaisserComptoir } from "./encaisser-comptoir";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { EtatCommande } from "./etat-commande";
 import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
+import { PaiementComptoir } from "./paiement-comptoir";
+import { TempsEcoule } from "./temps-ecoule";
 import { useFluxEcran } from "./use-flux-ecran";
 import { SonnerieEcran } from "./sonnerie-ecran";
 
-const LIBELLES_STATUT = { nouvelle: "Nouvelle", en_preparation: "En préparation", prete: "Prête" };
 const FOCUS = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus";
 
 /**
@@ -130,16 +131,17 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
                       <Remise commande={commande} flux={flux} maintenant={maintenant} />
-                      {commande.recue_le ? (
-                        <span className="block text-sm text-texte-doux">
-                          Enregistrée {libelleEcoule(commande.recue_le, maintenant)}
-                        </span>
-                      ) : null}
                     </button>
+                    <span className="flex items-center gap-2">
+                      {commande.recue_le ? (
+                        <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
+                      ) : null}
+                      <EtatCommande etat="prete" />
+                    </span>
                     {actions(commande)}
                     <Bouton
                       type="button"
-                      className="ml-auto sm:ml-0"
+                      className="ml-auto"
                       onClick={() => void remettre(commande.id)}
                     >
                       {commande.mode === "sur_place" ? "Servie" : "Remise au client"}
@@ -176,9 +178,9 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                   </button>
                   <span className="ml-auto flex shrink-0 items-center gap-2 text-sm">
                     {commande.recue_le ? (
-                      <span>{libelleEcoule(commande.recue_le, maintenant)}</span>
+                      <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
                     ) : null}
-                    <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>
+                    <EtatCommande etat={commande.statut} />
                   </span>
                   {actions(commande)}
                 </li>
@@ -194,7 +196,18 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
         maintenant={maintenant}
         supabase={supabase}
         onFermer={() => setOuverteId(null)}
-      />
+      >
+        {ouverte && paiements[ouverte.id] ? (
+          <PaiementComptoir
+            key={ouverte.id}
+            commandeId={ouverte.id}
+            restaurantId={flux.ecran.restaurant_id}
+            statut={paiements[ouverte.id]!}
+            fuseau={fuseau ?? "UTC"}
+            supabase={supabase}
+          />
+        ) : null}
+      </DetailCommande>
       {aEncaisser && !flux.bloque ? (
         <EncaisserComptoir
           key={aEncaisser.id}
