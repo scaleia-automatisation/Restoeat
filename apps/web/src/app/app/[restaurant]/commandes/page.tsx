@@ -32,12 +32,20 @@ export default async function PageCommandes({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Commandes du jour</h1>
-        <Link
-          href={`/app/${slug}/nouvelle-commande`}
-          className="rounded-xl bg-marque px-4 py-2 font-semibold text-white"
-        >
-          Nouvelle commande
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/app/${slug}/commandes/historique`}
+            className="rounded-xl border border-bordure bg-surface px-4 py-2 font-semibold hover:bg-surface-relief"
+          >
+            Historique
+          </Link>
+          <Link
+            href={`/app/${slug}/nouvelle-commande`}
+            className="rounded-xl bg-marque px-4 py-2 font-semibold text-white"
+          >
+            Nouvelle commande
+          </Link>
+        </div>
       </div>
       <nav className="flex gap-2 text-sm" aria-label="Filtre des commandes">
         <Link
