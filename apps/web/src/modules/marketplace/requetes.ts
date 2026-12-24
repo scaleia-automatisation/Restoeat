@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import type { Devise } from "@restoeat/shared";
+import { avecNumeroAffiche, type Devise, type NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { urlImage } from "@/modules/catalogue/requetes";
 
@@ -413,7 +413,7 @@ export interface SuiviCommande {
     devise: Devise;
     fuseau: string;
   };
-  numero: number;
+  numero: string;
   mode: ModeEnLigne;
   origine: string;
   statut: string;
@@ -448,7 +448,8 @@ export async function suiviCommande(code: string): Promise<SuiviCommande | null>
   if (!/^[0-9a-f]{32}$/.test(code)) return null;
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("suivi_commande", { code });
-  return (data as SuiviCommande | null) ?? null;
+  const suivi = data as (Omit<SuiviCommande, "numero"> & NumeroDeCommande) | null;
+  return suivi ? avecNumeroAffiche<SuiviCommande>(suivi) : null;
 }
 
 /** Ce qu'ouvre le QR code d'une table ou d'un chevalet (R13.5). */
@@ -480,7 +481,7 @@ export async function emplacementScanne(
 
 export interface CommandeClient {
   code: string;
-  numero: number;
+  numero: string;
   restaurant: string;
   slug: string;
   devise: Devise;
@@ -495,5 +496,6 @@ export interface CommandeClient {
 export async function mesCommandes(): Promise<CommandeClient[]> {
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("mes_commandes", { limite: 50 });
-  return (data as CommandeClient[] | null) ?? [];
+  const commandes = data as (Omit<CommandeClient, "numero"> & NumeroDeCommande)[] | null;
+  return (commandes ?? []).map(avecNumeroAffiche<CommandeClient>);
 }

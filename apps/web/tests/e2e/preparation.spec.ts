@@ -102,25 +102,25 @@ test.describe("postes et écrans de préparation", () => {
     await page.getByRole("button", { name: "Ajouter Burger" }).click();
     await page.getByRole("button", { name: "Ajouter Soda" }).click();
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     const lienCommande = await panier
       .getByRole("link", { name: "Voir la commande" })
       .getAttribute("href");
 
     // 6. Elle apparaît sur l'écran sans recharger la page ; validation par quantité.
-    const carte = ecran.getByRole("listitem", { name: "Commande 1" });
+    const carte = ecran.getByRole("listitem", { name: "Commande S1" });
     await expect(carte).toBeVisible({ timeout: 20_000 });
     await expect(carte).toContainText("2 × Burger");
     await expect(carte).toContainText("Grill");
-    await carte.getByRole("button", { name: "Valider 1 Burger (commande 1)" }).click();
+    await carte.getByRole("button", { name: "Valider 1 Burger (commande S1)" }).click();
     const confirmation = ecran.getByRole("dialog", { name: "Confirmer que ce produit est prêt ?" });
     await expect(confirmation).toContainText("1 × Burger");
     await confirmation.getByRole("button", { name: "Confirmer" }).click();
     await expect(carte).toContainText("1 / 2 prêt(s)");
-    await carte.getByRole("button", { name: "Burger prêt (commande 1)" }).click();
+    await carte.getByRole("button", { name: "Burger prêt (commande S1)" }).click();
     await confirmation.getByRole("button", { name: "Annuler" }).click();
     await expect(carte).toContainText("1 / 2 prêt(s)");
-    await carte.getByRole("button", { name: "Burger prêt (commande 1)" }).click();
+    await carte.getByRole("button", { name: "Burger prêt (commande S1)" }).click();
     await confirmation.getByRole("button", { name: "Confirmer" }).click();
     await expect(carte).toContainText("2 / 2 prêt(s)");
 
@@ -143,12 +143,12 @@ test.describe("postes et écrans de préparation", () => {
     // La tablette appairée n'a accès qu'à son écran : aucun bouton pour en sortir.
     await expect(appareil.getByRole("button", { name: "Retour" })).toHaveCount(0);
     await expect(appareil.getByRole("link", { name: "Tableau de bord" })).toHaveCount(0);
-    const carteBar = appareil.getByRole("listitem", { name: "Commande 1" });
+    const carteBar = appareil.getByRole("listitem", { name: "Commande S1" });
     await expect(carteBar).toContainText("1 × Soda");
     await expect(carteBar).not.toContainText("Burger");
 
     // 8. Le bar termine : la commande est prête et quitte les écrans.
-    await carteBar.getByRole("button", { name: "Soda prêt (commande 1)" }).click();
+    await carteBar.getByRole("button", { name: "Soda prêt (commande S1)" }).click();
     await appareil
       .getByRole("dialog", { name: "Confirmer que ce produit est prêt ?" })
       .getByRole("button", { name: "Confirmer" })
@@ -170,7 +170,7 @@ test.describe("postes et écrans de préparation", () => {
     await expect(page.getByRole("list", { name: "Historique de la commande" })).toContainText(
       "Prête → En préparation",
     );
-    await expect(ecran.getByRole("listitem", { name: "Commande 1" })).toBeVisible({
+    await expect(ecran.getByRole("listitem", { name: "Commande S1" })).toBeVisible({
       timeout: 20_000,
     });
 

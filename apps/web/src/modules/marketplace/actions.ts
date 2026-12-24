@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { schemaCommandeEnLigne, type CommandeEnLigne } from "@restoeat/shared";
+import {
+  numeroCommande,
+  schemaCommandeEnLigne,
+  type CommandeEnLigne,
+  type NumeroDeCommande,
+} from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
 import { envoyerEmail } from "@/lib/email";
 import { lireEnvPublic } from "@/lib/env";
@@ -375,7 +380,7 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
 
 /** E-mail de confirmation avec le lien de suivi (B20). Un échec n'annule pas la commande. */
 async function confirmerParEmail(resultat: {
-  numero: number;
+  numero: string;
   code_suivi: string;
   restaurant: string;
   email: string | null;
@@ -407,12 +412,8 @@ async function enregistrerEnLigne(
   // Code promo refusé : la base répond sans erreur pour compter l'essai (R9.19).
   const refus = (data as { erreur?: string } | null)?.erreur;
   if (refus) return { ok: false, message: `${refus}.` };
-  const resultat = data as {
-    numero: number;
-    code_suivi: string;
-    restaurant: string;
-    email: string | null;
-  } | null;
+  const resultat = data as
+    (NumeroDeCommande & { code_suivi: string; restaurant: string; email: string | null }) | null;
   if (error || !resultat) {
     return {
       ok: false,
@@ -422,7 +423,7 @@ async function enregistrerEnLigne(
           : "Commande non envoyée. Vérifiez la connexion puis réessayez.",
     };
   }
-  await confirmerParEmail(resultat);
+  await confirmerParEmail({ ...resultat, numero: numeroCommande(resultat) });
   if (slug) revalidatePath(`/app/${slug}`, "layout");
   return { ok: true, code: resultat.code_suivi };
 }

@@ -68,10 +68,10 @@ test.describe("Alertes de nouvelles commandes", () => {
       },
     });
     expect(error).toBeNull();
-    const numero = (commande as { numero: number }).numero;
+    expect(commande).toMatchObject({ numero_affiche: "S1" });
 
     const alerte = page.getByRole("status").filter({ hasText: "Nouvelle commande" });
-    await expect(alerte).toContainText(`n° ${numero} · Sur place`, { timeout: 30_000 });
+    await expect(alerte).toContainText("n° S1 · Sur place", { timeout: 30_000 });
     await alerte.getByRole("link", { name: "Voir les commandes" }).click();
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}/commandes`));
   });

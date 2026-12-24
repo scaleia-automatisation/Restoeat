@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { avecNumeroAffiche, type NumeroDeCommande } from "@restoeat/shared";
 import { cn } from "@/lib/cn";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { LIBELLES_MODE_ECRAN, type CommandeAffichee, type FluxEcran } from "../flux";
@@ -10,7 +11,7 @@ export type JourComptoir = "aujourdhui" | "hier";
 
 interface CommandeRemise {
   id: string;
-  numero: number;
+  numero: string;
   prenom: string | null;
   mode: ModeCommande;
   emplacement: string | null;
@@ -36,7 +37,11 @@ export function useJoursComptoir(flux: FluxEcran, supabase: SupabaseClient) {
   useEffect(() => {
     let annule = false;
     void supabase.rpc("jours_comptoir", { ecran: flux.ecran.id }).then(({ data }) => {
-      if (!annule && data) setDetail(data as DetailJours);
+      if (annule || !data) return;
+      const jours = data as Omit<DetailJours, "remises"> & {
+        remises: (Omit<CommandeRemise, "numero"> & NumeroDeCommande)[];
+      };
+      setDetail({ ...jours, remises: jours.remises.map(avecNumeroAffiche<CommandeRemise>) });
     });
     return () => {
       annule = true;

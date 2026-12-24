@@ -47,7 +47,7 @@ type Envoi =
   | {
       etat: "enregistree";
       id: string;
-      numero: number;
+      numero: string;
       /** Encaissée depuis le panier ; `null` : validée, à encaisser plus tard. */
       paiement: { rendu: number; nonPayee: string | null } | null;
       /** Code promo de 100 % : rien à encaisser. */

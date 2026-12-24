@@ -18,6 +18,7 @@ export * from "./schemas/preparation";
 export * from "./impression/rendu";
 export * from "./impression/escpos";
 export * from "./impression/etiquettes";
+export * from "./numero-commande";
 export * from "./rapport";
 export * from "./schemas/legal";
 export * from "./schemas/inscription";

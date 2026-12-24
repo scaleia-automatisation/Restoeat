@@ -89,7 +89,7 @@ test.describe("prise de commande", () => {
     await panier.getByText("Client et instructions").click();
     await panier.getByLabel("Prénom du client").fill("Moussa");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     await expect(page.getByTestId("total-panier")).toHaveCount(0);
     await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveAttribute(
       "href",
@@ -99,7 +99,7 @@ test.describe("prise de commande", () => {
     // 4. « Encaisser » mène au paiement ; la fiche montre aussi le détail et les statuts.
     await panier.getByRole("link", { name: "Encaisser la commande" }).click();
     await expect(page.getByRole("form", { name: "Nouvel encaissement" })).toBeInViewport();
-    await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Commande n° S1" })).toBeVisible();
     await expect(page.getByText("Sur place · Table T1")).toBeVisible();
     await expect(page.getByText("Moussa")).toBeVisible();
     const produits = page.getByRole("list", { name: "Produits de la commande" });
@@ -122,7 +122,7 @@ test.describe("prise de commande", () => {
     await panier.getByText("À emporter", { exact: true }).click();
     await expect(panier.getByLabel("Table")).toHaveCount(0);
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 2 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° E1 enregistrée.")).toBeVisible();
     await panier.getByRole("link", { name: "Voir la commande" }).click();
     const annulation = page.getByRole("form", { name: "Annuler la commande" });
     await annulation.getByRole("button", { name: "Annuler la commande" }).click();
@@ -153,7 +153,7 @@ test.describe("prise de commande", () => {
     await expect(paiement.getByTestId("monnaie-a-rendre")).toHaveText(/500\sFCFA/);
     await paiement.getByRole("button", { name: /^Encaisser/ }).click();
     await expect(paiement).toHaveCount(0);
-    await expect(panier.getByText("Commande n° 3 validée et payée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S2 validée et payée.")).toBeVisible();
     await expect(panier.getByText(/500\sFCFA/)).toBeVisible();
     await expect(panier.getByRole("link", { name: "Encaisser la commande" })).toHaveCount(0);
     await panier.getByRole("link", { name: "Voir la commande" }).click();

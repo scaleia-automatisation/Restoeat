@@ -126,6 +126,6 @@ test.describe("historique des commandes", () => {
     }
     await page.getByRole("link", { name: "Hier", exact: true }).click();
     await commandes.getByRole("link").first().click();
-    await expect(page.getByRole("heading", { name: "Commande n° 3" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Commande n° E3" })).toBeVisible();
   });
 });

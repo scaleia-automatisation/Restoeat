@@ -7,7 +7,7 @@ import {
   supabaseDisponible,
 } from "./outils";
 
-async function nouvelleCommande(page: Page, slug: string, numero: number) {
+async function nouvelleCommande(page: Page, slug: string, numero: string) {
   await page.goto(`/app/${slug}/nouvelle-commande`);
   const panier = page.getByRole("region", { name: "Panier" });
   await page.getByRole("button", { name: "Ajouter Thiéboudienne" }).click();
@@ -52,7 +52,7 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     await nouvelle.getByRole("button", { name: "Ajouter la caisse" }).click();
     await expect(page.getByRole("list", { name: "Caisses" })).toContainText("Comptoir");
 
-    await nouvelleCommande(page, restaurant.slug, 1);
+    await nouvelleCommande(page, restaurant.slug, "S1");
     const encaissement = page.getByRole("form", { name: "Nouvel encaissement" });
     await encaissement.getByRole("button", { name: "Encaisser" }).click();
     await expect(encaissement.getByText("Ouvrez votre caisse avant d'encaisser")).toBeVisible();
@@ -79,7 +79,7 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     await expect(page.getByText("Ma caisse : Comptoir")).toBeVisible();
 
     // 4. Encaissement de la commande 1 (5 000 en espèces) sur cette caisse.
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande S1" }).click();
     const formulaire = page.getByRole("form", { name: "Nouvel encaissement" });
     await formulaire.getByLabel("Moyen").selectOption({ label: "Espèces" });
     await formulaire.getByLabel("Montant reçu").fill("5000");
@@ -87,7 +87,7 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     await expect(page.getByTestId("reste-a-payer")).toHaveText(/^0\sFCFA$/);
 
     // 5. Commande 2 non payée : terminée à la main avec le code employé.
-    await nouvelleCommande(page, restaurant.slug, 2);
+    await nouvelleCommande(page, restaurant.slug, "S2");
     const impayee = page.getByRole("form", { name: "Terminer la commande non payée" });
     await impayee.getByLabel("Commentaire (facultatif)").fill("Client parti");
     await impayee.getByLabel("Code employé").fill("4821");

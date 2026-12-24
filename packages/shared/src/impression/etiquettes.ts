@@ -1,3 +1,4 @@
+import { numeroCommande } from "../numero-commande";
 import { couperTexte } from "./rendu";
 
 /**
@@ -10,6 +11,7 @@ export interface ContenuEtiquette {
   restaurant?: string;
   fuseau?: string;
   numero: number;
+  numero_affiche?: string | null;
   mode?: string;
   emplacement?: string | null;
   prenom?: string | null;
@@ -56,7 +58,10 @@ export function lignesEtiquette(
     .map((o) => (o.quantite && o.quantite > 1 ? `${o.quantite} x ${o.nom}` : o.nom))
     .join(", ");
   return [
-    { texte: `N° ${contenu.numero}${contenu.prenom ? ` ${contenu.prenom}` : ""}`, grand: true },
+    {
+      texte: `N° ${numeroCommande(contenu)}${contenu.prenom ? ` ${contenu.prenom}` : ""}`,
+      grand: true,
+    },
     { texte: `${contenu.nom}${contenu.variante ? ` (${contenu.variante})` : ""}`, grand: true },
     ...(options ? [{ texte: `+ ${options}` }] : []),
     ...(contenu.instructions ? [{ texte: `! ${contenu.instructions}` }] : []),

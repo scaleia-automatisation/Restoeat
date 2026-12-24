@@ -50,7 +50,7 @@ export async function GET(
     ...((data ?? []) as Record<string, unknown>[]).map((c) =>
       ligneCsv([
         c.jour_service,
-        c.numero,
+        c.numero_affiche,
         c.cree_le,
         c.mode === "click_collect" ? "emporter" : c.mode,
         c.origine,

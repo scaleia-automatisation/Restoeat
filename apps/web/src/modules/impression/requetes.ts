@@ -48,7 +48,7 @@ export interface TravailImpression {
   duplicata: boolean;
   cree_le: string;
   imprime_le: string | null;
-  numero: number | null;
+  numero: string | null;
 }
 
 export interface PontImpression {
@@ -81,7 +81,7 @@ export async function reglesImpression(restaurantId: string): Promise<RegleImpre
 }
 
 interface LigneTravail extends Omit<TravailImpression, "numero"> {
-  commandes: { numero: number } | null;
+  commandes: { numero: string } | null;
 }
 
 /** Derniers travaux d'impression (historique), du plus récent au plus ancien. */
@@ -93,7 +93,7 @@ export async function travauxImpression(
   let requete = supabase
     .from("files_impression")
     .select(
-      "id, imprimante_id, commande_id, document, contenu, statut, tentatives, derniere_erreur, duplicata, cree_le, imprime_le, commandes(numero)",
+      "id, imprimante_id, commande_id, document, contenu, statut, tentatives, derniere_erreur, duplicata, cree_le, imprime_le, commandes(numero:numero_affiche)",
     )
     .eq("restaurant_id", restaurantId)
     .order("cree_le", { ascending: false })

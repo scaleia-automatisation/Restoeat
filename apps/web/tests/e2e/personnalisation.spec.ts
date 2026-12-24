@@ -467,7 +467,7 @@ test.describe("personnalisation des produits", () => {
     await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByRole("button", { name: /^Ajouter au panier/ }).click();
     await page.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(page.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     await page.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByRole("list", { name: "Produits de la commande" })).toContainText(
       /2 × Poulet \(\+ 700\sFCFA\)/,

@@ -42,7 +42,7 @@ export function AlerteNouvellesCommandes({
       const depuis = window.localStorage.getItem(cle) ?? new Date().toISOString();
       const { data, error } = await supabase
         .from("commandes")
-        .select("id, numero, origine, mode, emplacement, cree_le")
+        .select("id, numero:numero_affiche, origine, mode, emplacement, cree_le")
         .eq("restaurant_id", restaurantId)
         .neq("origine", "caisse")
         .eq("test", false)
@@ -53,7 +53,7 @@ export function AlerteNouvellesCommandes({
       window.localStorage.setItem(cle, data[0]!.cree_le as string);
       const arrivees: CommandeSonnee[] = data.map((c) => ({
         id: c.id as string,
-        numero: c.numero as number,
+        numero: c.numero as string,
         origine: c.origine as CommandeSonnee["origine"],
         mode: c.mode as CommandeSonnee["mode"],
         emplacement: c.emplacement as string | null,

@@ -82,7 +82,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await panier.getByLabel("Nom du client", { exact: true }).fill("Diop");
     await panier.getByLabel("Instructions pour la commande").fill("Client pressé");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     const lienCommande = await panier
       .getByRole("link", { name: "Voir la commande" })
       .getAttribute("href");
@@ -92,7 +92,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(enPreparation).toContainText(/~1[0-2] min/);
     await expect(salle.getByText("Diop")).toHaveCount(0);
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      "n° 1",
+      "n° S1",
       { timeout: 20_000 },
     );
     // Au comptoir : le temps passé depuis l'enregistrement, pas le temps restant.
@@ -101,8 +101,8 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     );
 
     // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.
-    await comptoir.getByRole("button", { name: /n° 1/ }).click();
-    const contenu = comptoir.getByRole("dialog", { name: "Commande n° 1" });
+    await comptoir.getByRole("button", { name: /n° S1/ }).click();
+    const contenu = comptoir.getByRole("dialog", { name: "Commande n° S1" });
     await expect(contenu.getByRole("list", { name: "Produits de la commande" })).toContainText(
       "1 × Burger",
     );
@@ -122,7 +122,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(pretes).toContainText("À récupérer");
 
     // 6. Remise au client depuis le comptoir.
-    const aRemettre = comptoir.getByRole("listitem", { name: "Commande 1" });
+    const aRemettre = comptoir.getByRole("listitem", { name: "Commande S1" });
     await expect(aRemettre).toBeVisible({ timeout: 20_000 });
     await aRemettre.getByRole("button", { name: "Servie" }).click();
     await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();

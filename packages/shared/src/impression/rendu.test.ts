@@ -17,7 +17,8 @@ const bon: ContenuBon = {
   restaurant: "Chez Awa",
   fuseau: "Africa/Dakar",
   devise: "XOF",
-  numero: 42,
+  numero: 57,
+  numero_affiche: "S42",
   mode: "sur_place",
   emplacement: "Table 3",
   prenom: "Moussa",
@@ -62,7 +63,7 @@ describe("rendu des documents", () => {
   it("bon de préparation : poste, numéro, instructions, sans prix", () => {
     const t = blocsEnTexte(rendreDocument(bon, { largeurMm: 80 }), 80);
     expect(t).toContain("GRILL");
-    expect(t).toContain("N° 42");
+    expect(t).toContain("N° S42");
     expect(t).toContain("Sur place - Table 3");
     expect(t).toContain("08/12/2026 12:30");
     expect(t).toContain("2 x Burger (Double)");

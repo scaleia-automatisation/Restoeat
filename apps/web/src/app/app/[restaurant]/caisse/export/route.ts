@@ -30,7 +30,7 @@ export async function GET(
     supabase
       .from("encaissements")
       .select(
-        "sequence, enregistre_le, montant, montant_recu, rendu, payeur, reference_externe, motif, empreinte, empreinte_precedente, moyens_paiement(libelle), paiements_commandes(montant, commandes(numero, jour_service))",
+        "sequence, enregistre_le, montant, montant_recu, rendu, payeur, reference_externe, motif, empreinte, empreinte_precedente, moyens_paiement(libelle), paiements_commandes(montant, commandes(numero:numero_affiche, jour_service))",
       )
       .eq("restaurant_id", restaurant.id)
       .gte("enregistre_le", debut.debut)
@@ -71,7 +71,7 @@ export async function GET(
     const commandes = (
       ligne.paiements_commandes as unknown as {
         montant: number;
-        commandes: { numero: number; jour_service: string } | null;
+        commandes: { numero: string; jour_service: string } | null;
       }[]
     )
       .map(

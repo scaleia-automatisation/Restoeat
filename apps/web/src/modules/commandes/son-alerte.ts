@@ -15,7 +15,8 @@ export function lireSonAlerte(valeur: string | null): SonAlerte {
 
 export interface CommandeSonnee {
   id: string;
-  numero: number;
+  /** Lettre du mode puis rang : « L12 ». */
+  numero: string;
   mode: ModeCommande;
   emplacement?: string | null;
   origine?: "caisse" | "marketplace" | "qr_code";
@@ -43,9 +44,19 @@ const MODES_DITS: Record<ModeCommande, string> = {
   livraison: "en livraison",
 };
 
+/**
+ * Une voix de synthèse peut lire « L12 » comme une unité (« douze litres ») ou d'un seul bloc :
+ * la lettre est écrite comme elle se prononce, puis séparée du nombre. « L12 » : « elle 12 ».
+ */
+const LETTRES_DITES: Record<string, string> = { L: "elle", E: "E", S: "esse" };
+
+export function numeroDit(numero: string): string {
+  return numero.replace(/^([LES])(?=\d)/, (lettre) => `${LETTRES_DITES[lettre]} `);
+}
+
 const ORIGINES = { caisse: null, marketplace: "en ligne", qr_code: "QR code" } as const;
 
-/** « n° 12 · Sur place · Table 4 · QR code » */
+/** « n° S12 · Sur place · Table 4 · QR code » */
 export function detailCommandeSonnee(commande: CommandeSonnee): string {
   return [
     `n° ${commande.numero}`,
@@ -70,8 +81,8 @@ export function texteSonnerie({ nature, commandes }: Sonnerie): string {
 }
 
 /**
- * Phrase lue à voix haute : « Nouvelle commande numéro 12, sur place, Table 4. »
- * ou « Commande numéro 12 à emporter prête. »
+ * Phrase lue à voix haute : « Nouvelle commande numéro S12, sur place, Table 4. »
+ * ou « Commande numéro E12 à emporter prête. »
  */
 export function phraseSonnerie({ nature, commandes }: Sonnerie): string {
   if (commandes.length !== 1) {
@@ -79,7 +90,8 @@ export function phraseSonnerie({ nature, commandes }: Sonnerie): string {
       ? `${commandes.length} commandes prêtes.`
       : `${commandes.length} nouvelles commandes.`;
   }
-  const { numero, mode, emplacement } = commandes[0]!;
+  const { mode, emplacement } = commandes[0]!;
+  const numero = numeroDit(commandes[0]!.numero);
   if (nature === "prete") return `Commande numéro ${numero} ${MODES_DITS[mode]} prête.`;
   return `${[`Nouvelle commande numéro ${numero}`, MODES_DITS[mode], emplacement]
     .filter(Boolean)

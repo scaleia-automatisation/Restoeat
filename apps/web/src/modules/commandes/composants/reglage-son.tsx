@@ -35,7 +35,7 @@ export function ReglageSon({
     enregistrerSon(restaurantId, valeur);
     jouerSon(valeur, {
       nature: "nouvelle",
-      commandes: [{ id: "essai", numero: 1, mode: "sur_place" }],
+      commandes: [{ id: "essai", numero: "S1", mode: "sur_place" }],
     });
   }
 
