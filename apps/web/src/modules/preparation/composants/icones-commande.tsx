@@ -17,7 +17,7 @@ function Pastille({
 }) {
   return (
     <li className="flex min-w-0 flex-1 flex-col items-center gap-1">
-      <span className="flex aspect-square w-full max-w-16 items-center justify-center rounded-full bg-black">
+      <span className="flex aspect-square w-full max-w-16 items-center justify-center rounded-full bg-black [@media(max-height:50rem)]:max-w-12">
         <svg
           viewBox="0 0 48 48"
           className={cn("size-5/8", couleurIcone)}

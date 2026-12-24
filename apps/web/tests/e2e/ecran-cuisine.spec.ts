@@ -11,7 +11,7 @@ import {
 test.describe("écran cuisine", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
 
-  test("repères, paiement en direct, pages de 8 commandes et suppression", async ({
+  test("repères, paiement en direct, blocs de même taille, pages et suppression", async ({
     page,
   }, infos) => {
     test.setTimeout(120_000);
@@ -102,29 +102,42 @@ test.describe("écran cuisine", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/ecran/${ecran!.id}`);
 
-    // 1. Les 8 plus anciennes d'abord, dans l'ordre.
+    // 1. Les plus anciennes d'abord, dans l'ordre : 2 rangées de 3 sur tablette, 8 commandes ailleurs.
+    const parPage = infos.project.name === "tablette" ? 6 : 8;
+    const reste = 10 - parPage;
     const liste = page.getByRole("list", { name: "Commandes en préparation" });
     const cartes = liste.getByRole("listitem", { name: /^Commande \d+$/ });
-    await expect(cartes).toHaveCount(8);
+    await expect(cartes).toHaveCount(parPage);
     await expect(cartes.first()).toHaveAccessibleName("Commande 1");
-    await expect(cartes.last()).toHaveAccessibleName("Commande 8");
+    await expect(cartes.last()).toHaveAccessibleName(`Commande ${parPage}`);
     await expect(page.getByText("Page 1 sur 2")).toBeVisible();
-    if (infos.project.name === "ordinateur") {
-      // Chaque bloc a la hauteur de son contenu et se place juste sous celui de sa colonne.
-      const blocs = await cartes.evaluateAll((elements) =>
-        elements.map((element) => {
-          const { top, bottom, left } = element.getBoundingClientRect();
-          return { haut: Math.round(top), bas: Math.round(bottom), gauche: Math.round(left) };
-        }),
-      );
-      expect(new Set(blocs.slice(0, 4).map(({ haut }) => haut)).size).toBe(1);
-      expect(new Set(blocs.slice(0, 4).map(({ bas }) => bas)).size).toBeGreaterThan(1);
-      for (const [rang, dessous] of blocs.slice(4).entries()) {
-        const dessus = blocs[rang]!;
-        expect(dessous.gauche).toBe(dessus.gauche);
-        expect(Math.abs(dessous.haut - dessus.bas - 12)).toBeLessThanOrEqual(2);
-      }
+    // Tous les blocs ont la même taille ; ils tiennent sur 2 rangées dès la tablette.
+    const blocs = await cartes.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, width, height } = element.getBoundingClientRect();
+        return { haut: Math.round(top), taille: `${Math.round(width)} × ${Math.round(height)}` };
+      }),
+    );
+    expect(new Set(blocs.map((bloc) => bloc.taille)).size).toBe(1);
+    expect(new Set(blocs.map((bloc) => bloc.haut)).size).toBe(
+      infos.project.name === "mobile" ? parPage : 2,
+    );
+    // Le contenu défile dans son bloc, vers le bas puis vers le haut.
+    const contenu = page.getByRole("group", { name: "Contenu de la commande 2", exact: true });
+    const descendre = cartes.nth(1).getByRole("button", { name: "Voir la suite de la commande" });
+    const remonter = cartes.nth(1).getByRole("button", { name: "Remonter dans la commande" });
+    const dernierProduit = contenu.getByRole("button", { name: /^Jus de bissap prêt/ });
+    await expect(remonter).toBeDisabled();
+    while (await descendre.isEnabled()) {
+      await descendre.click();
+      await page.waitForTimeout(500);
     }
+    await expect(dernierProduit).toBeInViewport();
+    while (await remonter.isEnabled()) {
+      await remonter.click();
+      await page.waitForTimeout(500);
+    }
+    await expect(contenu.getByRole("list", { name: "Repères" })).toBeInViewport({ ratio: 1 });
     const debord = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -153,14 +166,17 @@ test.describe("écran cuisine", () => {
     await expect(reperes(1)).toHaveText("Sur placePayé", { timeout: 20_000 });
 
     // 4. Page suivante, puis retour.
-    await page.getByRole("button", { name: "Commandes suivantes (2)" }).click();
-    await expect(cartes).toHaveCount(2);
-    await expect(cartes.first()).toHaveAccessibleName("Commande 9");
-    await page.getByRole("button", { name: "Commandes précédentes (8)" }).click();
-    await expect(cartes).toHaveCount(8);
+    await page.getByRole("button", { name: `Commandes suivantes (${reste})` }).click();
+    await expect(cartes).toHaveCount(reste);
+    await expect(cartes.first()).toHaveAccessibleName(`Commande ${parPage + 1}`);
+    // Une page presque vide garde la même taille de bloc.
+    const seul = (await cartes.first().boundingBox())!;
+    expect(`${Math.round(seul.width)} × ${Math.round(seul.height)}`).toBe(blocs[0]!.taille);
+    await page.getByRole("button", { name: `Commandes précédentes (${parPage})` }).click();
+    await expect(cartes).toHaveCount(parPage);
 
     // 5. Agrandir une commande, valider un produit, puis refermer : l'écran revient comme avant.
-    await page.getByRole("button", { name: "Commandes suivantes (2)" }).click();
+    await page.getByRole("button", { name: `Commandes suivantes (${reste})` }).click();
     await page.getByRole("button", { name: "Agrandir la commande 9", exact: true }).click();
     const grande = page
       .getByRole("list", { name: "Commande agrandie" })
@@ -175,8 +191,8 @@ test.describe("écran cuisine", () => {
     await page.screenshot({ path: infos.outputPath("agrandie.png"), fullPage: true });
     await grande.getByRole("button", { name: "Refermer la commande 9" }).click();
     await expect(grande).toHaveCount(0);
-    await expect(cartes).toHaveCount(2);
-    await page.getByRole("button", { name: "Commandes précédentes (8)" }).click();
+    await expect(cartes).toHaveCount(reste);
+    await page.getByRole("button", { name: `Commandes précédentes (${parPage})` }).click();
 
     // 6. La croix demande confirmation ; la commande suivante prend la place libre.
     await page.getByRole("button", { name: "Supprimer la commande 1", exact: true }).click();
@@ -188,7 +204,7 @@ test.describe("écran cuisine", () => {
     await page.getByRole("button", { name: "Supprimer la commande 1", exact: true }).click();
     await fenetre.getByRole("button", { name: "Oui, supprimer" }).click();
     await expect(carte(1)).toHaveCount(0);
-    await expect(cartes.last()).toHaveAccessibleName("Commande 9");
+    await expect(cartes.last()).toHaveAccessibleName(`Commande ${parPage + 1}`);
     const { data: annulee } = await admin
       .from("commandes")
       .select("statut")
