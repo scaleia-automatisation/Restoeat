@@ -39,7 +39,7 @@ test.describe("mise en service guidée", () => {
       .insert({ restaurant_id: restaurant.id, nom: "Thiéboudienne", prix: 3500 });
     await page.reload();
     await page.getByRole("button", { name: "Lancer une commande de test" }).click();
-    await expect(page.getByText(/Commande de test n° \d+ envoyée/)).toBeVisible();
+    await expect(page.getByText(/Commande de test n° [ES]\d+ envoyée/)).toBeVisible();
     await page.reload();
     await expect(
       etapes.getByRole("listitem").filter({ hasText: "Passer une commande de test" }),

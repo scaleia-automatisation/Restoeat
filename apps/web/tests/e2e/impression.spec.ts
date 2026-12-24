@@ -138,6 +138,6 @@ test.describe("imprimantes et Print Bridge", () => {
 
     // 8. L'aperçu montre exactement le ticket qui sort sur papier.
     await page.getByText("Aperçu").first().click();
-    await expect(page.locator("pre").first()).toContainText("N° 1");
+    await expect(page.locator("pre").first()).toContainText("N° S1");
   });
 });
