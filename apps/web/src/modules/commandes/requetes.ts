@@ -286,28 +286,30 @@ export async function commandesDuJour(restaurantId: string): Promise<{
 /** Fiche complète d'une commande (R8.8). */
 export async function ficheCommande(restaurantId: string, commandeId: string) {
   const supabase = await creerClientServeur();
-  const [{ data: commande }, { data: lignes }, { data: historique }] = await Promise.all([
-    supabase
-      .from("commandes")
-      .select(
-        "id, numero:numero_affiche, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
-      )
-      .eq("restaurant_id", restaurantId)
-      .eq("id", commandeId)
-      .maybeSingle(),
-    supabase
-      .from("lignes_commande")
-      .select(
-        "id, nom_produit, nom_variante, prix_unitaire, tva_pdm, quantite, instructions, statut, position, options_lignes_commande(id, etape_titre, nom_choix, prix_supplement, quantite, montant)",
-      )
-      .eq("commande_id", commandeId)
-      .order("position"),
-    supabase
-      .from("historique_commandes")
-      .select("id, evenement, ancien, nouveau, le, utilisateurs(prenom)")
-      .eq("commande_id", commandeId)
-      .order("le"),
-  ]);
+  const [{ data: commande }, { data: lignes }, { data: historique }, { data: points }] =
+    await Promise.all([
+      supabase
+        .from("commandes")
+        .select(
+          "id, numero:numero_affiche, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, remise_points, points_utilises, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        )
+        .eq("restaurant_id", restaurantId)
+        .eq("id", commandeId)
+        .maybeSingle(),
+      supabase
+        .from("lignes_commande")
+        .select(
+          "id, nom_produit, nom_variante, prix_unitaire, tva_pdm, quantite, instructions, statut, position, options_lignes_commande(id, etape_titre, nom_choix, prix_supplement, quantite, montant)",
+        )
+        .eq("commande_id", commandeId)
+        .order("position"),
+      supabase
+        .from("historique_commandes")
+        .select("id, evenement, ancien, nouveau, le, utilisateurs(prenom)")
+        .eq("commande_id", commandeId)
+        .order("le"),
+      supabase.rpc("points_commande", { commande: commandeId }),
+    ]);
   if (!commande) return null;
   return {
     id: commande.id as string,
@@ -336,7 +338,11 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     remise: commande.remise as number,
     codePromo: commande.code_promo as string | null,
     codePromoPourcentage: commande.code_promo_pourcentage as number | null,
+    remisePoints: commande.remise_points as number,
+    pointsUtilises: commande.points_utilises as number,
     carteFidelite: commande.carte_fidelite as string | null,
+    /** Solde du client et points de cette commande (R16.7) ; `null` sans client reconnu. */
+    points: points as { solde: number; gagnes: number } | null,
     corrigee: commande.corrigee as boolean,
     tempsEstime: commande.temps_estime_minutes as number | null,
     instructions: commande.instructions as string | null,

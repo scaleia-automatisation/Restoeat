@@ -6,6 +6,8 @@ import { useRef, useState, useTransition } from "react";
 import {
   formaterMontant,
   libelleRemise,
+  MONTANTS_FIDELITE,
+  POINTS_REDUCTION,
   type CommandeEnLigne,
   type Devise,
 } from "@restoeat/shared";
@@ -18,6 +20,8 @@ import {
   type LignePanier,
 } from "@/modules/marketplace/panier";
 import { VignettePlat } from "@/modules/marketplace/composants/vignette-plat";
+import { PointsEnLigne } from "@/modules/fidelite/composants/points-en-ligne";
+import { pointsUtilisables } from "@/modules/fidelite/composants/reduction-points";
 import {
   ChampCodePromo,
   useCodePromo,
@@ -48,6 +52,7 @@ export function PanierEnLigne({
   passer,
   client = null,
   verifierPromo,
+  fidelite = null,
 }: {
   slug: string;
   devise: Devise;
@@ -60,6 +65,8 @@ export function PanierEnLigne({
   /** Client connecté : coordonnées préremplies, commande rangée dans « Mes commandes ». */
   client?: { prenom: string; nom: string; telephone: string; email: string } | null;
   verifierPromo: VerifierCodePromo;
+  /** Points du client connecté ; `null` : fidélité désactivée. */
+  fidelite?: { points: number | null } | null;
 }) {
   const router = useRouter();
   const lignes = usePanier(slug);
@@ -72,6 +79,13 @@ export function PanierEnLigne({
   const [enCours, demarrer] = useTransition();
   const cle = useRef<string | null>(null);
   const promo = useCodePromo(verifierPromo);
+  const [pointsDemandes, setPointsDemandes] = useState(false);
+  const sousTotal = totalPanier(lignes);
+  const reductionCode = promo.reduction(sousTotal);
+  const avecPoints =
+    pointsDemandes &&
+    pointsUtilisables(fidelite?.points ?? null, sousTotal - reductionCode, devise);
+  const reductionPoints = avecPoints ? MONTANTS_FIDELITE[devise] : 0;
   const montant = (valeur: number) => formaterMontant(valeur, devise);
 
   function changerQuantite(ligne: LignePanier, quantite: number) {
@@ -115,6 +129,7 @@ export function PanierEnLigne({
       },
       instructions: String(formData.get("instructions") ?? ""),
       codePromo: promo.code,
+      utiliserPoints: avecPoints,
       carteFidelite: String(formData.get("carteFidelite") ?? ""),
       lignes: lignes.map((ligne) => ({
         produitId: ligne.produitId,
@@ -177,9 +192,8 @@ export function PanierEnLigne({
         ...reglage.creneaux,
       ]
     : [];
-  const sousTotal = totalPanier(lignes);
   const frais = modeChoisi === "livraison" ? (reglage?.frais ?? 0) : 0;
-  const reduction = promo.reduction(sousTotal);
+  const reduction = reductionCode + reductionPoints;
   const aPayer = sousTotal - reduction + frais;
   const sousMinimum = modeChoisi === "livraison" && sousTotal < (reglage?.minimum ?? 0);
 
@@ -235,16 +249,38 @@ export function PanierEnLigne({
         <div className="mt-3 max-w-sm">
           <ChampCodePromo promo={promo} onChange={() => (cle.current = null)} />
         </div>
+        {fidelite ? (
+          <PointsEnLigne
+            slug={slug}
+            devise={devise}
+            points={fidelite.points}
+            connecte={client !== null}
+            montant={sousTotal - reductionCode}
+            utilises={avecPoints}
+            onChanger={(utiliser) => {
+              setPointsDemandes(utiliser);
+              cle.current = null;
+            }}
+          />
+        ) : null}
         {reduction > 0 ? (
           <>
             <p className="mt-3 flex justify-between text-sm">
               <span>Sous-total</span>
               <span>{montant(sousTotal)}</span>
             </p>
-            <p className="mt-1 flex justify-between text-sm font-semibold text-succes">
-              <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
-              <span data-testid="reduction-panier">− {montant(reduction)}</span>
-            </p>
+            {reductionCode > 0 ? (
+              <p className="mt-1 flex justify-between text-sm font-semibold text-succes">
+                <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+                <span data-testid="reduction-panier">− {montant(reductionCode)}</span>
+              </p>
+            ) : null}
+            {reductionPoints > 0 ? (
+              <p className="mt-1 flex justify-between text-sm font-semibold text-succes">
+                <span>{POINTS_REDUCTION} points de fidélité</span>
+                <span data-testid="reduction-points">− {montant(reductionPoints)}</span>
+              </p>
+            ) : null}
           </>
         ) : null}
         {frais > 0 ? (

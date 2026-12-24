@@ -481,6 +481,9 @@ export interface SuiviCommande {
   remise: number;
   code_promo: string | null;
   code_promo_pourcentage: number | null;
+  remise_points: number;
+  points_utilises: number;
+  points_gagnes: number;
   carte_fidelite: string | null;
   montant_paye: number;
   instructions: string | null;

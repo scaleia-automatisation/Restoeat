@@ -11,6 +11,7 @@ import {
   supprimerMoyenPaiement,
 } from "@/modules/salle/actions";
 import { modesCommande, moyensPaiement } from "@/modules/salle/requetes";
+import { SectionFidelite } from "@/modules/fidelite/composants/section-fidelite";
 import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
 import { villesParPays } from "@/modules/lieux/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
@@ -169,6 +170,8 @@ export default async function PageParametres({
       </Carte>
 
       <SectionCodesPromo restaurantId={restaurant.id} fuseau={restaurant.fuseauHoraire} />
+
+      <SectionFidelite restaurantId={restaurant.id} devise={restaurant.devise} />
 
       <Carte>
         <TitreCarte>Modes de commande</TitreCarte>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Phone } from "lucide-react";
-import { formaterMontant, libelleRemise } from "@restoeat/shared";
+import { detailRemise, formaterMontant } from "@restoeat/shared";
 import { Alerte, Badge, Carte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
@@ -121,18 +121,29 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
             <span>{montant(suivi.frais_livraison)}</span>
           </p>
         ) : null}
-        {suivi.remise > 0 ? (
-          <p className="mt-2 flex justify-between text-sm">
-            <span>{libelleRemise(suivi.code_promo, suivi.code_promo_pourcentage)}</span>
-            <span>− {montant(suivi.remise)}</span>
+        {detailRemise({
+          remise: suivi.remise,
+          codePromo: suivi.code_promo,
+          pourcentage: suivi.code_promo_pourcentage,
+          remisePoints: suivi.remise_points,
+          pointsUtilises: suivi.points_utilises,
+        }).map((ligne) => (
+          <p key={ligne.libelle} className="mt-2 flex justify-between text-sm">
+            <span>{ligne.libelle}</span>
+            <span>− {montant(ligne.montant)}</span>
           </p>
-        ) : null}
+        ))}
         <p className="mt-2 flex justify-between text-lg font-bold">
           <span>Total</span>
           <span>{montant(suivi.total - suivi.remise)}</span>
         </p>
         {suivi.carte_fidelite ? (
           <p className="mt-1 text-sm">Carte de fidélité : {suivi.carte_fidelite}</p>
+        ) : null}
+        {suivi.points_gagnes > 0 ? (
+          <p className="mt-1 text-sm font-semibold text-succes">
+            + {suivi.points_gagnes} points de fidélité gagnés
+          </p>
         ) : null}
         <p className="mt-1 text-sm text-texte-doux">
           {LIBELLES_PAIEMENTS[suivi.statut_paiement as StatutPaiement]}

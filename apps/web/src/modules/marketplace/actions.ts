@@ -409,6 +409,7 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
     instructions: commande.instructions,
     code_promo: commande.codePromo || null,
     carte_fidelite: commande.carteFidelite || null,
+    utiliser_points: commande.utiliserPoints,
     lignes: commande.lignes.map((ligne) => ({
       produit_id: ligne.produitId,
       variante_id: ligne.varianteId,

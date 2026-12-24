@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formaterMontant, formaterTaux, libelleRemise, numeroCommande } from "@restoeat/shared";
+import { detailRemise, formaterMontant, formaterTaux, numeroCommande } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
 import { BoutonImprimer } from "@/modules/caisse/composants/bouton-imprimer";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -111,10 +111,18 @@ export default async function PageTicket({
                 <span>Sous-total</span>
                 <span>{montant(contenu.total)}</span>
               </p>
-              <p className="flex justify-between">
-                <span>{libelleRemise(contenu.code_promo, contenu.code_promo_pourcentage)}</span>
-                <span>− {montant(contenu.remise)}</span>
-              </p>
+              {detailRemise({
+                remise: contenu.remise,
+                codePromo: contenu.code_promo,
+                pourcentage: contenu.code_promo_pourcentage,
+                remisePoints: contenu.remise_points,
+                pointsUtilises: contenu.points_utilises,
+              }).map((ligne) => (
+                <p key={ligne.libelle} className="flex justify-between">
+                  <span>{ligne.libelle}</span>
+                  <span>− {montant(ligne.montant)}</span>
+                </p>
+              ))}
             </>
           ) : null}
           <p className="flex justify-between text-base font-bold">
@@ -150,6 +158,12 @@ export default async function PageTicket({
         ) : null}
         {contenu.carte_fidelite ? (
           <p className="mt-2">Carte de fidélité : {contenu.carte_fidelite}</p>
+        ) : null}
+        {contenu.points ? (
+          <p className="mt-2">
+            Points de fidélité : {contenu.points.solde}
+            {contenu.points.gagnes > 0 ? ` (+${contenu.points.gagnes})` : ""}
+          </p>
         ) : null}
         <p className="mt-3 text-center text-xs">
           Encaissements déclarés par le restaurant. Merci de votre visite !

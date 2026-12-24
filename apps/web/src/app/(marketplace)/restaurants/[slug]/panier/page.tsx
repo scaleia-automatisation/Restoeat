@@ -8,6 +8,7 @@ import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplac
 import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
 import { imagesProduits } from "@/modules/marketplace/images-produits";
 import { creneauxCommande, emplacementScanne, vitrine } from "@/modules/marketplace/requetes";
+import { mesPointsFidelite } from "@/modules/fidelite/requetes";
 import { verifierCodePromo } from "@/modules/promos/actions";
 
 export const metadata: Metadata = { title: "Panier" };
@@ -54,6 +55,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
   );
   const possible = modes.length > 0;
   const images = imagesProduits(donnees.produits);
+  const fidelite = await mesPointsFidelite(restaurant.id);
   const verifierPromo = verifierCodePromo.bind(null, restaurant.id);
 
   return (
@@ -81,6 +83,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
           passer={passerCommandeParQr.bind(null, qr.jeton)}
           client={client}
           verifierPromo={verifierPromo}
+          fidelite={fidelite}
         />
       ) : possible ? (
         <PanierEnLigne
@@ -91,6 +94,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
           passer={passerCommandeEnLigne.bind(null, slug)}
           client={client}
           verifierPromo={verifierPromo}
+          fidelite={fidelite}
         />
       ) : (
         <Alerte ton="alerte">

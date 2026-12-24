@@ -6,6 +6,8 @@ import { caisseAOuvrir } from "@/modules/caisses/requetes";
 import { validerCommande, validerEtEncaisser } from "@/modules/commandes/actions";
 import { PriseDeCommande } from "@/modules/commandes/composants/prise-de-commande";
 import { carteCaisse } from "@/modules/commandes/requetes";
+import { chercherClients } from "@/modules/fidelite/actions";
+import { fideliteActive } from "@/modules/fidelite/requetes";
 import { verifierCodePromo } from "@/modules/promos/actions";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -20,10 +22,11 @@ export default async function PageNouvelleCommande({
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
-  const [carte, moyens, caisseFermee] = await Promise.all([
+  const [carte, moyens, caisseFermee, fidelite] = await Promise.all([
     carteCaisse(restaurant.id),
     moyensActifs(restaurant.id),
     caisseAOuvrir(restaurant.id),
+    fideliteActive(restaurant.id),
   ]);
   const supabase = await creerClientServeur();
   const { data: ouvert } = carte.modes[0]
@@ -56,6 +59,8 @@ export default async function PageNouvelleCommande({
           rendu: moyen.rendu_monnaie,
         }))}
         caisseAOuvrir={caisseFermee}
+        fidelite={fidelite}
+        chercherClients={chercherClients.bind(null, restaurant.id)}
         valider={validerCommande.bind(null, restaurant.id)}
         verifierPromo={verifierCodePromo.bind(null, restaurant.id)}
         encaisser={validerEtEncaisser.bind(null, restaurant.id)}
