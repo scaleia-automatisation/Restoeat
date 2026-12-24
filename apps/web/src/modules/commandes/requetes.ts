@@ -1,6 +1,7 @@
 import "server-only";
 import type { ChoixDisponible, EtapeDisponible } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { urlImage } from "@/modules/catalogue/requetes";
 import type { ModeCommande } from "@/modules/salle/requetes";
@@ -91,7 +92,9 @@ export async function carteCaisse(restaurantId: string) {
       .eq("actif", true),
     supabase
       .from("parametres_restaurants")
-      .select("tables_actives, chevalets_actifs, commandes_programmees_actives")
+      .select(
+        "tables_actives, chevalets_actifs, commandes_programmees_actives, delai_max_programmation_jours",
+      )
       .eq("restaurant_id", restaurantId)
       .maybeSingle(),
     supabase
@@ -205,6 +208,7 @@ export async function carteCaisse(restaurantId: string) {
         ? ((chevalets ?? []) as { id: string; numero: number }[])
         : [],
     programmation: parametres?.commandes_programmees_actives ?? false,
+    joursMax: (parametres?.delai_max_programmation_jours as number | undefined) ?? 7,
   };
 }
 
@@ -222,7 +226,7 @@ export interface ResumeCommande {
   creeLe: string;
 }
 
-/** Commandes d'une journée de service, les plus récentes d'abord. */
+/** Commandes de la journée de service et commandes programmées en attente, récentes d'abord. */
 export async function commandesDuJour(restaurantId: string): Promise<{
   jour: string | null;
   commandes: ResumeCommande[];
@@ -236,8 +240,11 @@ export async function commandesDuJour(restaurantId: string): Promise<{
       "id, numero, mode, statut, statut_paiement, total, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
-    .eq("jour_service", jour as string)
-    .order("numero", { ascending: false });
+    // Une commande prise un autre jour pour plus tard reste visible tant qu'elle n'est pas terminée.
+    .or(
+      `jour_service.eq.${jour},and(programmee_pour.not.is.null,statut.not.in.(${STATUTS_TERMINES.join(",")}))`,
+    )
+    .order("cree_le", { ascending: false });
   return {
     jour: jour as string,
     commandes: (data ?? []).map((ligne) => ({

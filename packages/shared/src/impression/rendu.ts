@@ -189,6 +189,9 @@ export interface ContenuBon {
   mode?: string;
   emplacement?: string | null;
   prenom?: string | null;
+  nom?: string | null;
+  /** Livraison ou retrait : pour rappeler le client. */
+  telephone?: string | null;
   instructions?: string | null;
   cree_le?: string;
   /** Heure de retrait ou de livraison demandée (R8.11). */
@@ -335,7 +338,14 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   blocs.push(
     texte([mode, c.emplacement].filter(Boolean).join(" - "), { gras: true, alignement: "centre" }),
   );
-  if (c.prenom) blocs.push(texte(c.prenom, { alignement: "centre" }));
+  const nomClient = [c.prenom, c.nom].filter(Boolean).join(" ");
+  if (nomClient) {
+    for (const t of couperTexte(nomClient, largeur)) blocs.push(texte(t, { alignement: "centre" }));
+  }
+  // En livraison, le téléphone est imprimé avec l'adresse.
+  if (c.telephone && !c.livraison?.adresse) {
+    blocs.push(texte(`Tél. ${c.telephone}`, { alignement: "centre" }));
+  }
   blocs.push(texte(dateHeure(c.cree_le, c.fuseau), { alignement: "centre" }));
   if (c.pour_le) {
     const quoi =

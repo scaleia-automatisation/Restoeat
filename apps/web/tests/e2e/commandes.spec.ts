@@ -171,12 +171,29 @@ test.describe("prise de commande", () => {
     await panier.getByText("À emporter", { exact: true }).click();
     const retrait = panier.getByLabel("Heure de retrait");
     await expect(retrait.getByRole("option").first()).toHaveText("Dès que possible");
-    await retrait.selectOption({ index: 4 });
-    const heureRetrait = await retrait.locator("option:checked").innerText();
+    // Jour et heure sont facultatifs ; un autre jour propose midi. Le client est noté au même endroit.
+    await panier.getByLabel("Prénom du client").fill("Awa");
+    await panier.getByLabel("Nom du client", { exact: true }).fill("Diop");
+    await panier.getByLabel("Téléphone du client").fill("77 765 43 21");
+    await panier.getByLabel("Instructions pour la commande").fill("Bien chaud");
+    await panier.getByLabel("Jour de retrait").selectOption({ label: "Demain" });
+    await expect(retrait.locator("option:checked")).toHaveText("12:00");
+    await retrait.selectOption({ label: "18:30" });
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await panier.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByText("Retrait prévu")).toBeVisible();
-    await expect(page.getByRole("definition").filter({ hasText: heureRetrait })).toHaveCount(1);
+    await expect(page.getByRole("definition").filter({ hasText: "18:30" })).toHaveCount(1);
+    await expect(page.getByText(/Awa Diop · 77 765 43 21/)).toBeVisible();
+    await expect(page.getByText("Bien chaud")).toBeVisible();
+    await expect(page.getByText("En attente", { exact: true }).first()).toBeVisible();
+    // Prise la veille, elle reste dans la liste tant qu'elle n'est pas terminée.
+    await admin
+      .from("commandes")
+      .update({ jour_service: "2026-01-01" })
+      .eq("restaurant_id", restaurant.id)
+      .eq("instructions", "Bien chaud");
+    await page.goto(`/app/${restaurant.slug}/commandes`);
+    await expect(page.getByRole("table").getByRole("cell", { name: "Awa" })).toBeVisible();
 
     // 9. Livraison : l'adresse est demandée avant de valider, puis visible sur la fiche.
     await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
@@ -189,7 +206,8 @@ test.describe("prise de commande", () => {
     await panier.getByLabel("Adresse de livraison").fill("12 rue Carnot, Plateau");
     await panier.getByLabel("Repère (facultatif)").fill("2e étage");
     await panier.getByLabel("Téléphone du client").fill("77 123 45 67");
-    await panier.getByLabel("Heure de livraison souhaitée").selectOption({ index: 6 });
+    await expect(panier.getByRole("group", { name: "Instructions du client" })).toBeVisible();
+    await panier.getByLabel("Heure de livraison").selectOption({ index: 1 });
     await panier.getByRole("button", { name: "Valider la commande" }).click();
     await panier.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByText("Livraison prévue")).toBeVisible();

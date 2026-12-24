@@ -53,6 +53,12 @@ describe("mise en page", () => {
 });
 
 describe("rendu des documents", () => {
+  it("nom et téléphone du client qui vient retirer sa commande", () => {
+    const retrait = { ...bon, mode: "emporter", nom: "Diop", telephone: "77 123 45 67" };
+    const t = blocsEnTexte(rendreDocument(retrait, { largeurMm: 58 }), 58);
+    expect(t).toContain("Moussa Diop");
+    expect(t).toContain("Tél. 77 123 45 67");
+  });
   it("bon de préparation : poste, numéro, instructions, sans prix", () => {
     const t = blocsEnTexte(rendreDocument(bon, { largeurMm: 80 }), 80);
     expect(t).toContain("GRILL");

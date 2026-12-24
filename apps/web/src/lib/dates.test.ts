@@ -5,19 +5,37 @@ import {
   dureeRestante,
   formaterDateHeure,
   formaterHeure,
-  prochainsQuarts,
+  jourLocal,
+  libelleJour,
+  quartsDuJour,
   versInstant,
 } from "./dates";
 
 describe("dates", () => {
-  it("propose les quarts d'heure suivants, jamais avant 15 minutes", () => {
-    const quarts = prochainsQuarts(Date.parse("2026-12-24T19:01:00Z"), 3);
-    expect(quarts).toEqual([
-      "2026-12-24T19:30:00.000Z",
-      "2026-12-24T19:45:00.000Z",
-      "2026-12-24T20:00:00.000Z",
+  it("propose les quarts d'heure d'un jour, à partir de 15 minutes", () => {
+    const maintenant = Date.parse("2026-12-24T22:01:00Z");
+    // À Douala (UTC+1), il est 23 h 01.
+    expect(quartsDuJour("2026-12-24", "Africa/Douala", 7, maintenant)).toEqual([
+      "2026-12-24T22:30:00.000Z",
+      "2026-12-24T22:45:00.000Z",
     ]);
-    expect(prochainsQuarts(Date.parse("2026-12-24T19:00:00Z"))[0]).toBe("2026-12-24T19:15:00.000Z");
+    const demain = quartsDuJour("2026-12-25", "Africa/Douala", 7, maintenant);
+    expect(demain).toHaveLength(96);
+    expect(demain[0]).toBe("2026-12-24T23:00:00.000Z");
+    // Dernier jour possible : jamais au-delà du délai du restaurant.
+    expect(quartsDuJour("2026-12-31", "Africa/Dakar", 7, maintenant).at(-1)).toBe(
+      "2026-12-31T22:00:00.000Z",
+    );
+    expect(quartsDuJour("2026-12-24", "Africa/Dakar", 0, maintenant)).toHaveLength(6);
+  });
+
+  it("nomme les jours", () => {
+    const maintenant = Date.parse("2026-12-24T23:30:00Z");
+    expect(jourLocal("Africa/Dakar", maintenant)).toBe("2026-12-24");
+    expect(jourLocal("Africa/Douala", maintenant)).toBe("2026-12-25");
+    expect(libelleJour("2026-12-24", "2026-12-24")).toBe("Aujourd'hui");
+    expect(libelleJour("2026-12-25", "2026-12-24")).toBe("Demain");
+    expect(libelleJour("2026-12-26", "2026-12-24")).toBe("sam. 26 déc.");
   });
 
   it("affiche l'heure dans le fuseau du restaurant", () => {
