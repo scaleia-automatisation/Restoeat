@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionsStatut, resteAEncaisser } from "./statuts";
+import { actionsStatut, resteAEncaisser, totalCommandes } from "./statuts";
 
 describe("resteAEncaisser", () => {
   it("propose l'encaissement tant que la commande n'est pas soldée, même servie", () => {
@@ -40,5 +40,18 @@ describe("actionsStatut", () => {
     expect(actionsStatut("en_attente", "sur_place", "caisse")[0]?.libelle).toBe(
       "Envoyer en préparation",
     );
+  });
+});
+
+describe("totalCommandes", () => {
+  it("additionne les commandes sauf les annulées", () => {
+    expect(
+      totalCommandes([
+        { statut: "nouvelle", total: 4000 },
+        { statut: "servie", total: 4500 },
+        { statut: "annulee", total: 8500 },
+      ]),
+    ).toBe(8500);
+    expect(totalCommandes([])).toBe(0);
   });
 });
