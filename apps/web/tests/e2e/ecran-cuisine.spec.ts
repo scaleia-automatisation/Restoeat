@@ -124,7 +124,7 @@ test.describe("écran cuisine", () => {
     const reperes = (numero: number) => carte(numero).getByRole("list", { name: "Repères" });
     await expect(reperes(1)).toHaveText("Sur placeNon payé");
     await expect(reperes(2)).toHaveText("À emporterNon payé");
-    await expect(reperes(3)).toHaveText("Market placeClick & collectPayé");
+    await expect(reperes(3)).toHaveText("Market placeÀ emporterPayé");
     await expect(reperes(5)).toHaveText("Market placeLivraisonNon payé");
     await expect(carte(1).getByRole("list", { name: "Choix pour Burger maison" })).toHaveText(
       "Sauce : Ketchup, MayoCuisson : À point",
