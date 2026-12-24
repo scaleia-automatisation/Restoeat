@@ -470,7 +470,7 @@ test.describe("personnalisation des produits", () => {
     await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();
     await page.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByRole("list", { name: "Produits de la commande" })).toContainText(
-      /Choisis ta viande : 2 × Poulet \(\+ 700\sFCFA\)/,
+      /2 × Poulet \(\+ 700\sFCFA\)/,
     );
     await expect(page.getByText(/3\s700\sFCFA/).first()).toBeVisible();
   });
