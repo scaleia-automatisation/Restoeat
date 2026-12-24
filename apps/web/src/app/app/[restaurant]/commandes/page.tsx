@@ -1,15 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formaterMontant } from "@restoeat/shared";
-import { Badge, Carte, Cellule, EnTete, Tableau } from "@/components/ui";
-import { formaterDateHeure, formaterHeure } from "@/lib/dates";
-import {
-  commandesDuJour,
-  LIBELLES_MODES,
-  LIBELLES_PAIEMENTS,
-  LIBELLES_STATUTS,
-} from "@/modules/commandes/requetes";
-import { STATUTS_TERMINES, TONS_STATUTS } from "@/modules/commandes/statuts";
+import { Carte } from "@/components/ui";
+import { creerClientServeur } from "@/lib/supabase/serveur";
+import { lirePaiements } from "@/modules/caisse/paiements";
+import { TableauCommandes } from "@/modules/commandes/composants/tableau-commandes";
+import { commandesDuJour } from "@/modules/commandes/requetes";
+import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Commandes" };
@@ -24,7 +20,7 @@ export default async function PageCommandes({
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
-  const { restaurant } = contexte;
+  const { restaurant, permissions } = contexte;
   const [{ vue }, { commandes }] = await Promise.all([
     searchParams,
     commandesDuJour(restaurant.id),
@@ -33,18 +29,26 @@ export default async function PageCommandes({
   const affichees = toutes
     ? commandes
     : commandes.filter((commande) => !STATUTS_TERMINES.includes(commande.statut));
-  const fuseau = restaurant.fuseauHoraire;
+  const paiements = await lirePaiements(await creerClientServeur(), affichees);
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Commandes du jour</h1>
-        <Link
-          href={`/app/${slug}/nouvelle-commande`}
-          className="rounded-xl bg-marque px-4 py-2 font-semibold text-white"
-        >
-          Nouvelle commande
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/app/${slug}/commandes/historique`}
+            className="rounded-xl border border-bordure bg-surface px-4 py-2 font-semibold hover:bg-surface-relief"
+          >
+            Historique
+          </Link>
+          <Link
+            href={`/app/${slug}/nouvelle-commande`}
+            className="rounded-xl bg-marque px-4 py-2 font-semibold text-white"
+          >
+            Nouvelle commande
+          </Link>
+        </div>
       </div>
       <nav className="flex gap-2 text-sm" aria-label="Filtre des commandes">
         <Link
@@ -70,55 +74,14 @@ export default async function PageCommandes({
           </p>
         </Carte>
       ) : (
-        <Tableau aria-label="Liste des commandes">
-          <thead>
-            <tr>
-              <EnTete>N°</EnTete>
-              <EnTete>Heure</EnTete>
-              <EnTete>Mode</EnTete>
-              <EnTete>Client</EnTete>
-              <EnTete>Total</EnTete>
-              <EnTete>Statut</EnTete>
-              <EnTete>Paiement</EnTete>
-            </tr>
-          </thead>
-          <tbody>
-            {affichees.map((commande) => (
-              <tr key={commande.id}>
-                <Cellule>
-                  <Link
-                    href={`/app/${slug}/commandes/${commande.id}`}
-                    className="font-bold text-marque hover:underline"
-                  >
-                    {commande.numero}
-                  </Link>
-                </Cellule>
-                <Cellule>
-                  {formaterHeure(commande.creeLe, fuseau)}
-                  {commande.programmeePour ? (
-                    <span className="block text-xs text-texte-doux">
-                      pour {formaterDateHeure(commande.programmeePour, fuseau)}
-                    </span>
-                  ) : null}
-                </Cellule>
-                <Cellule>
-                  {LIBELLES_MODES[commande.mode]}
-                  {commande.emplacement ? (
-                    <span className="block text-xs text-texte-doux">{commande.emplacement}</span>
-                  ) : null}
-                </Cellule>
-                <Cellule>{commande.prenomClient ?? "—"}</Cellule>
-                <Cellule>{formaterMontant(commande.total, restaurant.devise)}</Cellule>
-                <Cellule>
-                  <Badge ton={TONS_STATUTS[commande.statut]}>
-                    {LIBELLES_STATUTS[commande.statut]}
-                  </Badge>
-                </Cellule>
-                <Cellule>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Cellule>
-              </tr>
-            ))}
-          </tbody>
-        </Tableau>
+        <TableauCommandes
+          slug={slug}
+          commandes={affichees}
+          paiements={paiements ?? {}}
+          devise={restaurant.devise}
+          fuseau={restaurant.fuseauHoraire}
+          peutEncaisser={permissions.includes("encaissements.enregistrer")}
+        />
       )}
     </>
   );

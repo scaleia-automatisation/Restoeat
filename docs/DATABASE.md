@@ -56,7 +56,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | notifications | `notifications` | |
 | parametres_restaurants | `parametres_restaurants` | |
 
-Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `compteurs_commandes_modes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
 
 ---
 
@@ -165,6 +165,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | logo_chemin, couverture_chemin | text | |
 | couleur_principale | text | personnalisation |
 | presence_marketplace | enum `aucune`, `vitrine`, `commande` | |
+| produit_vedette_id | uuid null | produit de la bannière « à la une », choisi par le restaurant (forcément le sien) |
 | commandes_en_ligne_fermees_jusqu_au | timestamptz null | fermeture immédiate sans fermer la vitrine |
 
 **villes** : villes proposées dans les listes, lisibles par tous (coordonnées GeoNames, CC BY 4.0)
@@ -364,6 +365,8 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 
 **compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté sous verrou de ligne par `prive.prochain_numero_commande` ; la journée de service est donnée par `public.jour_service(restaurant, instant)`.
 
+**compteurs_commandes_modes** : `restaurant_id`, `jour_service`, `lettre` (`L`, `E`, `S`), `dernier_rang`. Incrémenté sous verrou de ligne par le déclencheur `commandes_numero_affiche`, qui remplit `commandes.numero_affiche` (« L12 », unique par restaurant et par journée). C'est ce numéro qui s'affiche partout ; `commandes.numero` est le rang interne dans la journée, tous modes confondus, et sert au tri. Les réponses JSON rendent les deux ; l'application lit le bon avec `numeroCommande()` (`@restoeat/shared`). Toute nouvelle version d'une de ces fonctions doit garder `numero_affiche`.
+
 **commandes**
 | colonne | type | note |
 |---|---|---|
@@ -470,6 +473,10 @@ Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, cont
 
 **commandes** (ajouts B11) : `montant_rembourse`, `motif_remise`, `corrigee` (badge « Corrigé » après une annulation d'encaissement, un remboursement ou une remise). Reste à payer = `total − remise − (montant_paye − montant_rembourse)`.
 
+**codes_promo** (R9.19) : `restaurant_id`, `code` (4 chiffres, unique par restaurant), `pourcentage`, `debut_le`, `fin_le`, `actif`. Lecture et écriture réservées à la permission `parametres.modifier`. `verifier_code_promo(restaurant, code)` rend le pourcentage ou la raison du refus ; `essais_codes_promo` compte les codes erronés saisis en ligne.
+
+**commandes** (codes promo et fidélité) : `code_promo_id`, `code_promo` et `code_promo_pourcentage` (copies), `carte_fidelite`. La réduction est dans `remise` ; `total` reste le montant avant remise.
+
 **clotures_caisse** : `id`, `restaurant_id`, `type` enum `journaliere`, `mensuelle`, `annuelle`, `periode_debut`, `periode_fin`, `totaux jsonb` (par moyen de paiement et par taux de TVA), `empreinte`, `empreinte_precedente`, `cree_par`.
 
 **regroupements_commandes** (B12, Premium) : `id`, `restaurant_id`, `statut` (`ouvert`, `solde`, `annule`), `total`, `montant_paye`, `cree_par`. Liaison `regroupements_commandes_commandes` (une commande dans un seul regroupement ouvert). `encaissements.regroupement_id` : un paiement groupé est réparti de la commande la plus ancienne à la plus récente et chaîné une seule fois.
@@ -541,8 +548,9 @@ Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 - **restaurants_cuisines** : `restaurant_id`, `categorie_cuisine_id` (trois au plus, via `public.definir_cuisines_restaurant`).
 - `restaurants.description_vitrine` ; `presence_marketplace` et la description sont modifiables avec « parametres.modifier ».
 - **photos_vitrine** : `chemin` (dossier du restaurant), `legende`, `position` ; huit au plus.
-- **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin`, `produit_id` (produit vedette de la bannière, forcément du même restaurant ; facultatif) (Super Admin).
+- **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin`, `produit_id` (produit vedette de la bannière, forcément du même restaurant ; facultatif, utilisé seulement si le restaurant n'a pas choisi le sien dans `restaurants.produit_vedette_id`) (Super Admin).
 - Lecture publique (rôle `anon`) : `public.marketplace_accueil()`, `public.marketplace_restaurants(recherche, cuisine, ville, latitude, longitude, ouverts_seulement, limite, pays, plus_proches)` (recherche sans accents, distance en km, à la une en premier sauf avec `plus_proches`), `public.marketplace_lieux()` (pays et villes présents), `public.vitrine_restaurant(slug)`, `public.produit_vitrine(slug, produit)`. Avec le jeton d'un QR code, `public.vitrine_sur_place(jeton)` et `public.produit_sur_place(jeton, produit)` montrent aussi les produits hors ligne (R5.14). Visibles : restaurants `actif` avec une présence autre que `aucune`.
+- `prive.categories_fermees` et `prive.changement_carte_dans` : catégories fermées par leurs horaires, et secondes avant le prochain changement (créneau ou fin de rupture). `public.etat_carte` les donne à la caisse ; `public.definir_horaires_categorie` remplace les créneaux d'une catégorie.
 - `prive.elements_indisponibles` : même calcul que `public.elements_indisponibles`, sans filtre d'accès, réservé à ces fonctions.
 
 Commandes en ligne (B18) : `prive.enregistrer_commande(restaurant, contenu, origine)` porte toute la création d'une commande ; `public.creer_commande` (caisse, permission « commandes.creer ») et `public.commander_en_ligne(slug, contenu)` (visiteur, contrôles R17.13, clés d'idempotence préfixées « web: ») l'appellent. `public.creneaux_commande(slug, mode)` propose les créneaux ; `public.suivi_commande(code)` lit une commande par son `code_suivi`.
@@ -556,6 +564,12 @@ Clients et statistiques (B21) : `clients.anonymise_le`. Fonctions `fichier_clien
 Organisations (B22) : table `produits_organisation` (carte commune) ; `produits.produit_organisation_id` et `prix_specifique`. Fonctions `mon_organisation`, `regler_organisation`, `rattacher_restaurant`, `enregistrer_produit_organisation`, `deployer_produit_organisation`, `definir_prix_restaurant`, `comparaison_organisation` (responsable de l'organisation, formule Premium). Le déclencheur `produits_proteger_commun` refuse les modifications locales quand l'organisation ne les autorise pas.
 
 Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_passees`. Fonctions `etat_mise_en_service`, `passer_etape_mise_en_service`, `creer_commande_test`, `terminer_mise_en_service` (« parametres.modifier »). Le déclencheur `paiements_commandes_pas_de_test` refuse l'encaissement d'une commande de test ; les statistiques des blocs B21 et B22 excluent `commandes.test`.
+
+Historique des commandes : `historique_periode(restaurant, debut, fin)` (« commandes.creer ») renvoie les totaux (dont payé, non payé, remboursé), les jours et la tranche de 2 heures la plus chargée d'une période ; montants réservés à « tableau_de_bord.voir » ou « statistiques.voir ».
+
+`contenu_commande_comptoir(commande, ecran)` (migration `20261224310000`) ouvre aussi les commandes pas encore lancées ou remises hier et aujourd'hui ; le comptoir l'utilise à la place de `contenu_commande_ecran`.
+
+Écran comptoir par jour : `jours_comptoir(ecran)` complète `flux_ecran` avec les commandes en cours d'hier et les commandes déjà remises des deux jours les commandes à une heure demandée, l'état du paiement de chacune (sans montant) et le droit d'encaisser du compte (mêmes accès que l'écran).
 
 ### 4.10 Statistiques et avis
 
@@ -580,6 +594,7 @@ Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_p
 | `reaffecter_tache(tache_id, poste_id)` | Changement de poste |
 | `enregistrer_encaissement(...)` | Contrôle du solde, rendu, répartition, chaînage, statut de paiement |
 | `annuler_encaissement(id, motif)` | Contre-passation |
+| `modifier_encaissement(id, moyen, montant, motif, cle)` | Contre-passation puis nouvel encaissement, dans la même transaction |
 | `enregistrer_remboursement(...)` | |
 | `creer_regroupement(commande_ids)` / `encaisser_regroupement(...)` | Paiement groupé avec répartition |
 | `cloturer_journee(...)` | Clôture scellée |

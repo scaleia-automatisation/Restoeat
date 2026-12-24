@@ -1,9 +1,12 @@
 import "server-only";
 import type { ChoixDisponible, EtapeDisponible } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { etatCarte } from "@/modules/disponibilites/requetes";
 import { urlImage } from "@/modules/catalogue/requetes";
 import type { ModeCommande } from "@/modules/salle/requetes";
+import { trierTables } from "@/modules/salle/tri";
 
 export type { ModeCommande };
 
@@ -41,6 +44,14 @@ export interface EtapeCaisse extends Omit<EtapeDisponible, "choix"> {
   choix: (ChoixDisponible & { disponible: boolean; image: string | null })[];
 }
 
+export interface CategorieCaisse {
+  id: string;
+  nom: string;
+  image: string | null;
+  /** Fermée en ce moment par ses horaires (R6.7). */
+  fermee: boolean;
+}
+
 export interface ProduitCaisse {
   id: string;
   nom: string;
@@ -66,10 +77,11 @@ export async function carteCaisse(restaurantId: string) {
     { data: tables },
     { data: chevalets },
     fonctionnalites,
+    etat,
   ] = await Promise.all([
     supabase
       .from("categories")
-      .select("id, nom")
+      .select("id, nom, image_chemin")
       .eq("restaurant_id", restaurantId)
       .order("position")
       .order("nom"),
@@ -91,7 +103,9 @@ export async function carteCaisse(restaurantId: string) {
       .eq("actif", true),
     supabase
       .from("parametres_restaurants")
-      .select("tables_actives, chevalets_actifs, commandes_programmees_actives")
+      .select(
+        "tables_actives, chevalets_actifs, commandes_programmees_actives, delai_max_programmation_jours",
+      )
       .eq("restaurant_id", restaurantId)
       .maybeSingle(),
     supabase
@@ -107,6 +121,7 @@ export async function carteCaisse(restaurantId: string) {
       .eq("actif", true)
       .order("numero"),
     fonctionnalitesRestaurant(restaurantId),
+    etatCarte(restaurantId),
   ]);
   const horsVente = new Set(
     ((indisponibles ?? []) as { cible_id: string }[]).map((element) => element.cible_id),
@@ -118,7 +133,13 @@ export async function carteCaisse(restaurantId: string) {
   const parPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 
   return {
-    categories: (categories ?? []) as { id: string; nom: string }[],
+    categories: (categories ?? []).map((categorie): CategorieCaisse => ({
+      id: categorie.id,
+      nom: categorie.nom,
+      image: urlImage(categorie.image_chemin),
+      fermee: etat.categoriesFermees.has(categorie.id),
+    })),
+    changementDans: etat.changementDans,
     produits: (produits ?? []).map((produit): ProduitCaisse => ({
       id: produit.id,
       nom: produit.nom,
@@ -199,21 +220,25 @@ export async function carteCaisse(restaurantId: string) {
       .filter((mode, _, tous) => mode !== "click_collect" || !tous.includes("emporter"))
       .sort((a, b) => ordreModes.indexOf(a) - ordreModes.indexOf(b)),
     tables:
-      salle && parametres?.tables_actives ? ((tables ?? []) as { id: string; nom: string }[]) : [],
+      salle && parametres?.tables_actives
+        ? trierTables((tables ?? []) as { id: string; nom: string }[])
+        : [],
     chevalets:
       salle && parametres?.chevalets_actifs
         ? ((chevalets ?? []) as { id: string; numero: number }[])
         : [],
     programmation: parametres?.commandes_programmees_actives ?? false,
+    joursMax: (parametres?.delai_max_programmation_jours as number | undefined) ?? 7,
   };
 }
 
 export interface ResumeCommande {
   id: string;
-  numero: number;
+  numero: string;
   mode: ModeCommande;
   statut: StatutCommande;
   statutPaiement: StatutPaiement;
+  /** Ce que le client paie, remise déduite. */
   total: number;
   prenomClient: string | null;
   emplacement: string | null;
@@ -222,7 +247,7 @@ export interface ResumeCommande {
   creeLe: string;
 }
 
-/** Commandes d'une journée de service, les plus récentes d'abord. */
+/** Commandes de la journée de service et commandes programmées en attente, récentes d'abord. */
 export async function commandesDuJour(restaurantId: string): Promise<{
   jour: string | null;
   commandes: ResumeCommande[];
@@ -233,11 +258,14 @@ export async function commandesDuJour(restaurantId: string): Promise<{
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, statut, statut_paiement, total, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
+      "id, numero:numero_affiche, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
-    .eq("jour_service", jour as string)
-    .order("numero", { ascending: false });
+    // Une commande prise un autre jour pour plus tard reste visible tant qu'elle n'est pas terminée.
+    .or(
+      `jour_service.eq.${jour},and(programmee_pour.not.is.null,statut.not.in.(${STATUTS_TERMINES.join(",")}))`,
+    )
+    .order("cree_le", { ascending: false });
   return {
     jour: jour as string,
     commandes: (data ?? []).map((ligne) => ({
@@ -246,7 +274,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
       mode: ligne.mode,
       statut: ligne.statut,
       statutPaiement: ligne.statut_paiement,
-      total: ligne.total,
+      total: ligne.total - ligne.remise,
       prenomClient: ligne.prenom_client,
       emplacement: ligne.emplacement,
       programmeePour: ligne.programmee_pour ?? ligne.heure_souhaitee,
@@ -262,7 +290,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("commandes")
       .select(
-        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        "id, numero:numero_affiche, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
       )
       .eq("restaurant_id", restaurantId)
       .eq("id", commandeId)
@@ -283,7 +311,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
   if (!commande) return null;
   return {
     id: commande.id as string,
-    numero: commande.numero as number,
+    numero: commande.numero as string,
     mode: commande.mode as ModeCommande,
     origine: commande.origine as "caisse" | "marketplace" | "qr_code",
     statut: commande.statut as StatutCommande,
@@ -306,6 +334,9 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     montantPaye: commande.montant_paye as number,
     montantRembourse: commande.montant_rembourse as number,
     remise: commande.remise as number,
+    codePromo: commande.code_promo as string | null,
+    codePromoPourcentage: commande.code_promo_pourcentage as number | null,
+    carteFidelite: commande.carte_fidelite as string | null,
     corrigee: commande.corrigee as boolean,
     tempsEstime: commande.temps_estime_minutes as number | null,
     instructions: commande.instructions as string | null,

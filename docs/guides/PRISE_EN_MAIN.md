@@ -33,7 +33,7 @@ Dix étapes, que l'on peut passer et reprendre :
 ## 4. Le service au quotidien
 
 - **Nouvelle commande** : composer la commande (sur place, à emporter, livraison), choisir la table ou le chevalet, valider. Elle part en cuisine et à l'impression.
-- **Cuisine** : chaque poste voit ses préparations et les valide ; la commande passe « prête » quand tout est fait.
+- **ECRANS** : chaque poste voit ses préparations et les valide ; la commande passe « prête » quand tout est fait.
 - **Caisse** : ouvrir la session de caisse avec le fond de caisse, encaisser (paiement en plusieurs fois possible), imprimer le ticket, fermer la session et faire la clôture du jour.
 - **Ruptures** : un produit ou une option épuisé se coupe en un clic, partout (caisse, marketplace, QR codes).
 - **Commandes en ligne et par QR code** : une alerte apparaît dans l'espace restaurant dans les 20 secondes (bandeau, bip, notification si vous l'activez). Le client paie au restaurant ou à la livraison.

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BarreNavigation } from "@/components/navigation/boutons-navigation";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
+import { adresseEatresto } from "@/lib/email";
 import { fermerAccesSupport } from "@/modules/admin/actions";
 import { AlerteNouvellesCommandes } from "@/modules/commandes/composants/alerte-nouvelles-commandes";
 import { SynchroCommandes } from "@/modules/commandes/composants/synchro-commandes";
@@ -37,6 +39,8 @@ export default async function MiseEnPageRestaurant({
 
   if (resultat.etat === "suspendu") {
     const { contact } = await parametresPlateforme();
+    // Les restaurants écrivent à restaurants@ si aucun e-mail de support n'est réglé.
+    const emailSupport = contact.email ?? adresseEatresto("restaurants");
     return (
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-12 sm:px-6">
         <Carte role="alertdialog" aria-labelledby="titre-suspension">
@@ -55,13 +59,11 @@ export default async function MiseEnPageRestaurant({
               Pour réactiver le restaurant, contactez {contact.nom} :
             </p>
             <ul className="mt-1">
-              {contact.email ? (
-                <li>
-                  <a href={`mailto:${contact.email}`} className="text-marque hover:underline">
-                    {contact.email}
-                  </a>
-                </li>
-              ) : null}
+              <li>
+                <a href={`mailto:${emailSupport}`} className="text-marque hover:underline">
+                  {emailSupport}
+                </a>
+              </li>
               {contact.telephone ? (
                 <li>
                   <a
@@ -99,6 +101,14 @@ export default async function MiseEnPageRestaurant({
         <NavigationRestaurant slug={restaurant.slug} entrees={entreesVisibles(permissions)} />
       </aside>
       <main className="flex min-w-0 flex-1 flex-col gap-6">
+        <BarreNavigation
+          base={`/app/${restaurant.slug}`}
+          tableauDeBord={
+            permissions.includes("tableau_de_bord.voir")
+              ? `/app/${restaurant.slug}/tableau-de-bord`
+              : null
+          }
+        />
         {support ? (
           <div
             role="status"

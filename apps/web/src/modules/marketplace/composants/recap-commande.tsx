@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Carte, TitreCarte } from "@/components/ui";
+import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import { nombreArticles, totalPanier, usePanier } from "@/modules/marketplace/panier";
 import { VignettePlat } from "@/modules/marketplace/composants/vignette-plat";
 
@@ -38,12 +39,10 @@ export function RecapCommande({
               <li key={ligne.cleLocale} className="flex items-center gap-3 py-2 text-sm">
                 <VignettePlat url={images[ligne.produitId]} className="size-12" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-medium">
+                  <span className="text-base font-bold break-words">
                     {ligne.quantite} × {ligne.nom}
                   </span>
-                  {ligne.details.length > 0 ? (
-                    <span className="truncate text-texte-doux">{ligne.details.join(", ")}</span>
-                  ) : null}
+                  <ListeChoix lignes={ligne.details} />
                 </span>
                 <span className="shrink-0 font-semibold">
                   {montant(ligne.prixUnitaire * ligne.quantite)}

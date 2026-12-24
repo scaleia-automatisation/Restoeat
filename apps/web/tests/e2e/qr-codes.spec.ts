@@ -44,15 +44,25 @@ test.describe("QR codes de table et compte client", () => {
       .single();
     expect(erreurTable).toBeNull();
     const jeton = (table as { qr_jeton: string }).qr_jeton;
+    await admin
+      .from("tables_restaurant")
+      .insert(["10", "9"].map((nom) => ({ restaurant_id: restaurant.id, nom })));
 
     // 1. Le restaurant (essai Premium) trouve ses QR codes prêts à imprimer.
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/tables`);
+    // Tables triées par numéro, quelle que soit leur zone : 4, 9, 10.
+    for (const liste of ["Plan des tables", "Tables"]) {
+      await expect(
+        page.getByRole("list", { name: liste, exact: true }).getByRole("listitem"),
+      ).toContainText([/^4/, /^9/, /^10/]);
+    }
     await page.getByRole("link", { name: "QR codes à imprimer" }).click();
     const codes = page.getByRole("list", { name: "QR codes" });
+    await expect(codes.getByRole("listitem")).toContainText([/^Table 4/, /^Table 9/, /^Table 10/]);
     await expect(codes.getByRole("img", { name: "QR code Table 4" })).toBeVisible();
-    await expect(codes.getByRole("link", { name: "Ouvrir le lien" })).toHaveAttribute(
+    await expect(codes.getByRole("link", { name: "Ouvrir le lien" }).first()).toHaveAttribute(
       "href",
       new RegExp(`/qr/${jeton}$`),
     );
@@ -82,7 +92,7 @@ test.describe("QR codes de table et compte client", () => {
 
     // 4. Le restaurant voit la commande arriver à la table.
     await page.goto(`/app/${restaurant.slug}/caisse`);
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande S1" }).click();
     await expect(page.getByText("Table 4").first()).toBeVisible();
 
     // 5. Le client retrouve sa commande dans son compte.

@@ -35,12 +35,21 @@ export async function viderDossier(config, dossier) {
   return chemins.length;
 }
 
-/** Dépose (ou remplace) une image PNG. */
-export async function deposerPng(config, chemin, fichier) {
+const TYPES_IMAGES = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+};
+
+/** Dépose (ou remplace) une image PNG, JPEG ou WebP (type déduit de l'extension). */
+export async function deposerImage(config, chemin, fichier) {
+  const type = TYPES_IMAGES[/\.([a-z]+)$/i.exec(fichier)?.[1]?.toLowerCase()];
+  if (!type) throw new Error(`${fichier} : format d'image non pris en charge`);
   const reponse = await fetch(`${config.url}/storage/v1/object/${BUCKET_IMAGES}/${chemin}`, {
     method: "POST",
     headers: entetes(config, {
-      "Content-Type": "image/png",
+      "Content-Type": type,
       "x-upsert": "true",
       "Cache-Control": "3600",
     }),

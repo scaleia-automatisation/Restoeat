@@ -131,6 +131,11 @@ export async function PiedDePage() {
           </Colonne>
 
           <Colonne titre="Contact" className="col-span-2 sm:col-span-1">
+            <li>
+              <Link href="/contact" className={LIEN}>
+                Nous contacter
+              </Link>
+            </li>
             {CONTACTS.map((contact) => (
               <li key={contact.email} className="flex flex-col gap-0.5">
                 <span className="text-xs text-white/40">{contact.libelle}</span>

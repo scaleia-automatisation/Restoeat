@@ -184,7 +184,7 @@ export interface Vente {
   montant: number;
   moyen: string;
   par: string | null;
-  commande: number | null;
+  commande: string | null;
   ticket: number | null;
   annulation: boolean;
 }
@@ -199,7 +199,7 @@ export async function ventesPeriode(
   const { data } = await supabase
     .from("encaissements")
     .select(
-      "id, sequence, montant, enregistre_le, annule_encaissement_id, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(id, numero, tickets(numero, type)))",
+      "id, sequence, montant, enregistre_le, annule_encaissement_id, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(id, numero:numero_affiche, tickets(numero, type)))",
     )
     .eq("restaurant_id", restaurantId)
     .gte("enregistre_le", debut)
@@ -215,7 +215,7 @@ export async function ventesPeriode(
     moyens_paiement: { libelle: string } | null;
     utilisateurs: { prenom: string } | null;
     paiements_commandes: {
-      commandes: { numero: number; tickets: { numero: number; type: string }[] } | null;
+      commandes: { numero: string; tickets: { numero: number; type: string }[] } | null;
     }[];
   };
   return ((data ?? []) as unknown as Ligne[]).map((ligne) => {

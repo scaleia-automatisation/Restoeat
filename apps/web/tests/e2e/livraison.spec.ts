@@ -77,7 +77,7 @@ test.describe("marketplace : livraison", () => {
 
     // 4. Le restaurant voit l'adresse sur la commande.
     await page.goto(`/app/${restaurant.slug}/caisse`);
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande L1" }).click();
     await expect(page.getByText(/12 rue Carnot, Plateau · 2e étage, porte bleue/)).toBeVisible();
   });
 });

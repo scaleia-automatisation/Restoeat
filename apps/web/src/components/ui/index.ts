@@ -8,3 +8,6 @@ export * from "./modale";
 export * from "./alerte";
 export * from "./selection";
 export * from "./champ-mot-de-passe";
+export * from "./champ-couleur";
+export * from "./champ-heure";
+export * from "./voile-bientot";

@@ -3,54 +3,15 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/navigateur";
-import { LIBELLES_SONS, lireSonAlerte, phraseAlerte, type SonAlerte } from "../son-alerte";
-
-interface NouvelleCommande {
-  id: string;
-  numero: number;
-  origine: "marketplace" | "qr_code";
-}
+import { detailCommandeSonnee, texteSonnerie, type CommandeSonnee } from "../son-alerte";
+import { signalerDansOnglet, sonner } from "../sonnerie";
+import { ReglageSon } from "./reglage-son";
 
 const INTERVALLE_MS = 20_000;
 
-/** Petit bip court, joué seulement si le navigateur l'autorise (après une interaction). */
-function bip() {
-  try {
-    const contexte = new AudioContext();
-    const oscillateur = contexte.createOscillator();
-    const volume = contexte.createGain();
-    oscillateur.frequency.value = 880;
-    volume.gain.value = 0.15;
-    oscillateur.connect(volume).connect(contexte.destination);
-    oscillateur.start();
-    oscillateur.stop(contexte.currentTime + 0.25);
-    oscillateur.onended = () => void contexte.close();
-  } catch {
-    // Son indisponible : la bannière suffit.
-  }
-}
-
-/** Voix du navigateur, en français ; à défaut de voix disponible, un bip. */
-function annoncer(phrase: string) {
-  if (typeof speechSynthesis === "undefined") return bip();
-  const message = new SpeechSynthesisUtterance(phrase);
-  message.lang = "fr-FR";
-  const voixFrancaise = speechSynthesis.getVoices().find((v) => v.lang.startsWith("fr"));
-  if (voixFrancaise) message.voice = voixFrancaise;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(message);
-}
-
-function jouer(son: SonAlerte, commandes: Parameters<typeof phraseAlerte>[0]) {
-  if (son === "bip") bip();
-  else if (son === "voix") annoncer(phraseAlerte(commandes));
-}
-
-const cleSon = (restaurantId: string) => `restoeat_son_${restaurantId}`;
-
 /**
  * Prévient l'équipe d'une nouvelle commande en ligne ou par QR code (R24.1) :
- * bannière dans l'espace, bip ou voix (au choix sur chaque appareil) et notification du
+ * bannière dans l'espace, bip ou voix (au choix sur chaque appareil, écrans compris) et notification du
  * navigateur si elle est autorisée.
  * Vérifie toutes les 20 secondes ; la lecture passe par la RLS (restaurants accessibles).
  */
@@ -61,7 +22,7 @@ export function AlerteNouvellesCommandes({
   restaurantId: string;
   slug: string;
 }) {
-  const [nouvelles, setNouvelles] = useState<NouvelleCommande[]>([]);
+  const [nouvelles, setNouvelles] = useState<CommandeSonnee[]>([]);
   // Autorisation des notifications du navigateur, lue côté client uniquement.
   const permission = useSyncExternalStore(
     () => () => {},
@@ -69,20 +30,6 @@ export function AlerteNouvellesCommandes({
     () => "indisponible",
   );
   const [demandee, setDemandee] = useState(false);
-  // Son choisi sur cet appareil (gardé dans le navigateur, par restaurant).
-  const sonEnregistre = useSyncExternalStore(
-    () => () => {},
-    () => lireSonAlerte(window.localStorage.getItem(cleSon(restaurantId))),
-    () => "bip" as SonAlerte,
-  );
-  const [sonChoisi, setSonChoisi] = useState<SonAlerte | null>(null);
-  const son = sonChoisi ?? sonEnregistre;
-  const choisirSon = (valeur: SonAlerte) => {
-    window.localStorage.setItem(cleSon(restaurantId), valeur);
-    setSonChoisi(valeur);
-    jouer(valeur, [{ numero: 1, origine: "qr_code" }]);
-  };
-
   useEffect(() => {
     const cle = `restoeat_vu_${restaurantId}`;
     if (!window.localStorage.getItem(cle)) {
@@ -95,7 +42,7 @@ export function AlerteNouvellesCommandes({
       const depuis = window.localStorage.getItem(cle) ?? new Date().toISOString();
       const { data, error } = await supabase
         .from("commandes")
-        .select("id, numero, origine, cree_le")
+        .select("id, numero:numero_affiche, origine, mode, emplacement, cree_le")
         .eq("restaurant_id", restaurantId)
         .neq("origine", "caisse")
         .eq("test", false)
@@ -104,20 +51,22 @@ export function AlerteNouvellesCommandes({
         .limit(10);
       if (!actif || error || !data || data.length === 0) return;
       window.localStorage.setItem(cle, data[0]!.cree_le as string);
-      const arrivees = data.map((c) => ({
+      const arrivees: CommandeSonnee[] = data.map((c) => ({
         id: c.id as string,
-        numero: c.numero as number,
-        origine: c.origine as NouvelleCommande["origine"],
+        numero: c.numero as string,
+        origine: c.origine as CommandeSonnee["origine"],
+        mode: c.mode as CommandeSonnee["mode"],
+        emplacement: c.emplacement as string | null,
       }));
       setNouvelles((avant) => [...arrivees, ...avant].slice(0, 10));
-      jouer(lireSonAlerte(window.localStorage.getItem(cleSon(restaurantId))), arrivees);
+      const sonnerie = { nature: "nouvelle" as const, commandes: arrivees };
+      signalerDansOnglet(texteSonnerie(sonnerie));
+      void sonner(restaurantId, sonnerie);
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-        new Notification(
-          arrivees.length === 1
-            ? `Nouvelle commande n° ${arrivees[0]!.numero}`
-            : `${arrivees.length} nouvelles commandes`,
-          { body: "Ouvrez Eatresto pour la prendre en charge.", tag: `restoeat-${restaurantId}` },
-        );
+        new Notification(texteSonnerie(sonnerie), {
+          body: "Ouvrez Eatresto pour la prendre en charge.",
+          tag: `restoeat-${restaurantId}`,
+        });
       }
     }
 
@@ -132,20 +81,7 @@ export function AlerteNouvellesCommandes({
   return (
     <>
       <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 self-start text-sm">
-        <label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-texte-doux">
-          Son des nouvelles commandes
-          <select
-            value={son}
-            onChange={(evenement) => choisirSon(lireSonAlerte(evenement.target.value))}
-            className="h-9 min-w-0 max-w-full rounded-lg border border-bordure bg-surface px-2 text-texte"
-          >
-            {(Object.keys(LIBELLES_SONS) as SonAlerte[]).map((valeur) => (
-              <option key={valeur} value={valeur}>
-                {LIBELLES_SONS[valeur]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ReglageSon restaurantId={restaurantId} />
         {permission === "default" && !demandee ? (
           <button
             type="button"
@@ -167,10 +103,7 @@ export function AlerteNouvellesCommandes({
                 ? "Nouvelle commande"
                 : `${nouvelles.length} nouvelles commandes`}
             </strong>{" "}
-            :{" "}
-            {nouvelles
-              .map((c) => `n° ${c.numero} (${c.origine === "qr_code" ? "QR code" : "en ligne"})`)
-              .join(", ")}
+            : {nouvelles.map(detailCommandeSonnee).join(", ")}
           </p>
           <div className="flex items-center gap-3">
             <Link

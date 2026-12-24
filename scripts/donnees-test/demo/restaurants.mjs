@@ -1,5 +1,5 @@
 // Restaurants de DÉMONSTRATION de la marketplace (Dakar, Abidjan, Douala, Lomé).
-// Une seule source pour le seed (demo.mjs), les images (generer-images.mjs) et les tests.
+// Une seule source pour le seed (demo.mjs), les visuels (generer-photos.mjs) et les tests.
 // Les prix sont en unités de la devise : 3500 = 3 500 FCFA (le franc CFA n'a pas de centimes).
 // « vedette » : le produit montré dans la bannière de la marketplace.
 
@@ -234,4 +234,37 @@ export function produitVedette(restaurant) {
   if (vedettes.length !== 1) throw new Error(`${restaurant.nom} : un produit vedette attendu`);
   const [nom, description, prix] = vedettes[0];
   return { nom, description, prix };
+}
+
+/** Nom de fichier d'un produit : « Thiéboudienne » → « thieboudienne », « Jus d'ananas frais » → « jus-d-ananas-frais ». */
+export function cleProduit(nom) {
+  return nom
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/œ/g, "oe")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Visuels d'un restaurant de démonstration (fichiers JPEG de images/, générés par
+ * generer-photos.mjs) : profil (logo), bannière (couverture) et une photo par produit.
+ * « depot » est le chemin dans le stockage, sous le dossier du restaurant.
+ */
+export function visuelsDemo(restaurant) {
+  return [
+    { type: "profil", fichier: `${restaurant.cle}/profil.jpg`, depot: "profil.jpg" },
+    { type: "banniere", fichier: `${restaurant.cle}/banniere.jpg`, depot: "banniere.jpg" },
+    ...restaurant.carte.flatMap((categorie) =>
+      categorie.produits.map(([nom, description]) => ({
+        type: "produit",
+        nom,
+        description,
+        categorie: categorie.categorie,
+        fichier: `${restaurant.cle}/produits/${cleProduit(nom)}.jpg`,
+        depot: `produits/${cleProduit(nom)}.jpg`,
+      })),
+    ),
+  ];
 }

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { RafraichirDans } from "@/components/rafraichir-dans";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { moyensActifs } from "@/modules/caisse/requetes";
 import { caisseAOuvrir } from "@/modules/caisses/requetes";
 import { validerCommande, validerEtEncaisser } from "@/modules/commandes/actions";
 import { PriseDeCommande } from "@/modules/commandes/composants/prise-de-commande";
 import { carteCaisse } from "@/modules/commandes/requetes";
+import { verifierCodePromo } from "@/modules/promos/actions";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Nouvelle commande" };
@@ -34,6 +36,7 @@ export default async function PageNouvelleCommande({
   return (
     <>
       <h1 className="text-2xl font-bold">Nouvelle commande</h1>
+      <RafraichirDans secondes={carte.changementDans} />
       <PriseDeCommande
         slug={slug}
         devise={restaurant.devise}
@@ -43,6 +46,7 @@ export default async function PageNouvelleCommande({
         tables={carte.tables}
         chevalets={carte.chevalets}
         programmation={carte.programmation}
+        joursMax={carte.joursMax}
         fermeMaintenant={ouvert === false}
         fuseau={restaurant.fuseauHoraire}
         peutEncaisser={permissions.includes("encaissements.enregistrer")}
@@ -53,6 +57,7 @@ export default async function PageNouvelleCommande({
         }))}
         caisseAOuvrir={caisseFermee}
         valider={validerCommande.bind(null, restaurant.id)}
+        verifierPromo={verifierCodePromo.bind(null, restaurant.id)}
         encaisser={validerEtEncaisser.bind(null, restaurant.id)}
       />
     </>

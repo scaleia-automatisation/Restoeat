@@ -11,7 +11,7 @@ import { convertirEnWebp } from "./convertir-image";
 export async function envoyerImage(
   restaurantId: string,
   fichier: FormDataEntryValue | null,
-  dossier: "produits" | "vitrine" | "articles" = "produits",
+  dossier: "produits" | "vitrine" | "articles" | "categories" = "produits",
 ): Promise<{ chemin: string | null } | { erreur: string }> {
   if (!(fichier instanceof File) || fichier.size === 0) return { chemin: null };
   if (fichier.size > TAILLE_MAX_IMAGE) return { erreur: "Image trop lourde : 3 Mo au maximum." };

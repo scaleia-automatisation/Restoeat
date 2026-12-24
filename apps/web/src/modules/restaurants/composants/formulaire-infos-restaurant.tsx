@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { FUSEAUX, MONNAIES, PAYS_PARAMETRES, paysParCode } from "@restoeat/shared";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { Bouton, Champ, ChampHeure, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { optionsVilles } from "../options-villes";
@@ -92,9 +92,8 @@ export function FormulaireInfosRestaurant({
           autoComplete="email"
           {...champ("emailContact")}
         />
-        <Champ
+        <ChampHeure
           libelle="Début de la journée"
-          type="time"
           aide="Heure à laquelle la journée de service commence (numérotation, clôture)."
           {...champ("heureDebutJournee")}
         />

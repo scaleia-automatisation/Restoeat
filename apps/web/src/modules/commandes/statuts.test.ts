@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { actionsStatut } from "./statuts";
+import { actionsStatut, resteAEncaisser } from "./statuts";
+
+describe("resteAEncaisser", () => {
+  it("propose l'encaissement tant que la commande n'est pas soldée, même servie", () => {
+    expect(resteAEncaisser({ statut: "nouvelle", statutPaiement: "non_payee" })).toBe(true);
+    expect(resteAEncaisser({ statut: "servie", statutPaiement: "partiellement_payee" })).toBe(true);
+  });
+
+  it("ne le propose plus une fois payée, remboursée ou annulée", () => {
+    expect(resteAEncaisser({ statut: "nouvelle", statutPaiement: "payee" })).toBe(false);
+    expect(resteAEncaisser({ statut: "servie", statutPaiement: "remboursee" })).toBe(false);
+    expect(resteAEncaisser({ statut: "annulee", statutPaiement: "non_payee" })).toBe(false);
+  });
+});
 
 describe("actionsStatut", () => {
   it("propose l'étape suivante puis la fin selon le mode", () => {

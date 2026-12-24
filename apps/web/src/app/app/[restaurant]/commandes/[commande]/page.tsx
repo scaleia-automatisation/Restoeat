@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formaterMontant } from "@restoeat/shared";
+import { formaterMontant, libelleRemise } from "@restoeat/shared";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { annulerCommande, changerStatutCommande } from "@/modules/commandes/actions";
 import { FormulaireAnnulation } from "@/modules/commandes/composants/formulaire-annulation";
+import { lignesParEtape, ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   ficheCommande,
   LIBELLES_MODES,
@@ -14,7 +14,7 @@ import {
   type StatutCommande,
   type StatutPaiement,
 } from "@/modules/commandes/requetes";
-import { actionsStatut, TONS_STATUTS } from "@/modules/commandes/statuts";
+import { actionsStatut, TONS_PAIEMENTS, TONS_STATUTS } from "@/modules/commandes/statuts";
 import { SectionCaisse } from "@/modules/caisse/composants/section-caisse";
 import { SectionCommandeImpayee } from "@/modules/caisses/composants/formulaire-impayee";
 import { SectionImpression } from "@/modules/impression/composants/section-impression";
@@ -64,6 +64,8 @@ export default async function PageCommande({
   const actions = actionsStatut(commande.statut, commande.mode, commande.origine);
   const dejaPaye = commande.montantPaye - commande.montantRembourse;
   const reste = commande.total - commande.remise - dejaPaye;
+  const encaissable =
+    commande.statut !== "annulee" && reste > 0 && permissions.includes("encaissements.enregistrer");
   const client = [commande.client.prenom, commande.client.nom].filter(Boolean).join(" ");
   const minutes = Math.round(
     ((commande.termineeLe ? new Date(commande.termineeLe) : new Date()).getTime() -
@@ -73,17 +75,21 @@ export default async function PageCommande({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/commandes`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Commandes
-      </Link>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Commande n° {commande.numero}</h1>
         <Badge ton={TONS_STATUTS[commande.statut]}>{LIBELLES_STATUTS[commande.statut]}</Badge>
-        <Badge>{LIBELLES_PAIEMENTS[commande.statutPaiement]}</Badge>
+        <Badge ton={TONS_PAIEMENTS[commande.statutPaiement]}>
+          {LIBELLES_PAIEMENTS[commande.statutPaiement]}
+        </Badge>
         {commande.corrigee ? <Badge ton="alerte">Corrigé</Badge> : null}
+        {encaissable ? (
+          <a
+            href="#encaissement"
+            className="ml-auto inline-flex h-11 items-center rounded-xl bg-marque px-4 text-sm font-medium text-sur-marque shadow-sm hover:bg-marque-survol"
+          >
+            Encaisser {formaterMontant(reste, devise)}
+          </a>
+        ) : null}
       </div>
 
       <Carte>
@@ -122,6 +128,12 @@ export default async function PageCommande({
               {commande.client.telephone ? ` · ${commande.client.telephone}` : ""}
             </dd>
           </div>
+          {commande.carteFidelite ? (
+            <div>
+              <dt className="text-texte-doux">Carte de fidélité</dt>
+              <dd className="font-medium">{commande.carteFidelite}</dd>
+            </div>
+          ) : null}
           {commande.livraison ? (
             <div className="sm:col-span-2">
               <dt className="text-texte-doux">Livraison</dt>
@@ -155,17 +167,20 @@ export default async function PageCommande({
           {commande.lignes.map((ligne) => (
             <li key={ligne.id} className="flex justify-between gap-3 py-2">
               <div>
-                <p className="font-medium">
+                <p className="text-lg font-bold">
                   {ligne.quantite} × {ligne.nomProduit}
                   {ligne.nomVariante ? ` · ${ligne.nomVariante}` : ""}
                 </p>
-                {ligne.options.map((option) => (
-                  <p key={option.id} className="text-sm text-texte-doux">
-                    {option.etape} : {option.quantite > 1 ? `${option.quantite} × ` : ""}
-                    {option.nom}
-                    {option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""}
-                  </p>
-                ))}
+                <ListeChoix
+                  lignes={lignesParEtape(
+                    ligne.options.map((option) => ({
+                      etape: option.etape,
+                      libelle: `${option.quantite > 1 ? `${option.quantite} × ` : ""}${option.nom}${
+                        option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""
+                      }`,
+                    })),
+                  )}
+                />
                 {ligne.instructions ? (
                   <p className="text-sm italic text-texte-doux">« {ligne.instructions} »</p>
                 ) : null}
@@ -177,9 +192,21 @@ export default async function PageCommande({
           ))}
         </ul>
         <dl className="mt-3 flex flex-col gap-1 border-t border-bordure pt-3 text-sm">
+          {commande.remise > 0 ? (
+            <>
+              <div className="flex justify-between">
+                <dt>Sous-total</dt>
+                <dd>{formaterMontant(commande.total, devise)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>{libelleRemise(commande.codePromo, commande.codePromoPourcentage)}</dt>
+                <dd>− {formaterMontant(commande.remise, devise)}</dd>
+              </div>
+            </>
+          ) : null}
           <div className="flex justify-between text-base font-bold">
             <dt>Total</dt>
-            <dd>{formaterMontant(commande.total, devise)}</dd>
+            <dd>{formaterMontant(commande.total - commande.remise, devise)}</dd>
           </div>
           <div className="flex justify-between text-texte-doux">
             <dt>Dont TVA</dt>
@@ -190,6 +217,7 @@ export default async function PageCommande({
 
       <SectionCaisse
         restaurantId={restaurant.id}
+        slug={slug}
         commandeId={commande.id}
         devise={devise}
         fuseau={fuseau}

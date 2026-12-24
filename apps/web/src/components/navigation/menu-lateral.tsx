@@ -36,7 +36,11 @@ export function MenuLateral({ libelle, groupes }: { libelle: string; groupes: Gr
   const idListe = useId();
   const estActif = (lien: LienMenu) =>
     lien.exact ? chemin === lien.href : chemin === lien.href || chemin.startsWith(`${lien.href}/`);
-  const pageEnCours = groupes.flatMap((groupe) => groupe.liens).find(estActif);
+  // « Commandes » et « Historique » (commandes/historique) : seul le lien le plus précis est actif.
+  const pageEnCours = groupes
+    .flatMap((groupe) => groupe.liens)
+    .filter(estActif)
+    .sort((a, b) => b.href.length - a.href.length)[0];
   return (
     <nav aria-label={libelle} className="flex flex-col gap-2 lg:gap-4">
       <button
@@ -70,7 +74,7 @@ export function MenuLateral({ libelle, groupes }: { libelle: string; groupes: Gr
                 {groupe.libelle}
               </p>
               {groupe.liens.map((lien) => {
-                const actif = estActif(lien);
+                const actif = lien.href === pageEnCours?.href;
                 return (
                   <Link
                     key={lien.href}

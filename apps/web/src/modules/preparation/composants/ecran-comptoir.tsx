@@ -1,20 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
-import { Badge, Bouton } from "@/components/ui";
+import { Bouton } from "@/components/ui";
 import {
   LIBELLES_MODE_ECRAN,
-  libelleEcoule,
   libelleHeurePrevue,
   type CommandeAffichee,
   type FluxEcran,
 } from "../flux";
+import { ActionsCommande } from "./actions-commande";
+import { CommandesProgrammees } from "./commandes-programmees";
 import { DetailCommande } from "./detail-commande";
+import { EncaisserComptoir } from "./encaisser-comptoir";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { EtatCommande } from "./etat-commande";
+import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
+import { PaiementComptoir } from "./paiement-comptoir";
+import { TempsEcoule } from "./temps-ecoule";
 import { useFluxEcran } from "./use-flux-ecran";
+import { SonnerieEcran } from "./sonnerie-ecran";
 
-const LIBELLES_STATUT = { nouvelle: "Nouvelle", en_preparation: "En préparation", prete: "Prête" };
 const FOCUS = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus";
 
 /**
@@ -22,15 +27,17 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-4 focus-visible:rin
  * Toucher une commande ouvre son contenu (R11.12).
  */
 export function EcranComptoir({ initial }: { initial: FluxEcran }) {
-  const { flux, enLigne, maintenant, charger, supabase } = useFluxEcran(
+  const { flux, alerte, enLigne, maintenant, charger, supabase } = useFluxEcran(
     initial,
     (ancien, nouveau) => {
       const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
-      return nouveau.commandes.some((c) => c.statut === "prete" && !pretes.has(c.id));
+      const commandes = nouveau.commandes.filter((c) => c.statut === "prete" && !pretes.has(c.id));
+      return commandes.length > 0 ? { nature: "prete", commandes } : null;
     },
   );
   const [message, setMessage] = useState<string | null>(null);
   const [ouverteId, setOuverteId] = useState<string | null>(null);
+  const [aEncaisser, setAEncaisser] = useState<{ id: string; numero: string } | null>(null);
 
   async function remettre(commandeId: string) {
     const { error } = await supabase.rpc("remettre_commande", {
@@ -41,23 +48,62 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
     await charger();
   }
 
-  const pretes = flux.commandes.filter((c) => c.statut === "prete");
-  const enCours = flux.commandes.filter((c) => c.statut !== "prete");
-  // Une commande remise ou annulée pendant la lecture referme la fenêtre.
-  const ouverte = flux.commandes.find((c) => c.id === ouverteId) ?? null;
+  const {
+    jour,
+    setJour,
+    commandes,
+    nombres,
+    remises,
+    programmees,
+    fuseau,
+    paiements,
+    peutEncaisser,
+  } = useJoursComptoir(flux, supabase);
+  const pretes = commandes.filter((c) => c.statut === "prete");
+  const enCours = commandes.filter((c) => c.statut !== "prete");
+  // Une commande annulée pendant la lecture referme la fenêtre.
+  const ouverte =
+    [
+      ...flux.commandes,
+      ...programmees.map((c) => ({ ...c, heure_prevue: c.heure })),
+      ...remises,
+    ].find((c) => c.id === ouverteId) ?? null;
+  const actions = ({ id, numero }: { id: string; numero: string }) => (
+    <ActionsCommande
+      numero={numero}
+      paiement={paiements[id]}
+      peutEncaisser={peutEncaisser}
+      onVoir={() => setOuverteId(id)}
+      onEncaisser={() => setAEncaisser({ id, numero })}
+    />
+  );
 
   return (
     <div className="flex min-h-dvh flex-col bg-fond text-texte">
-      <EnTeteEcran nom={flux.ecran.nom} enLigne={enLigne} rushJusquAu={flux.rush_jusqu_au} />
+      <EnTeteEcran
+        nom={flux.ecran.nom}
+        enLigne={enLigne}
+        rushJusquAu={flux.rush_jusqu_au}
+        sonnerie={<SonnerieEcran flux={flux} alerte={alerte} maintenant={maintenant} />}
+      />
       {message ? (
         <p role="alert" className="bg-danger-doux px-4 py-2 text-sm text-danger">
           {message}
         </p>
       ) : null}
+      {flux.bloque ? null : <OngletsJour jour={jour} nombres={nombres} onChoisir={setJour} />}
       {flux.bloque ? (
         <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
+      ) : jour === "programmees" ? (
+        <CommandesProgrammees
+          commandes={programmees}
+          fuseau={fuseau}
+          maintenant={maintenant}
+          onRemettre={(commandeId) => void remettre(commandeId)}
+          actions={actions}
+        />
       ) : (
-        <main className="grid flex-1 gap-4 p-4 lg:grid-cols-2">
+        <main className="grid flex-1 content-start gap-x-4 gap-y-6 p-4 lg:grid-cols-2">
           <section aria-labelledby="titre-a-remettre">
             <h2 id="titre-a-remettre" className="mb-3 text-lg font-semibold">
               À remettre ({pretes.length})
@@ -70,13 +116,13 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                   <li
                     key={commande.id}
                     aria-label={`Commande ${commande.numero}`}
-                    className="flex items-center justify-between gap-3 rounded-2xl border-2 border-succes bg-succes-doux p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-succes bg-succes-doux p-4"
                   >
                     <button
                       type="button"
                       aria-haspopup="dialog"
                       onClick={() => setOuverteId(commande.id)}
-                      className={`min-w-0 flex-1 rounded-lg text-left ${FOCUS}`}
+                      className={`min-w-0 rounded-lg text-left ${FOCUS}`}
                     >
                       <span className="text-2xl font-bold">n° {commande.numero}</span>
                       <span className="block text-sm text-texte-doux">
@@ -85,14 +131,19 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
                       <Remise commande={commande} flux={flux} maintenant={maintenant} />
-                      {commande.recue_le ? (
-                        <span className="block text-sm text-texte-doux">
-                          Enregistrée {libelleEcoule(commande.recue_le, maintenant)}
-                        </span>
-                      ) : null}
-                      <span className="block text-sm font-medium underline">Voir le contenu</span>
                     </button>
-                    <Bouton type="button" onClick={() => void remettre(commande.id)}>
+                    <span className="flex items-center gap-2">
+                      {commande.recue_le ? (
+                        <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
+                      ) : null}
+                      <EtatCommande etat="prete" />
+                    </span>
+                    {actions(commande)}
+                    <Bouton
+                      type="button"
+                      className="ml-auto"
+                      onClick={() => void remettre(commande.id)}
+                    >
                       {commande.mode === "sur_place" ? "Servie" : "Remise au client"}
                     </Bouton>
                   </li>
@@ -106,34 +157,37 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
             </h2>
             <ul className="flex flex-col gap-2" aria-label="Commandes en cuisine">
               {enCours.map((commande) => (
-                <li key={commande.id} aria-label={`Commande ${commande.numero}`}>
+                <li
+                  key={commande.id}
+                  aria-label={`Commande ${commande.numero}`}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-bordure bg-surface px-4 py-3"
+                >
                   <button
                     type="button"
                     aria-haspopup="dialog"
                     onClick={() => setOuverteId(commande.id)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border border-bordure bg-surface px-4 py-3 text-left transition hover:bg-surface-relief ${FOCUS}`}
+                    className={`min-w-0 rounded-lg text-left ${FOCUS}`}
                   >
-                    <span className="min-w-0">
-                      <span className="font-semibold">n° {commande.numero}</span>
-                      <span className="ml-2 text-sm text-texte-doux">
-                        {LIBELLES_MODE_ECRAN[commande.mode]}
-                        {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-                        {commande.prenom ? ` · ${commande.prenom}` : ""}
-                      </span>
-                      <Remise commande={commande} flux={flux} maintenant={maintenant} />
+                    <span className="font-semibold">n° {commande.numero}</span>
+                    <span className="ml-2 text-sm text-texte-doux">
+                      {LIBELLES_MODE_ECRAN[commande.mode]}
+                      {commande.emplacement ? ` · ${commande.emplacement}` : ""}
+                      {commande.prenom ? ` · ${commande.prenom}` : ""}
                     </span>
-                    <span className="flex shrink-0 items-center gap-2 text-sm">
-                      {commande.recue_le ? (
-                        <span>{libelleEcoule(commande.recue_le, maintenant)}</span>
-                      ) : null}
-                      <Badge>{LIBELLES_STATUT[commande.statut]}</Badge>
-                      <ChevronRight className="size-4 text-texte-doux" aria-hidden />
-                    </span>
+                    <Remise commande={commande} flux={flux} maintenant={maintenant} />
                   </button>
+                  <span className="ml-auto flex shrink-0 items-center gap-2 text-sm">
+                    {commande.recue_le ? (
+                      <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
+                    ) : null}
+                    <EtatCommande etat={commande.statut} />
+                  </span>
+                  {actions(commande)}
                 </li>
               ))}
             </ul>
           </section>
+          <CommandesRemises commandes={remises} fuseau={fuseau} actions={actions} />
         </main>
       )}
       <DetailCommande
@@ -142,7 +196,32 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
         maintenant={maintenant}
         supabase={supabase}
         onFermer={() => setOuverteId(null)}
-      />
+      >
+        {ouverte && paiements[ouverte.id] ? (
+          <PaiementComptoir
+            key={ouverte.id}
+            commandeId={ouverte.id}
+            restaurantId={flux.ecran.restaurant_id}
+            statut={paiements[ouverte.id]!}
+            fuseau={fuseau ?? "UTC"}
+            supabase={supabase}
+          />
+        ) : null}
+      </DetailCommande>
+      {aEncaisser && !flux.bloque ? (
+        <EncaisserComptoir
+          key={aEncaisser.id}
+          commande={aEncaisser}
+          restaurantId={flux.ecran.restaurant_id}
+          fuseau={fuseau ?? "UTC"}
+          supabase={supabase}
+          onFermer={() => setAEncaisser(null)}
+          onEncaisse={(soldee) => {
+            if (soldee) setAEncaisser(null);
+            void charger();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

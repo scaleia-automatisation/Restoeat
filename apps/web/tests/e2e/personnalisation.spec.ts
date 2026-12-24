@@ -429,7 +429,10 @@ test.describe("personnalisation des produits", () => {
     await expect(client.getByRole("navigation", { name: "Rubriques" })).toBeVisible();
     await client.getByRole("button", { name: "Ma commande" }).click();
     const commande = client.getByRole("region", { name: "Ma commande" });
-    await expect(commande).toContainText("Pain rouge, 2 × Poulet, Sauce algérienne");
+    // Une ligne par étape, sans son titre (R5.16).
+    for (const ligne of ["Pain rouge", "2 × Poulet", "Sauce algérienne"]) {
+      await expect(commande.getByText(ligne, { exact: true })).toBeVisible();
+    }
     await commande.getByRole("button", { name: "Retirer un Bissap" }).click();
     await expect(client.getByTestId("total-borne")).toHaveText(/3\s850,00\sFCFA/);
     await client.getByRole("link", { name: "Valider la commande" }).click();
@@ -464,10 +467,10 @@ test.describe("personnalisation des produits", () => {
     await caisse.getByRole("button", { name: "Suivant" }).click();
     await caisse.getByRole("button", { name: /^Ajouter au panier/ }).click();
     await page.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(page.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(page.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     await page.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByRole("list", { name: "Produits de la commande" })).toContainText(
-      /Choisis ta viande : 2 × Poulet \(\+ 700\sFCFA\)/,
+      /2 × Poulet \(\+ 700\sFCFA\)/,
     );
     await expect(page.getByText(/3\s700\sFCFA/).first()).toBeVisible();
   });

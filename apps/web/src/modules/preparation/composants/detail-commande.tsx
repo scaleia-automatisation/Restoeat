@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Check } from "lucide-react";
 import { Bouton, Modale } from "@/components/ui";
@@ -22,12 +22,18 @@ export function DetailCommande({
   maintenant,
   supabase,
   onFermer,
+  children,
 }: {
-  commande: CommandeAffichee | null;
+  commande:
+    | (Pick<CommandeAffichee, "id" | "numero" | "mode" | "emplacement" | "prenom"> &
+        Partial<Pick<CommandeAffichee, "heure_prevue" | "adresse_livraison">>)
+    | null;
   flux: FluxEcran;
   maintenant: number;
   supabase: SupabaseClient;
   onFermer: () => void;
+  /** En petit, en haut à droite : le paiement. */
+  children?: ReactNode;
 }) {
   const [contenu, setContenu] = useState<ContenuCommande | null>(null);
   const [erreurPour, setErreurPour] = useState<string | null>(null);
@@ -39,10 +45,13 @@ export function DetailCommande({
     if (!commandeId) return;
     let annule = false;
     void (async () => {
-      const { data, error } = await supabase.rpc("contenu_commande_ecran", {
+      let { data, error } = await supabase.rpc("contenu_commande_comptoir", {
         commande: commandeId,
         ecran: ecranId,
       });
+      if (error?.code === "PGRST202") {
+        ({ data, error } = await lireSansFonction(supabase, commandeId));
+      }
       if (annule) return;
       if (error || !data) {
         setErreurPour(commandeId);
@@ -57,7 +66,12 @@ export function DetailCommande({
   }, [supabase, commandeId, ecranId, flux, essai]);
 
   const heurePrevue = commande
-    ? libelleHeurePrevue(commande.mode, commande.heure_prevue, flux.restaurant.fuseau, maintenant)
+    ? libelleHeurePrevue(
+        commande.mode,
+        commande.heure_prevue ?? null,
+        flux.restaurant.fuseau,
+        maintenant,
+      )
     : null;
   // Un contenu déjà lu reste affiché si une relecture échoue (coupure réseau).
   const affiche = contenu && contenu.id === commandeId ? contenu : null;
@@ -75,28 +89,31 @@ export function DetailCommande({
     >
       {commande ? (
         <div className="flex flex-col gap-4">
-          <p className="text-texte-doux">
-            {LIBELLES_MODE_ECRAN[commande.mode]}
-            {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-            {commande.prenom ? ` · ${commande.prenom}` : ""}
-            {affiche ? (
-              <span className="block text-sm">
-                Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)}, il y a{" "}
-                {minutesEcoulees(affiche.recue_le, maintenant)} min
-              </span>
-            ) : null}
-            {heurePrevue ? (
-              <span className="block text-lg font-bold text-texte">{heurePrevue}</span>
-            ) : null}
-            {commande.adresse_livraison ? (
-              <span className="block break-words text-texte">{commande.adresse_livraison}</span>
-            ) : null}
-            {affiche?.programmee_pour && !heurePrevue ? (
-              <span className="block text-sm">
-                Programmée pour {formaterDateHeure(affiche.programmee_pour, affiche.fuseau)}
-              </span>
-            ) : null}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-texte-doux">
+              {LIBELLES_MODE_ECRAN[commande.mode]}
+              {commande.emplacement ? ` · ${commande.emplacement}` : ""}
+              {commande.prenom ? ` · ${commande.prenom}` : ""}
+              {affiche ? (
+                <span className="block text-sm">
+                  Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)}, il y a{" "}
+                  {minutesEcoulees(affiche.recue_le, maintenant)} min
+                </span>
+              ) : null}
+              {heurePrevue ? (
+                <span className="block text-lg font-bold text-texte">{heurePrevue}</span>
+              ) : null}
+              {commande.adresse_livraison ? (
+                <span className="block break-words text-texte">{commande.adresse_livraison}</span>
+              ) : null}
+              {affiche?.programmee_pour && !heurePrevue ? (
+                <span className="block text-sm">
+                  Programmée pour {formaterDateHeure(affiche.programmee_pour, affiche.fuseau)}
+                </span>
+              ) : null}
+            </p>
+            {children}
+          </div>
           {affiche ? (
             <Contenu contenu={affiche} />
           ) : erreurPour === commandeId ? (
@@ -122,6 +139,32 @@ export function DetailCommande({
       ) : null}
     </Modale>
   );
+}
+
+/**
+ * APERÇU LOCAL SEULEMENT, à ne pas fusionner : tant que contenu_commande_ecran n'est pas dans
+ * la base, l'employé connecté lit la commande avec ses propres droits (RLS).
+ */
+async function lireSansFonction(supabase: SupabaseClient, commandeId: string) {
+  const { data, error } = await supabase
+    .from("commandes")
+    .select(
+      "id, recue_le:validee_le, programmee_pour, instructions, restaurants(fuseau_horaire), lignes_commande(id, quantite, produit:nom_produit, variante:nom_variante, instructions, statut, position, options:options_lignes_commande(etape:etape_titre, nom:nom_choix, quantite))",
+    )
+    .eq("id", commandeId)
+    .order("position", { referencedTable: "lignes_commande" })
+    .single();
+  if (error) return { data: null, error };
+  const { restaurants, lignes_commande, ...reste } = data;
+  const restaurant = restaurants as unknown as { fuseau_horaire: string };
+  return {
+    data: {
+      ...reste,
+      fuseau: restaurant.fuseau_horaire,
+      lignes: lignes_commande.filter((ligne) => ligne.statut !== "annulee"),
+    },
+    error: null,
+  };
 }
 
 function Contenu({ contenu }: { contenu: ContenuCommande }) {

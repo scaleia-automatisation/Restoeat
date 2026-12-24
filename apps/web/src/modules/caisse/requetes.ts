@@ -1,10 +1,14 @@
 import "server-only";
+import type { NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export interface EncaissementCommande {
   id: string;
+  moyenId: string;
   moyen: string;
   montant: number;
+  /** Paiement groupé dont fait partie l'encaissement. */
+  regroupementId: string | null;
   recu: number | null;
   rendu: number | null;
   payeur: string | null;
@@ -12,7 +16,50 @@ export interface EncaissementCommande {
   motif: string | null;
   annule: boolean;
   estAnnulation: boolean;
+  /** Prénom de l'employé qui a encaissé. */
+  par: string | null;
   le: string;
+}
+
+const CHAMPS_ENCAISSEMENT =
+  "id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, regroupement_id, enregistre_le, moyen_paiement_id, moyens_paiement(libelle), utilisateurs(prenom)";
+
+interface EncaissementBrut {
+  id: string;
+  montant: number;
+  montant_recu: number | null;
+  rendu: number | null;
+  payeur: string | null;
+  reference_externe: string | null;
+  motif: string | null;
+  annule_encaissement_id: string | null;
+  regroupement_id: string | null;
+  enregistre_le: string;
+  moyen_paiement_id: string;
+  moyens_paiement: { libelle: string } | null;
+  utilisateurs: { prenom: string } | null;
+}
+
+function versEncaissements(bruts: EncaissementBrut[]): EncaissementCommande[] {
+  const annules = new Set(bruts.map((ligne) => ligne.annule_encaissement_id).filter(Boolean));
+  return bruts
+    .map((ligne) => ({
+      id: ligne.id,
+      moyenId: ligne.moyen_paiement_id,
+      moyen: ligne.moyens_paiement?.libelle ?? "",
+      montant: ligne.montant,
+      regroupementId: ligne.regroupement_id,
+      recu: ligne.montant_recu,
+      rendu: ligne.rendu,
+      payeur: ligne.payeur,
+      reference: ligne.reference_externe,
+      motif: ligne.motif,
+      annule: annules.has(ligne.id),
+      estAnnulation: ligne.annule_encaissement_id !== null,
+      par: ligne.utilisateurs?.prenom ?? null,
+      le: ligne.enregistre_le,
+    }))
+    .sort((a, b) => a.le.localeCompare(b.le));
 }
 
 /** Encaissements, remboursements et tickets d'une commande (R9.6). */
@@ -21,9 +68,7 @@ export async function caisseCommande(commandeId: string) {
   const [{ data: paiements }, { data: remboursements }, { data: tickets }] = await Promise.all([
     supabase
       .from("paiements_commandes")
-      .select(
-        "montant, encaissements(id, montant, montant_recu, rendu, payeur, reference_externe, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle))",
-      )
+      .select(`montant, encaissements(${CHAMPS_ENCAISSEMENT})`)
       .eq("commande_id", commandeId),
     supabase
       .from("remboursements")
@@ -36,37 +81,11 @@ export async function caisseCommande(commandeId: string) {
       .eq("commande_id", commandeId)
       .order("emis_le"),
   ]);
-  type Brut = {
-    id: string;
-    montant: number;
-    montant_recu: number | null;
-    rendu: number | null;
-    payeur: string | null;
-    reference_externe: string | null;
-    motif: string | null;
-    annule_encaissement_id: string | null;
-    enregistre_le: string;
-    moyens_paiement: { libelle: string } | null;
-  };
-  const bruts = (paiements ?? [])
-    .map((ligne) => ligne.encaissements as unknown as Brut | null)
-    .filter((ligne): ligne is Brut => ligne !== null);
-  const annules = new Set(bruts.map((ligne) => ligne.annule_encaissement_id).filter(Boolean));
-  const encaissements: EncaissementCommande[] = bruts
-    .map((ligne) => ({
-      id: ligne.id,
-      moyen: ligne.moyens_paiement?.libelle ?? "",
-      montant: ligne.montant,
-      recu: ligne.montant_recu,
-      rendu: ligne.rendu,
-      payeur: ligne.payeur,
-      reference: ligne.reference_externe,
-      motif: ligne.motif,
-      annule: annules.has(ligne.id),
-      estAnnulation: ligne.annule_encaissement_id !== null,
-      le: ligne.enregistre_le,
-    }))
-    .sort((a, b) => a.le.localeCompare(b.le));
+  const encaissements = versEncaissements(
+    (paiements ?? [])
+      .map((ligne) => ligne.encaissements as unknown as EncaissementBrut | null)
+      .filter((ligne): ligne is EncaissementBrut => ligne !== null),
+  );
   return {
     encaissements,
     remboursements: (remboursements ?? []).map((ligne) => ({
@@ -107,7 +126,7 @@ export async function commandesAEncaisser(restaurantId: string) {
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
+      "id, numero:numero_affiche, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
     )
     .eq("restaurant_id", restaurantId)
     .eq("jour_service", jour as string)
@@ -116,11 +135,11 @@ export async function commandesAEncaisser(restaurantId: string) {
     .order("numero");
   return (data ?? []).map((ligne) => ({
     id: ligne.id as string,
-    numero: ligne.numero as number,
+    numero: ligne.numero as string,
     mode: ligne.mode as string,
     emplacement: ligne.emplacement as string | null,
     prenomClient: ligne.prenom_client as string | null,
-    total: ligne.total as number,
+    total: (ligne.total as number) - (ligne.remise as number),
     reste:
       (ligne.total as number) -
       (ligne.remise as number) -
@@ -158,7 +177,7 @@ export interface ContenuTicket {
     numero_tva: string | null;
     fuseau_horaire: string;
   };
-  commande: { numero: number; mode: string; emplacement: string | null; cree_le: string };
+  commande: NumeroDeCommande & { mode: string; emplacement: string | null; cree_le: string };
   lignes: {
     nom: string;
     variante: string | null;
@@ -168,6 +187,10 @@ export interface ContenuTicket {
   }[];
   total: number;
   remise: number;
+  /** Absents des tickets émis avant les codes promo. */
+  code_promo?: string | null;
+  code_promo_pourcentage?: number | null;
+  carte_fidelite?: string | null;
   a_payer: number;
   tva: { taux_pdm: number; base_ttc: number; tva: number }[];
   paiements: { moyen: string; montant: number; recu: number | null; rendu: number | null }[];
@@ -187,15 +210,26 @@ export async function regroupementParId(restaurantId: string, regroupementId: st
     supabase
       .from("regroupements_commandes_commandes")
       .select(
-        "commandes(id, numero, total, remise, montant_paye, montant_rembourse, statut_paiement, cree_le)",
+        "commandes(id, numero:numero_affiche, total, remise, montant_paye, montant_rembourse, statut_paiement, cree_le)",
       )
       .eq("regroupement_id", regroupementId),
     supabase
       .from("encaissements")
-      .select("id, montant, rendu, montant_recu, enregistre_le, moyens_paiement(libelle)")
+      .select(CHAMPS_ENCAISSEMENT)
       .eq("regroupement_id", regroupementId)
       .order("sequence"),
   ]);
+  const recus = (encaissements ?? []) as unknown as EncaissementBrut[];
+  // Une contre-passation ne porte pas le groupe : elle se retrouve par l'encaissement annulé.
+  const { data: annulations } = recus.length
+    ? await supabase
+        .from("encaissements")
+        .select(CHAMPS_ENCAISSEMENT)
+        .in(
+          "annule_encaissement_id",
+          recus.map((ligne) => ligne.id),
+        )
+    : { data: [] };
   type CommandeBrute = {
     id: string;
     numero: number;
@@ -226,13 +260,10 @@ export async function regroupementParId(restaurantId: string, regroupementId: st
     statut: groupe.statut as "ouvert" | "solde" | "annule",
     commandes,
     reste: commandes.reduce((somme, commande) => somme + commande.reste, 0),
-    encaissements: (encaissements ?? []).map((ligne) => ({
-      id: ligne.id as string,
-      montant: ligne.montant as number,
-      rendu: ligne.rendu as number | null,
-      le: ligne.enregistre_le as string,
-      moyen: (ligne.moyens_paiement as unknown as { libelle: string } | null)?.libelle ?? "",
-    })),
+    encaissements: versEncaissements([
+      ...recus,
+      ...((annulations ?? []) as unknown as EncaissementBrut[]),
+    ]),
   };
 }
 
@@ -280,7 +311,7 @@ export interface Operation {
   le: string;
   libelle: string;
   montant: number | null;
-  commande: number | null;
+  commande: string | null;
   par: string | null;
   motif: string | null;
 }
@@ -296,7 +327,7 @@ export async function operationsCaisse(
     supabase
       .from("encaissements")
       .select(
-        "montant, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(numero))",
+        "montant, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(numero:numero_affiche))",
       )
       .eq("restaurant_id", restaurantId)
       .gte("enregistre_le", debut)
@@ -304,20 +335,20 @@ export async function operationsCaisse(
     supabase
       .from("remboursements")
       .select(
-        "montant, motif, le, moyens_paiement(libelle), utilisateurs(prenom), commandes(numero)",
+        "montant, motif, le, moyens_paiement(libelle), utilisateurs(prenom), commandes(numero:numero_affiche)",
       )
       .eq("restaurant_id", restaurantId)
       .gte("le", debut)
       .lt("le", fin),
     supabase
       .from("tickets")
-      .select("numero, type, emis_le, utilisateurs(prenom), commandes(numero)")
+      .select("numero, type, emis_le, utilisateurs(prenom), commandes(numero:numero_affiche)")
       .eq("restaurant_id", restaurantId)
       .gte("emis_le", debut)
       .lt("emis_le", fin),
   ]);
   const prenom = (valeur: unknown) => (valeur as { prenom: string } | null)?.prenom ?? null;
-  const numero = (valeur: unknown) => (valeur as { numero: number } | null)?.numero ?? null;
+  const numero = (valeur: unknown) => (valeur as { numero: string } | null)?.numero ?? null;
   const operations: Operation[] = [
     ...(encaissements ?? []).map((ligne) => {
       const commandes = (ligne.paiements_commandes as unknown as { commandes: unknown }[]) ?? [];

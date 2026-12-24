@@ -29,6 +29,11 @@ export function schemaEncaissement(devise: Devise) {
   });
 }
 
+/** Correction d'un encaissement (R9.7) : nouveau moyen, nouveau montant, motif. */
+export function schemaModificationEncaissement(devise: Devise) {
+  return schemaRemboursement(devise);
+}
+
 export function schemaRemboursement(devise: Devise) {
   return z.object({
     moyen: z.uuid("Choisissez le moyen de paiement."),

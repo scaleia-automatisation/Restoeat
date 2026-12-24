@@ -44,7 +44,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
   },
   {
     segment: "cuisine",
-    libelle: "Cuisine",
+    libelle: "ECRANS",
     permission: "preparation.valider",
     blocAVenir: null,
     groupe: "service",
@@ -100,7 +100,7 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
   },
   {
     segment: "ecrans",
-    libelle: "Écrans",
+    libelle: "Réglages des écrans",
     permission: "materiel.gerer",
     blocAVenir: null,
     groupe: "equipe",
@@ -116,6 +116,13 @@ export const NAVIGATION_RESTAURANT: readonly EntreeNavigation[] = [
     segment: "responsables",
     libelle: "Responsables",
     permission: "parametres.modifier",
+    blocAVenir: null,
+    groupe: "gestion",
+  },
+  {
+    segment: "commandes/historique",
+    libelle: "Historique",
+    permission: "commandes.creer",
     blocAVenir: null,
     groupe: "gestion",
   },

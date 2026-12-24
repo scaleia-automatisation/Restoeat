@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { DUREES_RUPTURE } from "@restoeat/shared";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { Bouton, Champ, ChampDateHeure, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
@@ -79,11 +79,10 @@ export function FormulaireRupture({
           />
         ) : null}
         {duree === "personnalisee" ? (
-          <Champ
+          <ChampDateHeure
             libelle="Jusqu'au"
             name="jusquA"
-            type="datetime-local"
-            defaultValue={saisies?.jusquA}
+            valeurInitiale={saisies?.jusquA}
             erreur={erreurChamp(etat, "jusquA")}
           />
         ) : null}

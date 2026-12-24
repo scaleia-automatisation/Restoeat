@@ -1,20 +1,16 @@
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { formaterMontant, montantPourSaisie, type Devise } from "@restoeat/shared";
-import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { formaterHeure } from "@/lib/dates";
-import {
-  annulerEncaissement,
-  appliquerRemise,
-  encaisser,
-  imprimerTicket,
-  rembourser,
-} from "@/modules/caisse/actions";
+import { Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { appliquerRemise, encaisser, imprimerTicket, rembourser } from "@/modules/caisse/actions";
+import { ListeEncaissements } from "@/modules/caisse/composants/liste-encaissements";
 import { caisseCommande, moyensActifs } from "@/modules/caisse/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 
 /** Encaissements d'une commande : saisie, liste, corrections, remise, remboursement, ticket. */
 export async function SectionCaisse({
   restaurantId,
+  slug,
   commandeId,
   devise,
   fuseau,
@@ -26,6 +22,7 @@ export async function SectionCaisse({
   permissions,
 }: {
   restaurantId: string;
+  slug: string;
   commandeId: string;
   devise: Devise;
   fuseau: string;
@@ -72,43 +69,16 @@ export async function SectionCaisse({
         <p className="mt-2 text-sm text-texte-doux">Remise : {formaterMontant(remise, devise)}</p>
       ) : null}
 
-      {encaissements.length > 0 ? (
-        <ul className="mt-4 flex flex-col divide-y divide-bordure" aria-label="Encaissements">
-          {encaissements.map((ligne) => (
-            <li key={ligne.id} className="flex flex-col gap-2 py-2 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-texte-doux">{formaterHeure(ligne.le, fuseau)}</span>
-                <span className="font-medium">{ligne.moyen}</span>
-                <span className={ligne.montant < 0 ? "text-danger" : "font-semibold"}>
-                  {formaterMontant(ligne.montant, devise)}
-                </span>
-                {ligne.payeur ? <Badge>{ligne.payeur}</Badge> : null}
-                {ligne.reference ? (
-                  <span className="text-texte-doux">réf. {ligne.reference}</span>
-                ) : null}
-                {ligne.rendu ? (
-                  <span className="text-texte-doux">
-                    reçu {formaterMontant(ligne.recu ?? 0, devise)}, rendu{" "}
-                    {formaterMontant(ligne.rendu, devise)}
-                  </span>
-                ) : null}
-                {ligne.estAnnulation ? (
-                  <Badge ton="danger">Annulation : {ligne.motif}</Badge>
-                ) : null}
-                {ligne.annule ? <Badge ton="neutre">Annulé</Badge> : null}
-              </div>
-              {peutCorriger && !ligne.annule && !ligne.estAnnulation ? (
-                <FormulaireSimple
-                  action={annulerEncaissement.bind(null, restaurantId, ligne.id)}
-                  nom={`Annuler l'encaissement ${ligne.moyen}`}
-                  libelleBouton="Annuler cet encaissement"
-                  champs={[{ type: "texte", name: "motif", libelle: "Motif" }]}
-                />
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ListeEncaissements
+        restaurantId={restaurantId}
+        slug={slug}
+        encaissements={encaissements}
+        moyens={moyens}
+        devise={devise}
+        fuseau={fuseau}
+        peutCorriger={peutCorriger}
+        nom="Encaissements"
+      />
 
       {remboursements.length > 0 ? (
         <ul className="mt-3 text-sm" aria-label="Remboursements">
@@ -120,12 +90,39 @@ export async function SectionCaisse({
         </ul>
       ) : null}
 
+      {!annulee && reste <= 0 && dejaPaye > 0 ? (
+        <p className="mt-4 rounded-xl bg-succes-doux p-3 text-sm font-medium text-succes">
+          Tout est réglé : il n&apos;y a plus rien à encaisser.
+        </p>
+      ) : null}
+      {!annulee && reste > 0 && !peutEncaisser ? (
+        <p className="mt-4 text-sm text-texte-doux">
+          Votre rôle ne permet pas d&apos;encaisser : adressez-vous à la caisse.
+        </p>
+      ) : null}
+      {!annulee && reste > 0 && peutEncaisser && options.length === 0 ? (
+        <p className="mt-4 rounded-xl bg-alerte-doux p-3 text-sm">
+          Aucun moyen de paiement n&apos;est actif.{" "}
+          {permissions.includes("parametres.modifier") ? (
+            <Link
+              href={`/app/${slug}/parametres`}
+              className="font-medium text-marque hover:underline"
+            >
+              Activer un moyen de paiement
+            </Link>
+          ) : (
+            "Demandez au responsable d'en activer un."
+          )}
+        </p>
+      ) : null}
+
       {!annulee && peutEncaisser && reste > 0 && options.length > 0 ? (
         <div className="mt-4 border-t border-bordure pt-4">
           <FormulaireSimple
             action={encaisser.bind(null, restaurantId, commandeId)}
             nom="Nouvel encaissement"
             libelleBouton="Encaisser"
+            varianteBouton="principal"
             champs={[
               { type: "cache", name: "cle", valeur: cle },
               { type: "liste", name: "moyen", libelle: "Moyen", options },

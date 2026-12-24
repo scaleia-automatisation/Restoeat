@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { libelleRemise } from "../schemas/promo";
 import { estDevise, formaterMontant, type Devise } from "../argent";
+import { numeroCommande } from "../numero-commande";
 import { lignesEtiquette, type ContenuEtiquette } from "./etiquettes";
 
 /**
@@ -186,15 +188,25 @@ export interface ContenuBon {
   fuseau?: string;
   devise?: string;
   numero: number;
+  /** « L12 » : absent des travaux créés avant cette numérotation. */
+  numero_affiche?: string | null;
   mode?: string;
   emplacement?: string | null;
   prenom?: string | null;
+  nom?: string | null;
+  /** Livraison ou retrait : pour rappeler le client. */
+  telephone?: string | null;
   instructions?: string | null;
   cree_le?: string;
   /** Heure de retrait ou de livraison demandée (R8.11). */
   pour_le?: string | null;
   poste?: string | null;
   total?: number | null;
+  /** Remise déjà déduite du total ; avec un code promo (R9.19), son code et son pourcentage. */
+  remise?: number | null;
+  code_promo?: string | null;
+  code_promo_pourcentage?: number | null;
+  carte_fidelite?: string | null;
   /** Livraison (B19) : adresse, indications, téléphone du client, frais (bon client). */
   livraison?: {
     adresse?: string | null;
@@ -229,10 +241,19 @@ export interface ContenuTicketCaisse {
       numero_tva?: string | null;
       fuseau_horaire?: string;
     };
-    commande?: { numero?: number; mode?: string; emplacement?: string | null; cree_le?: string };
+    commande?: {
+      numero?: number;
+      numero_affiche?: string | null;
+      mode?: string;
+      emplacement?: string | null;
+      cree_le?: string;
+    };
     lignes?: (LigneBon & { prix_unitaire?: number })[];
     total?: number;
     remise?: number;
+    code_promo?: string | null;
+    code_promo_pourcentage?: number | null;
+    carte_fidelite?: string | null;
     a_payer?: number;
     tva?: { taux_pdm: number; base_ttc: number; tva: number }[];
     paiements?: { moyen: string; montant: number; recu?: number | null; rendu?: number | null }[];
@@ -330,12 +351,19 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   const client = c.document === "ticket_client";
   if (client) blocs.push(texte(c.restaurant, { gras: true, alignement: "centre" }));
   if (c.poste) blocs.push(texte(c.poste.toUpperCase(), { gras: true, alignement: "centre" }));
-  blocs.push(texte(`N° ${c.numero}`, { gras: true, double: true, alignement: "centre" }));
+  blocs.push(texte(`N° ${numeroCommande(c)}`, { gras: true, double: true, alignement: "centre" }));
   const mode = c.mode ? (LIBELLES_MODE[c.mode] ?? c.mode) : "";
   blocs.push(
     texte([mode, c.emplacement].filter(Boolean).join(" - "), { gras: true, alignement: "centre" }),
   );
-  if (c.prenom) blocs.push(texte(c.prenom, { alignement: "centre" }));
+  const nomClient = [c.prenom, c.nom].filter(Boolean).join(" ");
+  if (nomClient) {
+    for (const t of couperTexte(nomClient, largeur)) blocs.push(texte(t, { alignement: "centre" }));
+  }
+  // En livraison, le téléphone est imprimé avec l'adresse.
+  if (c.telephone && !c.livraison?.adresse) {
+    blocs.push(texte(`Tél. ${c.telephone}`, { alignement: "centre" }));
+  }
   blocs.push(texte(dateHeure(c.cree_le, c.fuseau), { alignement: "centre" }));
   if (c.pour_le) {
     const quoi =
@@ -384,9 +412,16 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
         blocs.push(texte(t));
       }
     }
+    if (c.remise) {
+      const libelle = libelleRemise(c.code_promo, c.code_promo_pourcentage);
+      for (const t of ligneDeuxColonnes(libelle, `-${montant(c.remise, devise)}`, largeur)) {
+        blocs.push(texte(t));
+      }
+    }
     for (const t of ligneDeuxColonnes("TOTAL", montant(c.total, devise), largeur)) {
       blocs.push(texte(t, { gras: true }));
     }
+    if (c.carte_fidelite) blocs.push(texte(`Carte de fidélité : ${c.carte_fidelite}`));
     blocs.push(texte("Ce bon n'est pas un ticket de caisse.", { alignement: "centre" }));
   }
   return blocs;
@@ -428,7 +463,11 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
   blocs.push(texte(`Ticket n° ${c.numero_ticket}`, { gras: true }));
   if (t.commande?.numero) {
     const mode = t.commande.mode ? (LIBELLES_MODE[t.commande.mode] ?? t.commande.mode) : "";
-    blocs.push(texte(`Commande n° ${t.commande.numero}${mode ? ` - ${mode}` : ""}`));
+    blocs.push(
+      texte(
+        `Commande n° ${t.commande.numero_affiche ?? t.commande.numero}${mode ? ` - ${mode}` : ""}`,
+      ),
+    );
   }
   blocs.push(texte(dateHeure(t.commande?.cree_le, r.fuseau_horaire)));
   blocs.push({ type: "separateur" });
@@ -445,7 +484,11 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
   if (t.remise) {
     for (const x of ligneDeuxColonnes("Sous-total", montant(t.total ?? 0, devise), largeur))
       blocs.push(texte(x));
-    for (const x of ligneDeuxColonnes("Remise", `-${montant(t.remise, devise)}`, largeur))
+    for (const x of ligneDeuxColonnes(
+      libelleRemise(t.code_promo, t.code_promo_pourcentage),
+      `-${montant(t.remise, devise)}`,
+      largeur,
+    ))
       blocs.push(texte(x));
   }
   for (const x of ligneDeuxColonnes(
@@ -468,6 +511,7 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
       for (const x of ligneDeuxColonnes("  Rendu", montant(p.rendu, devise), largeur))
         blocs.push(texte(x));
   }
+  if (t.carte_fidelite) blocs.push(texte(`Carte de fidélité : ${t.carte_fidelite}`));
   blocs.push({ type: "avance", lignes: 1 });
   blocs.push(texte("Merci de votre visite !", { alignement: "centre" }));
   return blocs;

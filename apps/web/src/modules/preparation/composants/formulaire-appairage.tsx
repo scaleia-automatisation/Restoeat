@@ -5,7 +5,7 @@ import { Bouton, Champ } from "@/components/ui";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import { appairerAppareil } from "../appairage";
 
-/** Saisie du code affiché dans l'espace restaurant (Écrans → Appairer). */
+/** Saisie du code affiché dans l'espace restaurant (Réglages des écrans → Appairer). */
 export function FormulaireAppairage() {
   const [etat, action, enCours] = useActionState(appairerAppareil, null);
   return (

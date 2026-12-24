@@ -120,7 +120,7 @@ test.describe("imprimantes et Print Bridge", () => {
     const panier = page.getByRole("region", { name: "Panier" });
     await page.getByRole("button", { name: "Ajouter Burger" }).click();
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     await panier.getByRole("link", { name: "Voir la commande" }).click();
     const impressions = page.getByRole("list", { name: "Impressions de la commande" });
     await expect(impressions).toContainText("Bon de commande client");
@@ -138,6 +138,6 @@ test.describe("imprimantes et Print Bridge", () => {
 
     // 8. L'aperçu montre exactement le ticket qui sort sur papier.
     await page.getByText("Aperçu").first().click();
-    await expect(page.locator("pre").first()).toContainText("N° 1");
+    await expect(page.locator("pre").first()).toContainText("N° S1");
   });
 });

@@ -7,6 +7,7 @@ export interface Categorie {
   id: string;
   nom: string;
   description: string | null;
+  imageChemin: string | null;
   position: number;
   actif: boolean;
   tempsPreparation: number | null;
@@ -34,7 +35,7 @@ export const categoriesRestaurant = cache(async (restaurantId: string): Promise<
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
     .from("categories")
-    .select("id, nom, description, position, actif, temps_preparation_minutes")
+    .select("id, nom, description, image_chemin, position, actif, temps_preparation_minutes")
     .eq("restaurant_id", restaurantId)
     .order("position")
     .order("nom");
@@ -43,6 +44,7 @@ export const categoriesRestaurant = cache(async (restaurantId: string): Promise<
     id: ligne.id,
     nom: ligne.nom,
     description: ligne.description,
+    imageChemin: ligne.image_chemin,
     position: ligne.position,
     actif: ligne.actif,
     tempsPreparation: ligne.temps_preparation_minutes,

@@ -3,17 +3,32 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { ShoppingBag } from "lucide-react";
-import { formaterMontant, type Devise } from "@restoeat/shared";
-import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
+import { formaterMontant, libelleRemise, type Devise } from "@restoeat/shared";
+import {
+  Alerte,
+  BIENTOT,
+  Bouton,
+  Champ,
+  ChampDateHeure,
+  Selection,
+  VoileBientot,
+} from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formaterHeure, prochainsQuarts } from "@/lib/dates";
+import { decalerJour, formaterHeure, jourLocal, libelleJour, quartsDuJour } from "@/lib/dates";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
 import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
+import {
+  ChampCodePromo,
+  useCodePromo,
+  type VerifierCodePromo,
+} from "@/modules/promos/composants/champ-code-promo";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
-import type { ModeCommande, ProduitCaisse } from "../requetes";
+import type { CategorieCaisse, ModeCommande, ProduitCaisse } from "../requetes";
+import { ChoixCategories } from "./choix-categories";
 import { ComposerProduit, type LignePanier } from "./composer-produit";
+import { ListeChoix } from "./liste-choix";
 
 const LIBELLES_MODES: Record<ModeCommande, string> = {
   sur_place: "Sur place",
@@ -32,9 +47,11 @@ type Envoi =
   | {
       etat: "enregistree";
       id: string;
-      numero: number;
+      numero: string;
       /** Encaissée depuis le panier ; `null` : validée, à encaisser plus tard. */
       paiement: { rendu: number; nonPayee: string | null } | null;
+      /** Code promo de 100 % : rien à encaisser. */
+      offerte: boolean;
     };
 
 /** Écran de caisse : carte par catégorie, panier, mode, table, client, validation (R8). */
@@ -47,22 +64,27 @@ export function PriseDeCommande({
   tables,
   chevalets,
   programmation,
+  joursMax,
   fermeMaintenant,
   fuseau,
   peutEncaisser,
   moyens,
   caisseAOuvrir,
   valider,
+  verifierPromo,
   encaisser,
 }: {
   slug: string;
   devise: Devise;
-  categories: { id: string; nom: string }[];
+  categories: CategorieCaisse[];
   produits: ProduitCaisse[];
   modes: ModeCommande[];
   tables: { id: string; nom: string }[];
   chevalets: { id: string; numero: number }[];
+  /** Commandes programmées sur place. */
   programmation: boolean;
+  /** Retrait ou livraison : jusqu'à combien de jours à l'avance. */
+  joursMax: number;
   fermeMaintenant: boolean;
   fuseau: string;
   /** Montre « Encaisser la commande » à côté de « Valider la commande ». */
@@ -71,6 +93,7 @@ export function PriseDeCommande({
   /** L'employé doit d'abord ouvrir sa caisse (R9.13). */
   caisseAOuvrir: boolean;
   valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
+  verifierPromo: VerifierCodePromo;
   encaisser: (
     commande: NouvelleCommande,
     paiement: { moyenId: string; recu: number },
@@ -81,7 +104,8 @@ export function PriseDeCommande({
   );
   const sansCategorie = produits.some((produit) => produit.categorieId === null);
   const [categorie, setCategorie] = useState<string | null>(
-    categoriesUtiles[0]?.id ?? (sansCategorie ? "autres" : null),
+    (categoriesUtiles.find(({ fermee }) => !fermee) ?? categoriesUtiles[0])?.id ??
+      (sansCategorie ? "autres" : null),
   );
   const [panier, setPanier] = useState<LignePanier[]>([]);
   const [compose, setCompose] = useState<ProduitCaisse | null>(null);
@@ -90,12 +114,19 @@ export function PriseDeCommande({
   const [chevaletId, setChevaletId] = useState("");
   const [client, setClient] = useState({ prenom: "", nom: "", telephone: "" });
   const [instructions, setInstructions] = useState("");
+  const [carteFidelite, setCarteFidelite] = useState("");
+  const promo = useCodePromo(verifierPromo);
   const [programmee, setProgrammee] = useState("");
   const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
   const [adresseManquante, setAdresseManquante] = useState(false);
   const refAdresse = useRef<HTMLInputElement>(null);
   const [heure, setHeure] = useState("");
-  const [heures, setHeures] = useState<string[]>([]);
+  const [jour, setJour] = useState("");
+  /** Jours et heures proposés ; le premier jour est aujourd'hui. */
+  const [creneaux, setCreneaux] = useState<{ jours: string[]; heures: string[] }>({
+    jours: [],
+    heures: [],
+  });
   // La même clé accompagne chaque nouvel essai d'une même commande (R8.7, R8.9).
   const [cle, setCle] = useState(nouvelleCle);
   const [envoi, setEnvoi] = useState<Envoi>({ etat: "pret" });
@@ -105,17 +136,38 @@ export function PriseDeCommande({
   const visibles = produits.filter((produit) =>
     categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
   );
-  const total = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
+  const sousTotal = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
+  const reduction = promo.reduction(sousTotal);
+  const total = sousTotal - reduction;
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
   const surPlace = mode === "sur_place";
   const encaissable = peutEncaisser && moyens.length > 0 && total > 0;
 
-  /** Les heures proposées partent de maintenant, même si l'écran est resté ouvert longtemps. */
-  function rafraichirHeures() {
-    const proposees = prochainsQuarts();
-    setHeures(proposees);
-    setHeure((choisie) => (proposees.includes(choisie) ? choisie : ""));
+  /** Les jours et heures proposés partent de maintenant, même si l'écran est resté ouvert longtemps. */
+  function proposerCreneaux(jourVoulu: string) {
+    const aujourdhui = jourLocal(fuseau);
+    const jours = Array.from({ length: joursMax + 1 }, (_, rang) => decalerJour(aujourdhui, rang));
+    const choisi = jours.includes(jourVoulu) ? jourVoulu : aujourdhui;
+    const heures = quartsDuJour(choisi, fuseau, joursMax);
+    const autreJour = choisi !== aujourdhui;
+    // Un autre jour a toujours une heure : midi, que l'employé change s'il le faut.
+    const midi = heures.find((instant) => formaterHeure(instant, fuseau) === "12:00");
+    setCreneaux({ jours, heures });
+    setJour(choisi);
+    setHeure((actuelle) =>
+      heures.includes(actuelle) ? actuelle : autreJour ? (midi ?? heures[0] ?? "") : "",
+    );
+  }
+
+  /** Aujourd'hui (ou cette nuit) : la commande part en préparation. Un autre jour : elle attend. */
+  function momentDemande(): Pick<NouvelleCommande, "programmeePour" | "heureSouhaitee"> {
+    if (surPlace) return { programmeePour: programmee || null, heureSouhaitee: null };
+    const bientot = heure !== "" && Date.parse(heure) - Date.now() <= 4 * 3_600_000;
+    if (!heure || bientot || jour === jourLocal(fuseau)) {
+      return { programmeePour: null, heureSouhaitee: heure || null };
+    }
+    return { programmeePour: `${jour}T${formaterHeure(heure, fuseau)}`, heureSouhaitee: null };
   }
 
   /** En livraison, l'adresse est demandée avant de valider ou d'encaisser. */
@@ -127,7 +179,7 @@ export function PriseDeCommande({
   }
 
   function ajouterLigne(ligne: Omit<LignePanier, "cleLocale">) {
-    if (panier.length === 0) rafraichirHeures();
+    if (panier.length === 0) proposerCreneaux(jour);
     setEnvoi({ etat: "pret" });
     setPanier((actuel) => {
       const identique = actuel.find(
@@ -179,17 +231,18 @@ export function PriseDeCommande({
 
   /** Sans paiement : la commande est validée et s'encaisse plus tard. */
   function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
-    if (!mode || panier.length === 0 || !adresseComplete()) return;
+    if (!mode || panier.length === 0 || !adresseComplete() || !promo.pret()) return;
     const commande: NouvelleCommande = {
       cle,
       mode,
       tableId: surPlace && tableId ? tableId : null,
       chevaletId: surPlace && chevaletId ? chevaletId : null,
-      programmeePour: programmee || null,
+      ...momentDemande(),
       client,
       instructions,
+      codePromo: promo.code,
+      carteFidelite,
       livraison: mode === "livraison" ? livraison : null,
-      heureSouhaitee: surPlace || programmee ? null : heure || null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
         varianteId: ligne.varianteId,
@@ -209,6 +262,7 @@ export function PriseDeCommande({
             id: resultat.id,
             numero: resultat.numero,
             paiement: paiement ? { rendu: resultat.rendu, nonPayee: resultat.nonPayee } : null,
+            offerte: total === 0 && reduction > 0,
           });
           setPaiementOuvert(false);
           setPanier([]);
@@ -216,8 +270,11 @@ export function PriseDeCommande({
           setChevaletId("");
           setClient({ prenom: "", nom: "", telephone: "" });
           setInstructions("");
+          setCarteFidelite("");
+          promo.vider();
           setLivraison({ adresse: "", indications: "" });
           setHeure("");
+          setJour("");
           setProgrammee("");
           setCle(nouvelleCle());
         } else {
@@ -233,16 +290,55 @@ export function PriseDeCommande({
     });
   }
 
-  // En livraison, le téléphone est demandé avec l'adresse : le livreur en a besoin.
-  const champTelephone = (
-    <Champ
-      libelle="Téléphone du client"
-      type="tel"
-      value={client.telephone}
-      maxLength={20}
-      onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
-    />
+  const champsClient = (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <Champ
+          libelle="Prénom du client"
+          value={client.prenom}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(evenement) => setClient({ ...client, prenom: evenement.target.value })}
+        />
+        <Champ
+          libelle="Nom du client"
+          value={client.nom}
+          maxLength={60}
+          autoComplete="off"
+          onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
+        />
+      </div>
+      <Champ
+        libelle="Téléphone du client"
+        type="tel"
+        value={client.telephone}
+        maxLength={20}
+        autoComplete="off"
+        onChange={(evenement) => setClient({ ...client, telephone: evenement.target.value })}
+      />
+    </>
   );
+  const champInstructions = (
+    <>
+      <Champ
+        libelle="Instructions pour la commande"
+        value={instructions}
+        maxLength={500}
+        autoComplete="off"
+        onChange={(evenement) => setInstructions(evenement.target.value)}
+      />
+      <Champ
+        libelle="Carte de fidélité"
+        value={carteFidelite}
+        maxLength={30}
+        autoComplete="off"
+        placeholder="Code de la carte"
+        onChange={(evenement) => setCarteFidelite(evenement.target.value)}
+      />
+    </>
+  );
+  const aujourdhui = creneaux.jours[0] ?? "";
+  const quoi = mode === "livraison" ? "livraison" : "retrait";
 
   if (modes.length === 0) {
     return (
@@ -260,39 +356,16 @@ export function PriseDeCommande({
             Le restaurant est fermé selon ses horaires : la caisse reste utilisable.
           </Alerte>
         ) : null}
-        <nav aria-label="Catégories" className="flex gap-2 overflow-x-auto pb-1">
-          {categoriesUtiles.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={categorie === option.id}
-              onClick={() => setCategorie(option.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-                categorie === option.id
-                  ? "border-marque bg-marque text-white"
-                  : "border-bordure bg-surface",
-              )}
-            >
-              {option.nom}
-            </button>
-          ))}
-          {sansCategorie ? (
-            <button
-              type="button"
-              aria-pressed={categorie === "autres"}
-              onClick={() => setCategorie("autres")}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold",
-                categorie === "autres"
-                  ? "border-marque bg-marque text-white"
-                  : "border-bordure bg-surface",
-              )}
-            >
-              Sans catégorie
-            </button>
-          ) : null}
-        </nav>
+        <ChoixCategories
+          categories={[
+            ...categoriesUtiles,
+            ...(sansCategorie
+              ? [{ id: "autres", nom: "Sans catégorie", image: null, fermee: false }]
+              : []),
+          ]}
+          choisie={categorie}
+          onChoisir={setCategorie}
+        />
         {produits.length === 0 ? (
           <p className="text-texte-doux">
             Aucun produit en vente.{" "}
@@ -309,16 +382,19 @@ export function PriseDeCommande({
                 type="button"
                 disabled={!produit.disponible}
                 onClick={() => choisirProduit(produit)}
-                aria-label={`Ajouter ${produit.nom}`}
-                className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface text-left shadow-sm transition active:scale-[0.98] disabled:opacity-40"
+                aria-label={
+                  produit.disponible ? `Ajouter ${produit.nom}` : `${produit.nom} : ${BIENTOT}`
+                }
+                className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-bordure bg-surface text-left shadow-sm transition enabled:active:scale-[0.98] disabled:cursor-not-allowed"
               >
                 <VignetteArticle image={produit.image} className="aspect-[4/3] w-full" />
                 <span className="flex flex-1 flex-col justify-between gap-1 p-3">
                   <span className="break-words font-semibold leading-tight">{produit.nom}</span>
                   <span className="text-sm text-texte-doux">
-                    {produit.disponible ? formaterMontant(produit.prix, devise) : "Indisponible"}
+                    {formaterMontant(produit.prix, devise)}
                   </span>
                 </span>
+                {produit.disponible ? null : <VoileBientot />}
               </button>
             </li>
           ))}
@@ -349,7 +425,12 @@ export function PriseDeCommande({
           <>
             <Alerte ton="succes">
               Commande n° {envoi.numero}{" "}
-              {envoi.paiement && !envoi.paiement.nonPayee ? "validée et payée" : "enregistrée"}.{" "}
+              {envoi.offerte
+                ? "enregistrée, rien à payer"
+                : envoi.paiement && !envoi.paiement.nonPayee
+                  ? "validée et payée"
+                  : "enregistrée"}
+              .{" "}
               <Link href={`/app/${slug}/commandes/${envoi.id}`} className="font-semibold underline">
                 Voir la commande
               </Link>
@@ -363,7 +444,7 @@ export function PriseDeCommande({
                 <span>{formaterMontant(envoi.paiement.rendu, devise)}</span>
               </p>
             ) : null}
-            {peutEncaisser && (!envoi.paiement || envoi.paiement.nonPayee) ? (
+            {peutEncaisser && !envoi.offerte && (!envoi.paiement || envoi.paiement.nonPayee) ? (
               <Link
                 href={`/app/${slug}/commandes/${envoi.id}#encaissement`}
                 className="inline-flex h-14 items-center justify-center rounded-xl bg-marque px-6 text-lg font-medium text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
@@ -391,10 +472,8 @@ export function PriseDeCommande({
                 {panier.map((ligne) => (
                   <li key={ligne.cleLocale} className="flex items-start justify-between gap-2 py-2">
                     <div className="flex-1">
-                      <p className="font-medium">{ligne.nom}</p>
-                      {ligne.details.length > 0 ? (
-                        <p className="text-xs text-texte-doux">{ligne.details.join(" · ")}</p>
-                      ) : null}
+                      <p className="text-lg font-bold leading-tight">{ligne.nom}</p>
+                      <ListeChoix lignes={ligne.details} />
                       <p className="text-sm">
                         {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
                       </p>
@@ -440,7 +519,7 @@ export function PriseDeCommande({
                       onChange={() => {
                         setMode(option);
                         setAdresseManquante(false);
-                        rafraichirHeures();
+                        proposerCreneaux(jour);
                       }}
                       className="sr-only"
                     />
@@ -475,90 +554,100 @@ export function PriseDeCommande({
                 />
               ) : null}
 
-              {mode === "livraison" ? (
-                <>
-                  <Champ
-                    ref={refAdresse}
-                    libelle="Adresse de livraison"
-                    value={livraison.adresse}
-                    maxLength={300}
-                    autoComplete="off"
-                    erreur={adresseManquante ? "Indiquez l'adresse de livraison." : undefined}
-                    onChange={(evenement) => {
-                      setAdresseManquante(false);
-                      setLivraison({ ...livraison, adresse: evenement.target.value });
-                    }}
-                  />
-                  <Champ
-                    libelle="Repère (facultatif)"
-                    value={livraison.indications}
-                    maxLength={300}
-                    autoComplete="off"
-                    placeholder="Étage, code, à côté de…"
-                    onChange={(evenement) =>
-                      setLivraison({ ...livraison, indications: evenement.target.value })
-                    }
-                  />
-                  {champTelephone}
-                </>
-              ) : null}
-              {!surPlace && !programmee ? (
-                <Selection
-                  libelle={
-                    mode === "livraison" ? "Heure de livraison souhaitée" : "Heure de retrait"
-                  }
-                  value={heure}
-                  onChange={(evenement) => setHeure(evenement.target.value)}
-                  options={[
-                    { valeur: "", libelle: "Dès que possible" },
-                    ...heures.map((instant) => ({
-                      valeur: instant,
-                      libelle: formaterHeure(instant, fuseau),
-                    })),
-                  ]}
-                />
-              ) : null}
-
-              <details className="rounded-xl border border-bordure p-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                  Client et instructions
-                </summary>
-                <div className="mt-3 flex flex-col gap-3">
-                  <Champ
-                    libelle="Prénom du client"
-                    value={client.prenom}
-                    maxLength={60}
-                    onChange={(evenement) =>
-                      setClient({ ...client, prenom: evenement.target.value })
-                    }
-                  />
-                  <Champ
-                    libelle="Nom du client"
-                    value={client.nom}
-                    maxLength={60}
-                    onChange={(evenement) => setClient({ ...client, nom: evenement.target.value })}
-                  />
-                  {mode === "livraison" ? null : champTelephone}
-                  <Champ
-                    libelle="Instructions pour la commande"
-                    value={instructions}
-                    maxLength={500}
-                    onChange={(evenement) => setInstructions(evenement.target.value)}
-                  />
-                  {programmation ? (
-                    <Champ
-                      libelle="Programmer pour"
-                      type="datetime-local"
-                      value={programmee}
-                      onChange={(evenement) => setProgrammee(evenement.target.value)}
-                      aide="Laisser vide pour une commande immédiate."
-                    />
+              {surPlace ? (
+                <details className="rounded-xl border border-bordure p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Client et instructions
+                  </summary>
+                  <div className="mt-3 flex flex-col gap-3">
+                    {champsClient}
+                    {champInstructions}
+                    {programmation ? (
+                      <ChampDateHeure
+                        libelle="Programmer pour"
+                        valeurInitiale={programmee}
+                        onChanger={setProgrammee}
+                        aide="Laisser vide pour une commande immédiate."
+                      />
+                    ) : null}
+                  </div>
+                </details>
+              ) : mode ? (
+                <fieldset className="flex flex-col gap-3">
+                  <legend className="mb-2 text-base font-bold">Instructions du client</legend>
+                  {champsClient}
+                  {mode === "livraison" ? (
+                    <>
+                      <Champ
+                        ref={refAdresse}
+                        libelle="Adresse de livraison"
+                        value={livraison.adresse}
+                        maxLength={300}
+                        autoComplete="off"
+                        erreur={adresseManquante ? "Indiquez l'adresse de livraison." : undefined}
+                        onChange={(evenement) => {
+                          setAdresseManquante(false);
+                          setLivraison({ ...livraison, adresse: evenement.target.value });
+                        }}
+                      />
+                      <Champ
+                        libelle="Repère (facultatif)"
+                        value={livraison.indications}
+                        maxLength={300}
+                        autoComplete="off"
+                        placeholder="Étage, code, à côté de…"
+                        onChange={(evenement) =>
+                          setLivraison({ ...livraison, indications: evenement.target.value })
+                        }
+                      />
+                    </>
                   ) : null}
-                </div>
-              </details>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Selection
+                      libelle={`Jour de ${quoi}`}
+                      value={jour}
+                      onChange={(evenement) => proposerCreneaux(evenement.target.value)}
+                      options={creneaux.jours.map((date) => ({
+                        valeur: date,
+                        libelle: libelleJour(date, aujourdhui),
+                      }))}
+                    />
+                    <Selection
+                      libelle={`Heure de ${quoi}`}
+                      value={heure}
+                      onChange={(evenement) => setHeure(evenement.target.value)}
+                      options={[
+                        ...(jour === aujourdhui
+                          ? [{ valeur: "", libelle: "Dès que possible" }]
+                          : []),
+                        ...creneaux.heures.map((instant) => ({
+                          valeur: instant,
+                          libelle: formaterHeure(instant, fuseau),
+                        })),
+                      ]}
+                    />
+                  </div>
+                  {champInstructions}
+                </fieldset>
+              ) : null}
             </div>
 
-            <div className="flex items-center justify-between border-t border-bordure pt-3 text-lg font-bold">
+            <div className="border-t border-bordure pt-3">
+              <ChampCodePromo promo={promo} />
+            </div>
+            {reduction > 0 ? (
+              <div className="flex flex-col gap-1 text-sm">
+                <p className="flex justify-between">
+                  <span>Sous-total</span>
+                  <span>{formaterMontant(sousTotal, devise)}</span>
+                </p>
+                <p className="flex justify-between font-semibold text-succes">
+                  <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+                  <span data-testid="reduction-panier">− {formaterMontant(reduction, devise)}</span>
+                </p>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between text-lg font-bold">
               <span>Total</span>
               <span data-testid="total-panier">{formaterMontant(total, devise)}</span>
             </div>
@@ -576,7 +665,7 @@ export function PriseDeCommande({
               {encaissable ? (
                 <Bouton
                   onClick={() => {
-                    if (!adresseComplete()) return;
+                    if (!adresseComplete() || !promo.pret()) return;
                     setEnvoi({ etat: "pret" });
                     setPaiementOuvert(true);
                   }}

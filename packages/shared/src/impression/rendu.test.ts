@@ -17,7 +17,8 @@ const bon: ContenuBon = {
   restaurant: "Chez Awa",
   fuseau: "Africa/Dakar",
   devise: "XOF",
-  numero: 42,
+  numero: 57,
+  numero_affiche: "S42",
   mode: "sur_place",
   emplacement: "Table 3",
   prenom: "Moussa",
@@ -53,10 +54,16 @@ describe("mise en page", () => {
 });
 
 describe("rendu des documents", () => {
+  it("nom et téléphone du client qui vient retirer sa commande", () => {
+    const retrait = { ...bon, mode: "emporter", nom: "Diop", telephone: "77 123 45 67" };
+    const t = blocsEnTexte(rendreDocument(retrait, { largeurMm: 58 }), 58);
+    expect(t).toContain("Moussa Diop");
+    expect(t).toContain("Tél. 77 123 45 67");
+  });
   it("bon de préparation : poste, numéro, instructions, sans prix", () => {
     const t = blocsEnTexte(rendreDocument(bon, { largeurMm: 80 }), 80);
     expect(t).toContain("GRILL");
-    expect(t).toContain("N° 42");
+    expect(t).toContain("N° S42");
     expect(t).toContain("Sur place - Table 3");
     expect(t).toContain("08/12/2026 12:30");
     expect(t).toContain("2 x Burger (Double)");
@@ -146,6 +153,42 @@ describe("rendu des documents", () => {
     expect(t).toMatch(/TOTAL TTC\s+14,50 €/);
     expect(t).toMatch(/dont TVA 10 %\s+1,32 €/);
     expect(t).toMatch(/Rendu\s+5,50 €/);
+  });
+  it("code promo et carte de fidélité sur le bon du client et le ticket", () => {
+    const promo = { code_promo: "1234", code_promo_pourcentage: 10, carte_fidelite: "FID-7" };
+    const bonClient = blocsEnTexte(
+      rendreDocument(
+        {
+          document: "ticket_client",
+          restaurant: "Chez Awa",
+          devise: "XOF",
+          numero: 4,
+          lignes: [{ quantite: 1, nom: "Yassa", prix: 3000 }],
+          remise: 300,
+          total: 2700,
+          ...promo,
+        } as ContenuBon,
+        { largeurMm: 80 },
+      ),
+      80,
+    );
+    expect(bonClient).toMatch(/Code promo 1234 \(-10 %\)\s+-300 FCFA/);
+    expect(bonClient).toMatch(/TOTAL\s+2 700 FCFA/);
+    expect(bonClient).toContain("Carte de fidélité : FID-7");
+    const ticket = blocsEnTexte(
+      rendreDocument(
+        {
+          document: "ticket_caisse",
+          numero_ticket: 8,
+          devise: "XOF",
+          ticket: { total: 3000, remise: 300, a_payer: 2700, ...promo },
+        },
+        { largeurMm: 80 },
+      ),
+      80,
+    );
+    expect(ticket).toMatch(/Code promo 1234 \(-10 %\)\s+-300 FCFA/);
+    expect(ticket).toContain("Carte de fidélité : FID-7");
   });
   it("impression de test", () => {
     const t = blocsEnTexte(

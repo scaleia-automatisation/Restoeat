@@ -20,6 +20,7 @@ import { EnTeteEcran } from "./en-tete-ecran";
 import { IconesCommande } from "./icones-commande";
 import { useCommandesParPage } from "./use-commandes-par-page";
 import { useFluxEcran } from "./use-flux-ecran";
+import { SonnerieEcran } from "./sonnerie-ecran";
 import { ZoneDefilante } from "./zone-defilante";
 
 const TONS_ATTENTE = {
@@ -41,11 +42,14 @@ interface Confirmation {
  * confirmation facultative, code couleur selon l'attente, indicateur de connexion.
  */
 export function EcranPreparation({ initial }: { initial: FluxEcran }) {
-  const { flux, enLigne, maintenant, charger, supabase } = useFluxEcran(
+  const { flux, alerte, enLigne, maintenant, charger, supabase } = useFluxEcran(
     initial,
     (ancien, nouveau) => {
       const connues = new Set(ancien.taches.map((tache) => tache.commande_id));
-      return nouveau.taches.some((tache) => !connues.has(tache.commande_id));
+      const commandes = grouperParCommande(
+        nouveau.taches.filter((tache) => !connues.has(tache.commande_id)),
+      );
+      return commandes.length > 0 ? { nature: "nouvelle", commandes } : null;
     },
   );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
@@ -107,7 +111,12 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         parametres.grandesCartes && "text-lg",
       )}
     >
-      <EnTeteEcran nom={flux.ecran.nom} enLigne={enLigne} rushJusquAu={flux.rush_jusqu_au} />
+      <EnTeteEcran
+        nom={flux.ecran.nom}
+        enLigne={enLigne}
+        rushJusquAu={flux.rush_jusqu_au}
+        sonnerie={<SonnerieEcran flux={flux} alerte={alerte} maintenant={maintenant} />}
+      />
 
       {message ? (
         <p role="alert" className="bg-danger-doux px-4 py-2 text-sm text-danger">

@@ -2,7 +2,14 @@
 
 import { useActionState } from "react";
 import type { Devise } from "@restoeat/shared";
-import { Bouton, Champ, ChampMontant, ChampMotDePasse, Selection } from "@/components/ui";
+import {
+  Bouton,
+  Champ,
+  ChampCouleur,
+  ChampMontant,
+  ChampMotDePasse,
+  Selection,
+} from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
@@ -27,6 +34,7 @@ export type ChampSimple =
       options: { valeur: string; libelle: string }[];
       defaut?: string;
     }
+  | { type: "couleur"; name: string; libelle: string; aide?: string; defaut?: string }
   | { type: "case"; name: string; libelle: string; defaut?: boolean }
   | { type: "cache"; name: string; valeur: string };
 
@@ -71,6 +79,19 @@ export function FormulaireSimple({
                     // Une case non suivie par l'action garde sa valeur par défaut.
                     saisies && champ.name in saisies ? saisies[champ.name] === "on" : champ.defaut
                   }
+                />
+              </div>
+            );
+          }
+          if (champ.type === "couleur") {
+            return (
+              <div key={champ.name} className="w-full">
+                <ChampCouleur
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  aide={champ.aide}
+                  defaultValue={saisies?.[champ.name] ?? champ.defaut}
+                  erreur={erreurChamp(etat, champ.name)}
                 />
               </div>
             );

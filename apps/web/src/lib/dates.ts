@@ -63,13 +63,49 @@ export function versInstant(saisieLocale: string, fuseau: string): string | null
   return new Date(instant).toISOString();
 }
 
-/** Les prochains quarts d'heure (instants ISO), à partir de 15 minutes, sur 12 heures. */
-export function prochainsQuarts(maintenant = Date.now(), nombre = 48): string[] {
+/** Jour « AAAA-MM-JJ » d'un instant dans le fuseau demandé. */
+export function jourLocal(fuseau: string, maintenant = Date.now()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: fuseau,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(maintenant);
+}
+
+/**
+ * Les quarts d'heure (instants ISO) d'un jour « AAAA-MM-JJ », au plus tôt dans 15 minutes
+ * et au plus tard dans `joursMax` jours.
+ */
+export function quartsDuJour(
+  jour: string,
+  fuseau: string,
+  joursMax: number,
+  maintenant = Date.now(),
+): string[] {
+  const bornes = bornesJournee(jour, "00:00", fuseau);
+  if (!bornes) return [];
   const quart = 15 * 60_000;
-  const premier = Math.ceil((maintenant + quart) / quart) * quart;
-  return Array.from({ length: nombre }, (_, rang) =>
-    new Date(premier + rang * quart).toISOString(),
-  );
+  const limite = maintenant + joursMax * 86_400_000;
+  const quarts: string[] = [];
+  for (let t = Date.parse(bornes.debut); t < Date.parse(bornes.fin); t += quart) {
+    if (t >= maintenant + quart && (joursMax === 0 || t <= limite)) {
+      quarts.push(new Date(t).toISOString());
+    }
+  }
+  return quarts;
+}
+
+/** « Aujourd'hui », « Demain » ou « sam. 26 déc. ». */
+export function libelleJour(jour: string, aujourdhui: string): string {
+  if (jour === aujourdhui) return "Aujourd'hui";
+  if (jour === decalerJour(aujourdhui, 1)) return "Demain";
+  return new Intl.DateTimeFormat("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${jour}T00:00:00Z`));
 }
 
 /** Durée restante lisible : « 45 min », « 2 h 10 », « 3 j ». */

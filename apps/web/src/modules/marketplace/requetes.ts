@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import type { Devise } from "@restoeat/shared";
+import { avecNumeroAffiche, type Devise, type NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { urlImage } from "@/modules/catalogue/requetes";
 
@@ -13,12 +13,16 @@ export interface CuisineAccueil {
   restaurants: number;
 }
 
+/** D'où vient le produit de la bannière : choix du restaurant, du Super Admin, ou repli automatique. */
+export type SourceProduitVedette = "restaurant" | "super_admin" | "automatique";
+
 /** Produit vedette d'une mise en avant (bannière de l'accueil), s'il est en vente en ligne. */
 export interface ProduitVedette {
   id: string;
   nom: string;
   prix: number;
   image: string | null;
+  source: SourceProduitVedette;
 }
 
 export interface RestaurantAvant {
@@ -133,6 +137,8 @@ export interface Vitrine {
     fuseau: string;
     presence: "vitrine" | "commande";
     ouvert: boolean;
+    /** Secondes avant que la carte change toute seule (horaires, fin de rupture). */
+    changement_dans: number | null;
     commandes_fermees_jusqu_au: string | null;
   };
   cuisines: { nom: string; slug: string }[];
@@ -149,7 +155,14 @@ export interface Vitrine {
     ouvert: boolean;
   }[];
   moyens_paiement: string[];
-  categories: { id: string; nom: string; description: string | null; image: string | null }[];
+  categories: {
+    id: string;
+    nom: string;
+    description: string | null;
+    image: string | null;
+    /** Fermée en ce moment par ses horaires (R6.7). */
+    fermee: boolean;
+  }[];
   produits: ProduitVitrine[];
 }
 
@@ -242,6 +255,11 @@ export interface ReglagesVitrine {
   cuisines: { id: string; nom: string; choisie: boolean }[];
   photos: { id: string; chemin: string; legende: string | null }[];
   modesEnLigne: string[];
+  /** Produit vedette choisi pour la bannière « à la une » (null : choix automatique). */
+  produitVedette: string | null;
+  /** Produits proposables comme vedette : actifs, non archivés, visibles sur la marketplace. */
+  produitsEnLigne: { id: string; nom: string; prix: number; image: string | null }[];
+  devise: Devise;
 }
 
 export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVitrine | null> {
@@ -252,10 +270,13 @@ export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVit
     { data: choisies },
     { data: photos },
     { data: modes },
+    { data: produits },
   ] = await Promise.all([
     supabase
       .from("restaurants")
-      .select("presence_marketplace, description_vitrine, logo_chemin, couverture_chemin")
+      .select(
+        "presence_marketplace, description_vitrine, logo_chemin, couverture_chemin, produit_vedette_id, devise",
+      )
       .eq("id", restaurantId)
       .maybeSingle(),
     supabase.from("categories_cuisine").select("id, nom").eq("actif", true).order("position"),
@@ -275,6 +296,14 @@ export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVit
       .eq("restaurant_id", restaurantId)
       .eq("actif", true)
       .in("mode", ["click_collect", "livraison"]),
+    supabase
+      .from("produits")
+      .select("id, nom, prix, image_chemin")
+      .eq("restaurant_id", restaurantId)
+      .eq("actif", true)
+      .eq("visible_marketplace", true)
+      .is("archive_le", null)
+      .order("nom"),
   ]);
   if (!restaurant) return null;
   const ids = new Set((choisies ?? []).map((c) => c.categorie_cuisine_id as string));
@@ -286,8 +315,22 @@ export async function reglagesVitrine(restaurantId: string): Promise<ReglagesVit
     cuisines: (cuisines ?? []).map((c) => ({ id: c.id, nom: c.nom, choisie: ids.has(c.id) })),
     photos: photos ?? [],
     modesEnLigne: (modes ?? []).map((m) => m.mode as string),
+    produitVedette: restaurant.produit_vedette_id,
+    produitsEnLigne: (produits ?? []).map((p) => ({
+      id: p.id,
+      nom: p.nom,
+      prix: p.prix,
+      image: p.image_chemin,
+    })),
+    devise: restaurant.devise as Devise,
   };
 }
+
+const SOURCES_VEDETTE: Record<SourceProduitVedette, string> = {
+  restaurant: "choisi par le restaurant",
+  super_admin: "choisi par le Super Admin",
+  automatique: "choix automatique",
+};
 
 export interface AdminMarketplace {
   cuisines: { id: string; nom: string; slug: string; position: number; actif: boolean }[];
@@ -298,7 +341,7 @@ export interface AdminMarketplace {
     fin: string | null;
     active: boolean;
     restaurant: { nom: string; slug: string } | null;
-    /** Nom du produit vedette tel qu'affiché dans la bannière (mises en avant en cours). */
+    /** Produit vedette affiché dans la bannière et sa source (mises en avant en cours). */
     produit: string | null;
   }[];
 }
@@ -319,7 +362,7 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
     // Le Super Admin ne lit pas les cartes des restaurants : le produit vedette vient de la bannière publique.
     accueilMarketplace(),
   ]);
-  const vedettes = new Map(accueil.mis_en_avant.map((m) => [m.slug, m.produit?.nom ?? null]));
+  const vedettes = new Map(accueil.mis_en_avant.map((m) => [m.slug, m.produit]));
   const maintenant = Date.now();
   return {
     cuisines: cuisines ?? [],
@@ -329,10 +372,9 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
         new Date(m.debut).getTime() <= maintenant &&
         (!m.fin || new Date(m.fin).getTime() > maintenant);
       let produit: string | null = null;
-      if (m.produit_id) {
-        produit = active
-          ? (vedettes.get(restaurant?.slug ?? "") ?? "Produit retiré de la vente en ligne")
-          : "Produit vedette";
+      if (active) {
+        const vedette = vedettes.get(restaurant?.slug ?? "");
+        produit = vedette ? `${vedette.nom} (${SOURCES_VEDETTE[vedette.source]})` : null;
       }
       return { id: m.id, titre: m.titre, debut: m.debut, fin: m.fin, active, restaurant, produit };
     }),
@@ -362,7 +404,14 @@ export function sectionsCarte(donnees: Vitrine) {
       ...categorie,
       produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
     })),
-    { id: "autres", nom: "Autres", description: null, image: null, produits: sansCategorie },
+    {
+      id: "autres",
+      nom: "Autres",
+      description: null,
+      image: null,
+      fermee: false,
+      produits: sansCategorie,
+    },
   ].filter((section) => section.produits.length > 0);
 }
 
@@ -417,7 +466,7 @@ export interface SuiviCommande {
     devise: Devise;
     fuseau: string;
   };
-  numero: number;
+  numero: string;
   mode: ModeEnLigne;
   origine: string;
   statut: string;
@@ -430,6 +479,9 @@ export interface SuiviCommande {
   motif_annulation: string | null;
   total: number;
   remise: number;
+  code_promo: string | null;
+  code_promo_pourcentage: number | null;
+  carte_fidelite: string | null;
   montant_paye: number;
   instructions: string | null;
   adresse_livraison: string | null;
@@ -449,7 +501,8 @@ export async function suiviCommande(code: string): Promise<SuiviCommande | null>
   if (!/^[0-9a-f]{32}$/.test(code)) return null;
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("suivi_commande", { code });
-  return (data as SuiviCommande | null) ?? null;
+  const suivi = data as (Omit<SuiviCommande, "numero"> & NumeroDeCommande) | null;
+  return suivi ? avecNumeroAffiche<SuiviCommande>(suivi) : null;
 }
 
 /** Ce qu'ouvre le QR code d'une table ou d'un chevalet (R13.5). */
@@ -481,7 +534,7 @@ export async function emplacementScanne(
 
 export interface CommandeClient {
   code: string;
-  numero: number;
+  numero: string;
   restaurant: string;
   slug: string;
   devise: Devise;
@@ -496,5 +549,6 @@ export interface CommandeClient {
 export async function mesCommandes(): Promise<CommandeClient[]> {
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("mes_commandes", { limite: 50 });
-  return (data as CommandeClient[] | null) ?? [];
+  const commandes = data as (Omit<CommandeClient, "numero"> & NumeroDeCommande)[] | null;
+  return (commandes ?? []).map(avecNumeroAffiche<CommandeClient>);
 }

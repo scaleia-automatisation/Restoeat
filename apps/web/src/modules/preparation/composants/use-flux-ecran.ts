@@ -2,38 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/navigateur";
+import { texteSonnerie, type Sonnerie } from "@/modules/commandes/son-alerte";
+import { bip, signalerDansOnglet, sonner } from "@/modules/commandes/sonnerie";
 import { lireFlux, type FluxEcran } from "../flux";
+import type { AlerteEcran } from "./sonnerie-ecran";
 
 /** Sans signal temps réel, l'écran se recharge quand même régulièrement. */
 const RECHARGEMENT_MS = 15_000;
 
-/** Bip court (sans fichier son). */
-export function bip(frequence = 880) {
-  try {
-    const contexte = new AudioContext();
-    const oscillateur = contexte.createOscillator();
-    const volume = contexte.createGain();
-    oscillateur.frequency.value = frequence;
-    volume.gain.value = 0.15;
-    oscillateur.connect(volume).connect(contexte.destination);
-    oscillateur.start();
-    oscillateur.stop(contexte.currentTime + 0.2);
-    oscillateur.onended = () => void contexte.close();
-  } catch {
-    // Son bloqué par le navigateur tant que personne n'a touché l'écran.
-  }
-}
-
 /**
  * Flux d'un écran tenu à jour : temps réel (avec les règles d'accès de la session),
  * rechargement régulier en secours, indicateur de connexion et horloge.
- * `signal` dit si le nouveau flux mérite un son (nouvelle commande, commande prête).
+ * `signal` rend les commandes qui méritent un son (nouvelles, ou prêtes), ou rien.
+ * `bipSeul` : l'écran des clients garde un simple bip, sans la voix destinée à l'équipe.
  */
 export function useFluxEcran(
   initial: FluxEcran,
-  signal: (ancien: FluxEcran, nouveau: FluxEcran) => boolean,
+  signal: (ancien: FluxEcran, nouveau: FluxEcran) => Sonnerie | null,
+  { bipSeul = false } = {},
 ) {
   const [flux, setFlux] = useState(initial);
+  const [alerte, setAlerte] = useState<AlerteEcran | null>(null);
   const [enLigne, setEnLigne] = useState(true);
   const [maintenant, setMaintenant] = useState(() => Date.now());
   const supabase = useMemo(() => creerClientNavigateur(), []);
@@ -52,12 +41,20 @@ export function useFluxEcran(
       return;
     }
     const nouveau = lireFlux(data);
-    if (nouveau.ecran.parametres.son && signalRef.current(dernier.current, nouveau)) bip();
+    const sonnerie = signalRef.current(dernier.current, nouveau);
+    if (sonnerie) {
+      setAlerte({ ...sonnerie, le: Date.now() });
+      if (!bipSeul) signalerDansOnglet(`${nouveau.ecran.nom} : ${texteSonnerie(sonnerie)}`);
+      if (nouveau.ecran.parametres.son) {
+        if (bipSeul) bip();
+        else void sonner(nouveau.ecran.restaurant_id, sonnerie);
+      }
+    }
     dernier.current = nouveau;
     setFlux(nouveau);
     setEnLigne(true);
     setMaintenant(Date.now());
-  }, [supabase, ecranId]);
+  }, [supabase, ecranId, bipSeul]);
 
   useEffect(() => {
     let annule = false;
@@ -97,5 +94,5 @@ export function useFluxEcran(
     };
   }, [supabase, ecranId, restaurantId, charger]);
 
-  return { flux, enLigne, maintenant, charger, supabase };
+  return { flux, alerte, enLigne, maintenant, charger, supabase };
 }

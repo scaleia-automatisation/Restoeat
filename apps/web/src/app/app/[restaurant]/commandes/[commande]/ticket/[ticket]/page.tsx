@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formaterMontant, formaterTaux } from "@restoeat/shared";
+import { formaterMontant, formaterTaux, libelleRemise, numeroCommande } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
 import { BoutonImprimer } from "@/modules/caisse/composants/bouton-imprimer";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -36,13 +35,7 @@ export default async function PageTicket({
 
   return (
     <>
-      <div className="flex items-center justify-between print:hidden">
-        <Link
-          href={`/app/${slug}/commandes/${commandeId}`}
-          className="text-sm font-medium text-marque hover:underline"
-        >
-          ← Commande
-        </Link>
+      <div className="flex justify-end print:hidden">
         <BoutonImprimer />
       </div>
       {imprimantes.length > 0 ? (
@@ -86,7 +79,7 @@ export default async function PageTicket({
           {contenu.restaurant.numero_tva ? <p>N° TVA {contenu.restaurant.numero_tva}</p> : null}
         </header>
         <p className="mt-3 border-y border-dashed border-black py-1 text-center">
-          Ticket n° {ticket.numero} · Commande n° {contenu.commande.numero}
+          Ticket n° {ticket.numero} · Commande n° {numeroCommande(contenu.commande)}
           <br />
           {formaterDateHeure(contenu.commande.cree_le, fuseau)} ·{" "}
           {LIBELLES_MODES[contenu.commande.mode as ModeCommande]}
@@ -119,7 +112,7 @@ export default async function PageTicket({
                 <span>{montant(contenu.total)}</span>
               </p>
               <p className="flex justify-between">
-                <span>Remise</span>
+                <span>{libelleRemise(contenu.code_promo, contenu.code_promo_pourcentage)}</span>
                 <span>− {montant(contenu.remise)}</span>
               </p>
             </>
@@ -154,6 +147,9 @@ export default async function PageTicket({
                 </p>
               ))}
           </div>
+        ) : null}
+        {contenu.carte_fidelite ? (
+          <p className="mt-2">Carte de fidélité : {contenu.carte_fidelite}</p>
         ) : null}
         <p className="mt-3 text-center text-xs">
           Encaissements déclarés par le restaurant. Merci de votre visite !

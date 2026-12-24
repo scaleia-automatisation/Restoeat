@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageLegale, Valeur } from "@/modules/legal/composants/page-legale";
 import { informationsLegales } from "@/modules/legal/requetes";
 
@@ -31,14 +32,11 @@ export default async function PageMentionsLegales() {
         </li>
         <li>
           Contact :{" "}
-          {(infos.emailContact ?? infos.contactSupport.email) ? (
-            <a href={`mailto:${infos.emailContact ?? infos.contactSupport.email}`}>
-              {infos.emailContact ?? infos.contactSupport.email}
-            </a>
-          ) : (
-            <Valeur valeur={null} />
-          )}
-          {infos.contactSupport.telephone ? ` · ${infos.contactSupport.telephone}` : null}
+          <a href={`mailto:${infos.emailContact ?? infos.contactSupport.email}`}>
+            {infos.emailContact ?? infos.contactSupport.email}
+          </a>
+          {infos.contactSupport.telephone ? ` · ${infos.contactSupport.telephone}` : null} ·{" "}
+          <Link href="/contact">formulaire de contact</Link>
         </li>
       </ul>
       <h2>Hébergement</h2>

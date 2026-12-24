@@ -20,8 +20,8 @@ export const MODES_HORAIRE = [
 export const DUREES_RUPTURE = [
   { valeur: "1h", libelle: "1 heure" },
   { valeur: "3h", libelle: "3 heures" },
-  { valeur: "fermeture", libelle: "Jusqu'à la fermeture" },
-  { valeur: "journee", libelle: "Toute la journée" },
+  { valeur: "fermeture", libelle: "Jusqu'à la fin du service" },
+  { valeur: "journee", libelle: "Jusqu'à demain matin" },
   { valeur: "jours", libelle: "Plusieurs jours" },
   { valeur: "personnalisee", libelle: "Jusqu'à une date précise" },
   { valeur: "manuelle", libelle: "Jusqu'à ce que je la remette en vente" },
@@ -29,7 +29,27 @@ export const DUREES_RUPTURE = [
 
 export const CIBLES_RUPTURE = ["produit", "variante", "choix", "ingredient"] as const;
 
-const heure = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (ex. 11:30).");
+/**
+ * Heure sur 24 h telle qu'on la tape : « 9 », « 930 », « 9h30 », « 24h » donnent « 09:00 », « 09:30 »,
+ * « 09:30 », « 00:00 ». Une saisie qui n'est pas une heure est rendue telle quelle.
+ */
+export function completerHeure(saisie: string): string {
+  const propre = saisie.trim();
+  const morceaux =
+    /^(\d{1,2})(?:\s*[:h.]\s*(\d{2})?)?$/i.exec(propre) ?? /^(\d{1,2})(\d{2})$/.exec(propre);
+  if (!morceaux) return propre;
+  const heures = Number(morceaux[1]);
+  const minutes = Number(morceaux[2] ?? 0);
+  if (heures > 24 || minutes > 59 || (heures === 24 && minutes > 0)) return propre;
+  return `${String(heures % 24).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+/** Heure saisie, toujours rendue au format 24 h « HH:MM ». */
+export const schemaHeure = z
+  .string()
+  .transform(completerHeure)
+  .pipe(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (ex. 11:30)."));
+const heure = schemaHeure;
 
 export const schemaPlageHoraire = z
   .object({
@@ -56,6 +76,47 @@ export const schemaPlageVente = z
     path: ["fin"],
     message: "La fin doit être différente du début.",
   });
+
+/** Créneaux d'ouverture d'une catégorie ; aucun : toujours ouverte. Une fin à 00:00 vaut minuit. */
+export const schemaHorairesCategorie = z
+  .array(
+    z.object({
+      jours: z
+        .array(z.number().int().min(1).max(7))
+        .min(1, "Choisissez au moins un jour.")
+        .max(7)
+        .transform((jours) => [...new Set(jours)].sort((a, b) => a - b)),
+      debut: heure,
+      fin: heure,
+    }),
+  )
+  .max(14, "14 créneaux au maximum.")
+  .superRefine((creneaux, contexte) => {
+    creneaux.forEach((creneau, rang) => {
+      if (creneau.debut === creneau.fin && creneau.debut !== "00:00") {
+        contexte.addIssue({
+          code: "custom",
+          path: [rang, "fin"],
+          message: "La fermeture doit être différente de l'ouverture.",
+        });
+      }
+    });
+  });
+
+/** « Tous les jours », « Du lundi au samedi », « Lundi, mercredi ». */
+export function libelleJours(jours: readonly number[]): string {
+  const tries = [...new Set(jours)].sort((a, b) => a - b);
+  const nom = (jour: number) => JOURS_SEMAINE[jour - 1]!.libelle.toLowerCase();
+  const premier = tries[0];
+  const dernier = tries.at(-1);
+  if (premier === undefined || dernier === undefined) return "";
+  if (tries.length === 7) return "Tous les jours";
+  if (tries.length > 2 && dernier - premier === tries.length - 1) {
+    return `Du ${nom(premier)} au ${nom(dernier)}`;
+  }
+  const texte = tries.map(nom).join(", ");
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
 
 /** Les dates sont saisies dans le fuseau du restaurant ; la conversion se fait côté serveur. */
 export const schemaFermeture = z

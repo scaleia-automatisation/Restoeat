@@ -4,13 +4,16 @@ import { ArrowDown, ArrowUp, Copy, ImageOff, Plus } from "lucide-react";
 import { formaterMontant } from "@restoeat/shared";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import {
+  archiverProduit,
   creerCategorie,
   deplacerCategorie,
   deplacerProduit,
   dupliquerProduit,
   modifierCategorie,
+  modifierImageCategorie,
   supprimerCategorie,
 } from "@/modules/catalogue/actions";
+import { BoutonSupprimerProduit } from "@/modules/catalogue/composants/bouton-supprimer-produit";
 import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
@@ -20,6 +23,9 @@ import {
   urlImage,
   type Produit,
 } from "@/modules/catalogue/requetes";
+import { RafraichirDans } from "@/components/rafraichir-dans";
+import { enregistrerHorairesCategorie } from "@/modules/disponibilites/actions";
+import { etatCarte, horairesCategories } from "@/modules/disponibilites/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Catalogue" };
@@ -40,10 +46,12 @@ export default async function PageCatalogue({
   const contexte = await exigerContexte(slug, "catalogue.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [categories, produits, retour] = await Promise.all([
+  const [categories, produits, retour, horaires, etat] = await Promise.all([
     categoriesRestaurant(restaurant.id),
     produitsRestaurant(restaurant.id),
     searchParams,
+    horairesCategories(restaurant.id),
+    etatCarte(restaurant.id),
   ]);
   const message = retour.ajoute ? MESSAGES.ajoute : retour.archive ? MESSAGES.archive : null;
 
@@ -96,15 +104,16 @@ export default async function PageCatalogue({
                     return (
                       <li
                         key={produit.id}
-                        className="flex items-center gap-3 rounded-xl border border-bordure p-2"
+                        className="relative flex items-center gap-3 rounded-xl border border-bordure p-2 transition-colors hover:bg-surface-relief"
                       >
-                        <div className="flex flex-col">
+                        {/* Au-dessus du lien étendu : les flèches et les icônes gardent leur action. */}
+                        <div className="relative z-10 flex flex-col">
                           <form
                             action={deplacerProduit.bind(null, restaurant.id, produit.id, "haut")}
                           >
                             <button
                               type="submit"
-                              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+                              className="rounded px-2 py-1 text-texte-doux hover:bg-bordure"
                               aria-label={`Monter ${produit.nom}`}
                             >
                               <ArrowUp className="size-4" aria-hidden />
@@ -115,7 +124,7 @@ export default async function PageCatalogue({
                           >
                             <button
                               type="submit"
-                              className="rounded p-1 text-texte-doux hover:bg-surface-relief"
+                              className="rounded px-2 py-1 text-texte-doux hover:bg-bordure"
                               aria-label={`Descendre ${produit.nom}`}
                             >
                               <ArrowDown className="size-4" aria-hidden />
@@ -130,26 +139,37 @@ export default async function PageCatalogue({
                             <ImageOff className="size-4" aria-hidden />
                           </div>
                         )}
-                        <Link
-                          href={`/app/${slug}/catalogue/produits/${produit.id}`}
-                          className="flex-1 font-medium hover:underline"
-                        >
-                          {produit.nom}
-                        </Link>
-                        {produit.actif ? null : <Badge>Indisponible</Badge>}
-                        <span className="text-sm tabular-nums">
-                          {formaterMontant(produit.prix, restaurant.devise)}
-                        </span>
-                        <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
-                          <button
-                            type="submit"
-                            className="rounded-lg p-2 text-texte-doux hover:bg-surface-relief"
-                            aria-label={`Dupliquer ${produit.nom}`}
-                            title="Dupliquer"
+                        {/* Le lien couvre tout le bloc (after:inset-0) : un seul arrêt au clavier. */}
+                        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                          <Link
+                            href={`/app/${slug}/catalogue/produits/${produit.id}`}
+                            className="min-w-0 break-words font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-4 focus-visible:after:ring-focus sm:flex-1"
                           >
-                            <Copy className="size-4" aria-hidden />
-                          </button>
-                        </form>
+                            {produit.nom}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {produit.actif ? null : <Badge>Indisponible</Badge>}
+                            <span className="text-sm tabular-nums">
+                              {formaterMontant(produit.prix, restaurant.devise)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="relative z-10 flex flex-col sm:flex-row">
+                          <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
+                            <button
+                              type="submit"
+                              className="rounded-lg p-2.5 text-texte-doux hover:bg-bordure"
+                              aria-label={`Dupliquer ${produit.nom}`}
+                              title="Dupliquer"
+                            >
+                              <Copy className="size-4" aria-hidden />
+                            </button>
+                          </form>
+                          <BoutonSupprimerProduit
+                            nom={produit.nom}
+                            supprimer={archiverProduit.bind(null, restaurant.id, produit.id)}
+                          />
+                        </div>
                       </li>
                     );
                   })}
@@ -163,16 +183,28 @@ export default async function PageCatalogue({
       <Carte>
         <TitreCarte>Catégories</TitreCarte>
         <DescriptionCarte>
-          Les catégories rangent la carte ; elles sont facultatives. Une catégorie masquée
-          n&apos;apparaît plus à la caisse ni sur la marketplace.
+          Les catégories rangent la carte ; elles sont facultatives. Touchez le carré à gauche du
+          nom pour ajouter une image : elle s&apos;affiche dans « Nouvelle commande ». Une catégorie
+          masquée n&apos;apparaît plus à la caisse ni sur la marketplace. « Horaires » choisit les
+          jours et les heures où elle est ouverte.
         </DescriptionCarte>
+        <RafraichirDans secondes={etat.changementDans} />
         <ul className="mt-4 flex flex-col gap-2">
           {categories.map((categorie) => (
             <LigneCategorie
               key={categorie.id}
               categorie={categorie}
+              image={urlImage(categorie.imageChemin)}
               nombreProduits={parCategorie.get(categorie.id)?.length ?? 0}
+              creneaux={horaires.get(categorie.id) ?? []}
+              fermee={etat.categoriesFermees.has(categorie.id)}
+              enregistrerHoraires={enregistrerHorairesCategorie.bind(
+                null,
+                restaurant.id,
+                categorie.id,
+              )}
               enregistrer={modifierCategorie.bind(null, restaurant.id, categorie.id)}
+              modifierImage={modifierImageCategorie.bind(null, restaurant.id, categorie.id)}
               supprimer={supprimerCategorie.bind(null, restaurant.id, categorie.id)}
               monter={deplacerCategorie.bind(null, restaurant.id, categorie.id, "haut")}
               descendre={deplacerCategorie.bind(null, restaurant.id, categorie.id, "bas")}

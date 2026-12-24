@@ -13,7 +13,7 @@ import {
   type TacheEcran,
 } from "./flux";
 
-function tache(id: string, commande: string, numero: number): TacheEcran {
+function tache(id: string, commande: string, numero: string): TacheEcran {
   return {
     id,
     commande_id: commande,
@@ -38,9 +38,9 @@ function tache(id: string, commande: string, numero: number): TacheEcran {
   };
 }
 
-function affichee(numero: number, statut: CommandeAffichee["statut"], preteLe: string | null) {
+function affichee(numero: string, statut: CommandeAffichee["statut"], preteLe: string | null) {
   return {
-    id: String(numero),
+    id: numero,
     numero,
     prenom: null,
     statut,
@@ -57,13 +57,13 @@ function affichee(numero: number, statut: CommandeAffichee["statut"], preteLe: s
 describe("flux d'un écran", () => {
   it("regroupe par commande en gardant l'ordre d'arrivée", () => {
     const commandes = grouperParCommande([
-      tache("t1", "c1", 1),
-      tache("t2", "c2", 2),
-      tache("t3", "c1", 1),
+      tache("t1", "c1", "S1"),
+      tache("t2", "c2", "L1"),
+      tache("t3", "c1", "S1"),
     ]);
     expect(commandes.map((c) => [c.numero, c.taches.map((t) => t.id)])).toEqual([
-      [1, ["t1", "t3"]],
-      [2, ["t2"]],
+      ["S1", ["t1", "t3"]],
+      ["L1", ["t2"]],
     ]);
   });
 
@@ -116,6 +116,12 @@ describe("flux d'un écran", () => {
     expect(flux.taches).toEqual([]);
   });
 
+  it("montre le numéro avec la lettre du mode, pas le rang interne", () => {
+    const brut = { ...tache("t1", "c1", ""), numero: 14, numero_affiche: "L12" };
+    const flux = lireFlux({ ecran: { id: "e", parametres: {} }, taches: [brut], commandes: [] });
+    expect(flux.taches[0]!.numero).toBe("L12");
+  });
+
   it("minutes restantes avant l'heure estimée", () => {
     const maintenant = Date.parse("2026-12-08T10:00:00Z");
     expect(minutesRestantes(null, maintenant)).toBeNull();
@@ -136,13 +142,13 @@ describe("flux d'un écran", () => {
 
   it("écran public : deux colonnes, les dernières prêtes en premier", () => {
     const { enPreparation, pretes } = colonnesPubliques([
-      affichee(1, "prete", "2026-12-08T10:00:00Z"),
-      affichee(2, "en_preparation", null),
-      affichee(3, "prete", "2026-12-08T10:05:00Z"),
-      affichee(4, "nouvelle", null),
+      affichee("E1", "prete", "2026-12-08T10:00:00Z"),
+      affichee("S1", "en_preparation", null),
+      affichee("L1", "prete", "2026-12-08T10:05:00Z"),
+      affichee("S2", "nouvelle", null),
     ]);
-    expect(enPreparation.map((c) => c.numero)).toEqual([2, 4]);
-    expect(pretes.map((c) => c.numero)).toEqual([3, 1]);
+    expect(enPreparation.map((c) => c.numero)).toEqual(["S1", "S2"]);
+    expect(pretes.map((c) => c.numero)).toEqual(["L1", "E1"]);
   });
 
   it("affiche l'heure demandée dans le fuseau du restaurant", () => {

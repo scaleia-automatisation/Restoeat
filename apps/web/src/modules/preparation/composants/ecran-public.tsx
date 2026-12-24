@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { lireEnvPublic } from "@/lib/env";
 import { cn } from "@/lib/cn";
 import { colonnesPubliques, minutesRestantes, type FluxEcran } from "../flux";
+import { BoutonsDeSortie } from "./navigation-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
 
 /** Une commande prête est mise en évidence pendant ces quelques secondes (R12.3). */
@@ -14,10 +15,15 @@ const EVIDENCE_MS = 20_000;
  * quand une commande devient prête, disparition automatique, couleurs et logo du restaurant.
  */
 export function EcranPublic({ initial }: { initial: FluxEcran }) {
-  const { flux, enLigne, maintenant } = useFluxEcran(initial, (ancien, nouveau) => {
-    const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
-    return nouveau.commandes.some((c) => c.statut === "prete" && !pretes.has(c.id));
-  });
+  const { flux, enLigne, maintenant } = useFluxEcran(
+    initial,
+    (ancien, nouveau) => {
+      const pretes = new Set(ancien.commandes.filter((c) => c.statut === "prete").map((c) => c.id));
+      const commandes = nouveau.commandes.filter((c) => c.statut === "prete" && !pretes.has(c.id));
+      return commandes.length > 0 ? { nature: "prete", commandes } : null;
+    },
+    { bipSeul: true },
+  );
   const [recentes, setRecentes] = useState<Set<string>>(new Set());
   const vues = useRef(
     new Set(initial.commandes.filter((c) => c.statut === "prete").map((c) => c.id)),
@@ -36,6 +42,7 @@ export function EcranPublic({ initial }: { initial: FluxEcran }) {
     return () => clearTimeout(minuterie);
   }, [flux.commandes]);
 
+  const navigation = useContext(BoutonsDeSortie);
   const { enPreparation, pretes } = colonnesPubliques(flux.commandes);
   const fond = flux.ecran.parametres.couleur || flux.restaurant.couleur || "#111827";
   const logo = flux.restaurant.logo_chemin
@@ -44,7 +51,7 @@ export function EcranPublic({ initial }: { initial: FluxEcran }) {
 
   return (
     <div className="flex min-h-dvh flex-col text-white" style={{ backgroundColor: fond }}>
-      <header className="flex items-center justify-between gap-4 px-8 py-5">
+      <header className="flex flex-wrap items-center justify-between gap-4 px-8 py-5">
         <div className="flex items-center gap-4">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element -- logo public du stockage Supabase
@@ -52,12 +59,15 @@ export function EcranPublic({ initial }: { initial: FluxEcran }) {
           ) : null}
           <h1 className="text-3xl font-bold">{flux.restaurant.nom || flux.ecran.nom}</h1>
         </div>
-        <span
-          role="status"
-          className={cn("size-3 rounded-full", enLigne ? "bg-green-400" : "bg-red-500")}
-          aria-label={enLigne ? "En ligne" : "Hors ligne"}
-          title={enLigne ? "En ligne" : "Hors ligne"}
-        />
+        <div className="flex items-center gap-4">
+          {navigation}
+          <span
+            role="status"
+            className={cn("size-3 rounded-full", enLigne ? "bg-green-400" : "bg-red-500")}
+            aria-label={enLigne ? "En ligne" : "Hors ligne"}
+            title={enLigne ? "En ligne" : "Hors ligne"}
+          />
+        </div>
       </header>
       {flux.bloque ? (
         <p className="m-auto max-w-lg text-center text-2xl">{flux.bloque}</p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LIBELLES_DEMANDE_RGPD, VERSION_CGU, type TypeDemandeRgpd } from "@restoeat/shared";
+import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { exigerUtilisateur } from "@/lib/auth/utilisateur";
 import { formaterDateHeure } from "@/lib/dates";
@@ -29,10 +30,8 @@ export default async function PageMesDonnees() {
   return (
     <>
       <div>
-        <Link href="/compte" className="text-sm text-marque hover:underline">
-          ← Mon compte
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold">Mes données</h1>
+        <BoutonRetour repli="/compte" />
+        <h1 className="mt-4 text-2xl font-bold">Mes données</h1>
       </div>
 
       <Carte>

@@ -5,21 +5,35 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { Bouton } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { HorairesCategorie, type Creneau } from "./horaires-categorie";
+import { ImageCategorie } from "./image-categorie";
 
 type Action = (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
 
-/** Une catégorie : nom, temps de préparation, activation, ordre et suppression. */
+/** Une catégorie : image, nom, temps de préparation, activation, ordre, horaires et suppression. */
 export function LigneCategorie({
   categorie,
+  image,
   nombreProduits,
+  creneaux,
+  fermee,
   enregistrer,
+  enregistrerHoraires,
+  modifierImage,
   supprimer,
   monter,
   descendre,
 }: {
   categorie: { nom: string; tempsPreparation: number | null; actif: boolean };
+  image: string | null;
   nombreProduits: number;
+  /** Horaires d'ouverture ; aucun : toujours ouverte. */
+  creneaux: Creneau[];
+  /** Fermée en ce moment par ses horaires. */
+  fermee: boolean;
   enregistrer: Action;
+  enregistrerHoraires: (creneaux: Creneau[]) => Promise<EtatFormulaire>;
+  modifierImage: (formData: FormData) => Promise<EtatFormulaire>;
   supprimer: () => Promise<EtatFormulaire>;
   monter: () => Promise<void>;
   descendre: () => Promise<void>;
@@ -52,6 +66,7 @@ export function LigneCategorie({
             </button>
           </form>
         </div>
+        <ImageCategorie nom={categorie.nom} image={image} modifier={modifierImage} />
         <form action={action} className="flex flex-1 flex-wrap items-center gap-2" noValidate>
           <input type="hidden" name="description" value="" />
           <input
@@ -97,6 +112,18 @@ export function LigneCategorie({
           </Bouton>
         </form>
       </div>
+      {nombreProduits === 0 && categorie.actif ? (
+        <p className="text-xs text-texte-doux">
+          Sans produit, cette catégorie n&apos;apparaît ni à la caisse, ni à la borne, ni sur le
+          menu en ligne. Ajoutez-y un produit pour la voir.
+        </p>
+      ) : null}
+      <HorairesCategorie
+        nom={categorie.nom}
+        creneaux={creneaux}
+        fermee={fermee}
+        enregistrer={enregistrerHoraires}
+      />
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import {
   creerCompteConfirme,
   creerRestaurantPour,
@@ -76,12 +76,48 @@ test.describe("catalogue", () => {
     await grillades.getByRole("button", { name: "Monter Poisson braisé" }).click();
     await expect(grillades.getByRole("link").first()).toHaveText("Poisson braisé");
 
-    // 5. Une catégorie non vide ne se supprime pas ; un produit archivé disparaît.
+    await expect(page).toHaveURL(new RegExp(`/app/${slug}/catalogue(\\?.*)?$`));
+
+    // 5. Tout le bloc ouvre la fiche : la photo, le prix, et le lien au clavier.
+    const bloc = grillades.getByRole("listitem").filter({ hasText: "Poulet braisé" });
+    const ficheProduit = new RegExp(`/app/${slug}/catalogue/produits/[0-9a-f-]{36}$`);
+    const cliquerAuCentre = async (cible: Locator) => {
+      await cible.scrollIntoViewIfNeeded();
+      const zone = (await cible.boundingBox())!;
+      await page.mouse.click(zone.x + zone.width / 2, zone.y + zone.height / 2);
+    };
+    const ouvertures = [
+      () => cliquerAuCentre(bloc.locator("img")),
+      () => cliquerAuCentre(bloc.getByText(/4\s500\sFCFA/)),
+      () => bloc.getByRole("link", { name: "Poulet braisé" }).press("Enter"),
+    ];
+    for (const ouvrir of ouvertures) {
+      await ouvrir();
+      await expect(page).toHaveURL(ficheProduit);
+      await expect(page.getByLabel("Nom du produit")).toHaveValue("Poulet braisé");
+      await page.getByRole("link", { name: "← Catalogue" }).click();
+      await expect(page.getByRole("heading", { name: "Catalogue", level: 1 })).toBeVisible();
+    }
+
+    // 6. Une catégorie non vide ne se supprime pas ; un produit archivé disparaît.
     await page.getByRole("button", { name: "Supprimer Grillades" }).click();
     await expect(page.getByText("Cette catégorie contient encore des produits")).toBeVisible();
     await grillades.getByRole("link", { name: "Poisson braisé" }).click();
     await page.getByRole("button", { name: "Archiver" }).click();
     await expect(page.getByText("Produit archivé")).toBeVisible();
     await expect(page.getByRole("link", { name: "Poisson braisé" })).toHaveCount(0);
+
+    // 7. L'icône « Supprimer » demande confirmation, sans ouvrir la fiche.
+    const confirmation = page.getByRole("dialog", { name: "Supprimer ce produit ?" });
+    await bloc.getByRole("button", { name: "Supprimer Poulet braisé" }).click();
+    await expect(confirmation).toContainText("Poulet braisé");
+    await confirmation.getByRole("button", { name: "Annuler" }).click();
+    await expect(confirmation).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`/app/${slug}/catalogue(\\?.*)?$`));
+    await expect(bloc).toBeVisible();
+    await bloc.getByRole("button", { name: "Supprimer Poulet braisé" }).click();
+    await confirmation.getByRole("button", { name: "Supprimer" }).click();
+    await expect(page.getByRole("link", { name: "Poulet braisé" })).toHaveCount(0);
+    await expect(confirmation).toHaveCount(0);
   });
 });

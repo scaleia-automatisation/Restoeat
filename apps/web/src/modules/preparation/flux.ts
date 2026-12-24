@@ -1,6 +1,8 @@
 import {
+  avecNumeroAffiche,
   lireParametresEcran,
   type AffichageEcran,
+  type NumeroDeCommande,
   type OrientationEcran,
   type ParametresEcran,
   type TypeEcran,
@@ -15,7 +17,7 @@ export type OrigineCommandeEcran = "caisse" | "marketplace" | "qr_code";
 export interface TacheEcran {
   id: string;
   commande_id: string;
-  numero: number;
+  numero: string;
   mode: ModeCommande;
   emplacement: string | null;
   prenom_client: string | null;
@@ -40,7 +42,7 @@ export interface TacheEcran {
 /** Commande vue par l'écran comptoir ou l'écran public (jamais de nom, téléphone ni montant). */
 export interface CommandeAffichee {
   id: string;
-  numero: number;
+  numero: string;
   prenom: string | null;
   statut: "nouvelle" | "en_preparation" | "prete";
   mode: ModeCommande;
@@ -95,21 +97,24 @@ export interface FluxEcran {
 
 /** Normalise la réponse de la base (paramètres validés, valeurs par défaut). */
 export function lireFlux(brut: unknown): FluxEcran {
-  const flux = brut as FluxEcran;
+  const flux = brut as Omit<FluxEcran, "taches" | "commandes"> & {
+    taches?: (Omit<TacheEcran, "numero"> & NumeroDeCommande)[];
+    commandes?: (Omit<CommandeAffichee, "numero"> & NumeroDeCommande)[];
+  };
   return {
     ...flux,
     ecran: { ...flux.ecran, parametres: lireParametresEcran(flux.ecran.parametres) },
     restaurant: flux.restaurant ?? { nom: "", logo_chemin: null, couleur: null, fuseau: "UTC" },
     rush_jusqu_au: flux.rush_jusqu_au ?? null,
     peut_supprimer: flux.peut_supprimer ?? false,
-    taches: flux.taches ?? [],
-    commandes: flux.commandes ?? [],
+    taches: (flux.taches ?? []).map(avecNumeroAffiche<TacheEcran>),
+    commandes: (flux.commandes ?? []).map(avecNumeroAffiche<CommandeAffichee>),
   };
 }
 
 export interface CommandeEcran {
   id: string;
-  numero: number;
+  numero: string;
   mode: TacheEcran["mode"];
   emplacement: string | null;
   prenomClient: string | null;

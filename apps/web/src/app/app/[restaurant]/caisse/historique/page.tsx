@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { formaterMontant } from "@restoeat/shared";
 import { BadgePremium, Carte, Cellule, EnTete, Tableau } from "@/components/ui";
 import { bornesJournee, decalerJour, formaterHeure } from "@/lib/dates";
@@ -49,12 +48,6 @@ export default async function PageHistorique({
 
   return (
     <>
-      <Link
-        href={`/app/${slug}/caisse`}
-        className="text-sm font-medium text-marque hover:underline"
-      >
-        ← Caisse
-      </Link>
       <h1 className="text-2xl font-bold">Historique des opérations</h1>
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">

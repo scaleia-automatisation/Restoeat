@@ -37,7 +37,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
 
     // 2. Mode rush lancé puis arrêté depuis la page Cuisine.
-    await cliquerDansLeMenu(menu, { name: "Cuisine" });
+    await cliquerDansLeMenu(menu, { name: "ECRANS" });
     const rush = page.getByRole("form", { name: "Lancer le mode rush" });
     await rush.getByLabel("Valeur").fill("500");
     await rush.getByRole("button", { name: "Lancer le mode rush" }).click();
@@ -82,7 +82,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await panier.getByLabel("Nom du client", { exact: true }).fill("Diop");
     await panier.getByLabel("Instructions pour la commande").fill("Client pressé");
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
     const lienCommande = await panier
       .getByRole("link", { name: "Voir la commande" })
       .getAttribute("href");
@@ -92,17 +92,17 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(enPreparation).toContainText(/~1[0-2] min/);
     await expect(salle.getByText("Diop")).toHaveCount(0);
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      "n° 1",
+      "n° S1",
       { timeout: 20_000 },
     );
     // Au comptoir : le temps passé depuis l'enregistrement, pas le temps restant.
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      /à l'instant|il y a ~\d+ min/,
+      /Reçue il y a \d+ min/,
     );
 
     // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.
-    await comptoir.getByRole("button", { name: /n° 1/ }).click();
-    const contenu = comptoir.getByRole("dialog", { name: "Commande n° 1" });
+    await comptoir.getByRole("button", { name: /n° S1/ }).click();
+    const contenu = comptoir.getByRole("dialog", { name: "Commande n° S1" });
     await expect(contenu.getByRole("list", { name: "Produits de la commande" })).toContainText(
       "1 × Burger",
     );
@@ -113,6 +113,79 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await contenu.getByRole("button", { name: "Fermer" }).first().click();
     await expect(contenu).toBeHidden();
 
+    // « Voir » ouvre le même contenu ; « Encaisser » demande le moyen et calcule la monnaie (R11.22).
+    const ligne = comptoir.getByRole("listitem", { name: "Commande S1" });
+    await ligne.getByRole("button", { name: "Voir la commande S1" }).click();
+    await expect(contenu).toContainText("1 × Burger");
+    await contenu.getByRole("button", { name: "Fermer" }).first().click();
+    await expect(ligne).toContainText("Non payé");
+    await expect(ligne).toContainText("En préparation");
+    await expect(ligne).not.toContainText("Nouvelle");
+    // Au-delà de 20 minutes, le temps passe en retard (R11.24).
+    await clientAdmin()
+      .from("commandes")
+      .update({ validee_le: new Date(Date.now() - 271 * 60_000).toISOString() })
+      .eq("restaurant_id", restaurant.id);
+    await expect(ligne).toContainText(/En retard, reçue il y a 4h3\d/, { timeout: 20_000 });
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/actions-ordinateur.png` });
+    }
+    await ligne.getByRole("button", { name: "Encaisser la commande S1" }).click();
+    const encaissement = comptoir.getByRole("dialog", { name: "Encaisser la commande n° S1" });
+    await expect(encaissement).toContainText(/3\s000/);
+    // En plusieurs fois : la fenêtre reste ouverte avec le nouveau reste.
+    const reste = encaissement.getByTestId("reste-comptoir");
+    await encaissement.getByRole("button", { name: "Wave" }).click();
+    await encaissement.getByLabel("Somme reçue").fill("1000");
+    await expect(encaissement).toContainText(/Il restera 2\s000\sFCFA à payer/);
+    await encaissement.getByRole("button", { name: "Valider l'encaissement" }).click();
+    await expect(reste).toHaveText(/^2\s000\sFCFA$/);
+    await expect(encaissement.getByRole("list", { name: "Paiements" })).toContainText(
+      /Acompte : Wave 1\s000\sFCFA/,
+    );
+    await expect(
+      encaissement.getByRole("button", { name: "Valider l'encaissement" }),
+    ).toBeDisabled();
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/encaisser-reste.png` });
+    }
+    await encaissement.getByRole("button", { name: "Espèces" }).click();
+    await encaissement.getByLabel("Somme reçue").fill("5000");
+    await expect(encaissement).toContainText(/À rendre : 3\s000/);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/encaisser-ordinateur.png` });
+    }
+    await encaissement.getByRole("button", { name: "Valider l'encaissement" }).click();
+    await expect(encaissement).toBeHidden();
+    await expect(ligne).toContainText("Payé");
+    await expect(ligne).not.toContainText("Non payé");
+    await expect(ligne.getByRole("button", { name: "Encaisser la commande S1" })).toHaveCount(0);
+
+    // Comment elle a été payée : au comptoir, dans « Commandes », l'historique et la fiche (R9.20).
+    const paye =
+      /Acompte : Wave 1\s000\sFCFA.*Solde : Espèces 2\s000\sFCFA.*\d{2}:\d{2} · par Ibrahim · reçu 5\s000\sFCFA, rendu 3\s000\sFCFA/;
+    await ligne.getByRole("button", { name: "Voir la commande S1" }).click();
+    await expect(contenu.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/voir-paiement.png` });
+    }
+    await contenu.getByRole("button", { name: "Fermer" }).first().click();
+    await page.goto(`/app/${restaurant.slug}/commandes`);
+    await expect(page.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/commandes-paiement.png` });
+    }
+    const { data: aujourdhui } = await clientAdmin().rpc("jour_service", {
+      restaurant: restaurant.id,
+    });
+    await page.goto(`/app/${restaurant.slug}/commandes/historique?jour=${aujourdhui}`);
+    await expect(page.getByRole("list", { name: "Paiements" })).toContainText(paye);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/historique-paiement.png` });
+    }
+    await page.goto(lienCommande!);
+    await expect(page.getByRole("list", { name: "Encaissements" })).toContainText("par Ibrahim");
+
     // 5. La commande est prête : elle passe à droite sur l'écran public.
     await page.goto(lienCommande!);
     await page.getByRole("button", { name: "En préparation" }).click();
@@ -122,10 +195,84 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(pretes).toContainText("À récupérer");
 
     // 6. Remise au client depuis le comptoir.
-    const aRemettre = comptoir.getByRole("listitem", { name: "Commande 1" });
-    await expect(aRemettre).toBeVisible({ timeout: 20_000 });
+    const aRemettre = comptoir.getByRole("listitem", { name: "Commande S1" });
+    await expect(aRemettre).toContainText("Prête", { timeout: 20_000 });
     await aRemettre.getByRole("button", { name: "Servie" }).click();
     await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
     await expect(pretes).not.toContainText("Moussa", { timeout: 20_000 });
+
+    // 7. Onglets par jour : hier garde ses commandes en cours et déjà remises (R11.20).
+    const remises = comptoir.getByRole("list", { name: "Commandes déjà remises" });
+    await expect(remises).toContainText("Moussa");
+    await expect(remises).toContainText("Remise");
+    const { data: jourService } = await clientAdmin().rpc("jour_service", {
+      restaurant: restaurant.id,
+    });
+    const hier = new Date(Date.parse(`${jourService}T00:00:00Z`) - 86_400_000);
+    const commandeHier = (numero: number, statut: string, prenom: string) => ({
+      restaurant_id: restaurant.id,
+      numero,
+      jour_service: hier.toISOString().slice(0, 10),
+      mode: "emporter",
+      statut,
+      prenom_client: prenom,
+      total: 3000,
+      total_tva: 0,
+      cle_idempotence: `hier-000${numero}`,
+      terminee_le: statut === "recuperee" ? hier.toISOString() : null,
+    });
+    const { error } = await clientAdmin()
+      .from("commandes")
+      .insert([commandeHier(1, "prete", "Fatou"), commandeHier(2, "recuperee", "Awa")]);
+    expect(error).toBeNull();
+    const ongletHier = comptoir.getByRole("button", { name: "Hier (1)" });
+    await expect(ongletHier).toBeVisible({ timeout: 20_000 });
+    await expect(comptoir.getByText("Aucune commande prête.")).toBeVisible();
+    await ongletHier.click();
+    await expect(ongletHier).toHaveAttribute("aria-pressed", "true");
+    await expect(comptoir.getByRole("list", { name: "Commandes à remettre" })).toContainText(
+      "Fatou",
+    );
+    await expect(remises).toContainText("Awa");
+    await expect(remises).not.toContainText("Moussa");
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/comptoir-ordinateur.png` });
+      await comptoir.setViewportSize({ width: 390, height: 844 });
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/comptoir-mobile.png` });
+    }
+    await comptoir.getByRole("button", { name: "Remise au client" }).click();
+    await expect(remises).toContainText("Fatou");
+    await comptoir.getByRole("button", { name: /^Aujourd'hui/ }).click();
+    await expect(remises).toContainText("Moussa");
+
+    // 8. Onglet « Programmées » : trié par heure demandée, avec remise si elle est prête (R11.21).
+    const programmee = (numero: number, statut: string, prenom: string, heures: number) => ({
+      restaurant_id: restaurant.id,
+      numero,
+      jour_service: jourService,
+      mode: numero === 11 ? "livraison" : "emporter",
+      statut,
+      prenom_client: prenom,
+      total: 3000,
+      total_tva: 0,
+      cle_idempotence: `programmee-${numero}`,
+      programmee_pour: new Date(Date.now() + heures * 3_600_000).toISOString(),
+    });
+    const ajout = await clientAdmin()
+      .from("commandes")
+      .insert([programmee(11, "en_attente", "Khady", 48), programmee(12, "prete", "Omar", 0.5)]);
+    expect(ajout.error).toBeNull();
+    await comptoir.getByRole("button", { name: "Programmées (2)" }).click({ timeout: 20_000 });
+    const programmees = comptoir.getByRole("list", { name: "Commandes programmées" });
+    await expect(programmees.getByRole("listitem").first()).toContainText("Omar");
+    await expect(programmees.getByRole("listitem").last()).toContainText(/Livraison · Khady/);
+    if (process.env.CAPTURES) {
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/programmees-mobile.png` });
+      await comptoir.setViewportSize({ width: 1280, height: 720 });
+      await comptoir.screenshot({ path: `${process.env.CAPTURES}/programmees-ordinateur.png` });
+    }
+    await programmees.getByRole("button", { name: "Remise au client" }).click();
+    await expect(programmees).not.toContainText("Omar");
+    await expect(programmees).toContainText("Khady");
   });
 });

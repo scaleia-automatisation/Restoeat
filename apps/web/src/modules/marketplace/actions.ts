@@ -2,9 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { schemaCommandeEnLigne, type CommandeEnLigne } from "@restoeat/shared";
+import {
+  numeroCommande,
+  schemaCommandeEnLigne,
+  type CommandeEnLigne,
+  type NumeroDeCommande,
+} from "@restoeat/shared";
 import { superAdminVerifie } from "@/lib/auth/super-admin";
-import { envoyerEmail } from "@/lib/email";
+import { adresseEatresto, envoyerEmail } from "@/lib/email";
 import { lireEnvPublic } from "@/lib/env";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formulaire";
@@ -105,6 +110,50 @@ export async function enregistrerVitrine(
   }
   rafraichir(restaurant.slug);
   return { ok: true, message: "Vitrine enregistrée." };
+}
+
+// -----------------------------------------------------------------------------
+// Produit vedette de la bannière « à la une » (R17.11) : choisi par le restaurant
+// -----------------------------------------------------------------------------
+export async function choisirProduitVedette(
+  restaurantId: string,
+  produitsProposes: string[],
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const valeurs = valeursSaisies(formData, ["produit_vedette"]);
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
+  const choix = String(formData.get("produit_vedette") ?? "");
+  // « » : choix automatique. Sinon, un des produits en ligne proposés (la base revérifie
+  // qu'il appartient bien au restaurant).
+  if (choix !== "" && !produitsProposes.includes(choix)) {
+    return erreurSimple(
+      "DONNEES_INVALIDES",
+      "Choisissez un produit de votre carte en ligne.",
+      valeurs,
+    );
+  }
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("restaurants")
+    .update({ produit_vedette_id: choix || null })
+    .eq("id", restaurantId)
+    .select("id");
+  if (error || !data?.length) {
+    return erreurSimple(
+      error?.code === "22023" ? "DONNEES_INVALIDES" : "SERVICE_INDISPONIBLE",
+      error?.code === "22023" ? error.message : "Enregistrement impossible.",
+      valeurs,
+    );
+  }
+  rafraichir(restaurant.slug);
+  return {
+    ok: true,
+    message: choix
+      ? "Produit vedette enregistré."
+      : "Produit vedette choisi automatiquement (premier produit en ligne avec photo).",
+  };
 }
 
 export async function ajouterPhotoVitrine(
@@ -358,6 +407,8 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
     client: commande.client,
     livraison: commande.livraison,
     instructions: commande.instructions,
+    code_promo: commande.codePromo || null,
+    carte_fidelite: commande.carteFidelite || null,
     lignes: commande.lignes.map((ligne) => ({
       produit_id: ligne.produitId,
       variante_id: ligne.varianteId,
@@ -373,7 +424,7 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
 
 /** E-mail de confirmation avec le lien de suivi (B20). Un échec n'annule pas la commande. */
 async function confirmerParEmail(resultat: {
-  numero: number;
+  numero: string;
   code_suivi: string;
   restaurant: string;
   email: string | null;
@@ -382,6 +433,7 @@ async function confirmerParEmail(resultat: {
   const lien = `${lireEnvPublic().NEXT_PUBLIC_APP_URL}/suivi/${resultat.code_suivi}`;
   await envoyerEmail({
     a: resultat.email,
+    repondreA: adresseEatresto("commande"),
     sujet: `Commande n° ${resultat.numero} chez ${resultat.restaurant} · eatresto.com`,
     contenu: {
       titre: `Commande n° ${resultat.numero} bien reçue`,
@@ -390,7 +442,10 @@ async function confirmerParEmail(resultat: {
         `Votre commande n° ${resultat.numero} chez ${resultat.restaurant} est bien reçue sur eatresto.com.`,
       ],
       bouton: { libelle: "Suivre ma commande", href: lien },
-      apres: ["Merci et à bientôt sur eatresto.com."],
+      apres: [
+        `Une question sur cette commande ? Répondez à cet e-mail ou écrivez à ${adresseEatresto("commande")}.`,
+        "Merci et à bientôt sur eatresto.com.",
+      ],
     },
   });
 }
@@ -402,12 +457,11 @@ async function enregistrerEnLigne(
 ): Promise<ResultatCommande> {
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc(appel, parametres);
-  const resultat = data as {
-    numero: number;
-    code_suivi: string;
-    restaurant: string;
-    email: string | null;
-  } | null;
+  // Code promo refusé : la base répond sans erreur pour compter l'essai (R9.19).
+  const refus = (data as { erreur?: string } | null)?.erreur;
+  if (refus) return { ok: false, message: `${refus}.` };
+  const resultat = data as
+    (NumeroDeCommande & { code_suivi: string; restaurant: string; email: string | null }) | null;
   if (error || !resultat) {
     return {
       ok: false,
@@ -417,7 +471,7 @@ async function enregistrerEnLigne(
           : "Commande non envoyée. Vérifiez la connexion puis réessayez.",
     };
   }
-  await confirmerParEmail(resultat);
+  await confirmerParEmail({ ...resultat, numero: numeroCommande(resultat) });
   if (slug) revalidatePath(`/app/${slug}`, "layout");
   return { ok: true, code: resultat.code_suivi };
 }
