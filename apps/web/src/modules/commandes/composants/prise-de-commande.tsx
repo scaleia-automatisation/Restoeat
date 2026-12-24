@@ -6,10 +6,11 @@ import { ShoppingBag } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Champ, Selection } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { EncaisserPanier, type MoyenCaisse } from "@/modules/caisse/composants/encaisser-panier";
+import type { ResultatEncaissementDirect } from "@/modules/commandes/actions";
+import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
-import type { ResultatEncaissementDirect, ResultatValidation } from "../actions";
+import type { ResultatValidation } from "../actions";
 import type { ModeCommande, ProduitCaisse } from "../requetes";
 import { ComposerProduit, type LignePanier } from "./composer-produit";
 
