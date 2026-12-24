@@ -174,12 +174,11 @@ export function minutesEcoulees(depuis: string, maintenant: number): number {
   return Math.max(0, Math.floor((maintenant - new Date(depuis).getTime()) / 60_000));
 }
 
-/** Temps passé depuis l'enregistrement de la commande : « il y a ~5 min ». */
+/** Temps passé depuis l'enregistrement de la commande, au plus court : « 0 MN », « 12 MN », « 4h31 ». */
 export function libelleEcoule(depuis: string, maintenant: number): string {
   const minutes = minutesEcoulees(depuis, maintenant);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ~${minutes} min`;
-  return `il y a ~${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
+  if (minutes < 60) return `${minutes} MN`;
+  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
 }
 
 /** Un seul nom pour l'équipe : une commande à retirer est « À emporter », en ligne ou non. */

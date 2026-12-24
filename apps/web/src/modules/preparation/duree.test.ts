@@ -8,9 +8,9 @@ const ilYA = (minutes: number) =>
 describe("dureeComptoir", () => {
   it("écrit la durée au plus court", () => {
     expect([0, 12, 59, 60, 271].map((minutes) => ilYA(minutes).libelle)).toEqual([
-      "0 min",
-      "12 min",
-      "59 min",
+      "0 MN",
+      "12 MN",
+      "59 MN",
       "1h00",
       "4h31",
     ]);

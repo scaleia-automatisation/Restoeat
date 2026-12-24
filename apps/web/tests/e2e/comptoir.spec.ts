@@ -97,7 +97,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     );
     // Au comptoir : le temps passé depuis l'enregistrement, pas le temps restant.
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      /Reçue il y a \d+ min/,
+      /Reçue il y a \d+ MN/,
     );
 
     // Toucher la commande ouvre son contenu ; le nom de famille n'y figure pas.

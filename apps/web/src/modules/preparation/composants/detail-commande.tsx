@@ -9,7 +9,7 @@ import {
   lignesDeChoix,
   LIBELLES_MODE_ECRAN,
   libelleHeurePrevue,
-  minutesEcoulees,
+  libelleEcoule,
   type CommandeAffichee,
   type ContenuCommande,
   type FluxEcran,
@@ -96,8 +96,8 @@ export function DetailCommande({
               {commande.prenom ? ` · ${commande.prenom}` : ""}
               {affiche ? (
                 <span className="block text-sm">
-                  Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)}, il y a{" "}
-                  {minutesEcoulees(affiche.recue_le, maintenant)} min
+                  Reçue à {formaterHeure(affiche.recue_le, affiche.fuseau)} ·{" "}
+                  {libelleEcoule(affiche.recue_le, maintenant)}
                 </span>
               ) : null}
               {heurePrevue ? (

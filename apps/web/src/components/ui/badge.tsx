@@ -8,6 +8,7 @@ const tons = {
   succes: "bg-succes-doux text-succes",
   alerte: "bg-alerte-doux text-alerte",
   danger: "bg-danger-doux text-danger",
+  urgent: "bg-red-600 text-white",
   premium: "bg-premium-doux text-premium",
 } as const;
 
