@@ -3,7 +3,7 @@ export const ETAPES_MISE_EN_SERVICE = [
   {
     code: "restaurant",
     titre: "Créer le restaurant",
-    texte: "Nom, ville, monnaie et fuseau horaire.",
+    texte: "Nom, pays, ville, monnaie et fuseau horaire.",
     lien: "parametres",
     passable: false,
   },

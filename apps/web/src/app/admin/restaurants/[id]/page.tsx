@@ -48,6 +48,7 @@ import {
   paiementsRestaurant,
   prixPour,
 } from "@/modules/abonnements/requetes";
+import { villesParPays } from "@/modules/lieux/requetes";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { restaurantParId } from "@/modules/restaurants/requetes";
 
@@ -60,7 +61,7 @@ export default async function PageRestaurantAdmin({ params }: { params: Promise<
   if (!UUID.test(id)) notFound();
   const restaurant = await restaurantParId(id);
   if (!restaurant) notFound();
-  const [acces, journal, abonnement, catalogue, fonctionnalites, historique, paiements] =
+  const [acces, journal, abonnement, catalogue, fonctionnalites, historique, paiements, villes] =
     await Promise.all([
       accesSupportRestaurant(id),
       journalActivite({ restaurantId: id, limite: 20 }),
@@ -69,6 +70,7 @@ export default async function PageRestaurantAdmin({ params }: { params: Promise<
       fonctionnalitesRestaurant(id),
       historiqueStatuts(id),
       paiementsRestaurant(id),
+      villesParPays(),
     ]);
   const formuleActuelle = catalogue.find((f) => f.code === abonnement?.formule.code);
   const prixActuel = formuleActuelle ? prixPour(formuleActuelle, restaurant.devise) : null;
@@ -263,6 +265,7 @@ export default async function PageRestaurantAdmin({ params }: { params: Promise<
         <div className="mt-4">
           <FormulaireInfosRestaurant
             action={modifierRestaurantAdmin.bind(null, id)}
+            villes={villes}
             initial={{
               nom: restaurant.nom,
               raisonSociale: restaurant.raisonSociale ?? "",
@@ -270,7 +273,10 @@ export default async function PageRestaurantAdmin({ params }: { params: Promise<
               numeroTva: restaurant.numeroTva ?? "",
               adresse: restaurant.adresse ?? "",
               codePostal: restaurant.codePostal ?? "",
+              pays: restaurant.pays,
               ville: restaurant.ville ?? "",
+              latitude: restaurant.latitude?.toString() ?? "",
+              longitude: restaurant.longitude?.toString() ?? "",
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
               monnaie: monnaieDeDevise(restaurant.devise),

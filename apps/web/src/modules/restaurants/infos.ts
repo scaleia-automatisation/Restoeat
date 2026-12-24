@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { deviseDuRestaurant, schemaInfosRestaurant } from "@restoeat/shared";
 import {
   donneesFormulaire,
+  erreurChamps,
   erreurSimple,
   erreurValidation,
   valeursSaisies,
@@ -11,6 +12,7 @@ import {
 import { journaliser, type EntreeJournal } from "@/lib/journal";
 import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { erreursLieu } from "@/modules/lieux/requetes";
 import { restaurantParId, type RestaurantDetail } from "./requetes";
 
 const CHAMPS = [
@@ -20,7 +22,10 @@ const CHAMPS = [
   "numeroTva",
   "adresse",
   "codePostal",
+  "pays",
   "ville",
+  "latitude",
+  "longitude",
   "telephone",
   "emailContact",
   "monnaie",
@@ -61,7 +66,11 @@ export async function enregistrerInfosRestaurant({
   }
 
   const { monnaie, ...infos } = analyse.data;
-  const devise = deviseDuRestaurant(restaurant.pays, monnaie);
+  const erreurs = await erreursLieu(infos, restaurant);
+  if (Object.keys(erreurs).length > 0) return erreurChamps(erreurs, valeurs);
+
+  // Le franc CFA exact (XOF ou XAF) suit le pays choisi.
+  const devise = deviseDuRestaurant(infos.pays, monnaie);
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
     .from("restaurants")
@@ -72,7 +81,10 @@ export async function enregistrerInfosRestaurant({
       numero_tva: infos.numeroTva,
       adresse: infos.adresse,
       code_postal: infos.codePostal,
+      pays: infos.pays,
       ville: infos.ville,
+      latitude: infos.latitude,
+      longitude: infos.longitude,
       telephone: infos.telephone,
       email_contact: infos.emailContact,
       fuseau_horaire: infos.fuseauHoraire,

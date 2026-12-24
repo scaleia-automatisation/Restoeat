@@ -13,6 +13,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 - R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
 - R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active « À emporter », la livraison, ou les deux.
 - R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
+- R1.8 **Pays, ville et position** : dans les informations du restaurant, le pays et la ville se choisissent dans des listes. Les pays sont ceux des fuseaux horaires proposés (pays de la création et France) ; les villes viennent de la table `villes`. Changer de pays propose ses villes et son fuseau, qui reste modifiable. Une ville saisie à la main autrefois et absente de la liste est conservée. La position exacte (latitude et longitude) est facultative ; elle est refusée à plus de 100 km de la ville choisie.
 
 ## 2. Formules et fonctionnalités
 
@@ -214,7 +215,7 @@ Dès la suspension, automatique ou manuelle :
 ## 17. Marketplace
 
 - R17.1 Seuls les restaurants `actif` avec une présence `vitrine` ou `commande` apparaissent.
-- R17.2 Recherche par nom, catégorie de cuisine, ville et localisation. Filtre « ouvert maintenant ».
+- R17.2 Recherche par nom, catégorie de cuisine, pays puis ville (parmi ceux où un restaurant est visible) et localisation. Filtre « ouvert maintenant ».
 - R17.3 À emporter : choix des produits, personnalisation, créneau de retrait, coordonnées.
 - R17.4 Livraison : adresse et coordonnées. Le restaurant définit la zone, les frais, le minimum de commande, les créneaux et les modalités de remise. Pas de gestion de livreurs en V1.
 - R17.5 **Paiement en V1 : au restaurant ou à la livraison**, selon les moyens activés par le restaurant. **Aucun paiement en ligne simulé** (ni carte, ni Wave, ni Orange Money).
@@ -234,6 +235,7 @@ Dès la suspension, automatique ou manuelle :
 - R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
 - R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
 - R17.19 **Commande comme sur une borne** : depuis la vitrine, « Commencer ma commande » ouvre un écran plein écran avec les rubriques, les produits en grandes vignettes et le total toujours visible. Un produit personnalisable se compose un écran par étape, avec retour possible et récapitulatif avant l'ajout. Un produit simple s'ajoute en un geste. La validation passe par le panier habituel (R17.12, R17.13). L'écran n'est proposé que si la commande est possible (en ligne ou à table par QR code). Tant que la commande est vide, rien n'est à valider ; dès le premier ajout, le total, « Ma commande » et « Valider la commande » restent visibles pendant que le client ajoute d'autres produits. La caisse suit la même règle (R9.18).
+- R17.20 **Les plus proches** : le visiteur trie les restaurants du plus proche au plus loin, depuis sa position exacte (autorisation demandée par le navigateur, position non enregistrée) ou depuis une ville de la liste, même sans restaurant. Les filtres sont conservés et la distance passe avant « à la une ». Sans position exacte, un restaurant est situé au centre de sa ville et sa distance est annoncée « environ » ; sans ville connue, il vient en dernier.
 
 ## 18. Organisations (Premium)
 

@@ -39,6 +39,14 @@ export function erreurValidation(
     const cle = probleme.path.join(".") || "_";
     if (!(cle in champs)) champs[cle] = probleme.message;
   }
+  return erreurChamps(champs, valeurs);
+}
+
+/** Erreurs à afficher sous des champs précis, hors schéma (vérification en base par exemple). */
+export function erreurChamps(
+  champs: Record<string, string>,
+  valeurs?: Record<string, string>,
+): EtatFormulaire {
   return {
     ok: false,
     erreur: {

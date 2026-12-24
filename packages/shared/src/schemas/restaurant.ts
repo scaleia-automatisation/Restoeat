@@ -27,22 +27,36 @@ export const PAYS = [
   { code: "MA", nom: "Maroc", devise: "MAD", fuseau: "Africa/Casablanca" },
 ] as const satisfies readonly { code: string; nom: string; devise: Devise; fuseau: string }[];
 
+/**
+ * Pays proposés dans les informations du restaurant : ceux des fuseaux horaires, c'est-à-dire les
+ * pays de la création et la France. Pour en ajouter un : l'ajouter ici (ou dans PAYS) avec son
+ * fuseau, et ajouter ses villes dans la table public.villes.
+ */
+export const PAYS_PARAMETRES = [
+  ...PAYS,
+  { code: "FR", nom: "France", devise: "EUR", fuseau: "Europe/Paris" },
+] as const satisfies readonly { code: string; nom: string; devise: Devise; fuseau: string }[];
+
 export type CodePays = (typeof PAYS)[number]["code"];
+export type CodePaysParametres = (typeof PAYS_PARAMETRES)[number]["code"];
 
 export function paysParCode(code: string) {
-  return PAYS.find((pays) => pays.code === code);
+  return PAYS_PARAMETRES.find((pays) => pays.code === code);
 }
 
 /**
- * Fuseaux proposés dans les paramètres : celui de chaque pays, et la France.
+ * Fuseaux proposés dans les paramètres : celui de chaque pays proposé.
  * Toutes les heures du restaurant et la remise à 1 des numéros de commande suivent ce choix.
  */
-export const FUSEAUX: readonly { valeur: string; libelle: string }[] = [
-  ...PAYS.map((pays) => ({ valeur: pays.fuseau, libelle: pays.nom })),
-  { valeur: "Europe/Paris", libelle: "France (Paris)" },
-];
+export const FUSEAUX: readonly { valeur: string; libelle: string }[] = PAYS_PARAMETRES.map(
+  (pays) => ({ valeur: pays.fuseau, libelle: pays.nom }),
+);
 
 const codesPays = PAYS.map((pays) => pays.code) as [CodePays, ...CodePays[]];
+const codesPaysParametres = PAYS_PARAMETRES.map((pays) => pays.code) as [
+  CodePaysParametres,
+  ...CodePaysParametres[],
+];
 
 /**
  * Monnaie choisie par le restaurateur dans ses paramètres (franc CFA par défaut).
@@ -99,7 +113,16 @@ const texteFacultatif = (max: number) =>
     .max(max, `${max} caractères au maximum.`)
     .transform((valeur) => (valeur === "" ? null : valeur));
 
-export const schemaInfosRestaurant = z.object({
+/** Latitude ou longitude saisie (virgule ou point) ; vide = non renseignée. */
+const coordonnee = (limite: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .default("")
+    .transform((valeur) => (valeur === "" ? null : Number(valeur.replace(",", "."))))
+    .refine((valeur) => valeur === null || Math.abs(valeur) <= limite, message);
+
+const champsInfosRestaurant = z.object({
   nom: z
     .string()
     .trim()
@@ -110,7 +133,10 @@ export const schemaInfosRestaurant = z.object({
   numeroTva: texteFacultatif(40),
   adresse: texteFacultatif(200),
   codePostal: texteFacultatif(20),
+  pays: z.enum(codesPaysParametres, "Choisissez un pays."),
   ville: texteFacultatif(100),
+  latitude: coordonnee(90, "Latitude invalide (entre -90 et 90, par exemple 14,6928)."),
+  longitude: coordonnee(180, "Longitude invalide (entre -180 et 180, par exemple -17,4467)."),
   telephone: texteFacultatif(30).refine(
     (valeur) => valeur === null || /^[+0-9 ().-]+$/.test(valeur),
     "Le numéro ne peut contenir que des chiffres, espaces et +.",
@@ -131,4 +157,13 @@ export const schemaInfosRestaurant = z.object({
   heureDebutJournee: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (format 04:00)."),
+});
+
+export const schemaInfosRestaurant = champsInfosRestaurant.superRefine((infos, contexte) => {
+  if ((infos.latitude === null) === (infos.longitude === null)) return;
+  contexte.addIssue({
+    code: "custom",
+    path: [infos.latitude === null ? "latitude" : "longitude"],
+    message: "Renseignez la latitude et la longitude, ou aucune des deux.",
+  });
 });

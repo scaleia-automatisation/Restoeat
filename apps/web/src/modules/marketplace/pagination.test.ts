@@ -26,6 +26,13 @@ describe("pagination de la liste des restaurants", () => {
     expect(lienListe({ q: "riz gras", ville: "Dakar", ouvert: true, lat: 14.7, lng: -17.4 })).toBe(
       "/restaurants?q=riz+gras&ville=Dakar&ouvert=1&lat=14.7&lng=-17.4",
     );
+    expect(lienListe({ pays: "SN", ville: "Thiès", pres: "sn-dakar" })).toBe(
+      "/restaurants?pays=SN&ville=Thi%C3%A8s&pres=sn-dakar",
+    );
+    // La position exacte remplace la ville de référence.
+    expect(lienListe({ pres: "sn-dakar", lat: 14.7, lng: -17.4 })).toBe(
+      "/restaurants?lat=14.7&lng=-17.4",
+    );
   });
 
   it("affiche des numéros de page compacts", () => {
