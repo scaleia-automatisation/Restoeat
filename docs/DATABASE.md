@@ -546,6 +546,8 @@ Organisations (B22) : table `produits_organisation` (carte commune) ; `produits.
 
 Mise en service (B23) : `parametres_restaurants.mise_en_service_le` et `etapes_passees`. Fonctions `etat_mise_en_service`, `passer_etape_mise_en_service`, `creer_commande_test`, `terminer_mise_en_service` (« parametres.modifier »). Le déclencheur `paiements_commandes_pas_de_test` refuse l'encaissement d'une commande de test ; les statistiques des blocs B21 et B22 excluent `commandes.test`.
 
+Historique des commandes : `historique_periode(restaurant, debut, fin)` (« commandes.creer ») renvoie les totaux, les jours et la tranche de 2 heures la plus chargée d'une période ; montants réservés à « tableau_de_bord.voir » ou « statistiques.voir ».
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.
