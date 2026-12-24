@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DEVISES, formaterTaux, tvaProposee } from "@restoeat/shared";
-import { Carte } from "@/components/ui";
+import { formaterTaux, tvaProposee } from "@restoeat/shared";
 import { enregistrerProduit } from "@/modules/catalogue/actions";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
 import { categoriesRestaurant } from "@/modules/catalogue/requetes";
@@ -29,32 +28,30 @@ export default async function PageNouveauProduit({
       >
         ← Catalogue
       </Link>
-      <h1 className="text-2xl font-bold">Nouveau produit</h1>
-      <Carte>
-        <FormulaireProduit
-          action={enregistrerProduit.bind(null, restaurant.id, null)}
-          nouveau
-          imageActuelle={null}
-          symboleDevise={DEVISES[restaurant.devise].symbole}
-          categories={categories.map((categorie) => ({
-            valeur: categorie.id,
-            libelle: categorie.nom,
-          }))}
-          initial={{
-            nom: "",
-            description: "",
-            categorieId: "",
-            prix: "",
-            tvaSurPlace: taux,
-            tvaEmporter: taux,
-            tempsPreparation: "",
-            allergenes: "",
-            visibleMarketplace: true,
-            actif: true,
-            imprimeEtiquette: false,
-          }}
-        />
-      </Carte>
+      <FormulaireProduit
+        titre="Nouveau produit"
+        action={enregistrerProduit.bind(null, restaurant.id, null)}
+        enLigne={null}
+        imageActuelle={null}
+        devise={restaurant.devise}
+        categories={categories.map((categorie) => ({
+          valeur: categorie.id,
+          libelle: categorie.nom,
+        }))}
+        initial={{
+          nom: "",
+          description: "",
+          composition: "",
+          categorieId: "",
+          prix: "",
+          tvaSurPlace: taux,
+          tvaEmporter: taux,
+          tempsPreparation: "",
+          allergenes: "",
+          actif: true,
+          imprimeEtiquette: false,
+        }}
+      />
     </>
   );
 }

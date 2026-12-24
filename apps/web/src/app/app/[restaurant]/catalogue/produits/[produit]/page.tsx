@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DEVISES, formaterTaux, montantPourSaisie } from "@restoeat/shared";
+import { formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
 import { SectionComposition } from "@/modules/catalogue/composants/section-composition";
 import {
+  bibliothequeArticles,
   categoriesRestaurant,
   compositionProduit,
   modelesConfiguration,
   produitParId,
+  produitsAvecEtapes,
   produitsRestaurant,
   urlImage,
 } from "@/modules/catalogue/requetes";
@@ -41,16 +43,27 @@ export default async function PageProduit({
     searchParams,
   ]);
   if (!produit) notFound();
-  const [composition, produits, modeles, fonctionnalites, plagesVente, postes, postesProduit] =
-    await Promise.all([
-      compositionProduit(produit.id),
-      produitsRestaurant(restaurant.id),
-      modelesConfiguration(restaurant.id),
-      fonctionnalitesRestaurant(restaurant.id),
-      plagesVenteProduit(produit.id),
-      postesRestaurant(restaurant.id),
-      postesDuProduit(produit.id),
-    ]);
+  const [
+    composition,
+    bibliotheque,
+    produits,
+    produitsEtapes,
+    modeles,
+    fonctionnalites,
+    plagesVente,
+    postes,
+    postesProduit,
+  ] = await Promise.all([
+    compositionProduit(produit.id),
+    bibliothequeArticles(restaurant.id),
+    produitsRestaurant(restaurant.id),
+    produitsAvecEtapes(restaurant.id),
+    modelesConfiguration(restaurant.id),
+    fonctionnalitesRestaurant(restaurant.id),
+    plagesVenteProduit(produit.id),
+    postesRestaurant(restaurant.id),
+    postesDuProduit(produit.id),
+  ]);
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
 
@@ -62,47 +75,47 @@ export default async function PageProduit({
       >
         ← Catalogue
       </Link>
-      <h1 className="text-2xl font-bold">{produit.nom}</h1>
       {copie ? (
         <Alerte ton="info">
           Copie créée et désactivée. Vérifiez-la puis cochez « Disponible à la vente ».
         </Alerte>
       ) : null}
-      <Carte>
-        <FormulaireProduit
-          key={produit.id}
-          action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
-          nouveau={false}
-          imageActuelle={urlImage(produit.imageChemin)}
-          symboleDevise={DEVISES[restaurant.devise].symbole}
-          categories={categories.map((categorie) => ({
-            valeur: categorie.id,
-            libelle: categorie.nom,
-          }))}
-          initial={{
-            nom: produit.nom,
-            description: produit.description ?? "",
-            categorieId: produit.categorieId ?? "",
-            prix: montantPourSaisie(produit.prix, restaurant.devise),
-            tvaSurPlace: formaterTaux(produit.tvaSurPlace),
-            tvaEmporter: formaterTaux(produit.tvaEmporter),
-            tempsPreparation:
-              produit.tempsPreparation === null ? "" : String(produit.tempsPreparation),
-            allergenes: produit.allergenes.join(", "),
-            visibleMarketplace: produit.visibleMarketplace,
-            actif: produit.actif,
-            imprimeEtiquette: produit.imprimeEtiquette,
-          }}
-        />
-      </Carte>
+      <FormulaireProduit
+        titre={produit.nom}
+        key={produit.id}
+        action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
+        enLigne={produit.visibleMarketplace && produit.actif}
+        imageActuelle={urlImage(produit.imageChemin)}
+        devise={restaurant.devise}
+        categories={categories.map((categorie) => ({
+          valeur: categorie.id,
+          libelle: categorie.nom,
+        }))}
+        initial={{
+          nom: produit.nom,
+          description: produit.description ?? "",
+          composition: produit.composition ?? "",
+          categorieId: produit.categorieId ?? "",
+          prix: montantPourSaisie(produit.prix, restaurant.devise),
+          tvaSurPlace: formaterTaux(produit.tvaSurPlace),
+          tvaEmporter: formaterTaux(produit.tvaEmporter),
+          tempsPreparation:
+            produit.tempsPreparation === null ? "" : String(produit.tempsPreparation),
+          allergenes: produit.allergenes.join(", "),
+          actif: produit.actif,
+          imprimeEtiquette: produit.imprimeEtiquette,
+        }}
+      />
       <SectionComposition
         restaurantId={restaurant.id}
         produitId={produit.id}
         devise={restaurant.devise}
         composition={composition}
+        bibliotheque={bibliotheque}
         autresProduits={produits
           .filter((autre) => autre.id !== produit.id)
           .map((autre) => ({ valeur: autre.id, libelle: autre.nom }))}
+        catalogue={{ chemin: `/app/${slug}/catalogue`, produits: produitsEtapes }}
         modeles={modeles}
         avance={active("compositions_avancees")}
         variantesIngredients={active("variantes_ingredients")}

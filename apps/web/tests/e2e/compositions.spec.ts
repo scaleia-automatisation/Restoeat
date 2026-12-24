@@ -35,34 +35,40 @@ test.describe("compositions", () => {
     // 1. Étape obligatoire « Pain » avec un choix.
     const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Pain");
-    await nouvelleEtape.getByLabel("Obligatoire").check();
-    await nouvelleEtape.getByLabel("Maximum").fill("1");
+    await nouvelleEtape.getByLabel("Articles minimum requis").fill("1");
+    await nouvelleEtape.getByLabel("Articles maximum").fill("1");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Pain » ajoutée.")).toBeVisible();
-    const choixPain = page.getByRole("form", { name: "Nouveau choix pour Pain" });
-    await choixPain.getByLabel("Choix").fill("Brioche");
-    await choixPain.getByRole("button", { name: "Ajouter le choix" }).click();
+    const etape = (nom: string) => page.getByRole("listitem", { name: nom });
+    const creerDansEtape = async (nomEtape: string, article: string) => {
+      await page.getByRole("button", { name: `Ajouter un article à ${nomEtape}` }).click();
+      const fenetre = page.getByRole("dialog", { name: `Ajouter un article à « ${nomEtape} »` });
+      await fenetre.getByLabel("Nom de l'article").fill(article);
+      await fenetre.getByRole("button", { name: "Créer et ajouter à l'étape" }).click();
+      await expect(fenetre).toBeHidden();
+    };
+    await creerDansEtape("Pain", "Brioche");
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
 
     // 2. Suppléments payants avec quantité, et boisson du menu (produit lié).
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Suppléments");
-    await nouvelleEtape.getByLabel("Type").selectOption("supplements");
+    await nouvelleEtape.getByLabel("Articles minimum requis").fill("0");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Suppléments » ajoutée.")).toBeVisible();
-    const choixSup = page.getByRole("form", { name: "Nouveau choix pour Suppléments" });
-    await choixSup.getByLabel("Choix").fill("Bacon");
-    await choixSup.getByLabel("Supplément (FCFA)").fill("300");
-    await choixSup.getByLabel("Quantité max.").fill("3");
-    await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
-    const listeSup = page.getByRole("list", { name: "Choix de Suppléments" });
-    await expect(listeSup.getByText("Bacon (× 3 max.)")).toBeVisible();
-    await expect(listeSup.getByText(/\+ 300\sFCFA/)).toBeVisible();
-    await choixSup.getByLabel("Choix").fill("Boisson");
-    await choixSup.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
-    await choixSup.getByRole("button", { name: "Ajouter le choix" }).click();
-    await expect(listeSup.getByText("Boisson → Bissap")).toBeVisible();
+    await creerDansEtape("Suppléments", "Bacon");
+    const etapeSup = etape("Étape 2 : Suppléments");
+    await etapeSup.getByLabel("Prix de base de Bacon").fill("300");
+    await etapeSup.getByLabel("Nbre sup maxi de Bacon").fill("2");
+    await etapeSup.getByLabel("Prix supplément de Bacon").fill("300");
+    await etapeSup.getByLabel("Prix supplément de Bacon").blur();
+    await expect(etapeSup.getByText("Prix et quantités enregistrés.")).toBeVisible();
+    await etapeSup.getByText("Ajouter un produit du menu").click();
+    const produitMenu = page.getByRole("form", { name: "Produit du menu pour Suppléments" });
+    await produitMenu.getByLabel("Produit du menu").selectOption({ label: "Bissap" });
+    await produitMenu.getByRole("button", { name: "Ajouter le produit" }).click();
+    await expect(etapeSup.getByLabel("Prix de base de Bissap")).toBeVisible();
 
     // 3. Variante et ingrédient.
     const variante = page.getByRole("form", { name: "Nouvelle variante" });
@@ -86,7 +92,7 @@ test.describe("compositions", () => {
     await expect(
       page.getByRole("list", { name: "Choix de Pain" }).getByText("Brioche"),
     ).toBeVisible();
-    await expect(page.getByText("Bacon (× 3 max.)")).toBeVisible();
+    await expect(page.getByLabel("Nbre sup maxi de Bacon")).toHaveValue("2");
     await expect(page.getByRole("button", { name: "Supprimer la variante Double" })).toBeVisible();
   });
 });

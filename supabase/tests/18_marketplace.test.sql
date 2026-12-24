@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -131,11 +131,14 @@ select is(public.vitrine_restaurant('chez-thieb') #>> '{restaurant,description}'
 reset role;
 insert into public.ruptures_stock (restaurant_id, cible_type, cible_id, motif)
 values (pg_temp.id('awa'), 'produit', pg_temp.id('yassa'), 'Plus de poulet');
+update public.produits set composition = 'Riz, poisson' where id = pg_temp.id('thieb');
 set local role anon;
 select is((select p ->> 'disponible' from jsonb_array_elements(public.vitrine_restaurant('chez-thieb') -> 'produits') p
            where p ->> 'nom' = 'Yassa poulet'), 'false', 'Un produit en rupture est affiché indisponible');
 select is(public.produit_vitrine('chez-thieb', pg_temp.id('thieb')) #>> '{etapes,0,choix,0,nom}', 'Riz rouge',
   'Le détail produit liste les étapes et leurs choix');
+select is(public.produit_vitrine('chez-thieb', pg_temp.id('thieb')) ->> 'composition', 'Riz, poisson',
+  'Le détail produit donne la composition');
 select is(public.produit_vitrine('chez-thieb', pg_temp.id('pizza')), null,
   'Un produit d''un autre restaurant n''est pas servi');
 

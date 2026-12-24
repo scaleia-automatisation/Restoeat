@@ -89,6 +89,15 @@ export async function maSessionOuverte(restaurantId: string): Promise<SessionCai
   return (data as SessionCaisse | null) ?? null;
 }
 
+/** Vrai quand le restaurant a des caisses et que l'utilisateur n'a pas ouvert la sienne (R9.13). */
+export async function caisseAOuvrir(restaurantId: string): Promise<boolean> {
+  const [caisses, session] = await Promise.all([
+    caissesRestaurant(restaurantId),
+    maSessionOuverte(restaurantId),
+  ]);
+  return session === null && caisses.some((caisse) => caisse.actif);
+}
+
 export async function sessionParId(
   restaurantId: string,
   sessionId: string,

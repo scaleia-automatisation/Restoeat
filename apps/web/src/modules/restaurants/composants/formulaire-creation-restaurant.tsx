@@ -25,7 +25,7 @@ const OPTIONS_PAYS = [
 ];
 
 const RESUMES: Record<CodeFormule, string> = {
-  essentielle: "L'essentiel pour vendre : commandes, encaissements, click & collect et livraison.",
+  essentielle: "L'essentiel pour vendre : commandes, encaissements, à emporter et livraison.",
   premium: "Toutes les fonctionnalités, sans limite d'écrans ni d'imprimantes.",
 };
 

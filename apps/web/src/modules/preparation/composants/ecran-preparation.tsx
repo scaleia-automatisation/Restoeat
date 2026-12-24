@@ -1,27 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Maximize2, X } from "lucide-react";
 import { niveauAttente, type ParametresEcran } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import {
+  lignesDeChoix,
   grouperParCommande,
-  LIBELLES_MODE_ECRAN,
+  libelleEcoule,
+  libelleHeurePrevue,
   minutesEcoulees,
-  minutesRestantes,
+  pageEcran,
   type CommandeEcran,
   type FluxEcran,
   type TacheEcran,
 } from "../flux";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { IconesCommande } from "./icones-commande";
+import { useCommandesParPage } from "./use-commandes-par-page";
 import { useFluxEcran } from "./use-flux-ecran";
+import { ZoneDefilante } from "./zone-defilante";
 
 const TONS_ATTENTE = {
-  normal: "border-bordure",
+  normal: "border-bordure bg-danger-doux",
   alerte: "border-alerte bg-alerte-doux",
   retard: "border-danger bg-danger-doux",
 } as const;
+
+/** Vue agrandie : tout le contenu de la carte grossit d'un même facteur. */
+const GRAND = "sm:[zoom:1.5]";
 
 interface Confirmation {
   tache: TacheEcran;
@@ -41,6 +49,10 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
     },
   );
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const [aSupprimer, setASupprimer] = useState<CommandeEcran | null>(null);
+  const [suppression, setSuppression] = useState(false);
+  const [pageDemandee, setPageDemandee] = useState(0);
+  const [cleAgrandie, setCleAgrandie] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
   const ecranId = initial.ecran.id;
@@ -64,13 +76,34 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
     else void valider(tache, quantite);
   }
 
-  const commandes = grouperParCommande(flux.taches);
-  const parProduit = flux.ecran.affichage === "par_produit";
+  /** La commande est annulée, pas effacée : elle reste dans l'historique et les comptes. */
+  async function supprimer(commande: CommandeEcran) {
+    setSuppression(true);
+    const { error } = await supabase.rpc("annuler_commande", {
+      commande: commande.id,
+      motif: "Supprimée depuis l'écran cuisine",
+    });
+    setSuppression(false);
+    setASupprimer(null);
+    setMessage(error ? (error.message ?? "Suppression impossible.") : null);
+    await charger();
+  }
+
+  // Une carte par commande, ou par produit selon le réglage de l'écran.
+  const cartes =
+    flux.ecran.affichage === "par_produit"
+      ? flux.taches.map((tache) => ({ cle: tache.id, commande: grouperParCommande([tache])[0]! }))
+      : grouperParCommande(flux.taches).map((commande) => ({ cle: commande.id, commande }));
+  const portrait = flux.ecran.orientation === "portrait";
+  const parPage = useCommandesParPage(portrait);
+  const { page, pages, visibles, avant, apres } = pageEcran(cartes, pageDemandee, parPage);
+  // Une commande terminée ou annulée pendant la lecture rend la place à toutes les autres.
+  const agrandie = cartes.find((carte) => carte.cle === cleAgrandie) ?? null;
 
   return (
     <div
       className={cn(
-        "flex min-h-dvh flex-col bg-fond text-texte",
+        "flex min-h-dvh flex-col bg-fond text-texte sm:h-dvh",
         parametres.grandesCartes && "text-lg",
       )}
     >
@@ -82,43 +115,83 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
         </p>
       ) : null}
 
-      <main className="flex-1 p-4">
+      {/* À partir de la tablette, les 2 rangées remplissent l'écran ; un écran très bas défile. */}
+      <main className="flex flex-1 flex-col p-4 sm:min-h-0 sm:overflow-y-auto">
         {flux.bloque ? (
           <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
         ) : flux.taches.length === 0 ? (
           <p className="mt-16 text-center text-lg text-texte-doux">Aucune commande en cours.</p>
+        ) : agrandie ? (
+          <>
+            <ul
+              aria-label="Commande agrandie"
+              className="grid flex-1 shrink-0"
+              onKeyDown={(evenement) => {
+                if (evenement.key === "Escape") setCleAgrandie(null);
+              }}
+            >
+              <CarteCommande
+                commande={agrandie.commande}
+                parametres={parametres}
+                fuseau={flux.restaurant.fuseau}
+                maintenant={maintenant}
+                enCours={enCours}
+                onValider={demanderValidation}
+                onFermer={() => setCleAgrandie(null)}
+              />
+            </ul>
+            {cartes.length > 1 ? (
+              <p aria-live="polite" className="mt-3 text-center font-semibold">
+                {cartes.length === 2
+                  ? "1 autre commande en attente"
+                  : `${cartes.length - 1} autres commandes en attente`}
+              </p>
+            ) : null}
+          </>
         ) : (
-          <ul
-            aria-label="Commandes en préparation"
+          <div
             className={cn(
-              "grid gap-4",
-              flux.ecran.orientation === "portrait"
-                ? "grid-cols-1 sm:grid-cols-2"
-                : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+              "grid flex-1 gap-3 sm:min-h-[37rem] sm:grid-rows-[minmax(0,1fr)_auto]",
+              pages > 1 ? "grid-cols-2 sm:grid-cols-[4rem_minmax(0,1fr)_4rem]" : "grid-cols-1",
             )}
           >
-            {parProduit
-              ? flux.taches.map((tache) => (
-                  <CarteCommande
-                    key={tache.id}
-                    commande={{ ...grouperParCommande([tache])[0]!, id: tache.id }}
-                    parametres={parametres}
-                    maintenant={maintenant}
-                    enCours={enCours}
-                    onValider={demanderValidation}
-                  />
-                ))
-              : commandes.map((commande) => (
-                  <CarteCommande
-                    key={commande.id}
-                    commande={commande}
-                    parametres={parametres}
-                    maintenant={maintenant}
-                    enCours={enCours}
-                    onValider={demanderValidation}
-                  />
-                ))}
-          </ul>
+            <ul
+              aria-label="Commandes en préparation"
+              className={cn(
+                "grid auto-rows-[24rem] grid-cols-1 content-start gap-3 min-[30rem]:grid-cols-2",
+                // Tous les blocs ont la même taille, même s'il n'y a qu'une commande.
+                "sm:grid-rows-[repeat(2,minmax(17rem,1fr))] sm:content-stretch",
+                pages > 1 && "col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-1",
+                !portrait && "min-[56rem]:grid-cols-3 min-[80rem]:grid-cols-4",
+              )}
+            >
+              {visibles.map(({ cle, commande }) => (
+                <CarteCommande
+                  key={cle}
+                  commande={commande}
+                  parametres={parametres}
+                  fuseau={flux.restaurant.fuseau}
+                  maintenant={maintenant}
+                  enCours={enCours}
+                  onValider={demanderValidation}
+                  onAgrandir={() => setCleAgrandie(cle)}
+                  onSupprimer={flux.peut_supprimer ? setASupprimer : undefined}
+                />
+              ))}
+            </ul>
+            {pages > 1 ? (
+              <>
+                <Fleche sens="precedent" nombre={avant} onClick={() => setPageDemandee(page - 1)} />
+                <Fleche sens="suivant" nombre={apres} onClick={() => setPageDemandee(page + 1)} />
+                <p
+                  aria-live="polite"
+                  className="col-span-2 text-center font-semibold sm:col-span-3"
+                >
+                  Page {page + 1} sur {pages}
+                </p>
+              </>
+            ) : null}
+          </div>
         )}
       </main>
 
@@ -153,68 +226,229 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
           </p>
         ) : null}
       </Modale>
+
+      <Modale
+        ouverte={aSupprimer !== null}
+        titre={`Supprimer la commande n° ${aSupprimer?.numero ?? ""} ?`}
+        onFermer={() => setASupprimer(null)}
+        actions={
+          <>
+            <Bouton type="button" variante="secondaire" onClick={() => setASupprimer(null)}>
+              Non, garder
+            </Bouton>
+            <Bouton
+              type="button"
+              variante="danger"
+              disabled={suppression}
+              onClick={() => aSupprimer && void supprimer(aSupprimer)}
+            >
+              Oui, supprimer
+            </Bouton>
+          </>
+        }
+      >
+        <p className="text-lg">
+          Toute la commande sera annulée et disparaîtra des écrans. Vous ne pourrez pas revenir en
+          arrière.
+        </p>
+        {aSupprimer?.statutPaiement === "payee" ||
+        aSupprimer?.statutPaiement === "partiellement_payee" ? (
+          <p className="mt-3 font-semibold text-danger">
+            Le client a déjà payé : pensez à le rembourser à la caisse.
+          </p>
+        ) : null}
+      </Modale>
     </div>
+  );
+}
+
+/** Grande flèche de page, avec le nombre de commandes qui attendent de ce côté. */
+function Fleche({
+  sens,
+  nombre,
+  onClick,
+}: {
+  sens: "precedent" | "suivant";
+  nombre: number;
+  onClick: () => void;
+}) {
+  const Icone = sens === "precedent" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      disabled={nombre === 0}
+      onClick={onClick}
+      aria-label={
+        (sens === "precedent" ? "Commandes précédentes" : "Commandes suivantes") +
+        (nombre > 0 ? ` (${nombre})` : "")
+      }
+      className={cn(
+        "sticky bottom-2 flex min-h-16 items-center justify-center rounded-2xl bg-marque text-sur-marque shadow-lg",
+        "hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+        "disabled:bg-surface-relief disabled:text-texte-doux disabled:shadow-none",
+        "sm:static sm:row-start-1",
+        sens === "precedent" ? "sm:col-start-1" : "sm:col-start-3",
+      )}
+    >
+      <span className="flex items-center gap-1 sm:flex-col">
+        <Icone className="size-10" aria-hidden />
+        {nombre > 0 ? <span className="text-xl font-bold">{nombre}</span> : null}
+      </span>
+    </button>
   );
 }
 
 function CarteCommande({
   commande,
   parametres,
+  fuseau,
   maintenant,
   enCours,
   onValider,
+  onSupprimer,
+  onAgrandir,
+  onFermer,
 }: {
   commande: CommandeEcran;
   parametres: ParametresEcran;
+  fuseau: string;
   maintenant: number;
   enCours: string | null;
   onValider: (tache: TacheEcran, quantite: number | null) => void;
+  onSupprimer?: (commande: CommandeEcran) => void;
+  onAgrandir?: () => void;
+  /** Présent quand la carte est agrandie : sa croix referme, elle ne supprime jamais. */
+  onFermer?: () => void;
 }) {
+  const agrandie = onFermer !== undefined;
   const minutes = minutesEcoulees(commande.recueLe, maintenant);
-  const restantes = minutesRestantes(commande.taches[0]?.estimee_le ?? null, maintenant);
   const niveau = niveauAttente(minutes, parametres);
-  return (
-    <li
-      aria-label={`Commande ${commande.numero}`}
-      className={cn(
-        "flex flex-col rounded-2xl border-2 bg-surface shadow-sm",
-        TONS_ATTENTE[niveau],
-      )}
-    >
-      <div className="flex items-start justify-between gap-2 border-b border-bordure px-4 py-3">
-        <div>
-          <p className="text-2xl font-bold">n° {commande.numero}</p>
-          <p className="text-sm text-texte-doux">
-            {LIBELLES_MODE_ECRAN[commande.mode]}
-            {commande.emplacement ? ` · ${commande.emplacement}` : ""}
-            {commande.prenomClient ? ` · ${commande.prenomClient}` : ""}
+  const heurePrevue = libelleHeurePrevue(commande.mode, commande.heurePrevue, fuseau, maintenant);
+  const contenu = (
+    <>
+      <div
+        className={cn("flex flex-col gap-2 border-b border-bordure px-3 pb-3", agrandie && GRAND)}
+      >
+        {heurePrevue ? (
+          <p className="flex items-center justify-center gap-1.5 rounded-lg bg-black px-2 py-1.5 text-center text-lg font-bold text-white">
+            <Clock className="size-5 shrink-0" aria-hidden />
+            {heurePrevue}
           </p>
-          {restantes !== null ? (
-            <p className="text-xs text-texte-doux">Prête dans ~{restantes} min</p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {commande.emplacement || commande.prenomClient ? (
+            <p className="min-w-0 text-lg font-semibold break-words">
+              {[commande.emplacement, commande.prenomClient].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+          {parametres.chronometre ? (
+            <p
+              className={cn(
+                "grow rounded-lg bg-surface-relief px-2 py-1 text-center text-sm font-semibold tabular-nums",
+                niveau === "retard" && "bg-danger text-white",
+                niveau === "alerte" && "bg-alerte text-white",
+              )}
+            >
+              Enregistrée {libelleEcoule(commande.recueLe, maintenant)}
+            </p>
           ) : null}
         </div>
-        {parametres.chronometre ? (
-          <span
-            className={cn(
-              "rounded-lg px-2 py-1 text-sm font-semibold tabular-nums",
-              niveau === "retard" && "bg-danger text-white",
-              niveau === "alerte" && "bg-alerte text-white",
-            )}
-          >
-            {minutes} min
-          </span>
-        ) : null}
       </div>
       {commande.instructions ? (
-        <p className="border-b border-bordure px-4 py-2 text-sm font-medium">
+        <p
+          className={cn("border-b border-bordure px-4 py-2 text-sm font-medium", agrandie && GRAND)}
+        >
           ⚠ {commande.instructions}
         </p>
       ) : null}
-      <ul className="flex flex-col divide-y divide-bordure">
+      <ul
+        className={cn(
+          "divide-y divide-bordure",
+          agrandie && GRAND,
+          // Une longue commande tient sur deux colonnes, dans l'ordre : la gauche puis la droite.
+          agrandie && commande.taches.length > 4 && "lg:columns-2",
+        )}
+      >
         {commande.taches.map((tache) => (
           <LigneTache key={tache.id} tache={tache} enCours={enCours} onValider={onValider} />
         ))}
       </ul>
+    </>
+  );
+  return (
+    <li
+      aria-label={`Commande ${commande.numero}`}
+      className={cn(
+        "@container flex min-w-0 flex-col rounded-2xl border-2 shadow-sm",
+        !agrandie && "min-h-0 overflow-hidden",
+        TONS_ATTENTE[niveau],
+      )}
+    >
+      <div className={cn("p-3 pb-2", agrandie && GRAND)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p className="text-2xl font-bold whitespace-nowrap @[20rem]:text-3xl">
+            <span className="text-base">n°</span> {commande.numero}
+          </p>
+          {/* Sur un bloc trop étroit, les icônes passent sous le numéro au lieu de déborder. */}
+          <div
+            className={cn(
+              "order-last min-w-0 basis-full",
+              commande.origine === "marketplace"
+                ? "@[22rem]:order-none @[22rem]:flex-1 @[22rem]:basis-0"
+                : "@[16.5rem]:order-none @[16.5rem]:flex-1 @[16.5rem]:basis-0",
+            )}
+          >
+            <IconesCommande
+              mode={commande.mode}
+              origine={commande.origine}
+              statutPaiement={commande.statutPaiement}
+            />
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {onAgrandir ? (
+              <button
+                type="button"
+                onClick={onAgrandir}
+                aria-label={`Agrandir la commande ${commande.numero}`}
+                title="Agrandir la commande"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-texte hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <Maximize2 className="size-6" aria-hidden />
+              </button>
+            ) : null}
+            {onFermer ? (
+              <button
+                type="button"
+                autoFocus
+                onClick={onFermer}
+                aria-label={`Refermer la commande ${commande.numero}`}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-black px-3 font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <X className="size-6" aria-hidden />
+                Fermer
+              </button>
+            ) : null}
+            {onSupprimer ? (
+              <button
+                type="button"
+                onClick={() => onSupprimer(commande)}
+                aria-label={`Supprimer la commande ${commande.numero}`}
+                title="Supprimer la commande"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-danger hover:bg-danger hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <X className="size-6" aria-hidden />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+      {agrandie ? (
+        contenu
+      ) : (
+        <ZoneDefilante libelle={`Contenu de la commande ${commande.numero}`}>
+          {contenu}
+        </ZoneDefilante>
+      )}
     </li>
   );
 }
@@ -232,18 +466,25 @@ function LigneTache({
   const prete = tache.statut === "prete";
   const occupe = enCours === tache.id;
   return (
-    <li className={cn("flex items-start justify-between gap-3 px-4 py-3", prete && "opacity-50")}>
-      <div className="min-w-0">
-        <p className={cn("font-semibold", prete && "line-through")}>
+    <li
+      className={cn(
+        "flex break-inside-avoid flex-wrap items-start justify-between gap-2 p-3",
+        prete && "opacity-50",
+      )}
+    >
+      <div className="min-w-0 flex-[1_1_9rem]">
+        <p className={cn("text-2xl leading-tight font-bold break-words", prete && "line-through")}>
           {tache.quantite} × {tache.produit}
           {tache.variante ? ` (${tache.variante})` : ""}
         </p>
         {tache.options.length > 0 ? (
-          <p className="text-sm text-texte-doux">
-            {tache.options
-              .map((option) => (option.quantite > 1 ? `${option.quantite} × ` : "") + option.nom)
-              .join(", ")}
-          </p>
+          <ul className="mt-1" aria-label={`Choix pour ${tache.produit}`}>
+            {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
+              <li key={rang} className="font-bold break-words">
+                {ligneDeChoix}
+              </li>
+            ))}
+          </ul>
         ) : null}
         {tache.instructions ? (
           <p className="text-sm font-medium text-alerte">{tache.instructions}</p>
@@ -269,7 +510,7 @@ function LigneTache({
           <Check className="size-4" aria-hidden /> Prêt
         </span>
       ) : (
-        <div className="flex shrink-0 gap-2">
+        <div className="ml-auto flex shrink-0 gap-2">
           {reste > 1 ? (
             <Bouton
               type="button"

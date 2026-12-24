@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { creerClientServeur } from "@/lib/supabase/serveur";
-import { validerCommande } from "@/modules/commandes/actions";
+import { moyensActifs } from "@/modules/caisse/requetes";
+import { caisseAOuvrir } from "@/modules/caisses/requetes";
+import { validerCommande, validerEtEncaisser } from "@/modules/commandes/actions";
 import { PriseDeCommande } from "@/modules/commandes/composants/prise-de-commande";
 import { carteCaisse } from "@/modules/commandes/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -15,8 +17,12 @@ export default async function PageNouvelleCommande({
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
-  const { restaurant } = contexte;
-  const carte = await carteCaisse(restaurant.id);
+  const { restaurant, permissions } = contexte;
+  const [carte, moyens, caisseFermee] = await Promise.all([
+    carteCaisse(restaurant.id),
+    moyensActifs(restaurant.id),
+    caisseAOuvrir(restaurant.id),
+  ]);
   const supabase = await creerClientServeur();
   const { data: ouvert } = carte.modes[0]
     ? await supabase.rpc("restaurant_ouvert", {
@@ -38,7 +44,16 @@ export default async function PageNouvelleCommande({
         chevalets={carte.chevalets}
         programmation={carte.programmation}
         fermeMaintenant={ouvert === false}
+        fuseau={restaurant.fuseauHoraire}
+        peutEncaisser={permissions.includes("encaissements.enregistrer")}
+        moyens={moyens.map((moyen) => ({
+          id: moyen.id,
+          libelle: moyen.libelle,
+          rendu: moyen.rendu_monnaie,
+        }))}
+        caisseAOuvrir={caisseFermee}
         valider={validerCommande.bind(null, restaurant.id)}
+        encaisser={validerEtEncaisser.bind(null, restaurant.id)}
       />
     </>
   );

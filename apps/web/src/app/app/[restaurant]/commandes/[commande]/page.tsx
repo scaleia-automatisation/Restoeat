@@ -105,7 +105,13 @@ export default async function PageCommande({
           </div>
           {commande.programmeePour ? (
             <div>
-              <dt className="text-texte-doux">Programmée pour</dt>
+              <dt className="text-texte-doux">
+                {commande.mode === "livraison"
+                  ? "Livraison prévue"
+                  : commande.mode === "sur_place"
+                    ? "Programmée pour"
+                    : "Retrait prévu"}
+              </dt>
               <dd className="font-medium">{formaterDateHeure(commande.programmeePour, fuseau)}</dd>
             </div>
           ) : null}
@@ -157,9 +163,7 @@ export default async function PageCommande({
                   <p key={option.id} className="text-sm text-texte-doux">
                     {option.etape} : {option.quantite > 1 ? `${option.quantite} × ` : ""}
                     {option.nom}
-                    {option.prixSupplement > 0
-                      ? ` (+ ${formaterMontant(option.prixSupplement, devise)})`
-                      : ""}
+                    {option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""}
                   </p>
                 ))}
                 {ligne.instructions ? (

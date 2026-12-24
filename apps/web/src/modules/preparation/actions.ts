@@ -452,7 +452,8 @@ export async function enregistrerTempsModes(
       .from("modes_commande")
       .update({ temps_preparation_minutes: valeur })
       .eq("restaurant_id", restaurantId)
-      .eq("mode", mode);
+      // « À emporter » vaut aussi pour les commandes en ligne à retirer.
+      .in("mode", mode === "emporter" ? ["emporter", "click_collect"] : [mode]);
     if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.", valeurs);
   }
   rafraichir(restaurant.slug);

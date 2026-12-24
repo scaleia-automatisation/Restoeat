@@ -12,7 +12,11 @@ import { journaliser } from "@/lib/journal";
 import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { envoyerImage } from "@/modules/catalogue/images";
-import type { Vitrine } from "@/modules/marketplace/requetes";
+import {
+  detailProduit,
+  produitPourComposition,
+  type Vitrine,
+} from "@/modules/marketplace/requetes";
 import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes";
 
 const REFUS = "Vous n'avez pas le droit de modifier la vitrine.";
@@ -451,4 +455,10 @@ export async function passerCommandeParQr(
     return { ok: false, message: "Ce QR code n'est plus valable." };
   const contenu = { ...contenuCommande(analyse.data), livraison: null, programmee_pour: null };
   return enregistrerEnLigne("commander_par_qr", { jeton, contenu }, null);
+}
+
+/** Étapes et variantes d'un produit public, chargées quand le client le touche sur la borne. */
+export async function produitAComposer(slug: string, produitId: string) {
+  const detail = await detailProduit(slug, produitId);
+  return detail ? produitPourComposition(detail) : null;
 }

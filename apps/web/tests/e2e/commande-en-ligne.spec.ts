@@ -7,7 +7,7 @@ import {
   supabaseDisponible,
 } from "./outils";
 
-test.describe("marketplace : panier et click & collect", () => {
+test.describe("marketplace : panier et commande à emporter", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
 
   test("panier, composition, validation, arrivée en caisse et suivi", async ({
@@ -78,8 +78,13 @@ test.describe("marketplace : panier et click & collect", () => {
 
     await client.getByRole("link", { name: /Thiéboudienne/ }).click();
     await client.getByRole("button", { name: "Choisir et ajouter au panier" }).click();
-    const fenetre = client.getByRole("dialog");
+    const fenetre = client.getByRole("dialog", { name: "Thiéboudienne" });
+    // Une seule étape tient sur un seul écran, avec « Retour ».
+    await expect(fenetre.getByRole("button", { name: "Retour" })).toBeVisible();
     await fenetre.getByRole("button", { name: /^Ajouter au panier/ }).click();
+    const alerte = client.getByRole("dialog", { name: "Faites un choix" });
+    await expect(alerte).toContainText("Choisissez au moins 1 article dans « Riz »");
+    await alerte.getByRole("button", { name: "J'ai compris" }).click();
     await expect(fenetre.getByText("« Riz » : faites un choix.")).toBeVisible();
     await fenetre.getByLabel("Riz blanc").check();
     await fenetre.getByRole("button", { name: /^Ajouter au panier/ }).click();

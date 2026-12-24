@@ -53,7 +53,7 @@ export const STATUTS_IMPRESSION = {
 const LIBELLES_MODE: Record<string, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
@@ -191,6 +191,8 @@ export interface ContenuBon {
   prenom?: string | null;
   instructions?: string | null;
   cree_le?: string;
+  /** Heure de retrait ou de livraison demandée (R8.11). */
+  pour_le?: string | null;
   poste?: string | null;
   total?: number | null;
   /** Livraison (B19) : adresse, indications, téléphone du client, frais (bon client). */
@@ -335,6 +337,13 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   );
   if (c.prenom) blocs.push(texte(c.prenom, { alignement: "centre" }));
   blocs.push(texte(dateHeure(c.cree_le, c.fuseau), { alignement: "centre" }));
+  if (c.pour_le) {
+    const quoi =
+      c.mode === "livraison" ? "LIVRAISON" : c.mode === "sur_place" ? "PRÉVUE" : "RETRAIT";
+    blocs.push(
+      texte(`${quoi} : ${dateHeure(c.pour_le, c.fuseau)}`, { gras: true, alignement: "centre" }),
+    );
+  }
   if (c.livraison?.adresse) {
     blocs.push({ type: "separateur" });
     for (const t of couperTexte(`Livraison : ${c.livraison.adresse}`, largeur))

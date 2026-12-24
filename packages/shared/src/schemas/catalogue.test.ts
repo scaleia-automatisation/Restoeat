@@ -10,6 +10,7 @@ import {
 const base = {
   nom: "Thiéboudienne",
   description: "",
+  composition: "",
   categorieId: "",
   prix: "3 500",
   tvaSurPlace: "18",
@@ -40,9 +41,11 @@ describe("catalogue", () => {
     const produit = schemaProduit("XOF").parse(base);
     expect(produit.prix).toBe(3500);
     expect(produit.categorieId).toBeNull();
-    expect(produit.allergenes).toEqual(["poisson", "arachide"]);
+    expect(produit.composition).toBeNull();
+    expect(produit.allergenes).toEqual(["poissons", "arachides"]);
     expect(produit.actif).toBe(true);
-    expect(produit.visibleMarketplace).toBe(false);
+    expect(produit.miseEnLigne).toBeUndefined();
+    expect(schemaProduit("XOF").parse({ ...base, miseEnLigne: "oui" }).miseEnLigne).toBe("oui");
     expect(schemaProduit("EUR").parse({ ...base, prix: "12,50" }).prix).toBe(1250);
   });
 
@@ -67,7 +70,7 @@ describe("catalogue", () => {
   });
 });
 
-import { schemaChoix, schemaEtape } from "./catalogue";
+import { schemaChoix, schemaEtape, schemaLigneEtape } from "./catalogue";
 
 describe("étapes et choix", () => {
   it("vérifie le minimum et le maximum", () => {
@@ -102,6 +105,46 @@ describe("étapes et choix", () => {
         quantiteMax: "21",
         produitLieId: "",
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe("schemaLigneEtape", () => {
+  const ligne = {
+    id: "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    prix: "200,00",
+    quantite: "1",
+    nombreSup: "3",
+    prixSup: "500,00",
+    quantiteSup: "2",
+  };
+
+  it("lit les prix avec deux décimales", () => {
+    expect(schemaLigneEtape("XOF").parse(ligne)).toEqual({
+      id: ligne.id,
+      prix: 200,
+      quantite: 1,
+      nombreSup: 3,
+      prixSup: 500,
+      quantiteSup: 2,
+    });
+    expect(schemaLigneEtape("EUR").parse(ligne).prixSup).toBe(50000);
+  });
+
+  it("facture dès le premier quand Qté ajout sup est vide, à 0 ou à 1", () => {
+    for (const quantiteSup of ["", "0", "1"]) {
+      const lue = schemaLigneEtape("EUR").parse({ ...ligne, nombreSup: "0", quantiteSup });
+      expect(lue.quantiteSup).toBe(1);
+    }
+    expect(schemaLigneEtape("EUR").parse({ ...ligne, nombreSup: "" }).nombreSup).toBe(0);
+    expect(schemaLigneEtape("EUR").safeParse({ ...ligne, quantiteSup: "100" }).success).toBe(false);
+  });
+
+  it("refuse une quantité de supplément qui commence dans la quantité incluse", () => {
+    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "3" }).success).toBe(false);
+    expect(schemaLigneEtape("XOF").safeParse({ ...ligne, nombreSup: "19" }).success).toBe(true);
+    expect(
+      schemaLigneEtape("XOF").safeParse({ ...ligne, quantite: "5", nombreSup: "16" }).success,
     ).toBe(false);
   });
 });

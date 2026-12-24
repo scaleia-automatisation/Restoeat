@@ -56,7 +56,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | notifications | `notifications` | |
 | parametres_restaurants | `parametres_restaurants` | |
 
-Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
 
 ---
 
@@ -275,11 +275,11 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | choix_min, choix_max | integer | |
 | position | integer 1–15 | contrainte : 15 étapes maximum par produit |
 
-**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null, `position`, `actif`.
+**choix_composition** : `id`, `etape_id`, `restaurant_id`, `nom`, `prix_supplement` (0 = gratuit), `quantite_max` (ex. 3 × bacon), `produit_lie_id` null (le composant d'un menu est un vrai produit qui part vers son propre poste), `ingredient_id` null (l'article), `groupe_id` null (groupe d'où vient l'article), `quantite_incluse` (QTE), `prix_quantite_sup` null (Prix supplément ; null = ancien calcul, prix × quantité), `seuil_supplement` (Qté ajout sup), `position`, `actif`. Le prix est calculé par `prive.prix_choix`.
 
 **configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 
-**ingredients** (Premium) : `id`, `restaurant_id`, `nom`, `actif`. **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
+**ingredients** (Premium), appelés « articles » dans l'interface : `id`, `restaurant_id`, `nom`, `image_chemin`, `actif`. **groupes_articles** : `id`, `restaurant_id`, `nom` ; **articles_groupes** : `groupe_id`, `ingredient_id`, `cree_le` (ordre d'ajout). **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
 
 **ruptures_stock** : historique et état des ruptures
 | colonne | type | note |
@@ -345,6 +345,8 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 - `commandes.temps_estime_minutes` (minutes depuis la validation) est recalculé à chaque changement de tâche : produit le plus long + attente due aux tâches déjà en cours sur le même poste + majoration rush.
 - `public.moyennes_preparation` (30 jours, hors commandes test et corrections), `public.remettre_commande` (comptoir : « Servie » sur place, « Récupérée » sinon).
 - `public.flux_ecran` renvoie aussi `commandes` pour les écrans comptoir et public : numéro, prénom, statut, heure estimée (si `afficher_temps_estime_client`), jamais le nom, le téléphone ni le montant. Sur l'écran public, une commande prête disparaît après `parametres.dureePrete` minutes (10 par défaut).
+- Migration `20261223090000_ecran_cuisine.sql` : `options_lignes_commande.ordre` (rang d'enregistrement = ordre de clic) ; `flux_ecran` ajoute `statut_paiement`, `origine`, `options[].etape` et `peut_supprimer` ; un changement de `commandes.statut_paiement` touche `taches_preparation.maj_le` pour prévenir les écrans.
+- `public.contenu_commande_ecran(commande, ecran)` (migration `20261223030000`) : lecture seule du contenu d'une commande en cours depuis un écran comptoir, avec les mêmes accès que `flux_ecran`, sans nom, téléphone ni montant.
 
 ### 4.7 Clients et commandes
 
@@ -364,6 +366,7 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 | mode | enum `sur_place`, `emporter`, `click_collect`, `livraison` | |
 | origine | enum `caisse`, `marketplace`, `qr_code` | |
 | programmee_pour | timestamptz null | commande programmée |
+| heure_souhaitee | timestamptz null | heure de retrait ou de livraison demandée à la caisse (R8.11) |
 | statut | enum `nouvelle`, `en_attente`, `en_preparation`, `prete`, `servie`, `recuperee`, `annulee` | |
 | statut_paiement | enum `non_payee`, `partiellement_payee`, `payee`, `remboursee` | séparé du statut opérationnel |
 | client_id | uuid null | |
@@ -396,7 +399,7 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 | instructions | text | « sans oignon » |
 | statut | enum `en_attente`, `en_preparation`, `prete`, `annulee` | calculé à partir des tâches |
 
-**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `produit_lie_id`, `nom_choix`, `prix_supplement`, `quantite` (toutes copiées). Les composants d'un menu sont des options liées à un produit (`produit_lie_id`), pas des lignes enfants.
+**options_lignes_commande** : `id`, `ligne_id`, `restaurant_id`, `etape_titre`, `choix_id`, `produit_lie_id`, `nom_choix`, `prix_supplement`, `quantite`, `montant` (total de l'option, suppléments compris ; toutes copiées). Les composants d'un menu sont des options liées à un produit (`produit_lie_id`), pas des lignes enfants.
 
 Les commandes s'écrivent uniquement par `public.creer_commande(restaurant, contenu jsonb)`, `public.changer_statut_commande` et `public.annuler_commande` : le serveur recalcule les prix, vérifie la disponibilité au moment de la commande (ou de l'heure programmée) et les bornes de chaque étape. Statut initial : « nouvelle » si la politique de préparation est immédiate, sinon « en_attente » (attente du paiement, ou commande programmée).
 
@@ -531,7 +534,7 @@ Livré au bloc B16 (migration `20261208170000_etiquettes.sql`) :
 - `restaurants.description_vitrine` ; `presence_marketplace` et la description sont modifiables avec « parametres.modifier ».
 - **photos_vitrine** : `chemin` (dossier du restaurant), `legende`, `position` ; huit au plus.
 - **mises_en_avant** : `restaurant_id`, `titre`, `position`, `debut`, `fin`, `produit_id` (produit vedette de la bannière, forcément du même restaurant ; facultatif) (Super Admin).
-- Lecture publique (rôle `anon`) : `public.marketplace_accueil()`, `public.marketplace_restaurants(recherche, cuisine, ville, latitude, longitude, ouverts_seulement, limite)` (recherche sans accents, distance en km, à la une en premier), `public.vitrine_restaurant(slug)`, `public.produit_vitrine(slug, produit)`. Visibles : restaurants `actif` avec une présence autre que `aucune`.
+- Lecture publique (rôle `anon`) : `public.marketplace_accueil()`, `public.marketplace_restaurants(recherche, cuisine, ville, latitude, longitude, ouverts_seulement, limite)` (recherche sans accents, distance en km, à la une en premier), `public.vitrine_restaurant(slug)`, `public.produit_vitrine(slug, produit)`. Avec le jeton d'un QR code, `public.vitrine_sur_place(jeton)` et `public.produit_sur_place(jeton, produit)` montrent aussi les produits hors ligne (R5.14). Visibles : restaurants `actif` avec une présence autre que `aucune`.
 - `prive.elements_indisponibles` : même calcul que `public.elements_indisponibles`, sans filtre d'accès, réservé à ces fonctions.
 
 Commandes en ligne (B18) : `prive.enregistrer_commande(restaurant, contenu, origine)` porte toute la création d'une commande ; `public.creer_commande` (caisse, permission « commandes.creer ») et `public.commander_en_ligne(slug, contenu)` (visiteur, contrôles R17.13, clés d'idempotence préfixées « web: ») l'appellent. `public.creneaux_commande(slug, mode)` propose les créneaux ; `public.suivi_commande(code)` lit une commande par son `code_suivi`.

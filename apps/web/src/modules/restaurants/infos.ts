@@ -24,6 +24,7 @@ const CHAMPS = [
   "telephone",
   "emailContact",
   "monnaie",
+  "fuseauHoraire",
   "heureDebutJournee",
 ] as const;
 
@@ -74,6 +75,7 @@ export async function enregistrerInfosRestaurant({
       ville: infos.ville,
       telephone: infos.telephone,
       email_contact: infos.emailContact,
+      fuseau_horaire: infos.fuseauHoraire,
       heure_debut_journee: infos.heureDebutJournee,
       devise,
     })

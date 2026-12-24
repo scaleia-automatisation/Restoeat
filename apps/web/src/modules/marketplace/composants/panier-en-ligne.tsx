@@ -206,6 +206,12 @@ export function PanierEnLigne({
             </li>
           ))}
         </ul>
+        <Link
+          href={`/restaurants/${slug}/commander`}
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-marque hover:underline"
+        >
+          + Ajouter un autre produit
+        </Link>
         {frais > 0 ? (
           <p className="mt-3 flex justify-between text-sm">
             <span>Frais de livraison</span>
@@ -231,7 +237,7 @@ export function PanierEnLigne({
             ? "Livraison"
             : surPlace
               ? `Sur place${emplacement ? ` · ${emplacement}` : ""}`
-              : "Retrait au restaurant"}
+              : "À emporter"}
         </TitreCarte>
         {modes.length > 1 ? (
           <fieldset className="mt-3 flex gap-2" aria-label="Mode de commande">
@@ -251,7 +257,7 @@ export function PanierEnLigne({
                   }}
                   className="size-4"
                 />
-                {m.mode === "livraison" ? "Livraison" : "À retirer"}
+                {m.mode === "livraison" ? "Livraison" : "À emporter"}
               </label>
             ))}
           </fieldset>
@@ -277,7 +283,7 @@ export function PanierEnLigne({
           <Alerte ton="alerte" className="mt-3">
             {modeChoisi === "livraison"
               ? "Le restaurant ne livre pas pour le moment."
-              : "Le restaurant ne prend pas de commande à retirer pour le moment."}
+              : "Le restaurant ne prend pas de commande à emporter pour le moment."}
           </Alerte>
         ) : (
           <form

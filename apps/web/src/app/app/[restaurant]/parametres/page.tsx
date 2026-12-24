@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Paramètres" };
 const LIBELLES_MODES = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 } as const;
 
@@ -45,6 +45,20 @@ export default async function PageParametres({
     modesCommande(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
   ]);
+  // « À emporter » : un seul réglage pour la caisse et pour les commandes en ligne (R8.2).
+  const enLigne = modes.find((mode) => mode.mode === "click_collect");
+  const modesAffiches = modes
+    .filter((mode) => mode.mode !== "click_collect")
+    .map((mode) =>
+      mode.mode === "emporter" && enLigne
+        ? {
+            ...mode,
+            actif: mode.actif || enLigne.actif,
+            delaiMinimum: enLigne.actif ? enLigne.delaiMinimum : mode.delaiMinimum,
+            aAligner: mode.actif !== enLigne.actif,
+          }
+        : { ...mode, aAligner: false },
+    );
   const livraisonPremium =
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "livraison")?.active ?? false;
   const symbole = DEVISES[restaurant.devise].symbole;
@@ -73,16 +87,17 @@ export default async function PageParametres({
               telephone: restaurant.telephone ?? "",
               emailContact: restaurant.emailContact ?? "",
               monnaie: monnaieDeDevise(restaurant.devise),
+              fuseauHoraire: restaurant.fuseauHoraire,
               heureDebutJournee: restaurant.heureDebutJournee,
             }}
           />
         </div>
       </Carte>
       <Carte>
-        <TitreCarte>Pays et fuseau horaire</TitreCarte>
+        <TitreCarte>Pays</TitreCarte>
         <DescriptionCarte>
-          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)} · fuseau{" "}
-          {restaurant.fuseauHoraire}. Pour changer de pays, contactez le support.
+          {pays?.nom ?? restaurant.pays} · {nomDevise(restaurant.devise)}. Pour changer de pays,
+          contactez le support.
         </DescriptionCarte>
       </Carte>
 
@@ -167,7 +182,7 @@ export default async function PageParametres({
           aux commandes en ligne : le client ne peut pas demander son retrait plus tôt.
         </DescriptionCarte>
         <div className="mt-4 flex flex-col gap-5">
-          {modes.map((reglage) => {
+          {modesAffiches.map((reglage) => {
             const verrouille = reglage.mode === "livraison" && !livraisonPremium;
             return (
               <section
@@ -178,6 +193,13 @@ export default async function PageParametres({
                 <h3 className="mb-2 flex items-center gap-2 font-semibold">
                   {LIBELLES_MODES[reglage.mode]}
                 </h3>
+                {reglage.aAligner ? (
+                  <p className="mb-3 text-sm text-alerte">
+                    {enLigne?.actif
+                      ? "Actif seulement pour les commandes en ligne : enregistrez pour l'activer aussi en caisse."
+                      : "Actif seulement en caisse : enregistrez pour l'activer aussi pour les commandes en ligne."}
+                  </p>
+                ) : null}
                 {verrouille ? (
                   <p className="text-sm text-texte-doux">
                     La livraison est incluse dans les formules Essentiel et Premium. Elle a été
@@ -203,14 +225,14 @@ export default async function PageParametres({
                               type: "texte",
                               name: "fraisLivraison",
                               libelle: `Frais (${symbole})`,
-                              inputMode: "decimal",
+                              montant: restaurant.devise,
                               defaut: saisieMontant(reglage.fraisLivraison),
                             },
                             {
                               type: "texte",
                               name: "minimumCommande",
                               libelle: `Minimum (${symbole})`,
-                              inputMode: "decimal",
+                              montant: restaurant.devise,
                               defaut: saisieMontant(reglage.minimumCommande),
                             },
                             {

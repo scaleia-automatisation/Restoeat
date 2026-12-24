@@ -13,7 +13,7 @@ const LIBELLES_CIBLES = {
   produit: "Produit",
   variante: "Variante",
   choix: "Choix",
-  ingredient: "Ingrédient",
+  ingredient: "Article",
 } as const;
 
 export default async function PageRuptures({
@@ -43,7 +43,7 @@ export default async function PageRuptures({
         </DescriptionCarte>
         {!avance ? (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-doux">
-            <BadgePremium /> Mettre en rupture une variante, un choix ou un ingrédient.
+            <BadgePremium /> Mettre en rupture une variante, un choix ou un article.
           </p>
         ) : null}
         <div className="mt-4">

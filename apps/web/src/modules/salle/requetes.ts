@@ -29,6 +29,7 @@ export async function moyensPaiement(restaurantId: string): Promise<MoyenPaiemen
   }));
 }
 
+/** `click_collect` : « À emporter » commandé en ligne ; un seul mode pour les personnes (R8.2). */
 export type ModeCommande = "sur_place" | "emporter" | "click_collect" | "livraison";
 
 export interface ReglageModeCommande {

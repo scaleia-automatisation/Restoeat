@@ -33,6 +33,18 @@ describe("schemaNouvelleCommande", () => {
     });
     expect(resultat.success).toBe(false);
   });
+
+  it("demande l'adresse en livraison, l'heure reste facultative", () => {
+    const livraison = { ...base, mode: "livraison" };
+    expect(schemaNouvelleCommande.safeParse(livraison).success).toBe(false);
+    const commande = schemaNouvelleCommande.parse({
+      ...livraison,
+      livraison: { adresse: " 12 rue Carnot " },
+      heureSouhaitee: "2026-12-24T19:30:00.000Z",
+    });
+    expect(commande.livraison).toEqual({ adresse: "12 rue Carnot", indications: "" });
+    expect(schemaNouvelleCommande.parse(base).heureSouhaitee).toBeNull();
+  });
 });
 
 describe("schemaCommandeEnLigne", () => {

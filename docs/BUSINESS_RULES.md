@@ -9,9 +9,9 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 - R1.1 Un restaurant = un établissement physique = un abonnement.
 - R1.2 Tout restaurant appartient à une organisation. Un indépendant a une organisation à un seul restaurant, invisible pour lui. Une chaîne en a plusieurs.
 - R1.3 Statuts : `actif` → `paiement_en_retard` (alerte, accès maintenu pendant le délai de grâce) → `suspendu` → `actif` (réactivé) ; `resilie` en fin de contrat. Chaque changement est inscrit dans `historique_suspensions` et le journal.
-- R1.4 Toutes les heures sont dans le fuseau horaire du restaurant. La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
+- R1.4 Toutes les heures sont dans le fuseau horaire du restaurant : celui de son pays à la création, modifiable dans ses paramètres (pays proposés et France). La journée de service commence à `heure_debut_journee` (04:00 par défaut) : une commande passée à 1 h compte pour la veille.
 - R1.5 Chaque restaurant a sa monnaie, choisie par le restaurateur dans ses paramètres : franc CFA par défaut (XOF ou XAF selon le pays), euro ou dirham marocain. Les montants sont affichés avec le bon format : 5 000 FCFA, 12,50 € ou 45,50 DH. Changer de monnaie n'est plus possible après le premier encaissement (verrou ajouté au bloc B11).
-- R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active click & collect, livraison, ou les deux.
+- R1.6 Présence sur la marketplace : **aucune**, **vitrine seule** (carte visible, pas de panier) ou **commande**. En mode commande, le restaurant active « À emporter », la livraison, ou les deux.
 - R1.7 Le restaurant peut fermer immédiatement les commandes en ligne sans fermer sa vitrine.
 
 ## 2. Formules et fonctionnalités
@@ -38,7 +38,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 | Clients | ✓ | ✓ |
 | Employés avec rôles de base | ✓ | ✓ |
 | Permissions personnalisées | 🔒 | ✓ |
-| Marketplace : vitrine et click & collect | ✓ | ✓ |
+| Marketplace : vitrine et commande à emporter | ✓ | ✓ |
 | Livraison | ✓ | ✓ |
 | Statistiques avancées, export CSV | 🔒 | ✓ |
 | Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
@@ -77,12 +77,18 @@ Dès la suspension, automatique ou manuelle :
 - R5.1 Catégories proposées à la création : Entrées, Plats, Burgers, Pizzas, Sandwichs, Accompagnements, Frites, Boissons, Desserts, Menus, Sauces, Suppléments, Autres. Elles sont modifiables, réordonnables et désactivables.
 - R5.2 **La catégorie est facultative.** On ne peut supprimer une catégorie que si elle ne contient plus de produits.
 - R5.3 **Catégorie commerciale ≠ poste de préparation.** La catégorie classe et filtre les produits. Le poste désigne qui les prépare. Un produit peut être affecté à **plusieurs postes** quand sa préparation demande plusieurs interventions.
-- R5.4 Un produit peut coûter 0. Les prix sont TTC. Chaque produit a un taux de TVA sur place et un taux à emporter, configurables. **Les taux sont à confirmer par le comptable du restaurant selon son pays.** Restoeat propose des valeurs par défaut par pays, sans décider de la fiscalité.
+- R5.4 Un produit peut coûter 0. Les prix sont TTC. En quittant un champ de prix, les centimes de la devise se complètent (en euro : « 1 » devient « 1,00 », « 1.1 » devient « 1,10 »). Chaque produit a un taux de TVA sur place et un taux à emporter, configurables. **Les taux sont à confirmer par le comptable du restaurant selon son pays.** Restoeat propose des valeurs par défaut par pays, sans décider de la fiscalité.
 - R5.5 Étapes de composition : jusqu'à 15 par produit. Chaque étape a un titre, une description, des choix avec prix (gratuits ou payants), un caractère obligatoire ou facultatif, un minimum et un maximum de choix, et un ordre. Un choix peut avoir une quantité maximale (ex. bacon × 3).
-- R5.6 Prix final = prix du produit (ou de la variante) + somme des suppléments choisis × quantités. Il est toujours recalculé côté serveur.
+- R5.6 Prix final = prix du produit (ou de la variante) + somme des prix des choix (R5.11). Il est toujours recalculé côté serveur.
 - R5.7 Menus : un choix peut correspondre à un vrai produit (ex. la boisson du menu). Il devient alors une ligne enfant qui part vers son propre poste.
 - R5.8 **Duplication** : dupliquer un produit copie toutes ses étapes, choix, variantes et paramètres. Appliquer une configuration à d'autres produits la **copie** aussi. Aucune duplication ne crée de lien caché : modifier la copie ne touche jamais l'original.
 - R5.9 Un produit désactivé ou archivé disparaît des interfaces de commande. Il reste dans l'historique.
+- R5.10 **Articles et groupes** (Premium) : un article (« Pain noir », « Poulet ») a un nom et une photo ; un groupe (« Viandes ») réunit des articles. Articles et groupes sont communs à toute la carte et ont chacun leur onglet dans le catalogue, comme les variantes. On les ajoute à une étape d'un produit, un par un ou par groupe entier. Ajouter un groupe **copie** ses articles dans l'étape : modifier le groupe ensuite ne change pas les étapes déjà remplies. Un article en rupture rend indisponible le choix partout. **Tout choix d'une étape est un article** : un choix saisi par son nom (« Saignant », « Bacon ») devient l'article du même nom, créé s'il n'existe pas. Seuls restent à part les produits du menu (R5.7) et la liste de suppléments simple de la formule Essentiel, qui n'a pas d'articles.
+- R5.11 **Prix d'un article dans une étape** : Prix de base (pour la quantité servie), QTE (quantité servie, toujours 1 : elle n'est plus demandée à l'écran), Nbre sup maxi (nombre de suppléments autorisés), Prix supplément (prix de chaque supplément) et Qté ajout sup (quantité à partir de laquelle ce prix s'applique ; vide, 0 ou 1 : dès le premier article). Pour n unités : Prix de base + Prix supplément × max(0, n − Qté ajout sup + 1). QTE + Nbre sup maxi ne dépasse pas 20. Les suppléments ne comptent pas dans le minimum et le maximum de l'étape. Ces réglages valent pour ce produit seulement et s'enregistrent dès que l'on quitte le champ.
+- R5.12 **Images** : 3 Mo au plus, formats JPEG, PNG, WebP, AVIF, GIF, TIFF et HEIC. Toutes les images et tous les logos sont convertis et stockés en WebP.
+- R5.15 **Allergènes** : 14 cases à cocher, celles de la liste réglementaire européenne (gluten, crustacés, œufs, poissons, arachides, soja, lait, fruits à coque, céleri, moutarde, sésame, sulfites, lupin, mollusques). Une ancienne saisie en texte est cochée automatiquement ; un nom hors liste est gardé.
+- R5.14 **Mise en ligne d'un produit** : « Enregistrer » garde le produit pour la caisse et la borne du restaurant (écran ouvert par le QR code d'une table ou d'un chevalet). « Mettre en ligne » l'enregistre, le remet en vente et le montre aussi sur la marketplace ; le bouton reste affiché pour publier les changements suivants, et « Retirer de la marketplace » dépublie. Un nouveau produit et une copie sont hors ligne. Un produit hors ligne ne se voit pas et ne se commande pas sans QR code.
+- R5.13 **Duplication des réglages** : toujours une action de la personne, jamais automatique. Un article peut donner ses quatre réglages à tous les articles de son groupe (avec « Annuler »). Une étape se copie à la fin d'un ou plusieurs autres produits, avec ses articles, groupes et réglages ; un produit qui a déjà 15 étapes est signalé et laissé tel quel. Un groupe se copie d'une étape à une autre, du même produit ou non, avec ses réglages ; un article déjà présent à l'arrivée n'est pas doublé, il prend les réglages copiés. Les copies sont indépendantes.
 
 ## 6. Ruptures et disponibilités
 
@@ -96,15 +102,16 @@ Dès la suspension, automatique ou manuelle :
 
 ## 7. Horaires
 
-- R7.1 Plusieurs plages par jour, séparément pour le sur place, le click & collect et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
+- R7.1 Plusieurs plages par jour, séparément pour le sur place, à emporter et la livraison. Gestion des jours de fermeture, jours fériés, vacances et fermetures exceptionnelles.
 - R7.2 Restaurant fermé : affichage de « Fermé actuellement » et des prochains horaires. Les commandes immédiates sont désactivées. Les commandes programmées restent possibles si le restaurant les a activées.
 - R7.3 Hors horaires, la caisse reste utilisable par le personnel, avec un avertissement (validé le 10 décembre 2026).
 
 ## 8. Commandes
 
 - R8.1 Numéro unique affiché : séquence par restaurant et par journée de service, à partir de 1. Un identifiant technique unique existe en plus.
-- R8.2 Modes : sur place, à emporter, click & collect, livraison. Une commande de n'importe quel mode peut être programmée (date et heure).
-- R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, click & collect, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
+- R8.2 Modes : sur place, à emporter, livraison. « À emporter » est un seul mode pour tout le monde, à la caisse comme en ligne : un seul réglage et les mêmes horaires (en base, les commandes en ligne à retirer gardent la valeur `click_collect`). Une commande de n'importe quel mode peut être programmée (date et heure).
+- R8.11 **Adresse et heure à la caisse** : en livraison, l'adresse est obligatoire et le téléphone est proposé à côté ; le client peut demander une heure de livraison. À emporter, il peut demander une heure de retrait. Heures proposées : tous les quarts d'heure sur 12 heures, « dès que possible » par défaut. L'heure est une information pour l'équipe (fiche, liste, écrans, bons imprimés, suivi) : la commande part en préparation normalement. Une commande pour un autre jour reste une commande programmée.
+- R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
 - R8.4 Les statuts de paiement sont **séparés** : Non payée, Partiellement payée, Payée, Remboursée. Une commande qui a eu des annulations ou des corrections porte en plus un badge « Corrigé ».
 - R8.5 À la validation, les noms, prix et taux de TVA sont **copiés** dans la commande. Modifier le catalogue ensuite ne change jamais une commande passée.
 - R8.6 L'envoi en préparation suit la politique du restaurant : immédiat, après un paiement partiel, ou après le paiement complet.
@@ -131,6 +138,7 @@ Dès la suspension, automatique ou manuelle :
 - R9.15 **Clôture d'une session** : l'état des ventes par moyen de paiement montre l'attendu (encaissé − remboursé, plus le fond pour les espèces). L'employé saisit le montant compté pour chaque moyen (case vide = 0), un commentaire facultatif et son code. L'écart (compté − attendu) est figé et ne peut plus être modifié.
 - R9.16 **Commande non payée** : une commande que le client n'a finalement pas payée (rien d'encaissé) est terminée à la main : elle passe « Annulée » avec le motif « Non payée : commentaire », la signature du code employé et la permission d'annuler. Elle sort du chiffre d'affaires.
 - R9.17 **Caisse globale et responsables** : la caisse globale du jour réunit toutes les sessions (total par moyen, écarts, commandes impayées). L'onglet Responsables liste prénom, nom, e-mail et WhatsApp. Le chiffre du jour s'envoie par e-mail (Resend) ou par WhatsApp (message prérempli ouvert dans WhatsApp ; l'envoi entièrement automatique demandera un compte WhatsApp Business). L'historique des ventes garde chaque encaissement avec date, heure, numéro de ticket et code d'encaissement (`E-000123`) ; le chiffre d'affaires se consulte par jour, semaine et mois.
+- R9.18 **Valider ou encaisser depuis le panier de la caisse** : dès qu'un produit est dans le panier, deux boutons. « Valider la commande » l'enregistre non payée, pour encaisser plus tard. « Encaisser la commande » demande le moyen et, en espèces, la somme reçue (monnaie à rendre calculée) ; une fois encaissée, la commande est validée automatiquement et marquée « Payée ». Ce paiement couvre toujours le total ; un paiement en plusieurs fois se fait depuis la fiche de la commande (R9.4). « Encaisser » demande la permission d'encaisser et une caisse ouverte (R9.13).
 
 ## 10. Regroupement et paiement groupé (Premium)
 
@@ -138,7 +146,7 @@ Dès la suspension, automatique ou manuelle :
 - R10.2 Les commandes d'origine **ne sont ni modifiées ni fusionnées physiquement**. Elles gardent leur numéro, leurs produits et leur historique. Le regroupement est un lien.
 - R10.3 Le paiement global peut utiliser plusieurs encaissements et plusieurs moyens.
 - R10.4 **Répartition :** chaque encaissement est réparti sur les commandes d'origine, de la plus ancienne à la plus récente, chacune jusqu'à son reste à payer (validé le 10 décembre 2026). Le vendeur peut aussi choisir la répartition à la main. Le solde et le statut de paiement de chaque commande sont mis à jour dans la même transaction.
-- R10.5 Écrans et caisse sont actualisés en temps réel.
+- R10.5 Écrans et caisse sont actualisés en temps réel. Une commande prise, préparée, payée ou annulée sur un appareil met à jour les autres caisses (commandes, caisse, tables, tableau de bord), la cuisine, le bar et le comptoir sans recharger la page. Sans signal temps réel, chaque page se met à jour seule : toutes les 15 secondes sur un écran, toutes les 30 secondes sur une caisse.
 - R10.6 Séparation : une commande peut être réglée en plusieurs paiements (R9.4) sans dupliquer ni les produits ni les encaissements. Des sous-commandes séparées (diviser les produits en plusieurs tickets) sont une évolution prévue après la V1, parce que le partage par montant couvre déjà le besoin (validé le 10 décembre 2026).
 
 ## 11. Préparation et écrans
@@ -154,11 +162,19 @@ Dès la suspension, automatique ou manuelle :
 - R11.9 Types d'écran : toutes commandes, préparation (par catégories et/ou postes), comptoir, statut client. Affichage par commande complète ou par produit individuel (carte : numéro, produit, quantité, suppléments, instructions, heure, temps écoulé, temps estimé).
 - R11.10 Paramètres de chaque écran : nom, type, postes, catégories, statuts visibles, taille des cartes, son, chronomètre, affichage des retards, historique des produits terminés, plein écran, orientation (auto, paysage, portrait).
 - R11.11 Code couleur selon le temps d'attente, avec des seuils réglables.
+- R11.12 Sur l'écran comptoir, toucher une commande (en cuisine ou à remettre) ouvre son contenu : produits, quantités, variantes, suppléments, notes, mode, emplacement, heure et adresse de livraison. Jamais le nom, le téléphone ni les montants. L'écran public n'ouvre rien.
+- R11.13 Chaque commande d'un écran de préparation porte de grandes icônes : mode (table et deux chaises, sachet kraft, scooter), paiement (billet vert « Payé », billet rouge barré « Non payé » ou « Payé en partie », mis à jour en direct) et, pour une commande de la marketplace, un caddie marqué d'un M. Chaque icône est dans un cercle noir, son nom dessous sur fond noir en blanc ou orange (orange : marketplace et commande pas entièrement payée). La carte a un fond rosé ; l'attente se lit au fond orangé (alerte), puis à la bordure et au temps écoulé en rouge (retard). Jamais de montant.
+- R11.14 Les produits suivent l'ordre de la commande ; les étapes et les choix suivent l'ordre dans lequel ils ont été touchés. Le nom du produit est en grand ; les articles choisis sont en gras, une ligne par étape (« Tomates, Oignons rouges »), sans le titre de l'étape.
+- R11.15 L'écran montre les commandes sur 2 rangées, la plus ancienne en premier : 4 blocs par rangée sur ordinateur, 3 ou 2 sur tablette selon la largeur. Sur téléphone, 1 ou 2 blocs par rangée, et la page défile. Tous les blocs ont la même taille ; le numéro, les repères (mode, paiement, marketplace) et les boutons restent visibles et le contenu défile de haut en bas dans son bloc, au doigt, à la molette ou avec deux boutons (haut et bas) qui apparaissent quand tout ne tient pas. Des flèches à gauche et à droite changent de page et indiquent combien de commandes attendent de chaque côté.
+- R11.16 Une croix supprime la commande après confirmation. C'est une annulation (historique conservé), réservée aux comptes qui ont la permission `commandes.annuler` ; un appareil appairé ne la voit pas.
+- R11.17 Une commande jamais terminée quitte l'écran au changement de journée de service, ou 3 heures après son arrivée si elle était récente. Elle reste dans « Commandes ». Les écrans cuisine et comptoir affichent le temps écoulé depuis l'enregistrement.
+- R11.18 L'heure demandée par le client (« Livraison à 19:30 », « Retrait à 19:30 ») s'affiche en cuisine, au bar et au comptoir, dans le fuseau du restaurant. L'adresse de livraison s'affiche au comptoir seulement.
+- R11.19 Entre le numéro et la croix, un bouton agrandit la commande sur la place des 2 rangées, en gros caractères. Le nombre d'autres commandes en attente reste affiché. Dans cette vue, la croix « Fermer » revient à l'écran précédent, à la même page ; elle ne supprime jamais.
 
 ## 12. Écran public des commandes
 
 - R12.1 Deux colonnes. **En préparation** : numéro, prénom, temps estimé. **Prêtes** : numéro, prénom, « À récupérer ».
-- R12.2 Seuls le numéro et le **prénom** apparaissent, jamais le nom, le téléphone ou le montant.
+- R12.2 Seuls le numéro et le **prénom** apparaissent, jamais le nom, le téléphone, le montant, l'heure demandée ni l'adresse.
 - R12.3 Un signal sonore retentit et la commande est mise en évidence quand elle devient prête. Elle disparaît automatiquement après une durée réglable.
 - R12.4 Couleurs et logo personnalisables, plein écran, adapté aux grands écrans.
 
@@ -199,7 +215,7 @@ Dès la suspension, automatique ou manuelle :
 
 - R17.1 Seuls les restaurants `actif` avec une présence `vitrine` ou `commande` apparaissent.
 - R17.2 Recherche par nom, catégorie de cuisine, ville et localisation. Filtre « ouvert maintenant ».
-- R17.3 Click & collect : choix des produits, personnalisation, créneau de retrait, coordonnées.
+- R17.3 À emporter : choix des produits, personnalisation, créneau de retrait, coordonnées.
 - R17.4 Livraison : adresse et coordonnées. Le restaurant définit la zone, les frais, le minimum de commande, les créneaux et les modalités de remise. Pas de gestion de livreurs en V1.
 - R17.5 **Paiement en V1 : au restaurant ou à la livraison**, selon les moyens activés par le restaurant. **Aucun paiement en ligne simulé** (ni carte, ni Wave, ni Orange Money).
 - R17.6 Une commande est impossible hors horaires (sauf commande programmée), sur un produit en rupture, ou quand les commandes en ligne sont fermées.
@@ -210,13 +226,14 @@ Dès la suspension, automatique ou manuelle :
 - R17.9 **Vitrine** : le restaurant choisit sa présence (invisible, vitrine seule, vitrine et commande en ligne), écrit sa présentation, choisit au plus trois cuisines parmi celles de la plateforme, ajoute son logo, sa couverture et jusqu'à huit photos. Seuls les produits actifs « visibles sur la marketplace » sont publiés.
 - R17.10 **Lecture publique** : un visiteur non connecté voit la liste, la fiche (infos, horaires, modes, moyens de paiement acceptés, carte avec produits indisponibles signalés) et le détail d'un produit (variantes, étapes et choix). Il ne lit jamais les tables du restaurant : uniquement des fonctions dédiées qui ne renvoient que ces informations publiques.
 - R17.11 **Super Admin** : il gère les catégories de cuisine (ajout, désactivation) et met des restaurants « à la une » pour une durée donnée ; ils passent en tête de l'accueil et des résultats. Il peut leur associer un **produit vedette** de leur carte en ligne : la bannière « Les plats à la une » de la marketplace montre alors sa photo, son nom et son prix (dans la devise du restaurant) et mène à sa fiche ; un produit retiré de la vente en ligne sort de la bannière. Chaque action est journalisée.
-- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le click & collect est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
+- R17.12 **Panier et créneau** : le panier est gardé sur l'appareil du client, un par restaurant. Le client choisit « dès que possible » (si le retrait est ouvert, délai minimum affiché) ou un créneau de 15 minutes dans les horaires du mode, sur deux jours au plus, quand les commandes programmées sont actives.
 - R17.13 **Validation en ligne** : prénom et téléphone obligatoires. La base revérifie tout (présence « commande », commandes en ligne ouvertes, mode actif, horaires, produits visibles et disponibles, choix obligatoires) et recalcule les prix. Une commande en ligne ne renomme jamais une fiche client existante. Trois commandes en cours au plus par téléphone en 30 minutes. La commande arrive comme une commande de caisse (origine « marketplace ») : caisse, cuisine, impression.
 - R17.14 **Suivi** : après validation, le client reçoit un lien unique (code de 32 caractères) qui montre l'avancement, le détail et le reste à payer, actualisé automatiquement.
 - R17.15 **Livraison** : le client indique son adresse (et peut partager sa position). Si le restaurant a fixé un rayon et que la position est connue, une adresse hors zone est refusée. Les frais de livraison s'ajoutent au total et le minimum de commande (hors frais) doit être atteint.
 - R17.16 **Modalités de remise** : le restaurant décrit comment la commande est remise (paiement à la livraison, appel à l'arrivée…). L'adresse, les indications et le téléphone figurent sur les bons ; les frais seulement sur le ticket client.
 - R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
 - R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
+- R17.19 **Commande comme sur une borne** : depuis la vitrine, « Commencer ma commande » ouvre un écran plein écran avec les rubriques, les produits en grandes vignettes et le total toujours visible. Un produit personnalisable se compose un écran par étape, avec retour possible et récapitulatif avant l'ajout. Un produit simple s'ajoute en un geste. La validation passe par le panier habituel (R17.12, R17.13). L'écran n'est proposé que si la commande est possible (en ligne ou à table par QR code). Tant que la commande est vide, rien n'est à valider ; dès le premier ajout, le total, « Ma commande » et « Valider la commande » restent visibles pendant que le client ajoute d'autres produits. La caisse suit la même règle (R9.18).
 
 ## 18. Organisations (Premium)
 

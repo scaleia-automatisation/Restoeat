@@ -57,6 +57,17 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     await encaissement.getByRole("button", { name: "Encaisser" }).click();
     await expect(encaissement.getByText("Ouvrez votre caisse avant d'encaisser")).toBeVisible();
 
+    // Dans le panier aussi : valider reste possible, encaisser attend l'ouverture de la caisse.
+    await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
+    await page
+      .getByRole("button", { name: /^Ajouter / })
+      .first()
+      .click();
+    const panier = page.getByRole("region", { name: "Panier" });
+    await expect(panier.getByRole("button", { name: "Valider la commande" })).toBeEnabled();
+    await expect(panier.getByRole("button", { name: "Encaisser la commande" })).toBeDisabled();
+    await expect(panier.getByRole("link", { name: /ouvrez d'abord votre caisse/ })).toBeVisible();
+
     // 3. Ouverture avec le code employé (un mauvais code est refusé).
     await page.goto(`/app/${restaurant.slug}/caisse`);
     const ouvrir = page.getByRole("form", { name: "Ouvrir ma caisse" });

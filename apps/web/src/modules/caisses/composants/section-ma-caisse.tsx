@@ -69,7 +69,7 @@ export async function SectionMaCaisse({
               type: "texte",
               name: "fond",
               libelle: "Fond de caisse",
-              inputMode: "decimal",
+              montant: devise,
               defaut: montantPourSaisie(actives[0]?.fond_defaut ?? 0, devise),
             },
             {

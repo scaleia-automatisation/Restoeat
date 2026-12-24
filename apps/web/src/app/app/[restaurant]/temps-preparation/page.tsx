@@ -39,7 +39,10 @@ export default async function PageTempsPreparation({
   const [postes, moyennes] = avances
     ? await Promise.all([postesAvecTemps(restaurant.id), moyennesPreparation(restaurant.id)])
     : [[], []];
-  const modesActifs = reglages.modes.filter((mode) => mode.actif);
+  const actifs = reglages.modes.filter((mode) => mode.actif);
+  // « À emporter » : une seule ligne pour la caisse et la commande en ligne (enregistrée pour les deux).
+  const emporterActif = actifs.some((mode) => mode.mode === "emporter");
+  const modesActifs = actifs.filter((mode) => mode.mode !== "click_collect" || !emporterActif);
 
   return (
     <>

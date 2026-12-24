@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ, ChampMotDePasse, Selection } from "@/components/ui";
+import type { Devise } from "@restoeat/shared";
+import { Bouton, Champ, ChampMontant, ChampMotDePasse, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";
@@ -13,6 +14,8 @@ export type ChampSimple =
       libelle: string;
       aide?: string;
       inputMode?: "numeric" | "decimal";
+      /** Champ de prix dans cette devise : les centimes se complètent seuls. */
+      montant?: Devise;
       defaut?: string;
       /** Saisie masquée (code employé) : jamais réaffichée après une erreur. */
       secret?: boolean;
@@ -32,11 +35,13 @@ export function FormulaireSimple({
   action: actionServeur,
   champs,
   libelleBouton,
+  varianteBouton = "secondaire",
   nom,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   champs: ChampSimple[];
   libelleBouton: string;
+  varianteBouton?: "principal" | "secondaire";
   /** Nom accessible du formulaire. */
   nom: string;
 }) {
@@ -84,7 +89,10 @@ export function FormulaireSimple({
             );
           }
           return (
-            <div key={champ.name} className={champ.inputMode ? "w-32" : "min-w-40 flex-1"}>
+            <div
+              key={champ.name}
+              className={champ.inputMode || champ.montant ? "w-32" : "min-w-40 flex-1"}
+            >
               {champ.secret ? (
                 <ChampMotDePasse
                   nature="code"
@@ -93,6 +101,15 @@ export function FormulaireSimple({
                   inputMode={champ.inputMode}
                   aide={champ.aide}
                   autoComplete="off"
+                  erreur={erreurChamp(etat, champ.name)}
+                />
+              ) : champ.montant ? (
+                <ChampMontant
+                  libelle={champ.libelle}
+                  name={champ.name}
+                  devise={champ.montant}
+                  aide={champ.aide}
+                  defaultValue={saisies?.[champ.name] ?? champ.defaut}
                   erreur={erreurChamp(etat, champ.name)}
                 />
               ) : (
@@ -109,7 +126,7 @@ export function FormulaireSimple({
           );
         })}
         <div className="pb-0.5">
-          <Bouton type="submit" variante="secondaire" enCours={enCours}>
+          <Bouton type="submit" variante={varianteBouton} enCours={enCours}>
             {libelleBouton}
           </Bouton>
         </div>

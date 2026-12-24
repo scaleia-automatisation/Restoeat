@@ -129,7 +129,7 @@ export default async function PageSessionCaisse({
                   type: "texte" as const,
                   name: `compte_${ligne.moyen_id}`,
                   libelle: `${ligne.libelle} compté`,
-                  inputMode: "decimal" as const,
+                  montant: devise,
                 })),
                 { type: "texte" as const, name: "commentaire", libelle: "Commentaire" },
                 {

@@ -151,6 +151,7 @@ export default async function PageAbonnementsAdmin({
                   key={prix.devise}
                   action={modifierPrixFormule.bind(null, formule.id, prix.devise)}
                   libelle={`Prix en ${nomDevise(prix.devise)}`}
+                  devise={prix.devise}
                   montant={montantPourSaisie(prix.montant, prix.devise)}
                   stripePriceId={prix.stripePriceId ?? ""}
                   avecStripe={prix.devise === "EUR"}

@@ -7,6 +7,7 @@ import { AjoutProduit } from "@/modules/marketplace/composants/ajout-produit";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
 import {
+  commandePossible,
   detailProduit,
   emplacementScanne,
   produitPourComposition,
@@ -30,11 +31,7 @@ export default async function PageProduit({ params }: { params: Parametres }) {
   ]);
   if (!donnees || !produit) notFound();
   const montant = (valeur: number) => formaterMontant(valeur, donnees.restaurant.devise);
-  const commandeEnLigne =
-    Boolean(qr?.commande_possible) ||
-    (donnees.restaurant.presence === "commande" &&
-      !donnees.restaurant.commandes_fermees_jusqu_au &&
-      donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison"));
+  const commandeEnLigne = commandePossible(donnees, qr);
 
   return (
     <>
@@ -63,6 +60,11 @@ export default async function PageProduit({ params }: { params: Parametres }) {
           </p>
           {produit.description ? (
             <p className="whitespace-pre-line text-texte-doux">{produit.description}</p>
+          ) : null}
+          {produit.composition ? (
+            <p className="whitespace-pre-line text-sm">
+              <span className="font-medium">Composition :</span> {produit.composition}
+            </p>
           ) : null}
           {produit.allergenes.length > 0 ? (
             <p className="text-sm">

@@ -11,7 +11,9 @@ import {
   type EtatFormulaire,
 } from "@/lib/formulaire";
 import { creerClientServeur } from "@/lib/supabase/serveur";
-import { restaurantParId } from "@/modules/restaurants/requetes";
+import { moyensActifs } from "@/modules/caisse/requetes";
+import { caisseAOuvrir } from "@/modules/caisses/requetes";
+import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes";
 import type { StatutCommande } from "./requetes";
 
 export type ResultatValidation =
@@ -58,6 +60,8 @@ export async function validerCommande(
           ? { prenom: client.prenom, nom: client.nom, telephone: client.telephone }
           : null,
       instructions: commande.instructions,
+      livraison: commande.mode === "livraison" ? commande.livraison : null,
+      heure_souhaitee: commande.mode === "sur_place" ? null : commande.heureSouhaitee,
       lignes: commande.lignes.map((ligne) => ({
         produit_id: ligne.produitId,
         variante_id: ligne.varianteId,
@@ -82,6 +86,68 @@ export async function validerCommande(
   }
   revalidatePath(`/app/${restaurant.slug}`, "layout");
   return { ok: true, id: cree.id, numero: cree.numero };
+}
+
+export type ResultatEncaissementDirect =
+  | { ok: false; message: string }
+  | { ok: true; id: string; numero: number; rendu: number; nonPayee: string | null };
+
+/**
+ * « Encaisser la commande » depuis le panier (R9.18) : la commande est validée puis payée en entier.
+ * Tout ce qui empêcherait le paiement est vérifié avant de valider. S'il échoue quand même, la
+ * commande reste validée et « non payée », et la raison est rendue dans `nonPayee`.
+ */
+export async function validerEtEncaisser(
+  restaurantId: string,
+  saisie: NouvelleCommande,
+  paiement: { moyenId: string; recu: number },
+): Promise<ResultatEncaissementDirect> {
+  const { moyenId, recu } = paiement;
+  if (!Number.isSafeInteger(recu) || recu <= 0 || recu > 1_000_000_000) {
+    return { ok: false, message: "Montant invalide." };
+  }
+  const [permissions, moyens, caisseFermee] = await Promise.all([
+    mesPermissions(restaurantId),
+    moyensActifs(restaurantId),
+    caisseAOuvrir(restaurantId),
+  ]);
+  if (!permissions.includes("encaissements.enregistrer")) {
+    return { ok: false, message: "Vous n'avez pas le droit d'encaisser." };
+  }
+  if (!moyens.some((moyen) => moyen.id === moyenId)) {
+    return { ok: false, message: "Moyen de paiement indisponible." };
+  }
+  if (caisseFermee) return { ok: false, message: "Ouvrez votre caisse avant d'encaisser." };
+
+  const commande = await validerCommande(restaurantId, saisie);
+  if (!commande.ok) return commande;
+  const supabase = await creerClientServeur();
+  // Clé tirée de celle de la commande : un renvoi après une coupure n'encaisse qu'une fois.
+  const { data: encaissement, error } = await supabase.rpc("enregistrer_encaissement", {
+    commande: commande.id,
+    moyen: moyenId,
+    montant: recu,
+    cle: `${saisie.cle}-paiement`,
+  });
+  const base = { ok: true, id: commande.id, numero: commande.numero } as const;
+  if (error) {
+    return {
+      ...base,
+      rendu: 0,
+      nonPayee: messageBase(error, "Encaissement non enregistré. Vérifiez la connexion."),
+    };
+  }
+  const [{ data: ligne }, { data: solde }] = await Promise.all([
+    supabase.from("encaissements").select("rendu").eq("id", encaissement).maybeSingle(),
+    supabase.from("commandes").select("statut_paiement").eq("id", commande.id).maybeSingle(),
+  ]);
+  return {
+    ...base,
+    rendu: ligne?.rendu ?? 0,
+    // Prix changé au catalogue entre-temps : la somme reçue ne couvre plus le total.
+    nonPayee:
+      solde?.statut_paiement === "partiellement_payee" ? "Il reste une somme à payer." : null,
+  };
 }
 
 export async function changerStatutCommande(

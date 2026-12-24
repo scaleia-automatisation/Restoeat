@@ -67,7 +67,7 @@ test.describe("catalogue", () => {
     await page.getByLabel("Nom du produit").fill("Poisson braisé");
     await page.getByLabel("Prix TTC (FCFA)").fill("5 000");
     await page.getByRole("button", { name: "Enregistrer le produit" }).click();
-    await expect(page.getByText("Produit enregistré.")).toBeVisible();
+    await expect(page.getByText("Il n'est pas en vente pour le moment.")).toBeVisible();
     await page.getByRole("link", { name: "← Catalogue" }).click();
     await expect(grillades.getByText(/4\s500\sFCFA/)).toBeVisible();
     await expect(grillades.getByText("Indisponible")).toBeVisible();

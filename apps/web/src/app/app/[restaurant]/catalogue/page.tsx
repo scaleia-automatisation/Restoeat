@@ -11,6 +11,7 @@ import {
   modifierCategorie,
   supprimerCategorie,
 } from "@/modules/catalogue/actions";
+import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
 import {
@@ -64,8 +65,7 @@ export default async function PageCatalogue({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold">Catalogue</h1>
+      <EnTeteCatalogue slug={slug} actif="produits">
         <Link
           href={`/app/${slug}/catalogue/produits/nouveau`}
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-marque px-4 text-sm font-semibold text-sur-marque"
@@ -73,7 +73,7 @@ export default async function PageCatalogue({
           <Plus className="size-4" aria-hidden />
           Nouveau produit
         </Link>
-      </div>
+      </EnTeteCatalogue>
       {message ? <Alerte ton="succes">{message}</Alerte> : null}
 
       <Carte>
@@ -86,7 +86,7 @@ export default async function PageCatalogue({
           <div className="mt-4 flex flex-col gap-6">
             {groupes.map((groupe) => (
               <section key={groupe.id ?? "sans"} aria-label={groupe.nom}>
-                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-texte-doux">
+                <h3 className="mb-2 flex items-center gap-2 rounded-lg bg-marque-doux px-3 py-2 text-sm font-semibold uppercase tracking-wide text-texte">
                   {groupe.nom}
                   {groupe.actif ? null : <Badge>Masquée</Badge>}
                 </h3>

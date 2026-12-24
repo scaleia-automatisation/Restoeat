@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prixUnitaire, verifierSelection, type EtapeDisponible } from "./composition";
+import { prixChoix, prixUnitaire, verifierSelection, type EtapeDisponible } from "./composition";
 
 const etapes: EtapeDisponible[] = [
   {
@@ -65,5 +65,55 @@ describe("composition", () => {
         { choixId: "oeuf", quantite: 1 },
       ]),
     ).toEqual([{ etapeId: "sup", message: "« Œuf » est en double." }]);
+  });
+});
+
+describe("prix par ligne : Prix de base, QTE, Prix supplément, Nbre sup maxi, Qté ajout sup", () => {
+  // Poulet : 200 pour 1 inclus, 3 suppléments au plus, 500 chacun à partir du 3e.
+  const poulet = {
+    id: "poulet",
+    nom: "Poulet",
+    prixSupplement: 200,
+    quantiteMax: 4,
+    quantiteIncluse: 1,
+    prixQuantiteSup: 500,
+    seuilSupplement: 3,
+    actif: true,
+  };
+  const viande: EtapeDisponible = {
+    id: "viande",
+    titre: "Viande",
+    obligatoire: true,
+    choixMin: 1,
+    choixMax: 1,
+    choix: [poulet, { ...poulet, id: "boeuf", nom: "Bœuf", quantiteIncluse: 2 }],
+  };
+
+  it("ajoute le prix du supplément à partir de Qté ajout sup", () => {
+    expect([1, 2, 3, 4].map((quantite) => prixChoix(poulet, quantite))).toEqual([
+      200, 200, 700, 1200,
+    ]);
+  });
+
+  it("facture dès le premier quand Qté ajout sup vaut 1", () => {
+    const oeuf = { ...poulet, prixSupplement: 0, prixQuantiteSup: 100, seuilSupplement: 1 };
+    expect([1, 2].map((quantite) => prixChoix(oeuf, quantite))).toEqual([100, 200]);
+  });
+
+  it("garde l'ancien calcul sans Prix supplément", () => {
+    expect(prixChoix({ prixSupplement: 300, quantiteMax: 3 }, 3)).toBe(900);
+  });
+
+  it("ne compte pas les suppléments dans le maximum de l'étape", () => {
+    const selection = [{ choixId: "poulet", quantite: 4 }];
+    expect(verifierSelection([viande], selection)).toEqual([]);
+    expect(prixUnitaire(3000, null, [viande], selection)).toBe(4200);
+  });
+
+  it("refuse moins que la quantité incluse et plus que le maximum", () => {
+    const message = (choixId: string, quantite: number) =>
+      verifierSelection([viande], [{ choixId, quantite }]).map((p) => p.message);
+    expect(message("boeuf", 1)).toEqual(["« Bœuf » : 2 au minimum."]);
+    expect(message("poulet", 5)).toEqual(["« Poulet » : 4 au maximum."]);
   });
 });

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, MapPin, Phone } from "lucide-react";
+import { Clock, MapPin, Phone, ShoppingBag } from "lucide-react";
 import { formaterMontant, JOURS_SEMAINE } from "@restoeat/shared";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
@@ -11,7 +11,9 @@ import { RecapCommande } from "@/modules/marketplace/composants/recap-commande";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
 import { imagesProduits } from "@/modules/marketplace/images-produits";
 import {
+  commandePossible,
   emplacementScanne,
+  sectionsCarte,
   vitrine,
   type ModeEnLigne,
   type Vitrine,
@@ -20,7 +22,7 @@ import {
 const LIBELLES_MODES: Record<ModeEnLigne, string> = {
   sur_place: "Sur place",
   emporter: "À emporter",
-  click_collect: "Click & collect",
+  click_collect: "À emporter",
   livraison: "Livraison",
 };
 
@@ -61,26 +63,8 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
         ? `https://www.openstreetmap.org/search?query=${encodeURIComponent(adresse)}`
         : null;
   const enLigne = donnees.modes.filter((m) => m.mode === "click_collect" || m.mode === "livraison");
-  // Depuis le QR code d'une table, on commande sur place même sans commande en ligne (R13.5).
-  const commandeEnLigne =
-    Boolean(qr?.commande_possible) ||
-    (restaurant.presence === "commande" &&
-      !restaurant.commandes_fermees_jusqu_au &&
-      enLigne.length > 0);
-  const sansCategorie = donnees.produits.filter(
-    (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
-  );
-  const sections = [
-    ...donnees.categories.map((categorie) => ({
-      id: categorie.id,
-      nom: categorie.nom,
-      description: categorie.description,
-      produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
-    })),
-    ...(sansCategorie.length > 0
-      ? [{ id: "autres", nom: "Autres", description: null, produits: sansCategorie }]
-      : []),
-  ].filter((section) => section.produits.length > 0);
+  const commandeEnLigne = commandePossible(donnees, qr);
+  const sections = sectionsCarte(donnees);
 
   return (
     <>
@@ -116,6 +100,16 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
             ? `Vous êtes à : ${qr.emplacement}. Commandez ici, le restaurant vous sert sur place.`
             : `Vous êtes à : ${qr.emplacement}. Les commandes à table sont fermées pour le moment : adressez-vous au comptoir.`}
         </Alerte>
+      ) : null}
+
+      {commandeEnLigne && sections.length > 0 ? (
+        <Link
+          href={`/restaurants/${restaurant.slug}/commander`}
+          className="inline-flex min-h-16 items-center justify-center gap-3 rounded-2xl bg-marque px-6 py-4 text-lg font-bold text-sur-marque shadow-lg hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+        >
+          <ShoppingBag className="size-6" aria-hidden />
+          Commencer ma commande
+        </Link>
       ) : null}
 
       {donnees.photos.length > 0 ? (
@@ -175,8 +169,12 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                         </span>
                         <ImagePublique chemin={produit.image} className="size-20 rounded-xl" />
                       </Link>
-                      {commandeEnLigne && produit.disponible && !produit.personnalisable ? (
-                        <AjoutRapide slug={restaurant.slug} produit={produit} />
+                      {commandeEnLigne ? (
+                        <AjoutRapide
+                          slug={restaurant.slug}
+                          devise={restaurant.devise}
+                          produit={produit}
+                        />
                       ) : null}
                     </li>
                   ))}
@@ -232,14 +230,19 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
             </ul>
             {donnees.modes.length > 0 ? (
               <ul className="mt-3 flex flex-col gap-1 text-sm" aria-label="Modes de commande">
-                {donnees.modes.map((mode) => (
-                  <li key={mode.mode}>
-                    <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
-                    {mode.mode === "livraison"
-                      ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
-                      : ""}
-                  </li>
-                ))}
+                {donnees.modes
+                  .filter(
+                    ({ mode }, _, tous) =>
+                      mode !== "click_collect" || !tous.some((m) => m.mode === "emporter"),
+                  )
+                  .map((mode) => (
+                    <li key={mode.mode}>
+                      <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
+                      {mode.mode === "livraison"
+                        ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
+                        : ""}
+                    </li>
+                  ))}
               </ul>
             ) : null}
             {donnees.moyens_paiement.length > 0 ? (

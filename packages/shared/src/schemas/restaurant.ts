@@ -33,6 +33,15 @@ export function paysParCode(code: string) {
   return PAYS.find((pays) => pays.code === code);
 }
 
+/**
+ * Fuseaux proposés dans les paramètres : celui de chaque pays, et la France.
+ * Toutes les heures du restaurant et la remise à 1 des numéros de commande suivent ce choix.
+ */
+export const FUSEAUX: readonly { valeur: string; libelle: string }[] = [
+  ...PAYS.map((pays) => ({ valeur: pays.fuseau, libelle: pays.nom })),
+  { valeur: "Europe/Paris", libelle: "France (Paris)" },
+];
+
 const codesPays = PAYS.map((pays) => pays.code) as [CodePays, ...CodePays[]];
 
 /**
@@ -113,6 +122,12 @@ export const schemaInfosRestaurant = z.object({
     .transform((valeur) => (valeur === "" ? null : valeur))
     .pipe(z.email("Cette adresse e-mail n'est pas valide.").nullable()),
   monnaie: schemaMonnaie,
+  fuseauHoraire: z
+    .string()
+    .refine(
+      (valeur) => FUSEAUX.some((fuseau) => fuseau.valeur === valeur),
+      "Choisissez un fuseau horaire.",
+    ),
   heureDebutJournee: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure invalide (format 04:00)."),

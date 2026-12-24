@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Devise } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { urlImage } from "@/modules/catalogue/requetes";
 
 /** Lecture publique de la marketplace : uniquement par les fonctions dédiées (R17.1). */
 
@@ -146,6 +148,12 @@ export interface ProduitVitrine {
 export async function vitrine(slug: string): Promise<Vitrine | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return null;
   const supabase = await creerClientServeur();
+  // À table, la borne montre aussi les produits qui ne sont pas en ligne (R5.14).
+  const qr = await emplacementScanne(slug);
+  if (qr?.commande_possible) {
+    const { data } = await supabase.rpc("vitrine_sur_place", { jeton: qr.jeton });
+    if (data) return data as Vitrine;
+  }
   const { data } = await supabase.rpc("vitrine_restaurant", { slug_restaurant: slug });
   return (data as Vitrine | null) ?? null;
 }
@@ -154,6 +162,7 @@ export interface DetailProduit {
   id: string;
   nom: string;
   description: string | null;
+  composition: string | null;
   prix: number;
   image: string | null;
   allergenes: string[];
@@ -172,6 +181,10 @@ export interface DetailProduit {
       nom: string;
       prix_supplement: number;
       quantite_max: number;
+      quantite_incluse: number;
+      prix_quantite_sup: number | null;
+      seuil_supplement: number | null;
+      image: string | null;
       disponible: boolean;
     }[];
   }[];
@@ -183,6 +196,14 @@ export async function detailProduit(
 ): Promise<DetailProduit | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || !/^[0-9a-f-]{36}$/.test(produitId)) return null;
   const supabase = await creerClientServeur();
+  const qr = await emplacementScanne(slug);
+  if (qr?.commande_possible) {
+    const { data } = await supabase.rpc("produit_sur_place", {
+      jeton: qr.jeton,
+      produit: produitId,
+    });
+    if (data) return data as DetailProduit;
+  }
   const { data } = await supabase.rpc("produit_vitrine", {
     slug_restaurant: slug,
     produit: produitId,
@@ -298,14 +319,43 @@ export async function adminMarketplace(): Promise<AdminMarketplace> {
   };
 }
 
+/** Vrai si le client peut commander maintenant : en ligne, ou à table depuis un QR code (R13.5). */
+export function commandePossible(
+  donnees: Vitrine,
+  qr: { commande_possible: boolean } | null,
+): boolean {
+  return (
+    Boolean(qr?.commande_possible) ||
+    (donnees.restaurant.presence === "commande" &&
+      !donnees.restaurant.commandes_fermees_jusqu_au &&
+      donnees.modes.some((m) => m.mode === "click_collect" || m.mode === "livraison"))
+  );
+}
+
+/** Carte rangée par catégorie, dans l'ordre du restaurant ; « Autres » pour les produits sans catégorie. */
+export function sectionsCarte(donnees: Vitrine) {
+  const sansCategorie = donnees.produits.filter(
+    (p) => !p.categorie_id || !donnees.categories.some((c) => c.id === p.categorie_id),
+  );
+  return [
+    ...donnees.categories.map((categorie) => ({
+      ...categorie,
+      produits: donnees.produits.filter((p) => p.categorie_id === categorie.id),
+    })),
+    { id: "autres", nom: "Autres", description: null, image: null, produits: sansCategorie },
+  ].filter((section) => section.produits.length > 0);
+}
+
 /** Produit de la vitrine au format de la fenêtre de composition (disponibilités comprises). */
 export function produitPourComposition(detail: DetailProduit) {
   return {
     id: detail.id,
     nom: detail.nom,
+    composition: detail.composition,
     prix: detail.prix,
     categorieId: null,
     disponible: detail.disponible,
+    image: urlImage(detail.image),
     variantes: detail.variantes,
     etapes: detail.etapes.map((etape) => ({
       id: etape.id,
@@ -318,6 +368,10 @@ export function produitPourComposition(detail: DetailProduit) {
         nom: choix.nom,
         prixSupplement: choix.prix_supplement,
         quantiteMax: choix.quantite_max,
+        quantiteIncluse: choix.quantite_incluse,
+        prixQuantiteSup: choix.prix_quantite_sup,
+        seuilSupplement: choix.seuil_supplement,
+        image: urlImage(choix.image),
         actif: true,
         disponible: choix.disponible,
       })),
@@ -386,12 +440,12 @@ export interface CarteQr {
   commande_possible: boolean;
 }
 
-export async function carteQr(jeton: string | undefined): Promise<CarteQr | null> {
+export const carteQr = cache(async (jeton: string | undefined): Promise<CarteQr | null> => {
   if (!jeton || !/^[0-9a-f]{32}$/.test(jeton)) return null;
   const supabase = await creerClientServeur();
   const { data } = await supabase.rpc("carte_qr", { jeton });
   return (data as CarteQr | null) ?? null;
-}
+});
 
 /** Nom du cookie qui garde la table scannée, le temps du repas. */
 export const COOKIE_QR = "restoeat_qr";

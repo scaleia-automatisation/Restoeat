@@ -1,19 +1,40 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 export interface ModaleProps {
   ouverte: boolean;
   titre: string;
+  /** Reste visible sous le titre pendant que le contenu défile. */
+  sousTitre?: ReactNode;
+  /** À droite du titre, avant la croix. */
+  complement?: ReactNode;
   onFermer: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  /**
+   * « borne » : plein écran sur téléphone, très grande fenêtre ailleurs. L'en-tête et les actions
+   * restent en place, seul le contenu défile.
+   */
+  taille?: "normale" | "borne";
 }
 
 /** Fenêtre modale accessible, basée sur l'élément natif <dialog>. */
-export function Modale({ ouverte, titre, onFermer, children, actions }: ModaleProps) {
+export function Modale({
+  ouverte,
+  titre,
+  sousTitre,
+  complement,
+  onFermer,
+  children,
+  actions,
+  taille = "normale",
+}: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Deux fenêtres peuvent être ouvertes en même temps : chacune a son propre titre.
+  const idTitre = useId();
 
   useEffect(() => {
     const dialogue = ref.current;
@@ -22,27 +43,43 @@ export function Modale({ ouverte, titre, onFermer, children, actions }: ModalePr
     if (!ouverte && dialogue.open) dialogue.close();
   }, [ouverte]);
 
+  const borne = taille === "borne";
+
   return (
     <dialog
       ref={ref}
       onClose={onFermer}
-      aria-labelledby="titre-modale"
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50"
+      aria-labelledby={idTitre}
+      className={cn(
+        "m-auto bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50",
+        borne
+          ? "h-dvh max-h-none w-full max-w-none flex-col open:flex sm:h-[min(56rem,calc(100dvh-2rem))] sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-3xl sm:border sm:border-bordure"
+          : "w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure",
+      )}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-bordure px-5 py-4">
-        <h2 id="titre-modale" className="text-lg font-semibold">
-          {titre}
-        </h2>
-        <button
-          type="button"
-          onClick={onFermer}
-          className="rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-          aria-label="Fermer"
+      <div className="border-b border-bordure px-5 py-4">
+        <div
+          className={cn(
+            "flex justify-between gap-3 sm:gap-4",
+            complement ? "items-center" : "items-start",
+          )}
         >
-          <X className="size-5" aria-hidden />
-        </button>
+          <h2 id={idTitre} className="min-w-0 flex-1 break-words text-lg font-semibold">
+            {titre}
+          </h2>
+          {complement}
+          <button
+            type="button"
+            onClick={onFermer}
+            className="rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+            aria-label="Fermer"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+        {sousTitre}
       </div>
-      <div className="px-5 py-4">{children}</div>
+      <div className={cn("px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>{children}</div>
       {actions ? (
         <div className="flex justify-end gap-2 border-t border-bordure px-5 py-4">{actions}</div>
       ) : null}
