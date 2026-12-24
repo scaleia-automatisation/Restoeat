@@ -36,6 +36,8 @@ export interface CommandeAffichee {
   statut: "nouvelle" | "en_preparation" | "prete";
   mode: ModeCommande;
   emplacement: string | null;
+  /** Heure d'enregistrement, quand la base la donne (jamais sur l'écran public). */
+  recue_le?: string | null;
   prete_le: string | null;
   estimee_le: string | null;
 }

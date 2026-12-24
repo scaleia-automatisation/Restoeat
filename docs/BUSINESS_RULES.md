@@ -161,6 +161,7 @@ Dès la suspension, automatique ou manuelle :
 - R11.21 L'onglet « Programmées » liste les commandes à une heure demandée (retrait, livraison ou service), pas encore remises, d'aujourd'hui et des jours suivants, la plus proche en premier. L'heure est dans le fuseau du restaurant ; « Heure passée » signale un retard. Une commande déjà lancée en cuisine reste aussi dans « Aujourd'hui ».
 - R11.22 À droite de chaque commande du comptoir : le paiement (« Payé » en vert, « Non payé » ou « Payé en partie » en rouge), « Voir » (contenu, même après la remise) et « Encaisser » tant qu'il reste à payer. L'encaissement se fait dans une fenêtre : moyen de paiement, somme reçue, monnaie à rendre. « Encaisser » n'apparaît que pour un compte qui a la permission `encaissements.enregistrer`, jamais sur un appareil appairé, qui ne voit aucun montant.
 - R11.23 Au comptoir, chaque commande porte son état : « En préparation » (dès son arrivée en cuisine), « Prête » ou « Remise ». Une commande programmée pas encore lancée est « En attente ». Dans « Voir », le paiement est en petit, en haut à droite.
+- R11.24 Au comptoir, une commande pas encore remise montre une horloge et le temps écoulé depuis son arrivée (« 12 min », « 4h31 »). Au-delà de 20 minutes, il passe en rouge avec une bordure rouge.
 
 ## 12. Écran public des commandes
 

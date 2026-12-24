@@ -11,6 +11,7 @@ import { EnTeteEcran } from "./en-tete-ecran";
 import { EtatCommande } from "./etat-commande";
 import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
 import { PaiementComptoir } from "./paiement-comptoir";
+import { TempsEcoule } from "./temps-ecoule";
 import { useFluxEcran } from "./use-flux-ecran";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus";
@@ -114,7 +115,12 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                         {commande.prenom ? ` · ${commande.prenom}` : ""}
                       </span>
                     </button>
-                    <EtatCommande etat="prete" />
+                    <span className="flex items-center gap-2">
+                      {commande.recue_le ? (
+                        <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
+                      ) : null}
+                      <EtatCommande etat="prete" />
+                    </span>
                     {actions(commande)}
                     <Bouton
                       type="button"
@@ -155,7 +161,11 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
                       </span>
                     </button>
                     <span className="ml-auto flex shrink-0 items-center gap-2 text-sm">
-                      {restantes !== null ? <span>~{restantes} min</span> : null}
+                      {commande.recue_le ? (
+                        <TempsEcoule depuis={commande.recue_le} maintenant={maintenant} />
+                      ) : restantes !== null ? (
+                        <span>~{restantes} min</span>
+                      ) : null}
                       <EtatCommande etat={commande.statut} />
                     </span>
                     {actions(commande)}
