@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { ChevronLeft, LoaderCircle, Plus, ShoppingBag, X } from "lucide-react";
+import { LoaderCircle, Plus, ShoppingBag, X } from "lucide-react";
 import { formaterMontantDeuxDecimales, type Devise } from "@restoeat/shared";
 import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -64,6 +64,12 @@ export function BorneCommande({
     sections.flatMap((s) => s.produits.map((produit) => [produit.id, produit.image] as const)),
   );
 
+  const ajoute = (produit: string) =>
+    setMessage({
+      texte: `${produit} ajouté à votre commande. Choisissez un autre produit ou validez.`,
+      erreur: false,
+    });
+
   function choisir(produit: ProduitBorne) {
     setMessage(null);
     if (!produit.personnalisable) {
@@ -77,7 +83,7 @@ export function BorneCommande({
         details: [],
         prixUnitaire: produit.prix,
       });
-      setMessage({ texte: `${produit.nom} ajouté à votre commande.`, erreur: false });
+      ajoute(produit.nom);
       return;
     }
     setCharge(produit.id);
@@ -166,7 +172,7 @@ export function BorneCommande({
           <p
             role="status"
             className={cn(
-              "mb-3 rounded-xl px-4 py-2 font-medium empty:hidden",
+              "sticky top-0 z-10 mb-3 rounded-xl px-4 py-2 font-medium shadow-sm empty:hidden",
               message?.erreur ? "bg-danger-doux text-danger" : "bg-succes-doux",
             )}
           >
@@ -300,40 +306,54 @@ export function BorneCommande({
         </main>
       </div>
 
-      <footer className="flex items-center gap-3 border-t border-bordure bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {/* La commande n'apparaît qu'après un premier ajout, puis reste visible pendant qu'on complète. */}
+      <footer className="flex flex-wrap items-center gap-3 border-t border-bordure bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {nombre === 0 ? (
+          <p className="flex min-h-14 flex-1 items-center text-texte-doux">
+            Touchez un produit pour l&apos;ajouter à votre commande.
+          </p>
+        ) : (
+          <p
+            className="flex w-full items-baseline justify-between leading-tight sm:block sm:w-auto sm:flex-1"
+            aria-live="polite"
+          >
+            <span className="text-sm text-texte-doux sm:block">
+              Total · {nombre} article{nombre > 1 ? "s" : ""}
+            </span>
+            <span className="text-xl font-bold" data-testid="total-borne">
+              {montant(totalPanier(lignes))}
+            </span>
+          </p>
+        )}
         {recapitulatif ? (
           <Bouton
             variante="secondaire"
             taille="grande"
             onClick={() => afficher(false)}
-            aria-label="Continuer ma commande"
-            className="px-4"
+            className="flex-1 px-3 sm:flex-none sm:px-6"
           >
-            <ChevronLeft className="size-5" aria-hidden />
-            <span className="hidden sm:inline">Continuer</span>
+            <Plus className="size-5 shrink-0" aria-hidden />
+            Ajouter un produit
           </Bouton>
-        ) : null}
-        <p className="min-w-0 flex-1 leading-tight" aria-live="polite">
-          <span className="block text-sm text-texte-doux">
-            Total · {nombre} article{nombre > 1 ? "s" : ""}
-          </span>
-          <span className="text-xl font-bold" data-testid="total-borne">
-            {montant(totalPanier(lignes))}
-          </span>
-        </p>
-        {recapitulatif && lignes.length > 0 ? (
-          <Link
-            href={`/restaurants/${slug}/panier`}
-            className="inline-flex h-14 items-center justify-center rounded-xl bg-marque px-6 font-semibold text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+        ) : nombre > 0 ? (
+          <Bouton
+            variante="secondaire"
+            taille="grande"
+            onClick={() => afficher(true)}
+            className="flex-1 px-3 sm:flex-none sm:px-6"
           >
-            Valider
-          </Link>
-        ) : recapitulatif ? null : (
-          <Bouton taille="grande" disabled={nombre === 0} onClick={() => afficher(true)}>
-            <ShoppingBag className="size-5" aria-hidden />
+            <ShoppingBag className="size-5 shrink-0" aria-hidden />
             Ma commande
           </Bouton>
-        )}
+        ) : null}
+        {nombre > 0 ? (
+          <Link
+            href={`/restaurants/${slug}/panier`}
+            className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-marque px-3 font-semibold text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus sm:flex-none sm:px-6"
+          >
+            Valider la commande
+          </Link>
+        ) : null}
       </footer>
 
       {compose ? (
@@ -341,11 +361,12 @@ export function BorneCommande({
           key={compose.id}
           produit={compose}
           devise={devise}
+          libelleAjout="Ajouter à ma commande"
           onFermer={() => setCompose(null)}
           onAjouter={(ligne) => {
             ajouterAuPanier(slug, ligne);
             setCompose(null);
-            setMessage({ texte: `${ligne.nom} ajouté à votre commande.`, erreur: false });
+            ajoute(ligne.nom);
           }}
         />
       ) : null}

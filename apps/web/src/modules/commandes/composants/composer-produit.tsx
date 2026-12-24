@@ -41,11 +41,14 @@ export function ComposerProduit({
   produit,
   devise,
   onAjouter,
+  libelleAjout = "Ajouter au panier",
   onFermer,
 }: {
   produit: ProduitCaisse;
   devise: Devise;
   onAjouter: (ligne: Omit<LignePanier, "cleLocale">) => void;
+  /** « Ajouter à ma commande » sur la borne. */
+  libelleAjout?: string;
   onFermer: () => void;
 }) {
   const [varianteId, setVarianteId] = useState<string | null>(
@@ -294,7 +297,7 @@ export function ComposerProduit({
                 className="flex-1"
               >
                 <span>
-                  Ajouter au panier ·{" "}
+                  {libelleAjout} ·{" "}
                   <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
                 </span>
               </Bouton>
@@ -326,7 +329,9 @@ export function ComposerProduit({
                   <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
                   <div>
                     <h3 className="text-xl font-bold">Vos choix</h3>
-                    <p className="text-texte-doux">Vérifiez, puis ajoutez au panier.</p>
+                    <p className="text-texte-doux">
+                      Vérifiez, puis appuyez sur « {libelleAjout} ».
+                    </p>
                   </div>
                 </div>
                 <ul className="divide-y divide-bordure rounded-2xl border border-bordure">

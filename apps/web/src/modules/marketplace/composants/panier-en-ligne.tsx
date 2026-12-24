@@ -206,6 +206,12 @@ export function PanierEnLigne({
             </li>
           ))}
         </ul>
+        <Link
+          href={`/restaurants/${slug}/commander`}
+          className="mt-2 inline-flex min-h-11 items-center font-medium text-marque hover:underline"
+        >
+          + Ajouter un autre produit
+        </Link>
         {frais > 0 ? (
           <p className="mt-3 flex justify-between text-sm">
             <span>Frais de livraison</span>
