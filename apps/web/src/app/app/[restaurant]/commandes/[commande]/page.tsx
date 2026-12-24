@@ -6,6 +6,7 @@ import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import { annulerCommande, changerStatutCommande } from "@/modules/commandes/actions";
 import { FormulaireAnnulation } from "@/modules/commandes/composants/formulaire-annulation";
+import { lignesParEtape, ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   ficheCommande,
   LIBELLES_MODES,
@@ -155,17 +156,20 @@ export default async function PageCommande({
           {commande.lignes.map((ligne) => (
             <li key={ligne.id} className="flex justify-between gap-3 py-2">
               <div>
-                <p className="font-medium">
+                <p className="text-lg font-bold">
                   {ligne.quantite} × {ligne.nomProduit}
                   {ligne.nomVariante ? ` · ${ligne.nomVariante}` : ""}
                 </p>
-                {ligne.options.map((option) => (
-                  <p key={option.id} className="text-sm text-texte-doux">
-                    {option.etape} : {option.quantite > 1 ? `${option.quantite} × ` : ""}
-                    {option.nom}
-                    {option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""}
-                  </p>
-                ))}
+                <ListeChoix
+                  lignes={lignesParEtape(
+                    ligne.options.map((option) => ({
+                      etape: option.etape,
+                      libelle: `${option.quantite > 1 ? `${option.quantite} × ` : ""}${option.nom}${
+                        option.montant > 0 ? ` (+ ${formaterMontant(option.montant, devise)})` : ""
+                      }`,
+                    })),
+                  )}
+                />
                 {ligne.instructions ? (
                   <p className="text-sm italic text-texte-doux">« {ligne.instructions} »</p>
                 ) : null}

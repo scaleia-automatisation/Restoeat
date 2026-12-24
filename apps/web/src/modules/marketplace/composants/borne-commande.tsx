@@ -8,6 +8,7 @@ import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { ComposerProduit } from "@/modules/commandes/composants/composer-produit";
+import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import type { ProduitCaisse } from "@/modules/commandes/requetes";
 import { produitAComposer } from "../actions";
 import { ajouterAuPanier, ecrirePanier, nombreArticles, totalPanier, usePanier } from "../panier";
@@ -195,12 +196,8 @@ export function BorneCommande({
                         className="size-20 rounded-xl"
                       />
                       <div className="min-w-0 flex-1 basis-40">
-                        <p className="break-words text-lg font-semibold leading-tight">
-                          {ligne.nom}
-                        </p>
-                        {ligne.details.length > 0 ? (
-                          <p className="text-sm text-texte-doux">{ligne.details.join(", ")}</p>
-                        ) : null}
+                        <p className="break-words text-xl font-bold leading-tight">{ligne.nom}</p>
+                        <ListeChoix lignes={ligne.details} className="text-base" />
                         <p className="font-bold">{montant(ligne.prixUnitaire * ligne.quantite)}</p>
                       </div>
                       <div className="ml-auto flex items-center gap-2">

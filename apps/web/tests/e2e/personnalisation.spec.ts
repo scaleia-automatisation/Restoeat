@@ -429,7 +429,10 @@ test.describe("personnalisation des produits", () => {
     await expect(client.getByRole("navigation", { name: "Rubriques" })).toBeVisible();
     await client.getByRole("button", { name: "Ma commande" }).click();
     const commande = client.getByRole("region", { name: "Ma commande" });
-    await expect(commande).toContainText("Pain rouge, 2 × Poulet, Sauce algérienne");
+    // Une ligne par étape, sans son titre (R5.16).
+    for (const ligne of ["Pain rouge", "2 × Poulet", "Sauce algérienne"]) {
+      await expect(commande.getByText(ligne, { exact: true })).toBeVisible();
+    }
     await commande.getByRole("button", { name: "Retirer un Bissap" }).click();
     await expect(client.getByTestId("total-borne")).toHaveText(/3\s850,00\sFCFA/);
     await client.getByRole("link", { name: "Valider la commande" }).click();

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { formaterMontant, type CommandeEnLigne, type Devise } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, Champ, Selection, TitreCarte } from "@/components/ui";
+import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   ecrirePanier,
   totalPanier,
@@ -173,10 +174,8 @@ export function PanierEnLigne({
             >
               <VignettePlat url={images[ligne.produitId]} className="size-14 sm:size-16" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-medium">{ligne.nom}</span>
-                {ligne.details.length > 0 ? (
-                  <span className="text-sm text-texte-doux">{ligne.details.join(", ")}</span>
-                ) : null}
+                <span className="text-lg font-bold">{ligne.nom}</span>
+                <ListeChoix lignes={ligne.details} />
                 <span className="text-sm">{montant(ligne.prixUnitaire * ligne.quantite)}</span>
               </span>
               <span className="flex items-center gap-2">

@@ -14,6 +14,7 @@ import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
 import type { ModeCommande, ProduitCaisse } from "../requetes";
 import { ComposerProduit, type LignePanier } from "./composer-produit";
+import { ListeChoix } from "./liste-choix";
 
 const LIBELLES_MODES: Record<ModeCommande, string> = {
   sur_place: "Sur place",
@@ -448,10 +449,8 @@ export function PriseDeCommande({
                 {panier.map((ligne) => (
                   <li key={ligne.cleLocale} className="flex items-start justify-between gap-2 py-2">
                     <div className="flex-1">
-                      <p className="font-medium">{ligne.nom}</p>
-                      {ligne.details.length > 0 ? (
-                        <p className="text-xs text-texte-doux">{ligne.details.join(" · ")}</p>
-                      ) : null}
+                      <p className="text-lg font-bold leading-tight">{ligne.nom}</p>
+                      <ListeChoix lignes={ligne.details} />
                       <p className="text-sm">
                         {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
                       </p>
