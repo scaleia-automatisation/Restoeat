@@ -250,6 +250,30 @@ export async function supprimerTable(restaurantId: string, tableId: string): Pro
   revalidatePath(`/app/${restaurant.slug}/tables`);
 }
 
+/**
+ * Libère une table occupée (R13.6) : ses commandes en cours passent à « Servie ». Renvoie le
+ * message d'erreur à afficher, ou null. `commandesVues` : celles montrées avant de confirmer.
+ */
+export async function libererTable(
+  restaurantId: string,
+  tableId: string,
+  commandesVues: string[],
+): Promise<string | null> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return "Vous n'avez pas le droit de libérer une table.";
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("liberer_table", {
+    table_choisie: tableId,
+    commandes_vues: commandesVues,
+  });
+  // Même refusée, la page se met à jour : une commande a pu arriver ou changer entre-temps.
+  revalidatePath(`/app/${restaurant.slug}`, "layout");
+  if (!error) return null;
+  return ["22023", "P0002"].includes(error.code)
+    ? error.message
+    : "La table n'a pas été libérée. Vérifiez la connexion puis réessayez.";
+}
+
 export async function ajouterChevalets(
   restaurantId: string,
   _etat: EtatFormulaire,
@@ -333,5 +357,23 @@ export async function reglerChoixSalle(
     .eq("restaurant_id", restaurantId);
   if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
   revalidatePath(`/app/${restaurant.slug}/tables`);
+  return { ok: true, message: "Réglage enregistré." };
+}
+
+/** Libère la table dès que sa commande est entièrement payée (R13.7), si le restaurant le veut. */
+export async function reglerLiberationAuto(
+  restaurantId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase
+    .from("parametres_restaurants")
+    .update({ liberation_auto_tables: formData.get("liberationAuto") === "on" })
+    .eq("restaurant_id", restaurantId);
+  if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  revalidatePath(`/app/${restaurant.slug}/parametres`);
   return { ok: true, message: "Réglage enregistré." };
 }
