@@ -329,13 +329,6 @@ function CarteCommande({
       <div
         className={cn("flex flex-col gap-2 border-b border-bordure px-3 pb-3", agrandie && GRAND)}
       >
-        <div className={cn(agrandie && "max-w-xs")}>
-          <IconesCommande
-            mode={commande.mode}
-            origine={commande.origine}
-            statutPaiement={commande.statutPaiement}
-          />
-        </div>
         {heurePrevue ? (
           <p className="flex items-center justify-center gap-1.5 rounded-lg bg-black px-2 py-1.5 text-center text-lg font-bold text-white">
             <Clock className="size-5 shrink-0" aria-hidden />
@@ -386,55 +379,67 @@ function CarteCommande({
     <li
       aria-label={`Commande ${commande.numero}`}
       className={cn(
-        "flex min-w-0 flex-col rounded-2xl border-2 shadow-sm",
+        "@container flex min-w-0 flex-col rounded-2xl border-2 shadow-sm",
         !agrandie && "min-h-0 overflow-hidden",
         TONS_ATTENTE[niveau],
       )}
     >
       <div className={cn("p-3 pb-2", agrandie && GRAND)}>
-        <div className="flex items-center gap-1.5">
-          <p
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p className="text-2xl font-bold whitespace-nowrap @[20rem]:text-3xl">
+            <span className="text-base">n°</span> {commande.numero}
+          </p>
+          {/* Sur un bloc trop étroit, les icônes passent sous le numéro au lieu de déborder. */}
+          <div
             className={cn(
-              "min-w-0 flex-1 font-bold whitespace-nowrap",
-              commande.numero < 100 || agrandie ? "text-3xl" : "text-2xl",
+              "order-last min-w-0 basis-full",
+              commande.origine === "marketplace"
+                ? "@[22rem]:order-none @[22rem]:flex-1 @[22rem]:basis-0"
+                : "@[16.5rem]:order-none @[16.5rem]:flex-1 @[16.5rem]:basis-0",
             )}
           >
-            n° {commande.numero}
-          </p>
-          {onAgrandir ? (
-            <button
-              type="button"
-              onClick={onAgrandir}
-              aria-label={`Agrandir la commande ${commande.numero}`}
-              title="Agrandir la commande"
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-texte hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-            >
-              <Maximize2 className="size-6" aria-hidden />
-            </button>
-          ) : null}
-          {onFermer ? (
-            <button
-              type="button"
-              autoFocus
-              onClick={onFermer}
-              aria-label={`Refermer la commande ${commande.numero}`}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-black px-3 font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-            >
-              <X className="size-6" aria-hidden />
-              Fermer
-            </button>
-          ) : null}
-          {onSupprimer ? (
-            <button
-              type="button"
-              onClick={() => onSupprimer(commande)}
-              aria-label={`Supprimer la commande ${commande.numero}`}
-              title="Supprimer la commande"
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-danger hover:bg-danger hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-            >
-              <X className="size-6" aria-hidden />
-            </button>
-          ) : null}
+            <IconesCommande
+              mode={commande.mode}
+              origine={commande.origine}
+              statutPaiement={commande.statutPaiement}
+            />
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {onAgrandir ? (
+              <button
+                type="button"
+                onClick={onAgrandir}
+                aria-label={`Agrandir la commande ${commande.numero}`}
+                title="Agrandir la commande"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-texte hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <Maximize2 className="size-6" aria-hidden />
+              </button>
+            ) : null}
+            {onFermer ? (
+              <button
+                type="button"
+                autoFocus
+                onClick={onFermer}
+                aria-label={`Refermer la commande ${commande.numero}`}
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-black px-3 font-semibold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <X className="size-6" aria-hidden />
+                Fermer
+              </button>
+            ) : null}
+            {onSupprimer ? (
+              <button
+                type="button"
+                onClick={() => onSupprimer(commande)}
+                aria-label={`Supprimer la commande ${commande.numero}`}
+                title="Supprimer la commande"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface text-danger hover:bg-danger hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+              >
+                <X className="size-6" aria-hidden />
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
       {agrandie ? (
