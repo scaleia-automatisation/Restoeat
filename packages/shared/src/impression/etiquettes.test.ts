@@ -10,7 +10,8 @@ import { blocsEnTexte, rendreDocument, schemaImprimante } from "./rendu";
 
 const etiquette: ContenuEtiquette = {
   document: "etiquette",
-  numero: 12,
+  numero: 20,
+  numero_affiche: "E12",
   prenom: "Moussa",
   mode: "emporter",
   cree_le: "2026-12-08T12:30:00Z",
@@ -27,7 +28,7 @@ describe("étiquettes", () => {
   it("porte le numéro, le prénom, le produit, les options et le rang", () => {
     const textes = lignesEtiquette(etiquette).map((l) => l.texte);
     expect(textes).toEqual([
-      "N° 12 Moussa",
+      "N° E12 Moussa",
       "Jus de bissap (Grand)",
       "+ Sans sucre, 2 x Glaçons",
       "! Bien frais",
@@ -40,7 +41,7 @@ describe("étiquettes", () => {
     const texte = String.fromCharCode(...encoderTspl(etiquette, { largeurMm: 50, hauteurMm: 30 }));
     expect(texte).toContain("SIZE 50 mm,30 mm");
     expect(texte).toContain("CODEPAGE 1252");
-    expect(texte).toContain('TEXT 16,16,"4",0,1,1,"N° 12 Moussa"');
+    expect(texte).toContain('TEXT 16,16,"4",0,1,1,"N° E12 Moussa"');
     expect(texte).toContain("\r\nPRINT 1,1");
     expect(texte.trimEnd().endsWith("PRINT 1,1")).toBe(true);
   });
@@ -59,7 +60,7 @@ describe("étiquettes", () => {
       Array.from(octets, (o) => `%${o.toString(16).padStart(2, "0")}`).join(""),
     );
     expect(zpl.startsWith("^XA\n^CI28\n^PW400\n^LL320")).toBe(true);
-    expect(zpl).toContain("^FDN° 12 Moussa^FS");
+    expect(zpl).toContain("^FDN° E12 Moussa^FS");
     expect(zpl).toContain("^FDJus de bissap");
     expect(zpl).toContain("a b c");
     expect(zpl.endsWith("^XZ")).toBe(true);

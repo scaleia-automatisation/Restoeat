@@ -1,4 +1,5 @@
 import "server-only";
+import type { NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export interface EncaissementCommande {
@@ -121,7 +122,7 @@ export async function commandesAEncaisser(restaurantId: string) {
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
+      "id, numero:numero_affiche, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
     )
     .eq("restaurant_id", restaurantId)
     .eq("jour_service", jour as string)
@@ -130,7 +131,7 @@ export async function commandesAEncaisser(restaurantId: string) {
     .order("numero");
   return (data ?? []).map((ligne) => ({
     id: ligne.id as string,
-    numero: ligne.numero as number,
+    numero: ligne.numero as string,
     mode: ligne.mode as string,
     emplacement: ligne.emplacement as string | null,
     prenomClient: ligne.prenom_client as string | null,
@@ -172,7 +173,7 @@ export interface ContenuTicket {
     numero_tva: string | null;
     fuseau_horaire: string;
   };
-  commande: { numero: number; mode: string; emplacement: string | null; cree_le: string };
+  commande: NumeroDeCommande & { mode: string; emplacement: string | null; cree_le: string };
   lignes: {
     nom: string;
     variante: string | null;
@@ -205,7 +206,7 @@ export async function regroupementParId(restaurantId: string, regroupementId: st
     supabase
       .from("regroupements_commandes_commandes")
       .select(
-        "commandes(id, numero, total, remise, montant_paye, montant_rembourse, statut_paiement, cree_le)",
+        "commandes(id, numero:numero_affiche, total, remise, montant_paye, montant_rembourse, statut_paiement, cree_le)",
       )
       .eq("regroupement_id", regroupementId),
     supabase
@@ -306,7 +307,7 @@ export interface Operation {
   le: string;
   libelle: string;
   montant: number | null;
-  commande: number | null;
+  commande: string | null;
   par: string | null;
   motif: string | null;
 }
@@ -322,7 +323,7 @@ export async function operationsCaisse(
     supabase
       .from("encaissements")
       .select(
-        "montant, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(numero))",
+        "montant, motif, annule_encaissement_id, enregistre_le, moyens_paiement(libelle), utilisateurs(prenom), paiements_commandes(commandes(numero:numero_affiche))",
       )
       .eq("restaurant_id", restaurantId)
       .gte("enregistre_le", debut)
@@ -330,20 +331,20 @@ export async function operationsCaisse(
     supabase
       .from("remboursements")
       .select(
-        "montant, motif, le, moyens_paiement(libelle), utilisateurs(prenom), commandes(numero)",
+        "montant, motif, le, moyens_paiement(libelle), utilisateurs(prenom), commandes(numero:numero_affiche)",
       )
       .eq("restaurant_id", restaurantId)
       .gte("le", debut)
       .lt("le", fin),
     supabase
       .from("tickets")
-      .select("numero, type, emis_le, utilisateurs(prenom), commandes(numero)")
+      .select("numero, type, emis_le, utilisateurs(prenom), commandes(numero:numero_affiche)")
       .eq("restaurant_id", restaurantId)
       .gte("emis_le", debut)
       .lt("emis_le", fin),
   ]);
   const prenom = (valeur: unknown) => (valeur as { prenom: string } | null)?.prenom ?? null;
-  const numero = (valeur: unknown) => (valeur as { numero: number } | null)?.numero ?? null;
+  const numero = (valeur: unknown) => (valeur as { numero: string } | null)?.numero ?? null;
   const operations: Operation[] = [
     ...(encaissements ?? []).map((ligne) => {
       const commandes = (ligne.paiements_commandes as unknown as { commandes: unknown }[]) ?? [];

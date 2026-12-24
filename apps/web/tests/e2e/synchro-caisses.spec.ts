@@ -82,7 +82,7 @@ test.describe("caisses et écrans synchronisés", () => {
       timeout: 8_000,
     });
     await expect(comptoir.getByRole("list", { name: "Commandes en cuisine" })).toContainText(
-      "n° 1",
+      "n° S1",
       { timeout: 8_000 },
     );
 

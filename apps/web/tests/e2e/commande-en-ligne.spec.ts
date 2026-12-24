@@ -108,7 +108,7 @@ test.describe("marketplace : panier et commande à emporter", () => {
     await validation.getByLabel("Téléphone").fill("77 123 45 67");
     await validation.getByRole("button", { name: /Valider la commande/ }).click();
     await expect(client).toHaveURL(/\/suivi\/[0-9a-f]{32}$/);
-    await expect(client.getByRole("heading", { level: 1, name: "Commande n° 1" })).toBeVisible();
+    await expect(client.getByRole("heading", { level: 1, name: "Commande n° E1" })).toBeVisible();
     await expect(client.getByText("En attente", { exact: true })).toBeVisible();
     await expect(client.getByText("le restaurant doit l'accepter")).toBeVisible();
     await expect(client.getByRole("list", { name: "Produits commandés" })).toContainText(
@@ -120,7 +120,7 @@ test.describe("marketplace : panier et commande à emporter", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/caisse`);
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande E1" }).click();
     await expect(page.getByText("Moussa").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "En préparation" })).toHaveCount(0);
     await page.getByRole("button", { name: "Accepter la commande" }).click();

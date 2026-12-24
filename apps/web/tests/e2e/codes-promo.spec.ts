@@ -83,7 +83,7 @@ test.describe("codes promo et carte de fidélité", () => {
     await panier.getByLabel("Code promo").fill("9999");
     await expect(panier.getByText("Code promo inconnu.")).toBeVisible();
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText(/Commande n° 1/)).toHaveCount(0);
+    await expect(panier.getByText(/Commande n°/)).toHaveCount(0);
     await panier.getByLabel("Code promo").fill("0427");
     await expect(panier.getByText("Code promo 0427 appliqué")).toBeVisible();
     await expect(page.getByTestId("reduction-panier")).toHaveText(/300\sFCFA/);
@@ -93,7 +93,7 @@ test.describe("codes promo et carte de fidélité", () => {
     await panier.getByRole("button", { name: "Encaisser la commande" }).click();
     const paiement = page.getByRole("dialog", { name: "Encaisser la commande" });
     await paiement.getByRole("button", { name: /Encaisser 2\s700\sFCFA/ }).click();
-    await expect(panier.getByText("Commande n° 1 validée et payée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° E1 validée et payée.")).toBeVisible();
 
     // 3. La fiche et le ticket montrent la réduction et la carte.
     await panier.getByRole("link", { name: "Voir la commande" }).click();

@@ -42,7 +42,7 @@ export async function commandesDuJourService(
   const { data, error } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, cree_le",
+      "id, numero:numero_affiche, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, cree_le",
     )
     .eq("restaurant_id", restaurantId)
     .eq("jour_service", jour)

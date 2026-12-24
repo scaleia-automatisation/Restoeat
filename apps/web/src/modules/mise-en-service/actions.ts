@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { numeroCommande, type NumeroDeCommande } from "@restoeat/shared";
 import { erreurSimple, type EtatFormulaire } from "@/lib/formulaire";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
@@ -41,7 +42,7 @@ export async function lancerCommandeTest(
   revalidatePath(`/app/${slug}`, "layout");
   return {
     ok: true,
-    message: `Commande de test n° ${(data as { numero: number }).numero} envoyée : vérifiez la cuisine et les tickets.`,
+    message: `Commande de test n° ${numeroCommande(data as NumeroDeCommande)} envoyée : vérifiez la cuisine et les tickets.`,
   };
 }
 

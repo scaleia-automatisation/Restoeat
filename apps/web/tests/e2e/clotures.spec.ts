@@ -27,8 +27,8 @@ test.describe("regroupement, historique et clôtures", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     const panier = page.getByRole("region", { name: "Panier" });
     for (const [produit, numero] of [
-      ["Dibi", 1],
-      ["Bissap", 2],
+      ["Dibi", "S1"],
+      ["Bissap", "S2"],
     ] as const) {
       await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
       await page.getByRole("button", { name: `Ajouter ${produit}` }).click();
@@ -38,8 +38,8 @@ test.describe("regroupement, historique et clôtures", () => {
 
     // 1. Regroupement des deux commandes et paiement unique.
     await page.goto(`/app/${restaurant.slug}/caisse`);
-    await page.getByLabel("Regrouper la commande 1").check();
-    await page.getByLabel("Regrouper la commande 2").check();
+    await page.getByLabel("Regrouper la commande S1").check();
+    await page.getByLabel("Regrouper la commande S2").check();
     await page.getByRole("button", { name: "Regrouper et payer ensemble" }).click();
     await expect(page.getByRole("heading", { name: "Paiement groupé" })).toBeVisible();
     await expect(page.getByTestId("reste-groupe")).toHaveText(/3\s500\sFCFA/);

@@ -92,7 +92,7 @@ test.describe("QR codes de table et compte client", () => {
 
     // 4. Le restaurant voit la commande arriver à la table.
     await page.goto(`/app/${restaurant.slug}/caisse`);
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande S1" }).click();
     await expect(page.getByText("Table 4").first()).toBeVisible();
 
     // 5. Le client retrouve sa commande dans son compte.

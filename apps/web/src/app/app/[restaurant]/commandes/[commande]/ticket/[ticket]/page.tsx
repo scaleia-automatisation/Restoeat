@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formaterMontant, formaterTaux, libelleRemise } from "@restoeat/shared";
+import { formaterMontant, formaterTaux, libelleRemise, numeroCommande } from "@restoeat/shared";
 import { formaterDateHeure } from "@/lib/dates";
 import { BoutonImprimer } from "@/modules/caisse/composants/bouton-imprimer";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -79,7 +79,7 @@ export default async function PageTicket({
           {contenu.restaurant.numero_tva ? <p>N° TVA {contenu.restaurant.numero_tva}</p> : null}
         </header>
         <p className="mt-3 border-y border-dashed border-black py-1 text-center">
-          Ticket n° {ticket.numero} · Commande n° {contenu.commande.numero}
+          Ticket n° {ticket.numero} · Commande n° {numeroCommande(contenu.commande)}
           <br />
           {formaterDateHeure(contenu.commande.cree_le, fuseau)} ·{" "}
           {LIBELLES_MODES[contenu.commande.mode as ModeCommande]}

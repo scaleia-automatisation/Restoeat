@@ -1,4 +1,5 @@
 import "server-only";
+import { avecNumeroAffiche, type NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 
 export interface ClientListe {
@@ -42,7 +43,7 @@ export interface FicheClient {
   totaux: { commandes: number; total: number; premiere: string | null; derniere: string | null };
   commandes: {
     id: string;
-    numero: number;
+    numero: string;
     cree_le: string;
     mode: string;
     origine: string;
@@ -56,8 +57,14 @@ export async function ficheClient(clientId: string): Promise<FicheClient | null>
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) return null;
   const supabase = await creerClientServeur();
   const { data, error } = await supabase.rpc("fiche_client", { client: clientId });
-  if (error || !data || !(data as FicheClient).id) return null;
-  return data as FicheClient;
+  type Commande = FicheClient["commandes"][number];
+  const fiche = data as
+    | (Omit<FicheClient, "commandes"> & {
+        commandes: (Omit<Commande, "numero"> & NumeroDeCommande)[];
+      })
+    | null;
+  if (error || !fiche?.id) return null;
+  return { ...fiche, commandes: fiche.commandes.map(avecNumeroAffiche<Commande>) };
 }
 
 /** Nom affiché d'un client (« Client anonymisé » après effacement). */

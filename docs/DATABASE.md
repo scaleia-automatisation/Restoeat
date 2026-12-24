@@ -56,7 +56,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 | notifications | `notifications` | |
 | parametres_restaurants | `parametres_restaurants` | |
 
-Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
+Tables ajoutées pour la sécurité ou le fonctionnement : `appareils`, `codes_appairage`, `acces_support`, `historique_suspensions`, `evenements_stripe`, `moyens_paiement`, `ingredients`, `ingredients_produits`, `groupes_articles`, `articles_groupes`, `periodes_rush`, `categories_cuisine`, `contenus_marketplace`, `parametres_plateforme`, `compteurs_commandes`, `compteurs_commandes_modes`, `tickets`, `clotures_caisse`, `invitations`, `tentatives_connexion` (limitation des tentatives de connexion, créée au bloc B1).
 
 ---
 
@@ -355,6 +355,8 @@ Livré au bloc B14 (migration `20261208150000_comptoir_temps.sql`) :
 **modes_commande** : `restaurant_id`, `mode` enum `mode_commande` (`sur_place`, `emporter`, `click_collect`, `livraison`, partagé avec les horaires), `actif`, `delai_minimum_minutes`. Pour la livraison : `zone_livraison` text (quartiers ou distance, affichés au client), `frais_livraison`, `minimum_commande`. Activer la livraison demande la formule Premium.
 
 **compteurs_commandes** : `restaurant_id`, `jour_service`, `dernier_numero`. Incrémenté sous verrou de ligne par `prive.prochain_numero_commande` ; la journée de service est donnée par `public.jour_service(restaurant, instant)`.
+
+**compteurs_commandes_modes** : `restaurant_id`, `jour_service`, `lettre` (`L`, `E`, `S`), `dernier_rang`. Incrémenté sous verrou de ligne par le déclencheur `commandes_numero_affiche`, qui remplit `commandes.numero_affiche` (« L12 », unique par restaurant et par journée). C'est ce numéro qui s'affiche partout ; `commandes.numero` est le rang interne dans la journée, tous modes confondus, et sert au tri. Les réponses JSON rendent les deux ; l'application lit le bon avec `numeroCommande()` (`@restoeat/shared`). Toute nouvelle version d'une de ces fonctions doit garder `numero_affiche`.
 
 **commandes**
 | colonne | type | note |

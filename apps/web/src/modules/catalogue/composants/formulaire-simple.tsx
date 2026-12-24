@@ -2,7 +2,14 @@
 
 import { useActionState } from "react";
 import type { Devise } from "@restoeat/shared";
-import { Bouton, Champ, ChampCouleur, ChampMontant, ChampMotDePasse, Selection } from "@/components/ui";
+import {
+  Bouton,
+  Champ,
+  ChampCouleur,
+  ChampMontant,
+  ChampMotDePasse,
+  Selection,
+} from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "./case-a-cocher";

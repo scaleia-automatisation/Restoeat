@@ -34,13 +34,13 @@ test.describe("caisse", () => {
     }
     const panier = page.getByRole("region", { name: "Panier" });
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
 
     // 1. La commande attend son encaissement dans la Caisse.
     await cliquerDansLeMenu(page.getByRole("navigation", { name: "Menu du restaurant" }), {
       name: "Caisse",
     });
-    await page.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await page.getByRole("link", { name: "Encaisser la commande S1" }).click();
     const reste = page.getByTestId("reste-a-payer");
     await expect(reste).toHaveText(/9\s000\sFCFA/);
 
@@ -115,18 +115,18 @@ test.describe("caisse", () => {
     await page.getByRole("button", { name: "Ajouter Thiéboudienne" }).click();
     const panier = page.getByRole("region", { name: "Panier" });
     await panier.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(panier.getByText("Commande n° 1 enregistrée.")).toBeVisible();
+    await expect(panier.getByText("Commande n° S1 enregistrée.")).toBeVisible();
 
     // 1. Un clic n'importe où sur la ligne ouvre la fiche.
     const liste = `/app/${restaurant.slug}/commandes`;
     const table = page.getByRole("table", { name: "Liste des commandes" });
     await page.goto(liste);
     await table.getByText("Sur place").click();
-    await expect(page.getByRole("heading", { name: "Commande n° 1" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Commande n° S1" })).toBeVisible();
 
     // 2. « Encaisser » mène droit au formulaire, prérempli avec le reste à payer.
     await page.goto(liste);
-    await table.getByRole("link", { name: "Encaisser la commande 1" }).click();
+    await table.getByRole("link", { name: "Encaisser la commande S1" }).click();
     await expect(page).toHaveURL(/#encaissement$/);
     const formulaire = page.getByRole("form", { name: "Nouvel encaissement" });
     await formulaire.getByLabel("Moyen").selectOption({ label: "Espèces" });

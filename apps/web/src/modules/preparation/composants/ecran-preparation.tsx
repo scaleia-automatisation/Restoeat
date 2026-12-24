@@ -338,7 +338,7 @@ function CarteCommande({
           <p
             className={cn(
               "min-w-0 flex-1 font-bold whitespace-nowrap",
-              commande.numero < 100 || agrandie ? "text-3xl" : "text-2xl",
+              commande.numero.length < 4 || agrandie ? "text-3xl" : "text-2xl",
             )}
           >
             n° {commande.numero}

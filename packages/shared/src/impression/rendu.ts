@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { libelleRemise } from "../schemas/promo";
 import { estDevise, formaterMontant, type Devise } from "../argent";
+import { numeroCommande } from "../numero-commande";
 import { lignesEtiquette, type ContenuEtiquette } from "./etiquettes";
 
 /**
@@ -187,6 +188,8 @@ export interface ContenuBon {
   fuseau?: string;
   devise?: string;
   numero: number;
+  /** « L12 » : absent des travaux créés avant cette numérotation. */
+  numero_affiche?: string | null;
   mode?: string;
   emplacement?: string | null;
   prenom?: string | null;
@@ -238,7 +241,13 @@ export interface ContenuTicketCaisse {
       numero_tva?: string | null;
       fuseau_horaire?: string;
     };
-    commande?: { numero?: number; mode?: string; emplacement?: string | null; cree_le?: string };
+    commande?: {
+      numero?: number;
+      numero_affiche?: string | null;
+      mode?: string;
+      emplacement?: string | null;
+      cree_le?: string;
+    };
     lignes?: (LigneBon & { prix_unitaire?: number })[];
     total?: number;
     remise?: number;
@@ -342,7 +351,7 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   const client = c.document === "ticket_client";
   if (client) blocs.push(texte(c.restaurant, { gras: true, alignement: "centre" }));
   if (c.poste) blocs.push(texte(c.poste.toUpperCase(), { gras: true, alignement: "centre" }));
-  blocs.push(texte(`N° ${c.numero}`, { gras: true, double: true, alignement: "centre" }));
+  blocs.push(texte(`N° ${numeroCommande(c)}`, { gras: true, double: true, alignement: "centre" }));
   const mode = c.mode ? (LIBELLES_MODE[c.mode] ?? c.mode) : "";
   blocs.push(
     texte([mode, c.emplacement].filter(Boolean).join(" - "), { gras: true, alignement: "centre" }),
@@ -454,7 +463,11 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
   blocs.push(texte(`Ticket n° ${c.numero_ticket}`, { gras: true }));
   if (t.commande?.numero) {
     const mode = t.commande.mode ? (LIBELLES_MODE[t.commande.mode] ?? t.commande.mode) : "";
-    blocs.push(texte(`Commande n° ${t.commande.numero}${mode ? ` - ${mode}` : ""}`));
+    blocs.push(
+      texte(
+        `Commande n° ${t.commande.numero_affiche ?? t.commande.numero}${mode ? ` - ${mode}` : ""}`,
+      ),
+    );
   }
   blocs.push(texte(dateHeure(t.commande?.cree_le, r.fuseau_horaire)));
   blocs.push({ type: "separateur" });

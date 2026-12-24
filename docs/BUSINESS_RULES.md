@@ -113,7 +113,7 @@ Dès la suspension, automatique ou manuelle :
 
 ## 8. Commandes
 
-- R8.1 Numéro unique affiché : séquence par restaurant et par journée de service, à partir de 1. Un identifiant technique unique existe en plus.
+- R8.1 Numéro unique affiché : une **lettre selon le mode** puis un rang. **L** livraison, **E** à emporter (en ligne ou non), **S** sur place : L1, E1, S1, puis L2… Le rang repart à 1 par restaurant, par lettre et par journée de service ; deux commandes d'une même journée n'ont jamais le même numéro, même validées au même instant (attribution par la base). Une commande d'un jour précédent encore à préparer (prise d'avance, ou juste avant le changement de journée) garde son numéro, qui est alors sauté. La voix prononce la lettre : « numéro elle 12 ». Les commandes d'avant le 24 décembre 2026 gardent leur numéro, précédé de la lettre. Un identifiant technique unique existe en plus.
 - R8.2 Modes : sur place, à emporter, livraison. « À emporter » est un seul mode pour tout le monde, à la caisse comme en ligne : un seul réglage et les mêmes horaires (en base, les commandes en ligne à retirer gardent la valeur `click_collect`). Une commande de n'importe quel mode peut être programmée (date et heure).
 - R8.11 **Informations du client à la caisse** : en livraison et à emporter, un bloc « Instructions du client » propose prénom, nom, téléphone, jour, heure et instructions ; en livraison s'ajoutent l'adresse (seul champ obligatoire) et un repère. Jour et heure : tous les quarts d'heure, « Aujourd'hui, dès que possible » par défaut, jusqu'au délai maximum de programmation du restaurant (7 jours). Pour aujourd'hui, ou dans les 4 heures, l'heure est une information pour l'équipe (fiche, liste, écrans, bons imprimés, suivi) : la commande part en préparation normalement. Pour un autre jour, la commande est programmée : elle attend d'être lancée et reste dans « Commandes du jour » tant qu'elle n'est pas terminée ; à la caisse, c'est possible même si les commandes programmées en ligne ne sont pas activées. Les bons portent le nom et le téléphone du client.
 - R8.3 Statuts opérationnels : Nouvelle → En attente → En préparation → Prête → Servie (sur place) ou Récupérée (à emporter, livraison). Annulée est possible avant la fin, avec un motif et la permission requise.
@@ -182,7 +182,7 @@ Dès la suspension, automatique ou manuelle :
 
 ## 12. Écran public des commandes
 
-- R12.1 Deux colonnes. **En préparation** : numéro, prénom, temps estimé. **Prêtes** : numéro, prénom, « À récupérer ».
+- R12.1 Deux colonnes. **En préparation** : numéro, prénom, temps estimé. **Prêtes** : numéro, prénom, « À récupérer ». Une commande oubliée la veille n'y apparaît plus.
 - R12.2 Seuls le numéro et le **prénom** apparaissent, jamais le nom, le téléphone, le montant, l'heure demandée ni l'adresse.
 - R12.3 Un signal sonore retentit et la commande est mise en évidence quand elle devient prête. Elle disparaît automatiquement après une durée réglable.
 - R12.4 Couleurs et logo personnalisables, plein écran, adapté aux grands écrans.
@@ -278,7 +278,7 @@ Assistant en 10 étapes, que l'on peut passer et reprendre : création du restau
 
 ## 22. Alertes et exploitation
 
-- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, son au choix sur chaque appareil (bip, voix qui annonce « Nouvelle commande numéro 12, par QR code », ou aucun), et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
+- R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, son au choix sur chaque appareil (bip, voix qui annonce « Nouvelle commande numéro S12, sur place », ou aucun), et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
 - R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.
 
 ## 23. Pages légales et données personnelles

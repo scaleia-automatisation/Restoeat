@@ -234,7 +234,7 @@ export async function carteCaisse(restaurantId: string) {
 
 export interface ResumeCommande {
   id: string;
-  numero: number;
+  numero: string;
   mode: ModeCommande;
   statut: StatutCommande;
   statutPaiement: StatutPaiement;
@@ -258,7 +258,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
+      "id, numero:numero_affiche, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
     // Une commande prise un autre jour pour plus tard reste visible tant qu'elle n'est pas terminée.
@@ -290,7 +290,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     supabase
       .from("commandes")
       .select(
-        "id, numero, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+        "id, numero:numero_affiche, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
       )
       .eq("restaurant_id", restaurantId)
       .eq("id", commandeId)
@@ -311,7 +311,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
   if (!commande) return null;
   return {
     id: commande.id as string,
-    numero: commande.numero as number,
+    numero: commande.numero as string,
     mode: commande.mode as ModeCommande,
     origine: commande.origine as "caisse" | "marketplace" | "qr_code",
     statut: commande.statut as StatutCommande,

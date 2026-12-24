@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { schemaAnnulation, schemaNouvelleCommande, type NouvelleCommande } from "@restoeat/shared";
+import {
+  numeroCommande,
+  schemaAnnulation,
+  schemaNouvelleCommande,
+  type NouvelleCommande,
+} from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { versInstant } from "@/lib/dates";
 import {
@@ -17,7 +22,7 @@ import { mesPermissions, restaurantParId } from "@/modules/restaurants/requetes"
 import type { StatutCommande } from "./requetes";
 
 export type ResultatValidation =
-  { ok: true; id: string; numero: number } | { ok: false; message: string };
+  { ok: true; id: string; numero: string } | { ok: false; message: string };
 
 /** Messages écrits pour l'équipe par la base (codes 22023, 42501, P0002) : affichés tels quels. */
 function messageBase(erreur: { code?: string; message: string }, defaut: string): string {
@@ -87,12 +92,18 @@ export async function validerCommande(
     };
   }
   revalidatePath(`/app/${restaurant.slug}`, "layout");
-  return { ok: true, id: cree.id, numero: cree.numero };
+  const { data: affiche } = await supabase
+    .from("commandes")
+    .select("numero_affiche")
+    .eq("id", cree.id)
+    .maybeSingle();
+  const numero = numeroCommande({ ...cree, numero_affiche: affiche?.numero_affiche });
+  return { ok: true, id: cree.id, numero };
 }
 
 export type ResultatEncaissementDirect =
   | { ok: false; message: string }
-  | { ok: true; id: string; numero: number; rendu: number; nonPayee: string | null };
+  | { ok: true; id: string; numero: string; rendu: number; nonPayee: string | null };
 
 /**
  * « Encaisser la commande » depuis le panier (R9.18) : la commande est validée puis payée en entier.
