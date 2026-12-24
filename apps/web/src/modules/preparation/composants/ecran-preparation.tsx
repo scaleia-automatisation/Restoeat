@@ -17,6 +17,7 @@ import {
   type TacheEcran,
 } from "../flux";
 import { EnTeteEcran } from "./en-tete-ecran";
+import { GrilleCommandes } from "./grille-commandes";
 import { IconesCommande } from "./icones-commande";
 import { useFluxEcran } from "./use-flux-ecran";
 
@@ -151,13 +152,12 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
                 "grid grid-cols-2 gap-3 lg:grid-cols-[4rem_minmax(0,1fr)_4rem] lg:items-stretch",
             )}
           >
-            <ul
-              aria-label="Commandes en préparation"
+            <GrilleCommandes
+              cles={visibles.map(({ cle }) => cle)}
               className={cn(
-                "grid grid-cols-1 content-start gap-3 sm:grid-cols-2",
+                "content-start",
                 pages > 1 && "col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1",
-                // 2 rangées de 4 qui remplissent l'écran ; une longue commande agrandit sa rangée.
-                !portrait && "lg:auto-rows-[minmax(calc((100dvh-8rem)/2),auto)] lg:grid-cols-4",
+                !portrait && "lg:grid-cols-4",
               )}
             >
               {visibles.map(({ cle, commande }) => (
@@ -173,7 +173,7 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
                   onSupprimer={flux.peut_supprimer ? setASupprimer : undefined}
                 />
               ))}
-            </ul>
+            </GrilleCommandes>
             {pages > 1 ? (
               <>
                 <Fleche sens="precedent" nombre={avant} onClick={() => setPageDemandee(page - 1)} />
