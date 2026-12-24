@@ -20,14 +20,24 @@ const cleSon = (restaurantId: string) => `restoeat_son_${restaurantId}`;
 const abonnes = new Set<() => void>();
 const prevenir = () => abonnes.forEach((abonne) => abonne());
 
+/** Une alerte manquée est rattrapée au premier contact, si elle est encore d'actualité. */
+const RATTRAPAGE_MS = 2 * 60_000;
+
 let toucheUneFois = false;
+let voixRefusee = false;
+let manquee: { restaurantId: string; sonnerie: Sonnerie; le: number } | null = null;
 let etatVoix: EtatVoix = "ok";
 let contexte: AudioContext | null = null;
 /** Garde la phrase en cours : sans référence, Chrome peut la couper avant la fin. */
 let phraseEnCours: SpeechSynthesisUtterance | null = null;
 let file: Promise<void> = Promise.resolve();
 
-export const sonDebloque = () => navigator.userActivation?.hasBeenActive ?? toucheUneFois;
+/** Vrai si la page peut sonner : touchée une fois, ou son toujours autorisé pour le site. */
+export const sonDebloque = () =>
+  (navigator.userActivation?.hasBeenActive ?? toucheUneFois) ||
+  (contexte?.state === "running" && !voixRefusee);
+/** Vrai si une commande est arrivée pendant que la page ne pouvait pas sonner. */
+export const alerteManquee = () => manquee !== null;
 export const lireEtatVoix = () => etatVoix;
 export const lireSon = (restaurantId: string) =>
   lireSonAlerte(window.localStorage.getItem(cleSon(restaurantId)));
@@ -45,17 +55,39 @@ function changerEtatVoix(etat: EtatVoix) {
   prevenir();
 }
 
+/** Le contexte audio démarre seul si le navigateur autorise déjà le son sur ce site. */
+function contexteAudio() {
+  if (!contexte) {
+    contexte = new AudioContext();
+    contexte.onstatechange = prevenir;
+  }
+  return contexte;
+}
+
+function rattraper() {
+  if (!manquee) return;
+  const { restaurantId, sonnerie, le } = manquee;
+  manquee = null;
+  if (Date.now() - le < RATTRAPAGE_MS) jouerSon(lireSon(restaurantId), sonnerie);
+}
+
 /** Suit le choix du son, l'état de la voix et le premier contact avec la page. */
 export function abonnerSon(abonne: () => void) {
   const toucher = () => {
     toucheUneFois = true;
     if (contexte && contexte.state !== "running") void contexte.resume().catch(() => {});
+    rattraper();
     abonne();
   };
   abonnes.add(abonne);
   window.addEventListener("storage", abonne);
   window.addEventListener("click", toucher);
   window.addEventListener("keydown", toucher);
+  try {
+    contexteAudio();
+  } catch {
+    // Pas de son sur ce navigateur : l'alerte affichée suffit.
+  }
   // Chrome charge la liste des voix à la première lecture : elle sera prête pour l'annonce.
   if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
   return () => {
@@ -69,8 +101,7 @@ export function abonnerSon(abonne: () => void) {
 /** Bip court (sans fichier son). */
 export function bip(frequence = 880) {
   try {
-    contexte ??= new AudioContext();
-    const audio = contexte;
+    const audio = contexteAudio();
     const demandeLe = Date.now();
     const lancer = () => {
       // Débloqué bien plus tard : un vieux bip n'a plus de sens.
@@ -146,7 +177,10 @@ async function dire(phrase: string): Promise<boolean> {
     message.onend = () => finir(true);
     message.onerror = (evenement) => {
       // « not-allowed » : personne n'a encore touché la page, la voix n'est pas en cause.
-      if (!commencee && evenement.error !== "not-allowed") changerEtatVoix("en_panne");
+      if (!commencee && evenement.error === "not-allowed") {
+        voixRefusee = true;
+        prevenir();
+      } else if (!commencee) changerEtatVoix("en_panne");
       finir(commencee);
     };
     synthese.resume();
@@ -187,7 +221,10 @@ export async function sonner(restaurantId: string, sonnerie: Sonnerie) {
   const aAnnoncer = navigator.locks
     ? await navigator.locks.request("restoeat-annonces", () => reserver(sonnerie))
     : reserver(sonnerie);
-  if (aAnnoncer.commandes.length > 0) jouerSon(son, aAnnoncer);
+  if (aAnnoncer.commandes.length === 0) return;
+  if (sonDebloque()) return jouerSon(son, aAnnoncer);
+  manquee = { restaurantId, sonnerie: aAnnoncer, le: Date.now() };
+  prevenir();
 }
 
 /** Onglet en arrière-plan : son titre dit ce qui a sonné, jusqu'à ce qu'on y revienne. */

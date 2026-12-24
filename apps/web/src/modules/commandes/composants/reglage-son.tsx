@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { LIBELLES_SONS, lireSonAlerte, type SonAlerte } from "../son-alerte";
 import {
   abonnerSon,
+  alerteManquee,
   enregistrerSon,
   jouerSon,
   lireEtatVoix,
@@ -28,6 +29,7 @@ export function ReglageSon({
     () => "bip" as SonAlerte,
   );
   const debloque = useSyncExternalStore(abonnerSon, sonDebloque, () => true);
+  const manquee = useSyncExternalStore(abonnerSon, alerteManquee, () => false);
   const voix = useSyncExternalStore(abonnerSon, lireEtatVoix, () => "ok" as EtatVoix);
   const Icone = son === "aucun" ? VolumeX : Volume2;
 
@@ -59,10 +61,16 @@ export function ReglageSon({
       {son !== "aucun" && !debloque ? (
         <button
           type="button"
-          className="flex min-h-9 items-center gap-1.5 rounded-lg bg-alerte px-3 py-1 text-left text-sm font-semibold text-white"
+          className={cn(
+            "flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1 text-left text-sm",
+            // Discret tant que rien n'a été manqué.
+            manquee ? "bg-alerte font-semibold text-white" : "text-texte-doux",
+          )}
         >
           <VolumeX className="size-4 shrink-0" aria-hidden />
-          Son coupé : touchez l&apos;écran pour l&apos;activer
+          {manquee
+            ? "Son coupé : touchez l'écran pour l'activer"
+            : "Touchez l'écran une fois pour le son"}
         </button>
       ) : son === "voix" && voix !== "ok" ? (
         <p role="alert" className="text-sm font-medium text-alerte">
