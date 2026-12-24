@@ -201,15 +201,15 @@ export function libelleHeurePrevue(
   return `${nom}${autreJour} à ${formaterHeure(heure, fuseau)}`;
 }
 
-/** Regroupe les choix d'un produit par étape : « Suppléments : 2 × Fromage, Œuf ». */
-export function optionsParEtape(options: ContenuCommande["lignes"][number]["options"]) {
+/** Une ligne par étape, sans son titre : « 2 × Fromage, Œuf », dans l'ordre de clic. */
+export function lignesDeChoix(options: ContenuCommande["lignes"][number]["options"]): string[] {
   const etapes = new Map<string, string[]>();
   for (const { etape, nom, quantite } of options) {
-    const choix = etapes.get(etape) ?? [];
-    choix.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
-    etapes.set(etape, choix);
+    const articles = etapes.get(etape) ?? [];
+    articles.push(quantite > 1 ? `${quantite} × ${nom}` : nom);
+    etapes.set(etape, articles);
   }
-  return [...etapes].map(([etape, choix]) => ({ etape, choix: choix.join(", ") }));
+  return [...etapes.values()].map((articles) => articles.join(", "));
 }
 
 /** Minutes restantes avant l'heure estimée (null sans estimation, 0 si dépassée). */

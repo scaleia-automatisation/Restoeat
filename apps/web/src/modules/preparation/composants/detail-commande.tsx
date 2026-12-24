@@ -6,10 +6,10 @@ import { Check } from "lucide-react";
 import { Bouton, Modale } from "@/components/ui";
 import { formaterDateHeure, formaterHeure } from "@/lib/dates";
 import {
+  lignesDeChoix,
   LIBELLES_MODE_ECRAN,
   libelleHeurePrevue,
   minutesEcoulees,
-  optionsParEtape,
   type CommandeAffichee,
   type ContenuCommande,
   type FluxEcran,
@@ -137,13 +137,13 @@ function Contenu({ contenu }: { contenu: ContenuCommande }) {
         {contenu.lignes.map((ligne) => (
           <li key={ligne.id} className="flex items-start justify-between gap-3 py-3">
             <div className="min-w-0">
-              <p className="text-lg font-semibold">
+              <p className="text-2xl leading-tight font-bold">
                 {ligne.quantite} × {ligne.produit}
                 {ligne.variante ? ` (${ligne.variante})` : ""}
               </p>
-              {optionsParEtape(ligne.options).map(({ etape, choix }) => (
-                <p key={etape} className="text-sm text-texte-doux">
-                  {etape} : {choix}
+              {lignesDeChoix(ligne.options).map((ligneDeChoix, rang) => (
+                <p key={rang} className="font-bold">
+                  {ligneDeChoix}
                 </p>
               ))}
               {ligne.instructions ? (
