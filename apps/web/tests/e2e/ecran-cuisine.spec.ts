@@ -110,12 +110,20 @@ test.describe("écran cuisine", () => {
     await expect(cartes.last()).toHaveAccessibleName("Commande 8");
     await expect(page.getByText("Page 1 sur 2")).toBeVisible();
     if (infos.project.name === "ordinateur") {
-      const hauts = await cartes.evaluateAll((elements) =>
-        elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+      // Chaque bloc a la hauteur de son contenu et se place juste sous celui de sa colonne.
+      const blocs = await cartes.evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, bottom, left } = element.getBoundingClientRect();
+          return { haut: Math.round(top), bas: Math.round(bottom), gauche: Math.round(left) };
+        }),
       );
-      expect(new Set(hauts.slice(0, 4)).size).toBe(1);
-      expect(new Set(hauts.slice(4)).size).toBe(1);
-      expect(hauts[4]).toBeGreaterThan(hauts[0]!);
+      expect(new Set(blocs.slice(0, 4).map(({ haut }) => haut)).size).toBe(1);
+      expect(new Set(blocs.slice(0, 4).map(({ bas }) => bas)).size).toBeGreaterThan(1);
+      for (const [rang, dessous] of blocs.slice(4).entries()) {
+        const dessus = blocs[rang]!;
+        expect(dessous.gauche).toBe(dessus.gauche);
+        expect(Math.abs(dessous.haut - dessus.bas - 12)).toBeLessThanOrEqual(2);
+      }
     }
     const debord = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
