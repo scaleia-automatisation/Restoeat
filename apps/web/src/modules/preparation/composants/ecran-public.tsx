@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { lireEnvPublic } from "@/lib/env";
 import { cn } from "@/lib/cn";
 import { colonnesPubliques, minutesRestantes, type FluxEcran } from "../flux";
+import { BoutonApercuDuBandeau } from "./apercu-ecran";
 import { BoutonsDeSortie } from "./navigation-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
 
@@ -59,8 +60,9 @@ export function EcranPublic({ initial }: { initial: FluxEcran }) {
           ) : null}
           <h1 className="text-3xl font-bold">{flux.restaurant.nom || flux.ecran.nom}</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           {navigation}
+          <BoutonApercuDuBandeau />
           <span
             role="status"
             className={cn("size-3 rounded-full", enLigne ? "bg-green-400" : "bg-red-500")}

@@ -21,15 +21,22 @@ export async function generateMetadata({ params }: { params: Parametres }): Prom
 }
 
 /** Commande en plein écran, comme sur une borne en restaurant (R17.19). */
-export default async function PageBorne({ params }: { params: Parametres }) {
-  const { slug } = await params;
+export default async function PageBorne({
+  params,
+  searchParams,
+}: {
+  params: Parametres;
+  searchParams: Promise<{ apercu?: string }>;
+}) {
+  const [{ slug }, { apercu }] = await Promise.all([params, searchParams]);
   const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
   if (!donnees) notFound();
   const sections = sectionsCarte(donnees);
   if (!commandePossible(donnees, qr) || sections.length === 0) redirect(`/restaurants/${slug}`);
   const { restaurant } = donnees;
+  // Aperçu depuis « Réglages des écrans » : on regarde, on ne commande pas.
   return (
-    <>
+    <div inert={apercu === "1"}>
       <RafraichirDans secondes={restaurant.changement_dans} />
       <BorneCommande
         slug={restaurant.slug}
@@ -58,6 +65,6 @@ export default async function PageBorne({ params }: { params: Parametres }) {
           };
         })}
       />
-    </>
+    </div>
   );
 }

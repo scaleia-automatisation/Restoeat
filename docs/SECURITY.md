@@ -143,7 +143,7 @@ Un client connecté ne voit que **ses propres commandes**. Un client invité sui
 
 ## 9. Protection web
 
-- En-têtes : Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS.
+- En-têtes : Content-Security-Policy, `X-Frame-Options: DENY` (`SAMEORIGIN` pour les seules pages montrées dans la fenêtre « Aperçu » : `/ecran/[id]/apercu` et la borne), `Referrer-Policy`, HSTS.
 - Les Server Actions bénéficient de la protection CSRF de Next.js (vérification de l'origine).
 - React échappe automatiquement les contenus. Aucun HTML brut n'est injecté.
 - Dépendances surveillées par Dependabot. Les avis de sécurité Next.js et Supabase sont suivis et appliqués rapidement.

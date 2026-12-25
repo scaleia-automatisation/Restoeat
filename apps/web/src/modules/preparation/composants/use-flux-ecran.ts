@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { creerClientNavigateur } from "@/lib/supabase/navigateur";
 import { texteSonnerie, type Sonnerie } from "@/modules/commandes/son-alerte";
 import { bip, signalerDansOnglet, sonner } from "@/modules/commandes/sonnerie";
 import { lireFlux, type FluxEcran } from "../flux";
+import { EnApercu } from "./apercu-ecran";
 import type { AlerteEcran } from "./sonnerie-ecran";
 
 /** Sans signal temps réel, l'écran se recharge quand même régulièrement. */
@@ -21,6 +22,7 @@ export function useFluxEcran(
   signal: (ancien: FluxEcran, nouveau: FluxEcran) => Sonnerie | null,
   { bipSeul = false } = {},
 ) {
+  const apercu = useContext(EnApercu);
   const [flux, setFlux] = useState(initial);
   const [alerte, setAlerte] = useState<AlerteEcran | null>(null);
   const [enLigne, setEnLigne] = useState(true);
@@ -44,8 +46,9 @@ export function useFluxEcran(
     const sonnerie = signalRef.current(dernier.current, nouveau);
     if (sonnerie) {
       setAlerte({ ...sonnerie, le: Date.now() });
-      if (!bipSeul) signalerDansOnglet(`${nouveau.ecran.nom} : ${texteSonnerie(sonnerie)}`);
-      if (nouveau.ecran.parametres.son) {
+      if (!bipSeul && !apercu)
+        signalerDansOnglet(`${nouveau.ecran.nom} : ${texteSonnerie(sonnerie)}`);
+      if (nouveau.ecran.parametres.son && !apercu) {
         if (bipSeul) bip();
         else void sonner(nouveau.ecran.restaurant_id, sonnerie);
       }
@@ -54,7 +57,7 @@ export function useFluxEcran(
     setFlux(nouveau);
     setEnLigne(true);
     setMaintenant(Date.now());
-  }, [supabase, ecranId, bipSeul]);
+  }, [supabase, ecranId, bipSeul, apercu]);
 
   useEffect(() => {
     let annule = false;

@@ -4,9 +4,10 @@ import { useContext } from "react";
 import { Flame, Maximize, Wifi, WifiOff } from "lucide-react";
 import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { BoutonApercuDuBandeau } from "./apercu-ecran";
 import { BoutonsDeSortie } from "./navigation-ecran";
 
-/** Bandeau commun aux écrans : boutons de sortie, nom, mode rush, indicateur de connexion, plein écran. */
+/** Bandeau commun aux écrans : boutons de sortie, nom, mode rush, indicateur de connexion, aperçu, plein écran. */
 export function EnTeteEcran({
   nom,
   enLigne,
@@ -33,7 +34,7 @@ export function EnTeteEcran({
         {navigation}
         <h1 className="text-xl font-bold">{nom}</h1>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {rushJusquAu ? (
           <span className="flex items-center gap-1.5 rounded-full bg-alerte-doux px-3 py-1 text-sm font-medium text-alerte">
             <Flame className="size-4" aria-hidden />
@@ -58,6 +59,7 @@ export function EnTeteEcran({
           )}
           {enLigne ? "En ligne" : "Hors ligne"}
         </span>
+        <BoutonApercuDuBandeau />
         <Bouton
           type="button"
           variante="secondaire"
