@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DEVISES, monnaieDeDevise, montantPourSaisie } from "@restoeat/shared";
+import { monnaieDeDevise } from "@restoeat/shared";
 import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -11,10 +11,11 @@ import {
   reglerLiberationAuto,
   supprimerMoyenPaiement,
 } from "@/modules/salle/actions";
+import { FormulaireLivraison } from "@/modules/salle/composants/formulaire-livraison";
 import { liberationAutoTables, modesCommande, moyensPaiement } from "@/modules/salle/requetes";
 import { SectionFidelite } from "@/modules/fidelite/composants/section-fidelite";
 import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
-import { villesParPays } from "@/modules/lieux/requetes";
+import { quartiersRestaurant, villesParPays } from "@/modules/lieux/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { exigerContexte } from "@/modules/restaurants/requetes";
@@ -37,12 +38,13 @@ export default async function PageParametres({
   const contexte = await exigerContexte(slug, "parametres.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [moyens, modes, fonctionnalites, villes, liberationAuto] = await Promise.all([
+  const [moyens, modes, fonctionnalites, villes, liberationAuto, quartiers] = await Promise.all([
     moyensPaiement(restaurant.id),
     modesCommande(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
     villesParPays(),
     liberationAutoTables(restaurant.id),
+    quartiersRestaurant(restaurant.id),
   ]);
   // « À emporter » : un seul réglage pour la caisse et pour les commandes en ligne (R8.2).
   const enLigne = modes.find((mode) => mode.mode === "click_collect");
@@ -63,9 +65,8 @@ export default async function PageParametres({
   const tablesPremium =
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === "tables_chevalets")?.active ??
     false;
-  const symbole = DEVISES[restaurant.devise].symbole;
-  const saisieMontant = (montant: number) =>
-    montant === 0 ? "" : montantPourSaisie(montant, restaurant.devise);
+  const villeListee =
+    restaurant.ville !== null && (villes[restaurant.pays]?.includes(restaurant.ville) ?? false);
 
   return (
     <>
@@ -208,6 +209,14 @@ export default async function PageParametres({
                     La livraison est incluse dans les formules Essentiel et Premium. Elle a été
                     désactivée pour ce restaurant : contactez le support Eatresto.
                   </p>
+                ) : reglage.mode === "livraison" ? (
+                  <FormulaireLivraison
+                    action={enregistrerModeCommande.bind(null, restaurant.id, reglage.mode)}
+                    reglage={reglage}
+                    devise={restaurant.devise}
+                    ville={villeListee ? restaurant.ville : null}
+                    quartiers={quartiers}
+                  />
                 ) : (
                   <FormulaireSimple
                     action={enregistrerModeCommande.bind(null, restaurant.id, reglage.mode)}
@@ -222,49 +231,6 @@ export default async function PageParametres({
                         inputMode: "numeric",
                         defaut: String(reglage.delaiMinimum),
                       },
-                      ...(reglage.mode === "livraison"
-                        ? ([
-                            {
-                              type: "texte",
-                              name: "fraisLivraison",
-                              libelle: `Frais (${symbole})`,
-                              montant: restaurant.devise,
-                              defaut: saisieMontant(reglage.fraisLivraison),
-                            },
-                            {
-                              type: "texte",
-                              name: "minimumCommande",
-                              libelle: `Minimum (${symbole})`,
-                              montant: restaurant.devise,
-                              defaut: saisieMontant(reglage.minimumCommande),
-                            },
-                            {
-                              type: "texte",
-                              name: "zoneLivraison",
-                              libelle: "Zone de livraison",
-                              aide: "Quartiers ou distance, affichés au client.",
-                              defaut: reglage.zoneLivraison,
-                            },
-                            {
-                              type: "texte",
-                              name: "rayonKm",
-                              libelle: "Rayon de livraison (km, facultatif)",
-                              aide: "Refuse les adresses plus éloignées quand le client partage sa position.",
-                              inputMode: "decimal",
-                              defaut:
-                                reglage.rayonKm === null
-                                  ? ""
-                                  : String(reglage.rayonKm).replace(".", ","),
-                            },
-                            {
-                              type: "texte",
-                              name: "modalitesRemise",
-                              libelle: "Modalités de remise",
-                              aide: "Par exemple : le livreur vous appelle à l'arrivée, paiement à la livraison.",
-                              defaut: reglage.modalitesRemise,
-                            },
-                          ] as const)
-                        : []),
                     ]}
                   />
                 )}

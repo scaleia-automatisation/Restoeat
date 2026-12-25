@@ -78,3 +78,17 @@ export async function erreursLieu(
     latitude: `Cette position est à ${Math.round(ecart).toLocaleString("fr-FR")} km de ${ville.nom} : corrigez-la ou effacez-la.`,
   };
 }
+
+export interface QuartierReglage {
+  id: string;
+  nom: string;
+  /** Prix de livraison ; `null` : quartier non livré. */
+  prix: number | null;
+}
+
+/** Quartiers de la ville du restaurant, livrés ou non (R17.21). */
+export async function quartiersRestaurant(restaurantId: string): Promise<QuartierReglage[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase.rpc("quartiers_restaurant", { restaurant: restaurantId });
+  return ((data ?? []) as QuartierReglage[]).map(({ id, nom, prix }) => ({ id, nom, prix }));
+}

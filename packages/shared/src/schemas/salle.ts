@@ -49,7 +49,6 @@ export function schemaModeCommande(devise: Devise) {
       ),
     fraisLivraison: montantFacultatif(devise),
     minimumCommande: montantFacultatif(devise),
-    zoneLivraison: z.string().trim().max(300, "300 caractères au maximum."),
     rayonKm: z
       .string()
       .trim()
@@ -64,6 +63,46 @@ export function schemaModeCommande(devise: Devise) {
       .default(null),
     modalitesRemise: z.string().trim().max(300, "300 caractères au maximum.").default(""),
   });
+}
+
+/** Quartiers cochés, en JSON : un prix pour chacun, 0 pour une livraison gratuite (R17.21). */
+export function schemaQuartiersLivraison(devise: Devise) {
+  return z
+    .string()
+    .transform((valeur, contexte): unknown => {
+      try {
+        return JSON.parse(valeur);
+      } catch {
+        contexte.addIssue({ code: "custom", message: "Quartiers invalides." });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z
+        .array(
+          z.object({
+            id: z.uuid().optional(),
+            nom: z.string().trim().min(2).max(60),
+            prix: z.string(),
+          }),
+          "Quartiers invalides.",
+        )
+        .max(300, "300 quartiers au maximum."),
+    )
+    .transform((quartiers, contexte) =>
+      quartiers.map((quartier) => {
+        const prix = analyserMontant(quartier.prix, devise);
+        if (prix === null || prix < 0 || prix > 1_000_000_000) {
+          contexte.addIssue({
+            code: "custom",
+            message: `Indiquez le prix de livraison pour « ${quartier.nom} » (0 : gratuit).`,
+          });
+          return z.NEVER;
+        }
+        // Un quartier de la liste est désigné par son identifiant, un nouveau par son nom.
+        return quartier.id ? { id: quartier.id, prix } : { nom: quartier.nom, prix };
+      }),
+    );
 }
 
 export const schemaTable = z.object({

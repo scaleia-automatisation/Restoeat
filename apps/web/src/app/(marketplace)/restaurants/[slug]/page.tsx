@@ -8,6 +8,7 @@ import { RafraichirDans } from "@/components/rafraichir-dans";
 import { Alerte, Badge, Carte, DescriptionCarte, TitreCarte, VoileBientot } from "@/components/ui";
 import { AjoutRapide } from "@/modules/marketplace/composants/ajout-rapide";
 import { BanniereProfil } from "@/modules/marketplace/composants/banniere-profil";
+import { DetailLivraison } from "@/modules/marketplace/composants/detail-livraison";
 import { ImagePublique } from "@/modules/marketplace/composants/image-publique";
 import { RecapCommande } from "@/modules/marketplace/composants/recap-commande";
 import { ResumePanier } from "@/modules/marketplace/composants/resume-panier";
@@ -245,9 +246,9 @@ export default async function PageVitrine({ params }: { params: Promise<{ slug: 
                   .map((mode) => (
                     <li key={mode.mode}>
                       <span className="font-medium">{LIBELLES_MODES[mode.mode]}</span>
-                      {mode.mode === "livraison"
-                        ? ` · frais ${montant(mode.frais_livraison)}${mode.minimum_commande ? `, minimum ${montant(mode.minimum_commande)}` : ""}${mode.zone_livraison ? ` · ${mode.zone_livraison}` : ""}`
-                        : ""}
+                      {mode.mode === "livraison" ? (
+                        <DetailLivraison mode={mode} devise={restaurant.devise} />
+                      ) : null}
                     </li>
                   ))}
               </ul>

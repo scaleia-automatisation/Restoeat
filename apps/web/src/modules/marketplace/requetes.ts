@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { avecNumeroAffiche, type Devise, type NumeroDeCommande } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import type { QuartierLivre } from "@/modules/lieux/quartiers";
 import { urlImage } from "@/modules/catalogue/requetes";
 
 /** Lecture publique de la marketplace : uniquement par les fonctions dédiées (R17.1). */
@@ -150,6 +151,8 @@ export interface Vitrine {
     frais_livraison: number;
     minimum_commande: number;
     zone_livraison: string | null;
+    /** Livraison seulement : quartiers livrés et leur prix (R17.21). */
+    quartiers?: QuartierLivre[] | null;
     rayon_km: number | null;
     modalites_remise: string | null;
     ouvert: boolean;

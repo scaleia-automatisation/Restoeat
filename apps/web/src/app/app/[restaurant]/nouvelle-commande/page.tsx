@@ -48,6 +48,7 @@ export default async function PageNouvelleCommande({
         modes={carte.modes}
         tables={carte.tables}
         chevalets={carte.chevalets}
+        quartiers={carte.quartiers}
         programmation={carte.programmation}
         joursMax={carte.joursMax}
         fermeMaintenant={ouvert === false}

@@ -558,6 +558,8 @@ Commandes en ligne (B18) : `prive.enregistrer_commande(restaurant, contenu, orig
 
 Livraison (B19) : `modes_commande.rayon_livraison_km` et `modalites_remise` ; `commandes.adresse_livraison`, `indications_livraison`, `latitude_livraison`, `longitude_livraison`, `frais_livraison`. `commander_en_ligne` contrôle l'adresse, le rayon (distance à vol d'oiseau) et le minimum, puis ajoute les frais au total.
 
+Quartiers de livraison (R17.21) : `quartiers` (`ville_code`, `nom`, `restaurant_id` nul pour la liste commune) et `restaurant_quartiers_livraison` (`restaurant_id`, `quartier_id`, `prix_livraison`). Lecture par `public.quartiers_restaurant(restaurant)`, écriture par `public.definir_quartiers_livraison(restaurant, quartiers)` ; `prive.quartier_choisi` contrôle le quartier d'une commande. Pour compléter la liste d'une ville : des lignes dans `quartiers` sans `restaurant_id`.
+
 Suivi, QR codes et compte client (B20) : `commandes.email_client` (confirmation). `public.carte_qr(jeton)` et `public.commander_par_qr(jeton, contenu)` (origine `qr_code`, sur place, table ou chevalet du jeton) s'appuient sur `prive.emplacement_qr`. `public.mes_commandes(limite)` liste les commandes hors caisse dont `cree_par` est l'utilisateur connecté.
 
 Clients et statistiques (B21) : `clients.anonymise_le`. Fonctions `fichier_clients`, `fiche_client`, `modifier_client`, `anonymiser_client` (permission « clients.gerer »), `statistiques_restaurant` et `export_commandes` (« statistiques.voir », indicateurs avancés et export si `statistiques_avancees`), `admin_statistiques_periode` (Super Admin en double authentification).

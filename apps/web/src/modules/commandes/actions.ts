@@ -68,7 +68,14 @@ export async function validerCommande(
       code_promo: commande.codePromo || null,
       carte_fidelite: commande.carteFidelite || null,
       utiliser_points: commande.utiliserPoints,
-      livraison: commande.mode === "livraison" ? commande.livraison : null,
+      livraison:
+        commande.mode === "livraison" && commande.livraison
+          ? {
+              adresse: commande.livraison.adresse,
+              indications: commande.livraison.indications,
+              quartier_id: commande.livraison.quartierId,
+            }
+          : null,
       heure_souhaitee: commande.mode === "sur_place" ? null : commande.heureSouhaitee,
       lignes: commande.lignes.map((ligne) => ({
         produit_id: ligne.produitId,
