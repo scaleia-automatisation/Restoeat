@@ -1,11 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useId, useState } from "react";
+import { useId, useState } from "react";
 import { PERMISSIONS, type Permission } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CasesPermissions } from "./cases-permissions";
+import { useEnvoiFormulaire } from "./envoi-formulaire";
 
 /** Coche ou décoche plusieurs permissions d'une personne, en plus de son rôle (Premium). */
 export function FormulairePermissionsEmploye({
@@ -24,14 +25,7 @@ export function FormulairePermissionsEmploye({
 }) {
   const idFormulaire = useId();
   const [ouverte, setOuverte] = useState(false);
-  const [etat, action, enCours] = useActionState(
-    async (precedent: EtatFormulaire, formData: FormData) => {
-      const resultat = await actionServeur(precedent, formData);
-      if (resultat?.ok) setOuverte(false);
-      return resultat;
-    },
-    null,
-  );
+  const { etat, enCours, envoyer } = useEnvoiFormulaire(actionServeur, () => setOuverte(false));
   const exceptions = new Map(particulieres);
   const actuelles = PERMISSIONS.filter(
     (permission) => exceptions.get(permission) ?? permissionsRole.includes(permission),
@@ -66,22 +60,13 @@ export function FormulairePermissionsEmploye({
         }
       >
         {ouverte ? (
-          <form
-            id={idFormulaire}
-            // Pas d'attribut « action » : React viderait les cases après un refus.
-            onSubmit={(evenement) => {
-              evenement.preventDefault();
-              const donnees = new FormData(evenement.currentTarget);
-              startTransition(() => action(donnees));
-            }}
-            className="flex flex-col gap-3"
-          >
-            {etat?.ok ? null : <RetourFormulaire etat={etat} />}
+          <form id={idFormulaire} onSubmit={envoyer} className="flex flex-col gap-3">
             <CasesPermissions
               attribuables={permissionsAttribuables}
               initiales={actuelles}
               permissionsRole={permissionsRole}
             />
+            {etat?.ok ? null : <RetourFormulaire etat={etat} />}
           </form>
         ) : null}
       </Modale>

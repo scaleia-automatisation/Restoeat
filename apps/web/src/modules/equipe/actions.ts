@@ -326,7 +326,11 @@ export async function enregistrerRolePersonnalise(
   }
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
-  return { ok: true, message: roleId ? "Rôle modifié." : "Rôle créé." };
+  const nombre = analyse.data.permissions.length;
+  return {
+    ok: true,
+    message: `${roleId ? "Rôle enregistré" : "Rôle créé"} avec ${nombre} permission${nombre > 1 ? "s" : ""}.`,
+  };
 }
 
 export async function supprimerRolePersonnalise(

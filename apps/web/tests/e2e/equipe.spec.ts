@@ -69,7 +69,10 @@ test.describe("équipe", () => {
     await rolePlongeur.getByLabel("Gérer l'abonnement").uncheck();
     await rolePlongeur.getByLabel("Clôturer la caisse").uncheck();
     await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
-    await expect(rolePlongeur.getByText("Rôle modifié.")).toBeVisible();
+    // La confirmation est visible sans défiler, et le bouton ne tourne plus.
+    await expect(rolePlongeur.getByText("Rôle enregistré avec 16 permissions.")).toBeInViewport();
+    await expect(rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" })).toBeEnabled();
+    await expect(rolePlongeur.getByText("Aucun membre n'a encore ce rôle.")).toBeVisible();
     await page.reload();
     await expect(rolePlongeur.getByRole("checkbox", { checked: true })).toHaveCount(16);
 
@@ -113,6 +116,20 @@ test.describe("équipe", () => {
     await expect(permissionsFatou.getByRole("checkbox", { checked: true })).toHaveCount(16);
     await expect(permissionsFatou.getByLabel("Gérer l'abonnement")).not.toBeChecked();
     await permissionsFatou.getByRole("button", { name: "Annuler" }).click();
+    // Modifier ensuite le rôle change tout de suite les permissions de Fatou.
+    await expect(rolePlongeur.getByText(/dès l'enregistrement à : Fatou/)).toBeVisible();
+    await rolePlongeur.getByLabel("Gérer l'abonnement").check();
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    await expect(rolePlongeur.getByText("Rôle enregistré avec 17 permissions.")).toBeVisible();
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Gérer l'abonnement")).toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Annuler" }).click();
+    // Réseau coupé : un message, pas un bouton qui tourne sans fin.
+    await page.route(`**/app/${slug}/equipe`, (route) => route.abort());
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    await expect(rolePlongeur.getByText("Enregistrement impossible.")).toBeVisible();
+    await expect(rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" })).toBeEnabled();
+    await page.unroute(`**/app/${slug}/equipe`);
 
     // 5. Bruno accepte par le lien.
     const contexteBruno = await browser.newContext();

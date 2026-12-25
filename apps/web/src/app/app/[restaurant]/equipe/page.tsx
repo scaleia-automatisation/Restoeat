@@ -250,6 +250,9 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
                     supprimer={supprimerRolePersonnalise.bind(null, restaurant.id, role.id)}
                     permissionsAttribuables={permissions}
                     initial={{ nom: role.nom, permissions: role.permissions }}
+                    membres={actifs
+                      .filter((membre) => membre.roleId === role.id)
+                      .map((membre) => `${membre.prenom} ${membre.nom}`.trim() || "Sans nom")}
                   />
                 </div>
               ))}
