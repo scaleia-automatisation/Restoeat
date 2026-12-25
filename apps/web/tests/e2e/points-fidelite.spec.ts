@@ -143,7 +143,9 @@ test.describe("points de fidélité", () => {
     await page.locator("#fidelite").scrollIntoViewIfNeeded();
     await capture(page, "4-parametres");
     await page.getByRole("button", { name: "Désactiver les points" }).click();
-    await expect(page.getByRole("button", { name: "Activer les points" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Activer les points", exact: true }),
+    ).toBeVisible();
     await page.goto(`/app/${restaurant.slug}/nouvelle-commande`);
     await page.getByRole("button", { name: "Ajouter Yassa" }).click();
     await panier.getByLabel("Chercher un client").fill("bine");
