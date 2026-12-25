@@ -41,6 +41,8 @@ export const schemaNouvelleCommande = z
     livraison: z
       .object({
         adresse: z.string().trim().max(300, "300 caractères au maximum."),
+        /** Quartier livré choisi ; obligatoire si le restaurant en a coché (R17.21). */
+        quartierId: identifiant.nullable().default(null),
         indications: texteFacultatif(300),
       })
       .nullable()
@@ -135,6 +137,8 @@ export const schemaCommandeEnLigne = z
     livraison: z
       .object({
         adresse: z.string().trim().max(300, "300 caractères au maximum."),
+        /** Quartier livré choisi ; obligatoire si le restaurant en a coché (R17.21). */
+        quartierId: identifiant.nullable().default(null),
         indications: texteFacultatif(300),
         latitude: z.number().min(-90).max(90).nullable().default(null),
         longitude: z.number().min(-180).max(180).nullable().default(null),

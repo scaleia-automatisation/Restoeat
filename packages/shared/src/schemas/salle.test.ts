@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { schemaChevalets, schemaModeCommande, schemaTable } from "./salle";
+import {
+  schemaChevalets,
+  schemaModeCommande,
+  schemaQuartiersLivraison,
+  schemaTable,
+} from "./salle";
 
 describe("schemaModeCommande", () => {
   it("convertit les montants en unités mineures", () => {
@@ -8,7 +13,6 @@ describe("schemaModeCommande", () => {
       delaiMinimum: "20",
       fraisLivraison: "2,50",
       minimumCommande: "",
-      zoneLivraison: " Lyon 3e ",
       rayonKm: "3,5",
     });
     expect(resultat).toEqual({
@@ -16,7 +20,6 @@ describe("schemaModeCommande", () => {
       delaiMinimum: 20,
       fraisLivraison: 250,
       minimumCommande: 0,
-      zoneLivraison: "Lyon 3e",
       rayonKm: 3.5,
       modalitesRemise: "",
     });
@@ -28,13 +31,36 @@ describe("schemaModeCommande", () => {
       delaiMinimum: "2000",
       fraisLivraison: "-5",
       minimumCommande: "",
-      zoneLivraison: "",
     });
     expect(resultat.success).toBe(false);
     expect(resultat.error?.issues.map((issue) => issue.path[0])).toEqual([
       "delaiMinimum",
       "fraisLivraison",
     ]);
+  });
+});
+
+describe("schemaQuartiersLivraison", () => {
+  const id = "6f1b3c2e-1d2a-4b5c-8d9e-0f1a2b3c4d5e";
+  const lire = (quartiers: unknown) =>
+    schemaQuartiersLivraison("XOF").safeParse(JSON.stringify(quartiers));
+
+  it("garde l'identifiant ou le nom, avec le prix", () => {
+    expect(
+      lire([
+        { id, nom: "Plateau", prix: "1 000" },
+        { nom: " Cité Test ", prix: "0" },
+      ]).data,
+    ).toEqual([
+      { id, prix: 1000 },
+      { nom: "Cité Test", prix: 0 },
+    ]);
+  });
+
+  it("demande un prix pour chaque quartier", () => {
+    const resultat = lire([{ id, nom: "Plateau", prix: "" }]);
+    expect(resultat.error?.issues[0]?.message).toContain("« Plateau »");
+    expect(schemaQuartiersLivraison("XOF").safeParse("oups").success).toBe(false);
   });
 });
 

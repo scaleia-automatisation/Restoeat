@@ -42,7 +42,11 @@ describe("schemaNouvelleCommande", () => {
       livraison: { adresse: " 12 rue Carnot " },
       heureSouhaitee: "2026-12-24T19:30:00.000Z",
     });
-    expect(commande.livraison).toEqual({ adresse: "12 rue Carnot", indications: "" });
+    expect(commande.livraison).toEqual({
+      adresse: "12 rue Carnot",
+      quartierId: null,
+      indications: "",
+    });
     expect(schemaNouvelleCommande.parse(base).heureSouhaitee).toBeNull();
   });
 });
@@ -98,6 +102,7 @@ describe("schemaCommandeEnLigne", () => {
     });
     expect(livraison.livraison).toEqual({
       adresse: "12 rue Carnot, Plateau",
+      quartierId: null,
       indications: "",
       latitude: null,
       longitude: null,

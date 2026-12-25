@@ -12,6 +12,9 @@ import {
   type Devise,
 } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, Champ, Selection, TitreCarte } from "@/components/ui";
+import { cn } from "@/lib/cn";
+import { ChoixQuartier } from "@/modules/lieux/composants/choix-quartier";
+import { libellePrixLivraison, type QuartierLivre } from "@/modules/lieux/quartiers";
 import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
   ecrirePanier,
@@ -38,7 +41,9 @@ export interface ModeDisponible {
   creneaux: { valeur: string; libelle: string }[];
   frais: number;
   minimum: number;
+  /** Texte libre, montré tant que le restaurant n'a coché aucun quartier. */
   zone: string | null;
+  quartiers: QuartierLivre[];
   modalites: string | null;
 }
 
@@ -74,6 +79,7 @@ export function PanierEnLigne({
   const [modeChoisi, setModeChoisi] = useState(modes[0]?.mode ?? "click_collect");
   const surPlace = modeChoisi === "sur_place";
   const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [quartier, setQuartier] = useState<QuartierLivre | null>(null);
   const [messagePosition, setMessagePosition] = useState<string | null>(null);
   const reglage = modes.find((m) => m.mode === modeChoisi) ?? modes[0];
   const [enCours, demarrer] = useTransition();
@@ -115,6 +121,7 @@ export function PanierEnLigne({
         modeChoisi === "livraison"
           ? {
               adresse: String(formData.get("adresse") ?? ""),
+              quartierId: quartier?.id ?? null,
               indications: String(formData.get("indications") ?? ""),
               latitude: position?.latitude ?? null,
               longitude: position?.longitude ?? null,
@@ -192,7 +199,10 @@ export function PanierEnLigne({
         ...reglage.creneaux,
       ]
     : [];
-  const frais = modeChoisi === "livraison" ? (reglage?.frais ?? 0) : 0;
+  const parQuartier = modeChoisi === "livraison" && (reglage?.quartiers.length ?? 0) > 0;
+  const quartierAChoisir = parQuartier && !quartier;
+  const frais =
+    modeChoisi !== "livraison" ? 0 : parQuartier ? (quartier?.prix ?? 0) : (reglage?.frais ?? 0);
   const reduction = reductionCode + reductionPoints;
   const aPayer = sousTotal - reduction + frais;
   const sousMinimum = modeChoisi === "livraison" && sousTotal < (reglage?.minimum ?? 0);
@@ -282,10 +292,12 @@ export function PanierEnLigne({
             ) : null}
           </>
         ) : null}
-        {frais > 0 ? (
+        {frais > 0 || parQuartier ? (
           <p className="mt-3 flex justify-between text-sm">
-            <span>Frais de livraison</span>
-            <span>{montant(frais)}</span>
+            <span>Frais de livraison{parQuartier && quartier ? ` · ${quartier.nom}` : ""}</span>
+            <span data-testid="frais-livraison">
+              {quartierAChoisir ? "selon le quartier" : libellePrixLivraison(frais, devise)}
+            </span>
           </p>
         ) : null}
         <p className="mt-3 flex justify-between text-lg font-bold">
@@ -335,7 +347,7 @@ export function PanierEnLigne({
         {modeChoisi === "livraison" && reglage ? (
           <p className="mt-3 text-sm text-texte-doux">
             {[
-              reglage.zone ? `Zone : ${reglage.zone}.` : null,
+              reglage.zone && !parQuartier ? `Zone : ${reglage.zone}.` : null,
               reglage.minimum > 0 ? `Minimum de commande : ${montant(reglage.minimum)}.` : null,
               reglage.modalites,
             ]
@@ -356,119 +368,138 @@ export function PanierEnLigne({
               : "Le restaurant ne prend pas de commande à emporter pour le moment."}
           </Alerte>
         ) : (
-          <form
-            onSubmit={(evenement) => {
-              // Pas d'action de formulaire : React viderait les champs après une erreur.
-              evenement.preventDefault();
-              valider(new FormData(evenement.currentTarget));
-            }}
-            className="mt-3 flex flex-col gap-3"
-            aria-label="Valider la commande"
-            noValidate
-          >
-            {surPlace ? (
-              <p className="text-sm text-texte-doux">
-                Le restaurant prépare votre commande et vous la sert sur place.
-              </p>
-            ) : (
-              <Selection
-                key={modeChoisi}
-                libelle={modeChoisi === "livraison" ? "Heure de livraison" : "Heure de retrait"}
-                name="creneau"
-                options={optionsCreneau}
-              />
-            )}
-            {modeChoisi === "livraison" ? (
-              <>
-                <Champ
-                  libelle="Adresse de livraison"
-                  name="adresse"
-                  autoComplete="street-address"
-                  maxLength={300}
-                  required
+          <>
+            {parQuartier && reglage ? (
+              <div className="mt-3">
+                <ChoixQuartier
+                  quartiers={reglage.quartiers}
+                  devise={devise}
+                  choisi={quartier}
+                  onChoisir={(choix) => {
+                    setQuartier(choix);
+                    cle.current = null;
+                  }}
                 />
-                <Champ
-                  libelle="Indications (facultatif)"
-                  name="indications"
-                  maxLength={300}
-                  aide="Étage, repère, code d'accès…"
-                />
-                <div className="flex flex-col gap-1">
-                  <Bouton type="button" variante="secondaire" taille="petite" onClick={localiser}>
-                    Ajouter ma position
-                  </Bouton>
-                  {messagePosition ? (
-                    <p className="text-sm text-texte-doux">{messagePosition}</p>
-                  ) : null}
-                </div>
-              </>
+              </div>
             ) : null}
-            {client ? (
-              <p className="text-sm text-texte-doux">
-                Connecté : cette commande apparaîtra dans{" "}
-                <Link href="/compte/commandes" className="font-medium text-marque hover:underline">
-                  Mes commandes
-                </Link>
-                .
-              </p>
-            ) : (
-              <p className="text-sm text-texte-doux">
-                Commande sans compte possible.{" "}
-                <Link
-                  href={`/inscription?suivant=${encodeURIComponent(`/restaurants/${slug}/panier`)}`}
-                  className="font-medium text-marque hover:underline"
-                >
-                  Créer un compte
-                </Link>{" "}
-                pour retrouver vos commandes.
-              </p>
-            )}
-            <Champ
-              libelle="Prénom"
-              name="prenom"
-              autoComplete="given-name"
-              required
-              maxLength={60}
-              defaultValue={client?.prenom}
-            />
-            <Champ
-              libelle="Nom (facultatif)"
-              name="nom"
-              autoComplete="family-name"
-              maxLength={60}
-              defaultValue={client?.nom}
-            />
-            <Champ
-              libelle={surPlace ? "Téléphone (facultatif)" : "Téléphone"}
-              name="telephone"
-              type="tel"
-              autoComplete="tel"
-              required={!surPlace}
-              defaultValue={client?.telephone}
-              aide="Le restaurant vous appelle en cas de besoin."
-            />
-            <Champ
-              libelle="E-mail (facultatif)"
-              name="email"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              defaultValue={client?.email}
-              aide="Pour recevoir la confirmation et le lien de suivi."
-            />
-            <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />
-            <Champ
-              libelle="Carte de fidélité (facultatif)"
-              name="carteFidelite"
-              autoComplete="off"
-              maxLength={30}
-              aide="Le code inscrit sur votre carte."
-            />
-            {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
-            <Bouton type="submit" taille="grande" enCours={enCours} disabled={sousMinimum}>
-              Valider la commande · {montant(aPayer)}
-            </Bouton>
-          </form>
+            <form
+              onSubmit={(evenement) => {
+                // Pas d'action de formulaire : React viderait les champs après une erreur.
+                evenement.preventDefault();
+                valider(new FormData(evenement.currentTarget));
+              }}
+              // Première étape d'une livraison : le quartier. La suite garde ce qui est déjà saisi.
+              className={cn("mt-3 flex flex-col gap-3", quartierAChoisir && "hidden")}
+              aria-label="Valider la commande"
+              noValidate
+            >
+              {surPlace ? (
+                <p className="text-sm text-texte-doux">
+                  Le restaurant prépare votre commande et vous la sert sur place.
+                </p>
+              ) : (
+                <Selection
+                  key={modeChoisi}
+                  libelle={modeChoisi === "livraison" ? "Heure de livraison" : "Heure de retrait"}
+                  name="creneau"
+                  options={optionsCreneau}
+                />
+              )}
+              {modeChoisi === "livraison" ? (
+                <>
+                  <Champ
+                    libelle="Adresse de livraison"
+                    name="adresse"
+                    autoComplete="street-address"
+                    maxLength={300}
+                    required
+                  />
+                  <Champ
+                    libelle="Indications (facultatif)"
+                    name="indications"
+                    maxLength={300}
+                    aide="Étage, repère, code d'accès…"
+                  />
+                  <div className="flex flex-col gap-1">
+                    <Bouton type="button" variante="secondaire" taille="petite" onClick={localiser}>
+                      Ajouter ma position
+                    </Bouton>
+                    {messagePosition ? (
+                      <p className="text-sm text-texte-doux">{messagePosition}</p>
+                    ) : null}
+                  </div>
+                </>
+              ) : null}
+              {client ? (
+                <p className="text-sm text-texte-doux">
+                  Connecté : cette commande apparaîtra dans{" "}
+                  <Link
+                    href="/compte/commandes"
+                    className="font-medium text-marque hover:underline"
+                  >
+                    Mes commandes
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <p className="text-sm text-texte-doux">
+                  Commande sans compte possible.{" "}
+                  <Link
+                    href={`/inscription?suivant=${encodeURIComponent(`/restaurants/${slug}/panier`)}`}
+                    className="font-medium text-marque hover:underline"
+                  >
+                    Créer un compte
+                  </Link>{" "}
+                  pour retrouver vos commandes.
+                </p>
+              )}
+              <Champ
+                libelle="Prénom"
+                name="prenom"
+                autoComplete="given-name"
+                required
+                maxLength={60}
+                defaultValue={client?.prenom}
+              />
+              <Champ
+                libelle="Nom (facultatif)"
+                name="nom"
+                autoComplete="family-name"
+                maxLength={60}
+                defaultValue={client?.nom}
+              />
+              <Champ
+                libelle={surPlace ? "Téléphone (facultatif)" : "Téléphone"}
+                name="telephone"
+                type="tel"
+                autoComplete="tel"
+                required={!surPlace}
+                defaultValue={client?.telephone}
+                aide="Le restaurant vous appelle en cas de besoin."
+              />
+              <Champ
+                libelle="E-mail (facultatif)"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                defaultValue={client?.email}
+                aide="Pour recevoir la confirmation et le lien de suivi."
+              />
+              <Champ libelle="Instructions (facultatif)" name="instructions" maxLength={500} />
+              <Champ
+                libelle="Carte de fidélité (facultatif)"
+                name="carteFidelite"
+                autoComplete="off"
+                maxLength={30}
+                aide="Le code inscrit sur votre carte."
+              />
+              {erreur ? <Alerte ton="danger">{erreur}</Alerte> : null}
+              <Bouton type="submit" taille="grande" enCours={enCours} disabled={sousMinimum}>
+                Valider la commande · {montant(aPayer)}
+              </Bouton>
+            </form>
+          </>
         )}
       </Carte>
     </div>

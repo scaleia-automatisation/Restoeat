@@ -4,6 +4,8 @@ import { creerClientServeur } from "@/lib/supabase/serveur";
 import { STATUTS_TERMINES } from "@/modules/commandes/statuts";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { etatCarte } from "@/modules/disponibilites/requetes";
+import type { QuartierLivre } from "@/modules/lieux/quartiers";
+import { quartiersRestaurant } from "@/modules/lieux/requetes";
 import { urlImage } from "@/modules/catalogue/requetes";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { trierTables } from "@/modules/salle/tri";
@@ -78,6 +80,7 @@ export async function carteCaisse(restaurantId: string) {
     { data: chevalets },
     fonctionnalites,
     etat,
+    quartiers,
   ] = await Promise.all([
     supabase
       .from("categories")
@@ -122,6 +125,7 @@ export async function carteCaisse(restaurantId: string) {
       .order("numero"),
     fonctionnalitesRestaurant(restaurantId),
     etatCarte(restaurantId),
+    quartiersRestaurant(restaurantId),
   ]);
   const horsVente = new Set(
     ((indisponibles ?? []) as { cible_id: string }[]).map((element) => element.cible_id),
@@ -227,6 +231,7 @@ export async function carteCaisse(restaurantId: string) {
       salle && parametres?.chevalets_actifs
         ? ((chevalets ?? []) as { id: string; numero: number }[])
         : [],
+    quartiers: quartiers.filter((quartier): quartier is QuartierLivre => quartier.prix !== null),
     programmation: parametres?.commandes_programmees_actives ?? false,
     joursMax: (parametres?.delai_max_programmation_jours as number | undefined) ?? 7,
   };

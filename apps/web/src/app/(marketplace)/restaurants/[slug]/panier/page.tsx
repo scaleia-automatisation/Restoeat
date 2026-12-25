@@ -50,6 +50,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
       frais: m.frais_livraison,
       minimum: m.minimum_commande,
       zone: m.zone_livraison,
+      quartiers: m.quartiers ?? [],
       modalites: m.modalites_remise,
     })),
   );
@@ -76,6 +77,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
               frais: 0,
               minimum: 0,
               zone: null,
+              quartiers: [],
               modalites: null,
             },
           ]}

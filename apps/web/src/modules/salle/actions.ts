@@ -5,10 +5,12 @@ import {
   schemaChevalets,
   schemaModeCommande,
   schemaMoyenPaiement,
+  schemaQuartiersLivraison,
   schemaTable,
 } from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import {
+  erreurChamps,
   erreurSimple,
   erreurValidation,
   valeursSaisies,
@@ -139,7 +141,7 @@ export async function enregistrerModeCommande(
       "delaiMinimum",
       "fraisLivraison",
       "minimumCommande",
-      "zoneLivraison",
+      "quartiers",
       "rayonKm",
       "modalitesRemise",
     ],
@@ -152,12 +154,27 @@ export async function enregistrerModeCommande(
     delaiMinimum: formData.get("delaiMinimum") ?? "",
     fraisLivraison: formData.get("fraisLivraison") ?? "",
     minimumCommande: formData.get("minimumCommande") ?? "",
-    zoneLivraison: formData.get("zoneLivraison") ?? "",
     rayonKm: formData.get("rayonKm") ?? "",
     modalitesRemise: formData.get("modalitesRemise") ?? "",
   });
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const supabase = await creerClientServeur();
+  // Champ absent quand la ville du restaurant n'est pas dans la liste.
+  const quartiersEnvoyes = mode === "livraison" ? formData.get("quartiers") : null;
+  if (typeof quartiersEnvoyes === "string") {
+    const quartiers = schemaQuartiersLivraison(restaurant.devise).safeParse(quartiersEnvoyes);
+    if (!quartiers.success) {
+      const message = quartiers.error.issues[0]?.message ?? "Quartiers invalides.";
+      return erreurChamps({ quartiers: message }, valeurs);
+    }
+    const { error: refus } = await supabase.rpc("definir_quartiers_livraison", {
+      restaurant: restaurantId,
+      quartiers: quartiers.data,
+    });
+    if (refus) {
+      return erreurChamps({ quartiers: "Quartiers non enregistrés. Réessayez." }, valeurs);
+    }
+  }
   const { error } = await supabase
     .from("modes_commande")
     .update({
@@ -167,7 +184,6 @@ export async function enregistrerModeCommande(
         ? {
             frais_livraison: analyse.data.fraisLivraison,
             minimum_commande: analyse.data.minimumCommande,
-            zone_livraison: analyse.data.zoneLivraison || null,
             rayon_livraison_km: analyse.data.rayonKm,
             modalites_remise: analyse.data.modalitesRemise || null,
           }

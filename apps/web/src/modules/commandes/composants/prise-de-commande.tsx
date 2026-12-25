@@ -34,6 +34,8 @@ import {
   useCodePromo,
   type VerifierCodePromo,
 } from "@/modules/promos/composants/champ-code-promo";
+import { ChoixQuartier } from "@/modules/lieux/composants/choix-quartier";
+import { libellePrixLivraison, type QuartierLivre } from "@/modules/lieux/quartiers";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { NouvelleCommande } from "@restoeat/shared";
 import type { ResultatValidation } from "../actions";
@@ -75,6 +77,7 @@ export function PriseDeCommande({
   modes,
   tables,
   chevalets,
+  quartiers,
   programmation,
   joursMax,
   fermeMaintenant,
@@ -95,6 +98,8 @@ export function PriseDeCommande({
   modes: ModeCommande[];
   tables: { id: string; nom: string }[];
   chevalets: { id: string; numero: number }[];
+  /** Quartiers livrés et leur prix ; vide : le restaurant n'en a coché aucun. */
+  quartiers: QuartierLivre[];
   /** Commandes programmées sur place. */
   programmation: boolean;
   /** Retrait ou livraison : jusqu'à combien de jours à l'avance. */
@@ -144,6 +149,9 @@ export function PriseDeCommande({
   const [programmee, setProgrammee] = useState("");
   const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
   const [adresseManquante, setAdresseManquante] = useState(false);
+  const [quartier, setQuartier] = useState<QuartierLivre | null>(null);
+  const [quartierManquant, setQuartierManquant] = useState(false);
+  const refQuartier = useRef<HTMLDivElement>(null);
   const refAdresse = useRef<HTMLInputElement>(null);
   const [heure, setHeure] = useState("");
   const [jour, setJour] = useState("");
@@ -169,7 +177,8 @@ export function PriseDeCommande({
     pointsUtilisables(fidele.client?.points ?? null, sousTotal - reductionCode, devise);
   const reductionPoints = avecPoints ? MONTANTS_FIDELITE[devise] : 0;
   const reduction = reductionCode + reductionPoints;
-  const total = sousTotal - reduction;
+  const frais = mode === "livraison" ? (quartier?.prix ?? 0) : 0;
+  const total = sousTotal - reduction + frais;
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
   const surPlace = mode === "sur_place";
@@ -201,9 +210,15 @@ export function PriseDeCommande({
     return { programmeePour: `${jour}T${formaterHeure(heure, fuseau)}`, heureSouhaitee: null };
   }
 
-  /** En livraison, l'adresse est demandée avant de valider ou d'encaisser. */
-  function adresseComplete() {
-    if (mode !== "livraison" || livraison.adresse.trim().length >= 5) return true;
+  /** En livraison, le quartier et l'adresse sont demandés avant de valider ou d'encaisser. */
+  function livraisonComplete() {
+    if (mode !== "livraison") return true;
+    if (quartiers.length > 0 && !quartier) {
+      setQuartierManquant(true);
+      refQuartier.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return false;
+    }
+    if (livraison.adresse.trim().length >= 5) return true;
     setAdresseManquante(true);
     refAdresse.current?.focus();
     return false;
@@ -262,7 +277,7 @@ export function PriseDeCommande({
 
   /** Sans paiement : la commande est validée et s'encaisse plus tard. */
   function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
-    if (!mode || panier.length === 0 || !adresseComplete() || !promo.pret()) return;
+    if (!mode || panier.length === 0 || !livraisonComplete() || !promo.pret()) return;
     const commande: NouvelleCommande = {
       cle,
       mode,
@@ -274,7 +289,7 @@ export function PriseDeCommande({
       codePromo: promo.code,
       carteFidelite,
       utiliserPoints: avecPoints,
-      livraison: mode === "livraison" ? livraison : null,
+      livraison: mode === "livraison" ? { ...livraison, quartierId: quartier?.id ?? null } : null,
       lignes: panier.map((ligne) => ({
         produitId: ligne.produitId,
         varianteId: ligne.varianteId,
@@ -306,6 +321,7 @@ export function PriseDeCommande({
           fidele.vider();
           promo.vider();
           setLivraison({ adresse: "", indications: "" });
+          setQuartier(null);
           setHeure("");
           setJour("");
           setProgrammee("");
@@ -568,6 +584,7 @@ export function PriseDeCommande({
                       onChange={() => {
                         setMode(option);
                         setAdresseManquante(false);
+                        setQuartierManquant(false);
                         proposerCreneaux(jour);
                       }}
                       className="sr-only"
@@ -577,6 +594,20 @@ export function PriseDeCommande({
                 ))}
               </fieldset>
 
+              {mode === "livraison" && quartiers.length > 0 ? (
+                <div ref={refQuartier}>
+                  <ChoixQuartier
+                    quartiers={quartiers}
+                    devise={devise}
+                    choisi={quartier}
+                    erreur={quartierManquant ? "Choisissez le quartier de livraison." : undefined}
+                    onChoisir={(choix) => {
+                      setQuartierManquant(false);
+                      setQuartier(choix);
+                    }}
+                  />
+                </div>
+              ) : null}
               {surPlace && tables.length > 0 ? (
                 <Selection
                   libelle="Table"
@@ -709,6 +740,14 @@ export function PriseDeCommande({
                 ) : null}
               </div>
             ) : null}
+            {mode === "livraison" && quartier ? (
+              <p className="flex justify-between text-sm">
+                <span>Livraison · {quartier.nom}</span>
+                <span data-testid="frais-livraison">
+                  {libellePrixLivraison(quartier.prix, devise)}
+                </span>
+              </p>
+            ) : null}
             <div className="flex items-center justify-between text-lg font-bold">
               <span>Total</span>
               <span data-testid="total-panier">{formaterMontant(total, devise)}</span>
@@ -727,7 +766,7 @@ export function PriseDeCommande({
               {encaissable ? (
                 <Bouton
                   onClick={() => {
-                    if (!adresseComplete() || !promo.pret()) return;
+                    if (!livraisonComplete() || !promo.pret()) return;
                     setEnvoi({ etat: "pret" });
                     setPaiementOuvert(true);
                   }}
