@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { monnaieDeDevise } from "@restoeat/shared";
-import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Badge, BandeauCarte, Carte, DescriptionCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
@@ -72,7 +72,7 @@ export default async function PageParametres({
     <>
       <h1 className="text-2xl font-bold">Paramètres</h1>
       <Carte>
-        <TitreCarte>Informations du restaurant</TitreCarte>
+        <BandeauCarte>Informations du restaurant</BandeauCarte>
         <DescriptionCarte>
           Utilisées sur les tickets, les factures et la vitrine en ligne.
         </DescriptionCarte>
@@ -102,7 +102,7 @@ export default async function PageParametres({
       </Carte>
 
       <Carte>
-        <TitreCarte>Moyens de paiement</TitreCarte>
+        <BandeauCarte>Moyens de paiement</BandeauCarte>
         <DescriptionCarte>
           Les moyens actifs sont proposés à la caisse, dans cet ordre. « Accepté en ligne » : le
           client peut payer ainsi au retrait ou à la livraison. Un encaissement reste une
@@ -180,7 +180,7 @@ export default async function PageParametres({
       <SectionFidelite restaurantId={restaurant.id} devise={restaurant.devise} />
 
       <Carte>
-        <TitreCarte>Modes de commande</TitreCarte>
+        <BandeauCarte>Modes de commande</BandeauCarte>
         <DescriptionCarte>
           Les modes actifs sont proposés à la prise de commande. Le délai minimum s&apos;applique
           aux commandes en ligne : le client ne peut pas demander son retrait plus tôt.
@@ -242,7 +242,7 @@ export default async function PageParametres({
 
       {tablesPremium ? (
         <Carte>
-          <TitreCarte>Libération automatique de la table après paiement</TitreCarte>
+          <BandeauCarte>Libération automatique de la table après paiement</BandeauCarte>
           <DescriptionCarte>
             Pour les restaurants où le client paie après avoir mangé. Dès qu&apos;une commande sur
             place est entièrement payée, elle passe à « Servie » et sa table redevient libre. Si le
