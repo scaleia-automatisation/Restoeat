@@ -1,5 +1,5 @@
 -- =============================================================================
--- Modèles de produit : toute la configuration d'un produit, à importer dans un autre (R5.17).
+-- Modèles de produit : toute la configuration d'un produit, à importer dans un autre (R5.21).
 -- La table public.configurations_produits gardait seulement les étapes ; elle garde maintenant aussi les
 -- réglages et le produit d'origine. Tout est additif : les anciens modèles et les anciennes fonctions
 -- (creer_modele_depuis_produit, appliquer_modele) continuent de marcher.

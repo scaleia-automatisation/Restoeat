@@ -14,7 +14,7 @@ import {
   type ContenuConfiguration,
 } from "../resume-modele";
 
-/** En haut de la fiche : garder la configuration du produit comme modèle, ou importer un modèle (R5.17). */
+/** En haut de la fiche : garder la configuration du produit comme modèle, ou importer un modèle (R5.21). */
 export function BoutonsModele({
   restaurantId,
   produit,

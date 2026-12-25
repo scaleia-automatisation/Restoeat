@@ -28,7 +28,7 @@ function messageBase(message: string, defaut: string): string {
   return message.includes("formule Premium") || message.includes("15 étapes") ? message : defaut;
 }
 
-/** Enregistre toute la configuration d'un produit ; un nom déjà pris renvoie le code CONFLIT (R5.17). */
+/** Enregistre toute la configuration d'un produit ; un nom déjà pris renvoie le code CONFLIT (R5.21). */
 export async function enregistrerModele(
   restaurantId: string,
   produitId: string,
@@ -61,7 +61,7 @@ export async function enregistrerModele(
   };
 }
 
-/** Applique un modèle au produit, puis recharge sa fiche avec les nouvelles valeurs (R5.17). */
+/** Applique un modèle au produit, puis recharge sa fiche avec les nouvelles valeurs (R5.21). */
 export async function importerModele(
   restaurantId: string,
   produitId: string,

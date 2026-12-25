@@ -1,4 +1,4 @@
--- Modèles de produit : enregistrer toute la configuration d'un produit et l'importer dans un autre (R5.17).
+-- Modèles de produit : enregistrer toute la configuration d'un produit et l'importer dans un autre (R5.21).
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;

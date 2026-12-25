@@ -12,7 +12,7 @@ import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Mes modèles" };
 
-/** Modèles de produit du restaurant : les voir, les renommer, les supprimer (R5.17). */
+/** Modèles de produit du restaurant : les voir, les renommer, les supprimer (R5.21). */
 export default async function PageModeles({ params }: { params: Promise<{ restaurant: string }> }) {
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "catalogue.modifier");

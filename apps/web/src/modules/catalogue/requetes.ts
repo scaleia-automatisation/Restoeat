@@ -378,7 +378,7 @@ export interface ModeleProduit {
   contenu: ContenuConfiguration;
 }
 
-/** Modèles de produit du restaurant, le dernier enregistré en premier (R5.17). */
+/** Modèles de produit du restaurant, le dernier enregistré en premier (R5.21). */
 export async function modelesProduit(restaurantId: string): Promise<ModeleProduit[]> {
   const supabase = await creerClientServeur();
   const { data, error } = await supabase
