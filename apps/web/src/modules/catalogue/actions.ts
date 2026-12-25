@@ -354,3 +354,20 @@ export async function archiverProduit(restaurantId: string, produitId: string): 
   revalidatePath(cheminCatalogue(restaurant.slug), "layout");
   redirect(`${cheminCatalogue(restaurant.slug)}?archive=1`);
 }
+
+/** Remet un produit archivé en vente, avec sa photo, ses étapes et ses réglages (R5.9). */
+export async function restaurerProduit(restaurantId: string, produitId: string): Promise<void> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return;
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("produits")
+    .update({ actif: true, archive_le: null })
+    .eq("id", produitId)
+    .eq("restaurant_id", restaurantId)
+    .not("archive_le", "is", null)
+    .select("id");
+  revalidatePath(cheminCatalogue(restaurant.slug), "layout");
+  const retour = error || !data?.length ? "erreur=1" : "restaure=1";
+  redirect(`${cheminCatalogue(restaurant.slug)}/archives?${retour}`);
+}

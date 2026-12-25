@@ -7,9 +7,10 @@ const ONGLETS = [
   { cle: "groupes", libelle: "Groupes", segment: "/groupes" },
   { cle: "articles", libelle: "Articles", segment: "/articles" },
   { cle: "variantes", libelle: "Variantes", segment: "/variantes" },
+  { cle: "archives", libelle: "Archivés", segment: "/archives" },
 ] as const;
 
-/** Titre du catalogue et ses onglets : Produits, Groupes, Articles et Variantes. */
+/** Titre du catalogue et ses onglets : Produits, Groupes, Articles, Variantes et Archivés. */
 export function EnTeteCatalogue({
   slug,
   actif,
@@ -28,7 +29,7 @@ export function EnTeteCatalogue({
       </div>
       <nav
         aria-label="Onglets du catalogue"
-        className="grid grid-cols-4 gap-1 rounded-xl bg-surface-relief p-1 sm:flex sm:w-fit"
+        className="grid grid-cols-5 gap-1 rounded-xl bg-surface-relief p-1 sm:flex sm:w-fit"
       >
         {ONGLETS.map(({ cle, libelle, segment }) => (
           <Link
@@ -36,7 +37,7 @@ export function EnTeteCatalogue({
             href={`/app/${slug}/catalogue${segment}`}
             aria-current={cle === actif ? "page" : undefined}
             className={cn(
-              "flex h-11 items-center justify-center rounded-lg text-sm font-semibold sm:px-5",
+              "flex h-11 items-center justify-center rounded-lg text-xs font-semibold min-[400px]:text-sm sm:px-5",
               "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
               cle === actif ? "bg-marque text-sur-marque" : "text-texte hover:bg-surface",
             )}

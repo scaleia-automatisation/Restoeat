@@ -106,6 +106,26 @@ export const produitsRestaurant = cache(async (restaurantId: string): Promise<Pr
   return ((data ?? []) as LigneProduit[]).map(versProduit);
 });
 
+export interface ProduitArchive extends Produit {
+  archiveLe: string;
+}
+
+/** Produits archivés du restaurant, le dernier archivé en premier. */
+export async function produitsArchives(restaurantId: string): Promise<ProduitArchive[]> {
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("produits")
+    .select(`${COLONNES_PRODUIT}, archive_le`)
+    .eq("restaurant_id", restaurantId)
+    .not("archive_le", "is", null)
+    .order("archive_le", { ascending: false });
+  if (error) throw new Error("Lecture des produits archivés impossible");
+  return ((data ?? []) as (LigneProduit & { archive_le: string })[]).map((ligne) => ({
+    ...versProduit(ligne),
+    archiveLe: ligne.archive_le,
+  }));
+}
+
 export async function produitParId(restaurantId: string, id: string): Promise<Produit | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const supabase = await creerClientServeur();

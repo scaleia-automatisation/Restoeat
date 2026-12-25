@@ -32,7 +32,8 @@ export const metadata: Metadata = { title: "Catalogue" };
 
 const MESSAGES: Record<string, string> = {
   ajoute: "Produit créé.",
-  archive: "Produit archivé : il n'apparaît plus sur la carte mais reste dans l'historique.",
+  archive:
+    "Produit archivé : il n'apparaît plus sur la carte mais reste dans l'historique. Il se restaure depuis l'onglet « Archivés ».",
 };
 
 export default async function PageCatalogue({

@@ -119,5 +119,23 @@ test.describe("catalogue", () => {
     await confirmation.getByRole("button", { name: "Supprimer" }).click();
     await expect(page.getByRole("link", { name: "Poulet braisé" })).toHaveCount(0);
     await expect(confirmation).toHaveCount(0);
+
+    // 8. L'onglet « Archivés » liste les deux produits, le dernier archivé en premier.
+    await page.getByRole("link", { name: "Archivés", exact: true }).click();
+    const archives = page.getByRole("list", { name: "Produits archivés" });
+    await expect(archives.getByRole("link")).toHaveText(["Poulet braisé", "Poisson braisé"]);
+    await archives.getByRole("button", { name: "Restaurer Poulet braisé" }).click();
+    await expect(page.getByText("Produit restauré")).toBeVisible();
+    await expect(archives.getByRole("link")).toHaveText(["Poisson braisé"]);
+
+    // 9. La fiche d'un produit archivé propose aussi de le restaurer.
+    await archives.getByRole("link", { name: "Poisson braisé" }).click();
+    await expect(page.getByRole("link", { name: "← Produits archivés" })).toBeVisible();
+    await page.getByRole("button", { name: "Restaurer Poisson braisé" }).click();
+    await expect(page.getByText("Aucun produit archivé.")).toBeVisible();
+    await page.getByRole("link", { name: "Produits", exact: true }).click();
+    await expect(grillades.getByRole("link", { name: "Poulet braisé" })).toBeVisible();
+    await expect(grillades.getByRole("link", { name: "Poisson braisé" })).toBeVisible();
+    await expect(grillades.getByText("Indisponible")).toHaveCount(0);
   });
 });
