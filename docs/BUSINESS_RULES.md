@@ -220,7 +220,7 @@ Dès la suspension, automatique ou manuelle :
 - R15.4 Chaque tâche d'impression a un identifiant unique. Une même commande ne produit jamais deux fois le même document automatiquement. Une réimpression manuelle est marquée « DUPLICATA ».
 - R15.5 En cas de coupure, les tickets restent en file et sont réessayés. Une imprimante en erreur ne bloque jamais la commande : une alerte s'affiche.
 - R15.6 Étiquettes individuelles : une par unité de produit marqué « imprime étiquette » ou appartenant à une catégorie choisie.
-- R15.7 Un trait sépare deux produits sur le bon du client, le bon de préparation et le ticket de caisse. Il n'y en a pas avant le premier ni après le dernier.
+- R15.8 Un trait sépare deux produits sur le bon du client, le bon de préparation et le ticket de caisse. Il n'y en a pas avant le premier ni après le dernier.
 
 ## 16. Clients
 

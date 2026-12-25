@@ -409,7 +409,7 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
   }
   blocs.push({ type: "separateur" });
   for (const [rang, l] of c.lignes.entries()) {
-    // Un trait entre deux produits (R15.7).
+    // Un trait entre deux produits (R15.8).
     if (rang > 0) blocs.push({ type: "separateur" });
     const libelle = `${l.quantite} x ${l.nom}${l.variante ? ` (${l.variante})` : ""}`;
     // En cuisine, les produits sont imprimés en grand (double largeur sur 80 mm).
