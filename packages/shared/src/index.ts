@@ -15,6 +15,7 @@ export * from "./schemas/salle";
 export * from "./schemas/commande";
 export * from "./schemas/caisse";
 export * from "./schemas/promo";
+export * from "./schemas/remise";
 export * from "./schemas/fidelite";
 export * from "./schemas/preparation";
 export * from "./impression/rendu";

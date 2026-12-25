@@ -11,6 +11,8 @@ export interface ClientTrouve {
   telephone: string;
   carte: string;
   points: number;
+  /** Profil de remise choisi sur sa fiche (R9.21). */
+  profilRemiseId: string | null;
 }
 
 /** Clients du restaurant par nom, téléphone ou carte, avec leurs points (R16.7). */
@@ -32,6 +34,7 @@ export async function chercherClients(
     telephone: string | null;
     carte_fidelite: string | null;
     points: number;
+    profil_remise_id: string | null;
   };
   return ((data ?? []) as Ligne[]).map((ligne) => ({
     id: ligne.id,
@@ -40,6 +43,7 @@ export async function chercherClients(
     telephone: ligne.telephone ?? "",
     carte: ligne.carte_fidelite ?? "",
     points: ligne.points,
+    profilRemiseId: ligne.profil_remise_id,
   }));
 }
 

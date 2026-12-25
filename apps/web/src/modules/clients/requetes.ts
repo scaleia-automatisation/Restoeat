@@ -42,6 +42,9 @@ export interface FicheClient {
   compte_connecte: boolean;
   carte_fidelite: string | null;
   points: number;
+  /** Profil de remise appliqué à la caisse (R9.21). */
+  profil_remise_id: string | null;
+  profil_remise: string | null;
   totaux: { commandes: number; total: number; premiere: string | null; derniere: string | null };
   commandes: {
     id: string;

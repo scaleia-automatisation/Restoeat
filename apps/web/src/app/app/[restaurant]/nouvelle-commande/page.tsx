@@ -9,6 +9,8 @@ import { carteCaisse } from "@/modules/commandes/requetes";
 import { chercherClients } from "@/modules/fidelite/actions";
 import { fideliteActive } from "@/modules/fidelite/requetes";
 import { verifierCodePromo } from "@/modules/promos/actions";
+import { employesRemise } from "@/modules/remises/actions";
+import { reglagesRemise } from "@/modules/remises/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Nouvelle commande" };
@@ -22,11 +24,12 @@ export default async function PageNouvelleCommande({
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
-  const [carte, moyens, caisseFermee, fidelite] = await Promise.all([
+  const [carte, moyens, caisseFermee, fidelite, remises] = await Promise.all([
     carteCaisse(restaurant.id),
     moyensActifs(restaurant.id),
     caisseAOuvrir(restaurant.id),
     fideliteActive(restaurant.id),
+    reglagesRemise(restaurant.id),
   ]);
   const supabase = await creerClientServeur();
   const { data: ouvert } = carte.modes[0]
@@ -61,6 +64,8 @@ export default async function PageNouvelleCommande({
         }))}
         caisseAOuvrir={caisseFermee}
         fidelite={fidelite}
+        remises={remises}
+        chargerEmployes={employesRemise.bind(null, restaurant.id)}
         chercherClients={chercherClients.bind(null, restaurant.id)}
         valider={validerCommande.bind(null, restaurant.id)}
         verifierPromo={verifierCodePromo.bind(null, restaurant.id)}

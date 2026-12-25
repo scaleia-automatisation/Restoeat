@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { champCarteFidelite, champCodePromo } from "./promo";
+import { schemaChoixRemise } from "./remise";
 
 export const MODES_COMMANDE = ["sur_place", "emporter", "click_collect", "livraison"] as const;
 
@@ -34,6 +35,8 @@ export const schemaNouvelleCommande = z
       .default({ prenom: "", nom: "", telephone: "" }),
     instructions: texteFacultatif(500),
     codePromo: champCodePromo,
+    /** Remise accordée à la caisse (R9.21), jamais avec un code promo. */
+    remise: schemaChoixRemise.nullable().default(null),
     carteFidelite: champCarteFidelite,
     /** Dépense 100 points de fidélité du client (R16.7). */
     utiliserPoints: z.boolean().optional().default(false),

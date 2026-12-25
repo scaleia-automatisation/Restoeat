@@ -20,6 +20,7 @@ export const LIBELLES_PERMISSIONS: Record<(typeof PERMISSIONS)[number], string> 
   "commandes.regrouper": "Regrouper des commandes",
   "encaissements.enregistrer": "Enregistrer des encaissements",
   "encaissements.corriger": "Annuler, corriger, rembourser",
+  "remises.accorder": "Accorder des remises",
   "caisse.cloturer": "Clôturer la caisse",
   "preparation.valider": "Valider la préparation",
   "preparation.corriger": "Corriger une validation de préparation",

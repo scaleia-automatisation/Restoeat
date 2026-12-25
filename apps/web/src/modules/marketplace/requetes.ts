@@ -482,6 +482,7 @@ export interface SuiviCommande {
   motif_annulation: string | null;
   total: number;
   remise: number;
+  remise_libelle: string | null;
   code_promo: string | null;
   code_promo_pourcentage: number | null;
   remise_points: number;

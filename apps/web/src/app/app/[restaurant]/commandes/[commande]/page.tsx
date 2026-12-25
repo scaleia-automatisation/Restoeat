@@ -237,6 +237,8 @@ export default async function PageCommande({
         annulee={commande.statut === "annulee"}
         total={commande.total}
         remise={commande.remise}
+        motifRemise={commande.motifRemise}
+        produits={commande.total - (commande.livraison?.frais ?? 0)}
         reste={reste}
         dejaPaye={dejaPaye}
         permissions={permissions}

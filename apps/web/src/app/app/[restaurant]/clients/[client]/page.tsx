@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formaterMontant } from "@restoeat/shared";
+import { formaterMontant, valeurRemise } from "@restoeat/shared";
 import {
   Alerte,
   Carte,
@@ -21,6 +21,7 @@ import {
   type ModeCommande,
   type StatutCommande,
 } from "@/modules/commandes/requetes";
+import { profilsRemise } from "@/modules/remises/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Fiche client" };
@@ -34,7 +35,10 @@ export default async function PageFicheClient({
   const contexte = await exigerContexte(slug, "clients.gerer");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const client = await ficheClient(clientId);
+  const [client, profils] = await Promise.all([
+    ficheClient(clientId),
+    profilsRemise(restaurant.id),
+  ]);
   if (!client || client.restaurant_id !== restaurant.id) notFound();
   const montant = (valeur: number) => formaterMontant(valeur, restaurant.devise);
   const date = (iso: string) => formaterDateHeure(iso, restaurant.fuseauHoraire);
@@ -100,6 +104,24 @@ export default async function PageFicheClient({
                   libelle: "Préférences",
                   aide: "Allergies, habitudes… 500 caractères au maximum.",
                   defaut: client.preferences ?? "",
+                },
+                {
+                  type: "liste",
+                  name: "profilRemise",
+                  libelle: "Profil de remise",
+                  options: [
+                    { valeur: "", libelle: "Aucun" },
+                    ...profils
+                      .filter((profil) => !profil.employe)
+                      .map((profil) => ({
+                        valeur: profil.id,
+                        libelle:
+                          profil.actif && profil.valeur > 0
+                            ? `${profil.nom} (-${valeurRemise(profil.type, profil.valeur, restaurant.devise)})`
+                            : profil.nom,
+                      })),
+                  ],
+                  defaut: client.profil_remise_id ?? "",
                 },
                 {
                   type: "case",
