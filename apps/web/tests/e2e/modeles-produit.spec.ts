@@ -99,7 +99,11 @@ test.describe("modèles de produit", () => {
     await expect(viande.getByLabel("Prix de base de Bacon")).toBeVisible();
     await expect(viande.getByText("Viandes").first()).toBeVisible();
     await expect(page.getByRole("listitem", { name: /Ancienne étape/ })).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: "Grill" })).toBeChecked();
+    await expect(
+      page
+        .getByRole("form", { name: "Postes du produit" })
+        .getByRole("checkbox", { name: "Grill" }),
+    ).toBeChecked();
     const produit = page.getByRole("form", { name: "Produit" });
     await expect(produit.getByLabel("Nom du produit")).toHaveValue("Wrap poulet");
     await expect(produit.getByLabel(/^Prix/)).toHaveValue(/2.?500/);
