@@ -121,7 +121,8 @@ test.describe("postes de préparation des articles", () => {
     await expect(carte.getByText("À préparer ici").locator("..")).toHaveText(
       "À préparer iciFrites",
     );
-    await expect(carte).toContainText("Pain noir");
+    // Le bloc du poste se lit avant le nom du produit.
+    await expect(carte).toContainText(/À préparer ici\s*Frites.*Burger maison.*Pain noir/s);
     await carte.getByRole("button", { name: "Frites de Burger maison prêt (commande S1)" }).click();
     const confirmation = page.getByRole("dialog", { name: "Confirmer que ce produit est prêt ?" });
     await expect(confirmation).toContainText("2 × Burger maison pour Frites");

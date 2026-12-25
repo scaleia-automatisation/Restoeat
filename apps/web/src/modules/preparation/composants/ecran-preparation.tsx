@@ -493,6 +493,18 @@ function LigneTache({
         prete && "opacity-50",
       )}
     >
+      {/* Ce que ce poste doit faire se lit en premier, avant le nom du produit (R11.27). */}
+      {aPreparer ? (
+        <p
+          className="w-full rounded-lg border-2 bg-surface px-3 py-2"
+          style={{ borderColor: tache.poste?.couleur }}
+        >
+          <span className="block text-sm font-medium">À préparer ici</span>
+          <span className="block text-2xl leading-tight font-bold break-words">
+            <LigneDeChoix>{aPreparer}</LigneDeChoix>
+          </span>
+        </p>
+      ) : null}
       <div className="min-w-0 flex-[1_1_9rem]">
         <p className={cn("text-2xl leading-tight font-bold break-words", prete && "line-through")}>
           {tache.quantite} × {tache.produit}
@@ -528,17 +540,6 @@ function LigneTache({
       )}
       {/* La composition prend toute la largeur, sous les boutons : « Oignons rouges » reste entier. */}
       <div className="w-full min-w-0">
-        {aPreparer ? (
-          <p
-            className="my-1 rounded-lg border-2 bg-surface px-3 py-2"
-            style={{ borderColor: tache.poste?.couleur }}
-          >
-            <span className="block text-sm font-medium">À préparer ici</span>
-            <span className="block text-2xl leading-tight font-bold break-words">
-              <LigneDeChoix>{aPreparer}</LigneDeChoix>
-            </span>
-          </p>
-        ) : null}
         {tache.options.length > 0 ? (
           <ul aria-label={`Choix pour ${tache.produit}`}>
             {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
