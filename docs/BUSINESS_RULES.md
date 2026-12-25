@@ -192,6 +192,7 @@ Dès la suspension, automatique ou manuelle :
 - R12.2 Seuls le numéro et le **prénom** apparaissent, jamais le nom, le téléphone, le montant, l'heure demandée ni l'adresse.
 - R12.3 Un signal sonore retentit et la commande est mise en évidence quand elle devient prête. Elle disparaît automatiquement après une durée réglable.
 - R12.4 Couleurs et logo personnalisables, plein écran, adapté aux grands écrans.
+- R12.5 **Aperçu d'un écran** : le bouton « Aperçu » du bandeau de chaque écran (cuisine, préparation, comptoir, public) et de chaque ligne de « Réglages des écrans » ouvre dans une fenêtre ce que l'écran affiche en ce moment, comme sur son appareil, tenu à jour. Lecture seule et sans son. La borne de commande a aussi son aperçu dans « Réglages des écrans » quand la commande est possible. Une tablette ou une télévision appairée ne montre pas le bouton.
 
 ## 13. Tables, chevalets et QR codes (Premium)
 

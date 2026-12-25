@@ -12,12 +12,19 @@ import {
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
+  commandePossible,
+  emplacementScanne,
+  sectionsCarte,
+  vitrine,
+} from "@/modules/marketplace/requetes";
+import {
   ajouterEcran,
   ajouterPoste,
   basculerEcran,
   basculerPoste,
   supprimerPoste,
 } from "@/modules/preparation/actions";
+import { BoutonApercu } from "@/modules/preparation/composants/apercu-ecran";
 import {
   ecransRestaurant,
   LIBELLES_TYPE_ECRAN,
@@ -39,11 +46,17 @@ export default async function PageEcrans({
   const contexte = await exigerContexte(slug, "materiel.gerer");
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
-  const [ecrans, postes, fonctionnalites] = await Promise.all([
+  const [ecrans, postes, fonctionnalites, donneesBorne, qr] = await Promise.all([
     ecransRestaurant(restaurant.id),
     postesRestaurant(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
+    vitrine(slug),
+    emplacementScanne(slug),
   ]);
+  const borneOuverte =
+    donneesBorne !== null &&
+    commandePossible(donneesBorne, qr) &&
+    sectionsCarte(donneesBorne).length > 0;
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
   const premium = active("postes_preparation");
@@ -90,6 +103,11 @@ export default async function PageEcrans({
                   >
                     Ouvrir
                   </Link>
+                  <BoutonApercu
+                    adresse={`/ecran/${ecran.id}/apercu`}
+                    nom={ecran.nom}
+                    portrait={ecran.orientation === "portrait"}
+                  />
                   <Link
                     href={`/app/${slug}/ecrans/${ecran.id}`}
                     className="inline-flex h-10 items-center rounded-xl border border-bordure px-4 text-sm font-medium hover:bg-surface-relief"
@@ -146,6 +164,25 @@ export default async function PageEcrans({
             />
           </div>
         )}
+      </Carte>
+
+      <Carte>
+        <TitreCarte>Borne de commande</TitreCarte>
+        <DescriptionCarte>
+          L&apos;écran où le client compose sa commande, en ligne ou avec le QR code de sa table.
+        </DescriptionCarte>
+        <div className="mt-4">
+          {borneOuverte ? (
+            <BoutonApercu
+              adresse={`/restaurants/${slug}/commander?apercu=1`}
+              nom="Borne de commande"
+            />
+          ) : (
+            <p className="text-sm text-texte-doux">
+              L&apos;aperçu sera disponible quand les clients pourront commander en ligne.
+            </p>
+          )}
+        </div>
       </Carte>
 
       <Carte>

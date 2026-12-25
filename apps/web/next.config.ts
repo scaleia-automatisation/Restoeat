@@ -9,6 +9,9 @@ const entetesSecurite = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+/** Pages montrées dans la fenêtre « Aperçu » : affichables dans un cadre, par Restoeat seulement. */
+const PAGES_EN_APERCU = ["/ecran/:ecran/apercu", "/restaurants/:slug/commander"];
+
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -23,7 +26,13 @@ const config: NextConfig = {
     turbopackFileSystemCacheForDev: false,
   },
   async headers() {
-    return [{ source: "/:path*", headers: entetesSecurite }];
+    return [
+      { source: "/:path*", headers: entetesSecurite },
+      ...PAGES_EN_APERCU.map((source) => ({
+        source,
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      })),
+    ];
   },
 };
 
