@@ -132,8 +132,10 @@ test.describe("prise de commande", () => {
     await expect(page.getByText("Client parti").first()).toBeVisible();
     await expect(page.getByText("Annulée", { exact: true }).first()).toBeVisible();
 
-    // 6. Liste du jour et tableau de bord.
-    await page.goto(`/app/${restaurant.slug}/commandes?vue=toutes`);
+    // 6. Liste du jour et tableau de bord. La page s'ouvre sur « Toutes ».
+    await page.goto(`/app/${restaurant.slug}/commandes`);
+    const filtre = page.getByRole("navigation", { name: "Filtre des commandes" });
+    await expect(filtre.locator('[aria-current="page"]')).toHaveText("Toutes (2)");
     await expect(page.getByRole("table").getByRole("row")).toHaveCount(3);
     // Le montant total suit l'onglet et ne compte pas la commande annulée.
     await expect(page.getByTestId("total-commandes")).toHaveText(/^5\s800\sFCFA$/);
@@ -141,6 +143,7 @@ test.describe("prise de commande", () => {
       await page.screenshot({ path: `${process.env.CAPTURES}/total-commandes.png` });
     }
     await page.getByRole("link", { name: "En cours (0)" }).click();
+    await expect(filtre.locator('[aria-current="page"]')).toHaveText("En cours (0)");
     await expect(page.getByTestId("total-commandes")).toHaveText(/^0\sFCFA$/);
     await page.goto(`/app/${restaurant.slug}/tableau-de-bord`);
     const resume = page.getByRole("definition").first();
