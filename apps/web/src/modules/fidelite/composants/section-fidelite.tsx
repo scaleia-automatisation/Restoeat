@@ -5,7 +5,7 @@ import {
   POINTS_REDUCTION,
   type Devise,
 } from "@restoeat/shared";
-import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
+import { Badge, Bouton, BandeauCarte, Carte, DescriptionCarte } from "@/components/ui";
 import { basculerFidelite } from "../actions";
 import { fideliteActive } from "../requetes";
 
@@ -21,10 +21,13 @@ export async function SectionFidelite({
   const tranche = formaterMontant(MONTANTS_FIDELITE[devise], devise);
   return (
     <Carte id="fidelite">
-      <div className="flex flex-wrap items-center gap-3">
-        <TitreCarte>Points de fidélité</TitreCarte>
-        <Badge ton={active ? "succes" : "neutre"}>{active ? "Activés" : "Désactivés"}</Badge>
-      </div>
+      <BandeauCarte
+        complement={
+          <Badge ton={active ? "succes" : "neutre"}>{active ? "Activés" : "Désactivés"}</Badge>
+        }
+      >
+        Points de fidélité
+      </BandeauCarte>
       <DescriptionCarte>
         Chaque tranche de {tranche} payée donne {POINTS_PAR_TRANCHE} points au client. Avec{" "}
         {POINTS_REDUCTION} points, il a {tranche} de réduction sur une commande suivante.

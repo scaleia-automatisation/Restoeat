@@ -65,6 +65,7 @@ export default async function PageResponsables({
                 name: "whatsapp",
                 libelle: "WhatsApp",
                 aide: "Format international, ex. +221 77 123 45 67",
+                aideACote: true,
               },
             ]}
           />

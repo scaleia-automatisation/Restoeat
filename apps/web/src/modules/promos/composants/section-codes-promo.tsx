@@ -1,5 +1,12 @@
 import { etatCodePromo, type EtatCodePromo } from "@restoeat/shared";
-import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte, type TonBadge } from "@/components/ui";
+import {
+  Badge,
+  Bouton,
+  BandeauCarte,
+  Carte,
+  DescriptionCarte,
+  type TonBadge,
+} from "@/components/ui";
 import { decalerJour, jourLocal } from "@/lib/dates";
 import { basculerCodePromo, creerCodePromo, supprimerCodePromo } from "../actions";
 import { codesPromo } from "../requetes";
@@ -29,7 +36,7 @@ export async function SectionCodesPromo({
   const aujourdhui = jourLocal(fuseau);
   return (
     <Carte id="codes-promo">
-      <TitreCarte>Codes promo</TitreCarte>
+      <BandeauCarte>Codes promo</BandeauCarte>
       <DescriptionCarte>
         Le client ou l&apos;employé saisit le code dans la commande : la réduction est déduite du
         prix des produits. Les frais de livraison ne sont pas réduits.

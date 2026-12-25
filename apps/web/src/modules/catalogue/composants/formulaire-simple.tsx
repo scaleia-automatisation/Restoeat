@@ -20,6 +20,8 @@ export type ChampSimple =
       name: string;
       libelle: string;
       aide?: string;
+      /** Aide sur la ligne du libellé : le champ s'élargit pour qu'elle tienne. */
+      aideACote?: boolean;
       inputMode?: "numeric" | "decimal";
       /** Champ de prix dans cette devise : les centimes se complètent seuls. */
       montant?: Devise;
@@ -113,7 +115,13 @@ export function FormulaireSimple({
           return (
             <div
               key={champ.name}
-              className={champ.inputMode || champ.montant ? "w-32" : "min-w-40 flex-1"}
+              className={
+                champ.aideACote
+                  ? "min-w-full flex-1 sm:min-w-88"
+                  : champ.inputMode || champ.montant
+                    ? "w-32"
+                    : "min-w-40 flex-1"
+              }
             >
               {champ.secret ? (
                 <ChampMotDePasse
@@ -142,6 +150,7 @@ export function FormulaireSimple({
                   inputMode={champ.inputMode}
                   autoComplete={champ.autoComplete}
                   aide={champ.aide}
+                  aideACote={champ.aideACote}
                   defaultValue={saisies?.[champ.name] ?? champ.defaut}
                   erreur={erreurChamp(etat, champ.name)}
                 />
