@@ -26,7 +26,8 @@ export default async function PageCommandes({
     searchParams,
     commandesDuJour(restaurant.id),
   ]);
-  const toutes = vue === "toutes";
+  // La page s'ouvre sur « Toutes » ; seul « En cours » a besoin d'un paramètre.
+  const toutes = vue !== "en-cours";
   const affichees = toutes
     ? commandes
     : commandes.filter((commande) => !STATUTS_TERMINES.includes(commande.statut));
@@ -57,7 +58,7 @@ export default async function PageCommandes({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex gap-2 text-sm" aria-label="Filtre des commandes">
           <Link
-            href={`/app/${slug}/commandes`}
+            href={`/app/${slug}/commandes?vue=en-cours`}
             aria-current={toutes ? undefined : "page"}
             className={toutes ? "text-texte-doux hover:underline" : "font-semibold text-marque"}
           >
@@ -65,7 +66,7 @@ export default async function PageCommandes({
           </Link>
           <span aria-hidden>·</span>
           <Link
-            href={`/app/${slug}/commandes?vue=toutes`}
+            href={`/app/${slug}/commandes`}
             aria-current={toutes ? "page" : undefined}
             className={toutes ? "font-semibold text-marque" : "text-texte-doux hover:underline"}
           >

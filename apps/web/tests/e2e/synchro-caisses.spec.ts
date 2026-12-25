@@ -42,7 +42,7 @@ test.describe("caisses et écrans synchronisés", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/commandes`);
-    await expect(page.getByText("Aucune commande en cours.")).toBeVisible();
+    await expect(page.getByText("Aucune commande aujourd'hui.")).toBeVisible();
     const cuisine = await page.context().newPage();
     await cuisine.goto(`/ecran/${idEcran("Cuisine")}`);
     await expect(cuisine.getByText("Aucune commande en cours.")).toBeVisible();
