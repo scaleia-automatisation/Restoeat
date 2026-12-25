@@ -14,9 +14,7 @@ import {
   ajouterIngredient,
   ajouterProduitDuMenu,
   ajouterVariante,
-  appliquerModele,
   configurerEtape,
-  creerModele,
   deplacerEtape,
   dupliquerEtape,
   dupliquerGroupeEtape,
@@ -91,7 +89,7 @@ function BadgeFormulePro() {
   );
 }
 
-/** Variantes, étapes de composition, ingrédients et modèles d'un produit (bloc B7). */
+/** Variantes, étapes de composition et ingrédients d'un produit (bloc B7). */
 export function SectionComposition({
   restaurantId,
   produitId,
@@ -100,10 +98,8 @@ export function SectionComposition({
   bibliotheque,
   autresProduits,
   catalogue,
-  modeles,
   avance,
   variantesIngredients,
-  modelesActifs,
 }: {
   restaurantId: string;
   produitId: string;
@@ -113,10 +109,8 @@ export function SectionComposition({
   autresProduits: { valeur: string; libelle: string }[];
   /** Tous les produits et leurs étapes, pour y dupliquer une étape ou un groupe. */
   catalogue: CatalogueEtapes;
-  modeles: { id: string; nom: string; nombreEtapes: number }[];
   avance: boolean;
   variantesIngredients: boolean;
-  modelesActifs: boolean;
 }) {
   const symbole = DEVISES[devise].symbole;
   const nomProduitLie = new Map(autresProduits.map((produit) => [produit.valeur, produit.libelle]));
@@ -433,47 +427,6 @@ export function SectionComposition({
               />
             </div>
           </>
-        ) : null}
-      </Carte>
-
-      <Carte>
-        <TitreCarte className="flex items-center gap-2">
-          Modèles de configuration {modelesActifs ? null : <BadgeFormulePro />}
-        </TitreCarte>
-        <DescriptionCarte>
-          {modelesActifs
-            ? "Enregistrez les étapes de ce produit comme modèle, ou copiez celles d'un modèle. La copie est indépendante : modifier le modèle ne change pas les produits."
-            : "Les modèles réutilisables (« Sauces standard », « Composition burger ») sont disponibles en Premium."}
-        </DescriptionCarte>
-        {modelesActifs ? (
-          <div className="mt-3 flex flex-col gap-4">
-            {composition.etapes.length > 0 ? (
-              <FormulaireSimple
-                nom="Enregistrer comme modèle"
-                action={creerModele.bind(null, restaurantId, produitId)}
-                libelleBouton="Enregistrer comme modèle"
-                champs={[{ type: "texte", name: "nom", libelle: "Nom du modèle" }]}
-              />
-            ) : null}
-            {modeles.length > 0 ? (
-              <FormulaireSimple
-                nom="Appliquer un modèle"
-                action={appliquerModele.bind(null, restaurantId, produitId)}
-                libelleBouton="Appliquer"
-                champs={[
-                  {
-                    type: "liste",
-                    name: "modeleId",
-                    libelle: "Modèle",
-                    options: modeles.map((modele) => ({
-                      valeur: modele.id,
-                      libelle: `${modele.nom} (${modele.nombreEtapes} étape${modele.nombreEtapes > 1 ? "s" : ""})`,
-                    })),
-                  },
-                ]}
-              />
-            ) : null}
-          </div>
         ) : null}
       </Carte>
     </>
