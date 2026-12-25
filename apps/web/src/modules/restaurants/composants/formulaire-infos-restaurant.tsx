@@ -94,7 +94,7 @@ export function FormulaireInfosRestaurant({
         />
         <ChampHeure
           libelle="Début de la journée"
-          aide="Heure à laquelle la journée de service commence (numérotation, clôture)."
+          aide="00:00 : la journée change à minuit et les numéros repartent à 1. Ne la retardez que si vous fermez tard : jusqu'à cette heure, les commandes comptent pour la veille."
           {...champ("heureDebutJournee")}
         />
       </div>

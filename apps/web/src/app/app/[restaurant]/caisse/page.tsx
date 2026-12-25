@@ -116,6 +116,9 @@ export default async function PageCaisse({
                       >
                         {commande.numero}
                       </Link>
+                      {commande.jourPasse ? (
+                        <span className="block text-xs text-texte-doux">hier</span>
+                      ) : null}
                     </Cellule>
                     <Cellule>
                       {LIBELLES_MODES[commande.mode as ModeCommande]}

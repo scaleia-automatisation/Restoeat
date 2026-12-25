@@ -62,5 +62,7 @@ export async function commandesDuJourService(
     emplacement: ligne.emplacement,
     programmeePour: ligne.programmee_pour,
     creeLe: ligne.cree_le,
+    // La page porte déjà la date : seule l'heure est utile.
+    jourPasse: false,
   }));
 }
