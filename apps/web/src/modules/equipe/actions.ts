@@ -280,7 +280,7 @@ export async function changerRoleEmploye(
     return erreurSimple("ACCES_REFUSE", messageRefus(error.message, "Changement impossible."));
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
-  return { ok: true, message: "Rôle modifié." };
+  return { ok: true, message: "Rôle modifié : ses permissions sont appliquées." };
 }
 
 export async function retirerEmploye(

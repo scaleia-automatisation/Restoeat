@@ -97,6 +97,23 @@ test.describe("équipe", () => {
     await expect(permissionsFatou).toBeHidden();
     await expect(ligneFatou.getByRole("listitem")).toHaveCount(0);
 
+    // Attribuer le rôle personnalisé applique ses permissions, même celle retirée avant à la main.
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await permissionsFatou.getByLabel("Valider la préparation").uncheck();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(1);
+    await ligneFatou.getByLabel("Rôle de Fatou").selectOption({ label: "Plongeur" });
+    await ligneFatou.getByRole("button", { name: "Changer" }).last().click();
+    await expect(ligneFatou.getByText("ses permissions sont appliquées")).toBeVisible();
+    await expect(ligneFatou.getByLabel("Rôle de Fatou").locator("option:checked")).toHaveText(
+      "Plongeur",
+    );
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(0);
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByRole("checkbox", { checked: true })).toHaveCount(16);
+    await expect(permissionsFatou.getByLabel("Gérer l'abonnement")).not.toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Annuler" }).click();
+
     // 5. Bruno accepte par le lien.
     const contexteBruno = await browser.newContext();
     const pageBruno = await contexteBruno.newPage();

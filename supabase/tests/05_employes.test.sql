@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(52);
+select plan(57);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -177,6 +177,32 @@ select public.definir_permissions_employe(pg_temp.id('employe_bruno'),
   array['catalogue.rupture'], array['clients.gerer', 'horaires.modifier']);
 select is((select count(*)::int from public.permissions_employes where employe_id = pg_temp.id('employe_bruno')), 0,
   'Revenir aux permissions du rôle efface les différences');
+
+-- Changer de rôle applique toutes ses permissions ; les ajouts individuels restent.
+insert into ids values ('role_polyvalent', public.enregistrer_role(pg_temp.id('restaurant'), 'Employé polyvalent',
+  array['catalogue.rupture', 'clients.gerer', 'horaires.modifier'])::text);
+select public.definir_permissions_employe(pg_temp.id('employe_bruno'),
+  array['statistiques.voir', 'clients.gerer'], array['catalogue.rupture']);
+select public.changer_role_employe(pg_temp.id('employe_bruno'), pg_temp.id('role_polyvalent'));
+select results_eq($$ select permission_code, accordee from public.permissions_employes
+    where employe_id = pg_temp.id('employe_bruno') $$, $$ values ('statistiques.voir', true) $$,
+  'Le nouveau rôle efface les retraits qui le contredisent et garde l''ajout individuel');
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
+select ok(prive.a_permission(pg_temp.id('restaurant'), 'catalogue.rupture')
+    and prive.a_permission(pg_temp.id('restaurant'), 'clients.gerer')
+    and prive.a_permission(pg_temp.id('restaurant'), 'horaires.modifier'),
+  'Bruno a toutes les permissions de son rôle personnalisé');
+-- Une personne à qui une permission a été retirée ne la récupère pas en changeant elle-même de rôle.
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
+select public.definir_permissions_employe(pg_temp.id('employe_bruno'), array['employes.gerer'], array['clients.gerer']);
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
+select lives_ok($$ select public.changer_role_employe(pg_temp.id('employe_bruno'), pg_temp.id('role_plongeur')) $$,
+  'Bruno, qui gère l''équipe, change son propre rôle');
+select lives_ok($$ select public.changer_role_employe(pg_temp.id('employe_bruno'), pg_temp.id('role_polyvalent')) $$,
+  'puis revient au rôle précédent');
+select ok(not prive.a_permission(pg_temp.id('restaurant'), 'clients.gerer'),
+  'La permission retirée par le propriétaire reste retirée');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
 
 -- En formule Essentiel, plus de rôles personnalisés.
 reset role;

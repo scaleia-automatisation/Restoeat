@@ -27,7 +27,7 @@ export function ActionsMembre({
   const [etatRetrait, actionRetrait, enCoursRetrait] = useActionState(retirer, null);
   return (
     <div className="flex flex-col gap-2">
-      <RetourFormulaire etat={etatRole?.ok ? null : etatRole} />
+      <RetourFormulaire etat={etatRole} />
       <RetourFormulaire etat={etatRetrait} />
       <div className="flex flex-wrap items-center gap-2">
         <form action={actionRole} className="flex items-center gap-2">
@@ -35,6 +35,8 @@ export function ActionsMembre({
             Rôle de {nom}
           </label>
           <select
+            // Repart du rôle enregistré après un changement.
+            key={roleId}
             id={idSelection}
             name="roleId"
             defaultValue={roleId}
