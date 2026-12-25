@@ -17,6 +17,7 @@ import { EtatCommande } from "./etat-commande";
 import { CommandesRemises, OngletsJour, useJoursComptoir } from "./jours-comptoir";
 import { PaiementComptoir } from "./paiement-comptoir";
 import { TempsEcoule } from "./temps-ecoule";
+import { ViderEcran } from "./vider-ecran";
 import { useFluxEcran } from "./use-flux-ecran";
 import { SonnerieEcran } from "./sonnerie-ecran";
 
@@ -48,6 +49,17 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
     await charger();
   }
 
+  /** Retire de cet écran toutes les commandes, ou seulement celles remises et payées. */
+  async function vider(tout: boolean) {
+    const { error } = await supabase.rpc("vider_ecran_comptoir", {
+      ecran: flux.ecran.id,
+      tout,
+      jusqu_a: flux.maintenant,
+    });
+    setMessage(error ? (error.message ?? "L'écran n'a pas pu être vidé.") : null);
+    await charger();
+  }
+
   const {
     jour,
     setJour,
@@ -58,6 +70,7 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
     fuseau,
     paiements,
     peutEncaisser,
+    contenuEcran,
   } = useJoursComptoir(flux, supabase);
   const pretes = commandes.filter((c) => c.statut === "prete");
   const enCours = commandes.filter((c) => c.statut !== "prete");
@@ -92,6 +105,9 @@ export function EcranComptoir({ initial }: { initial: FluxEcran }) {
         </p>
       ) : null}
       {flux.bloque ? null : <OngletsJour jour={jour} nombres={nombres} onChoisir={setJour} />}
+      {flux.bloque || jour === "programmees" ? null : (
+        <ViderEcran contenu={contenuEcran} onVider={vider} />
+      )}
       {flux.bloque ? (
         <p className="mx-auto mt-16 max-w-md text-center text-lg">{flux.bloque}</p>
       ) : jour === "programmees" ? (

@@ -574,6 +574,8 @@ Historique des commandes : `historique_periode(restaurant, debut, fin)` (« comm
 
 Écran comptoir par jour : `jours_comptoir(ecran)` complète `flux_ecran` avec les commandes en cours d'hier et les commandes déjà remises des deux jours les commandes à une heure demandée, l'état du paiement de chacune (sans montant) et le droit d'encaisser du compte (mêmes accès que l'écran).
 
+`vider_ecran_comptoir(ecran, tout, jusqu_a)` (migration `20261225950000`) note l'instant dans `ecrans.vide_le` (tout) ou `ecrans.epure_le` (remises et payées). `prive.masquee_au_comptoir` applique ces deux instants dans `commandes_ecran` et `jours_comptoir`. Aucune commande n'est modifiée.
+
 ### 4.10 Statistiques et avis
 
 **statistiques_journalieres** : `restaurant_id`, `jour_service`, `indicateurs jsonb`. Calculée à partir des commandes et encaissements après la clôture, ou recalculée à la demande.

@@ -97,6 +97,16 @@ export function useJoursComptoir(flux: FluxEcran, supabase: SupabaseClient) {
     paiements: detail.paiements ?? {},
     peutEncaisser: detail.peut_encaisser ?? false,
     remises: detail.remises.filter((commande) => commande.hier === (jour === "hier")),
+    /** Aujourd'hui et hier ensemble, pour « Vider » et « Épurer » (R11.25, R11.26). */
+    contenuEcran: {
+      aRemettre: flux.commandes.filter((commande) => commande.statut === "prete").length,
+      enCuisine: flux.commandes.filter((commande) => commande.statut !== "prete").length,
+      remises: detail.remises.length,
+      remisesPayees: detail.remises.filter(({ id }) => detail.paiements?.[id] === "payee").length,
+      nonPayees: [...flux.commandes, ...detail.remises].filter(({ id }) =>
+        ["non_payee", "partiellement_payee"].includes(detail.paiements?.[id] ?? ""),
+      ).length,
+    },
   };
 }
 
