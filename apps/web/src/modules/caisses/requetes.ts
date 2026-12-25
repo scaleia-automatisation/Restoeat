@@ -19,7 +19,14 @@ export interface SessionCaisse {
   commentaire: string | null;
   etat: Record<
     string,
-    { libelle: string; attendu: number; compte: number; ecart: number; encaisse: number }
+    {
+      libelle: string;
+      code: string;
+      attendu: number;
+      compte: number;
+      ecart: number;
+      encaisse: number;
+    }
   > | null;
 }
 

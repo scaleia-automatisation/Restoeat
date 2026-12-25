@@ -100,12 +100,18 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     await page.getByRole("link", { name: "Voir et clôturer ma caisse" }).click();
     const etat = page.getByRole("table", { name: "État de la caisse" });
     await expect(etat).toContainText(/15\s000\sFCFA/);
+    const total = page.getByTestId("total-attendu");
+    await expect(total).toHaveText(/^15\s000\sFCFAdont 10\s000\sFCFA de fond de caisse$/);
+    if (process.env.CAPTURES) {
+      await page.screenshot({ path: `${process.env.CAPTURES}/total-caisse.png` });
+    }
     const cloture = page.getByRole("form", { name: "Clôturer ma caisse" });
     await cloture.getByLabel("Espèces compté").fill("14000");
     await cloture.getByLabel("Commentaire").fill("Pièces manquantes");
     await cloture.getByLabel("Code employé").fill("4821");
     await cloture.getByRole("button", { name: "Clôturer" }).click();
     await expect(page.getByTestId("ecart-total")).toContainText(/-1\s000\sFCFA/);
+    await expect(etat.getByRole("row").last()).toContainText(/14\s000\sFCFA-1\s000\sFCFA/);
     await expect(page.getByText("Clôturée", { exact: true })).toBeVisible();
 
     // 7. Responsable, puis caisse globale du jour avec envoi WhatsApp.

@@ -42,6 +42,12 @@ export default async function PageSessionCaisse({
     ? Object.entries(session.etat).map(([moyen, ligne]) => ({ moyen, ...ligne }))
     : etat.map((ligne) => ({ moyen: ligne.moyen_id, ...ligne, compte: null, ecart: null }));
 
+  const totalAttendu = lignes.reduce((somme, ligne) => somme + Number(ligne.attendu), 0);
+  const totalCompte = lignes.reduce((somme, ligne) => somme + Number(ligne.compte ?? 0), 0);
+  const ecartTotal = Number(session.ecart_total ?? 0);
+  // Le fond est compté dans les espèces attendues : sans ligne « Espèces », il n'est pas dans le total.
+  const fondInclus = session.fond_initial > 0 && lignes.some((ligne) => ligne.code === "especes");
+
   return (
     <>
       <h1 className="flex items-center gap-2 text-2xl font-bold">
@@ -91,11 +97,33 @@ export default async function PageSessionCaisse({
               </tr>
             ))}
           </tbody>
+          <tfoot className="bg-surface-relief font-bold">
+            <tr>
+              <Cellule>Total</Cellule>
+              <Cellule data-testid="total-attendu">
+                {montant(totalAttendu)}
+                {fondInclus ? (
+                  <span className="block text-xs font-medium text-texte-doux">
+                    dont {montant(session.fond_initial)} de fond de caisse
+                  </span>
+                ) : null}
+              </Cellule>
+              {session.fermee_le ? (
+                <>
+                  <Cellule>{montant(totalCompte)}</Cellule>
+                  <Cellule className={ecartTotal === 0 ? "text-succes" : "text-danger"}>
+                    {ecartTotal > 0 ? "+" : ""}
+                    {montant(ecartTotal)}
+                  </Cellule>
+                </>
+              ) : null}
+            </tr>
+          </tfoot>
         </Tableau>
         {session.fermee_le ? (
           <p className="mt-3 font-semibold" data-testid="ecart-total">
-            Écart total : {Number(session.ecart_total) > 0 ? "+" : ""}
-            {montant(Number(session.ecart_total ?? 0))}
+            Écart total : {ecartTotal > 0 ? "+" : ""}
+            {montant(ecartTotal)}
             {session.commentaire ? ` · ${session.commentaire}` : ""}
           </p>
         ) : null}
