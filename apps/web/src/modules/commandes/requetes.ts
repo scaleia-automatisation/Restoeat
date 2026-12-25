@@ -315,7 +315,8 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
           "id, nom_produit, nom_variante, prix_unitaire, tva_pdm, quantite, instructions, statut, position, options_lignes_commande(id, etape_titre, nom_choix, prix_supplement, quantite, montant)",
         )
         .eq("commande_id", commandeId)
-        .order("position"),
+        .order("position")
+        .order("ordre", { referencedTable: "options_lignes_commande" }),
       supabase
         .from("historique_commandes")
         .select("id, evenement, ancien, nouveau, le, utilisateurs(prenom)")

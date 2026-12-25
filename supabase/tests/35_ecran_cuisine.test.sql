@@ -57,15 +57,15 @@ insert into ids values ('c2', pg_temp.commander('cle-commande-2'));
 select is(pg_temp.flux() #>> '{taches,0,produit}', 'Soda', 'Les produits suivent l''ordre de la commande');
 select is((select string_agg(o ->> 'nom', ', ' order by rang)
   from jsonb_array_elements(pg_temp.flux() #> '{taches,1,options}') with ordinality as x(o, rang)),
-  'Mayo, Ketchup, Saignant', 'Les choix suivent l''ordre de clic');
-select is(pg_temp.flux() #>> '{taches,1,options,0,etape}', 'Sauce', 'Chaque choix donne son étape');
+  'Saignant, Mayo, Ketchup', 'Les choix suivent l''ordre des étapes du produit');
+select is(pg_temp.flux() #>> '{taches,1,options,0,etape}', 'Cuisson', 'Chaque choix donne son étape');
 select is(pg_temp.flux() #>> '{taches,0,statut_paiement}', 'non_payee', 'Non payée au départ');
 select is(pg_temp.flux() #>> '{taches,0,origine}', 'caisse', 'L''origine est donnée');
 select is(pg_temp.flux() ->> 'peut_supprimer', 'true', 'Le propriétaire peut supprimer une commande');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.flux() -> 'taches') t
   where t ?| array['total', 'montant_paye', 'telephone_client', 'nom_client']), 0, 'Jamais de montant ni de téléphone');
 
--- Écran comptoir : heure d'enregistrement, contenu dans l'ordre de clic.
+-- Écran comptoir : heure d'enregistrement, contenu dans l'ordre des étapes.
 reset role;
 insert into ids values ('comptoir', gen_random_uuid()), ('public', gen_random_uuid());
 insert into public.ecrans (id, restaurant_id, nom, type) values
@@ -75,8 +75,8 @@ set local role authenticated;
 select ok(public.flux_ecran(pg_temp.id('comptoir')) #>> '{commandes,0,recue_le}' is not null,
   'Le comptoir sait quand la commande a été enregistrée');
 select is(public.flux_ecran(pg_temp.id('public')) #>> '{commandes,0,recue_le}', null, 'Pas l''écran public');
-select is(public.contenu_commande_ecran(pg_temp.id('c1'), pg_temp.id('comptoir')) #>> '{lignes,1,options,0,nom}', 'Mayo',
-  'Le contenu ouvert au comptoir suit l''ordre de clic');
+select is(public.contenu_commande_ecran(pg_temp.id('c1'), pg_temp.id('comptoir')) #>> '{lignes,1,options,0,nom}', 'Saignant',
+  'Le contenu ouvert au comptoir suit l''ordre des étapes');
 
 -- Un paiement met l'écran à jour et prévient les appareils (maj_le est suivi en temps réel).
 reset role;

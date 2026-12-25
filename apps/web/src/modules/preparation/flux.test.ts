@@ -81,7 +81,7 @@ describe("flux d'un écran", () => {
     expect(pageEcran([], 3)).toMatchObject({ page: 0, pages: 1, visibles: [] });
   });
 
-  it("range les étapes et les choix dans l'ordre de clic", () => {
+  it("garde l'ordre reçu pour les étapes et les choix", () => {
     expect(
       lignesDeChoix([
         { etape: "Sauce", nom: "Mayo", quantite: 2 },

@@ -146,7 +146,7 @@ test.describe("écran cuisine", () => {
     );
     expect(debord).toBeLessThanOrEqual(0);
 
-    // 2. Repères : mode, marketplace, paiement. Choix dans l'ordre de clic.
+    // 2. Repères : mode, marketplace, paiement. Choix dans l'ordre des étapes.
     const carte = (numero: string) =>
       liste.getByRole("listitem", { name: `Commande ${numero}`, exact: true });
     const reperes = (numero: string) => carte(numero).getByRole("list", { name: "Repères" });
@@ -155,7 +155,7 @@ test.describe("écran cuisine", () => {
     await expect(reperes("E2")).toHaveText("Market placeÀ emporterPayé");
     await expect(reperes("E3")).toHaveText("Market placeLivraisonNon payé");
     await expect(carte("S1").getByRole("list", { name: "Choix pour Burger maison" })).toHaveText(
-      "Ketchup, MayoÀ point",
+      "À pointKetchup, Mayo",
     );
     await page.screenshot({ path: infos.outputPath("page-1.png"), fullPage: true });
 
