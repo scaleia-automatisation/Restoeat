@@ -137,7 +137,6 @@ export default async function PageProduit({
             <FormulaireCases
               action={enregistrerPostesProduit.bind(null, restaurant.id, produit.id)}
               nom="Postes du produit"
-              libelleBouton="Enregistrer les postes"
               groupes={[
                 {
                   name: "postes",

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, BadgePremium, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
   ajouterChevalets,
@@ -77,10 +78,9 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
           Le choix n&apos;est proposé que pour les commandes sur place.
         </DescriptionCarte>
         <div className="mt-4">
-          <FormulaireSimple
+          <FormulaireAuto
             action={reglerChoixSalle.bind(null, restaurant.id)}
             nom="Choix à la prise de commande"
-            libelleBouton="Enregistrer"
             champs={[
               {
                 type: "case",

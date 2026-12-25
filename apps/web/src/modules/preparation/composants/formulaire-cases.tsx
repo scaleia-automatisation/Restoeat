@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
-import { Bouton } from "@/components/ui";
-import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
+import { useState } from "react";
+import {
+  StatutEnregistrement,
+  useEnregistrementAuto,
+} from "@/components/formulaire/enregistrement-auto";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "@/modules/catalogue/composants/case-a-cocher";
 
@@ -13,22 +15,20 @@ export interface GroupeCases {
   coches: string[];
 }
 
-/** Choix multiples (postes d'un produit, postes et catégories d'un écran). */
+/** Choix multiples (postes d'un produit, postes et catégories d'un écran), enregistrés à chaque clic. */
 export function FormulaireCases({
-  action: actionServeur,
+  action,
   groupes,
-  libelleBouton,
   nom,
 }: {
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   groupes: GroupeCases[];
-  libelleBouton: string;
   nom: string;
 }) {
-  const [etat, action, enCours] = useActionState(actionServeur, null);
+  const { proprietes, ...enregistrement } = useEnregistrementAuto(action);
+  const [coches] = useState(() => new Map(groupes.map(({ name, coches }) => [name, coches])));
   return (
-    <form action={action} className="flex flex-col gap-4" aria-label={nom}>
-      <RetourFormulaire etat={etat} />
+    <form {...proprietes} className="flex flex-col gap-4" aria-label={nom}>
       {groupes.map((groupe) => (
         <fieldset key={groupe.name} className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-semibold">{groupe.titre}</legend>
@@ -42,18 +42,14 @@ export function FormulaireCases({
                   name={groupe.name}
                   value={option.valeur}
                   libelle={option.libelle}
-                  defaultChecked={groupe.coches.includes(option.valeur)}
+                  defaultChecked={coches.get(groupe.name)?.includes(option.valeur)}
                 />
               ))}
             </div>
           )}
         </fieldset>
       ))}
-      <div>
-        <Bouton type="submit" disabled={enCours}>
-          {libelleBouton}
-        </Bouton>
-      </div>
+      <StatutEnregistrement {...enregistrement} />
     </form>
   );
 }

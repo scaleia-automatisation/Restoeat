@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -107,6 +107,20 @@ insert into public.disponibilites_produits (restaurant_id, produit_id, jours_sem
 values (pg_temp.id('awa'), pg_temp.id('petit_dej'), array[1, 2, 3, 4, 5, 6, 7], '07:00', '11:00');
 select is((select motif from public.elements_indisponibles(pg_temp.id('awa'), '2026-12-07 14:00+00')
   where cible_id = pg_temp.id('petit_dej')), 'Hors des heures de vente', 'Le petit-déjeuner ne se vend pas l''après-midi');
+
+-- Une plage existante se modifie sur place, seulement avec la permission sur le catalogue.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"cccccccc-0000-0000-0000-000000000003"}';
+update public.disponibilites_produits set heure_fin = '15:00' where produit_id = pg_temp.id('petit_dej');
+select is((select heure_fin from public.disponibilites_produits where produit_id = pg_temp.id('petit_dej')), '11:00'::time,
+  'La serveuse ne change pas une plage de vente');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
+update public.disponibilites_produits set heure_fin = '15:00' where produit_id = pg_temp.id('petit_dej');
+select is((select heure_fin from public.disponibilites_produits where produit_id = pg_temp.id('petit_dej')), '15:00'::time,
+  'La propriétaire change une plage de vente');
+select throws_ok($$ update public.disponibilites_produits set produit_id = pg_temp.id('soda') where produit_id = pg_temp.id('petit_dej') $$,
+  '42501', null, 'Une plage ne change pas de produit');
+reset role;
 
 select * from finish();
 rollback;

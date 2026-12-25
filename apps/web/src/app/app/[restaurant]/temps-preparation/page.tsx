@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgePremium, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
-import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
 import { LIBELLES_MODE_ECRAN } from "@/modules/preparation/flux";
 import {
   appliquerMoyenne,
@@ -56,10 +56,9 @@ export default async function PageTempsPreparation({
           rush.
         </DescriptionCarte>
         <div className="mt-4">
-          <FormulaireSimple
+          <FormulaireAuto
             action={enregistrerTempsGlobal.bind(null, restaurant.id)}
             nom="Temps global"
-            libelleBouton="Enregistrer"
             champs={[
               {
                 type: "texte",
@@ -106,10 +105,9 @@ export default async function PageTempsPreparation({
               le catalogue.
             </DescriptionCarte>
             <div className="mt-4">
-              <FormulaireSimple
+              <FormulaireAuto
                 action={enregistrerTempsModes.bind(null, restaurant.id)}
                 nom="Temps par mode de commande"
-                libelleBouton="Enregistrer"
                 champs={modesActifs.map((mode) => ({
                   type: "texte" as const,
                   name: `temps_${mode.mode}`,
@@ -127,10 +125,10 @@ export default async function PageTempsPreparation({
               <ul className="mt-4 flex flex-col gap-4" aria-label="Temps par poste">
                 {postes.map((poste) => (
                   <li key={poste.id}>
-                    <FormulaireSimple
+                    <FormulaireAuto
                       action={enregistrerTempsPoste.bind(null, restaurant.id, poste.id)}
                       nom={`Temps du poste ${poste.nom}`}
-                      libelleBouton="Enregistrer"
+                      discret
                       champs={[
                         {
                           type: "texte",

@@ -18,6 +18,8 @@ export interface ChampCouleurProps {
   aide?: string;
   erreur?: string;
   defaultValue?: string;
+  /** Prévient à chaque changement : le cercle ne déclenche aucun événement du navigateur. */
+  onChanger?: () => void;
 }
 
 /** En dessous, le cercle serait presque noir : il est montré, et choisi, en pleine lumière. */
@@ -37,6 +39,7 @@ export function ChampCouleur({
   aide = "Touchez le cercle ou saisissez le code.",
   erreur,
   defaultValue = "",
+  onChanger,
 }: ChampCouleurProps) {
   const idLumiere = useId();
   const [code, setCode] = useState(defaultValue);
@@ -51,6 +54,7 @@ export function ChampCouleur({
   function choisir(nouvelle: Tsl) {
     setTsl(nouvelle);
     setCode(tslVersHex(nouvelle));
+    onChanger?.();
   }
 
   function saisir(valeur: string) {

@@ -89,8 +89,7 @@ test.describe("marketplace : découverte et vitrines", () => {
     await expect(vedette.getByLabel("Automatique")).toBeChecked();
     await expect(vedette).not.toContainText("Repas du personnel");
     await vedette.getByLabel(/Yassa poulet/).check();
-    await vedette.getByRole("button", { name: "Enregistrer le produit vedette" }).click();
-    await expect(vedette.getByText("Produit vedette enregistré.")).toBeVisible();
+    await expect(vedette.getByText("Enregistré.")).toBeVisible();
     await page.reload();
     await expect(
       page.getByRole("form", { name: "Produit vedette" }).getByLabel(/Yassa poulet/),

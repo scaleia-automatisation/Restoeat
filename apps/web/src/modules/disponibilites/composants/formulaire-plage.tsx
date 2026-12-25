@@ -6,6 +6,27 @@ import { Bouton, ChampHeure, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
+/** Cases des jours de la semaine (champ « jours »). */
+export function CasesJours({ coches = [] }: { coches?: number[] }) {
+  return (
+    <fieldset className="flex flex-wrap gap-3">
+      <legend className="mb-1 text-sm font-medium">Jours</legend>
+      {JOURS_SEMAINE.map((jour) => (
+        <label key={jour.valeur} className="flex items-center gap-1.5 text-sm">
+          <input
+            type="checkbox"
+            name="jours"
+            value={jour.valeur}
+            defaultChecked={coches.includes(jour.valeur)}
+            className="size-4"
+          />
+          {jour.libelle}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /** Une plage horaire sur plusieurs jours : horaires du restaurant (avec mode) ou plage de vente. */
 export function FormulairePlage({
   action: actionServeur,
@@ -31,15 +52,7 @@ export function FormulairePlage({
       key={etat ? JSON.stringify(etat) : "initial"}
     >
       <RetourFormulaire etat={etat} />
-      <fieldset className="flex flex-wrap gap-3">
-        <legend className="mb-1 text-sm font-medium">Jours</legend>
-        {JOURS_SEMAINE.map((jour) => (
-          <label key={jour.valeur} className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" name="jours" value={jour.valeur} className="size-4" />
-            {jour.libelle}
-          </label>
-        ))}
-      </fieldset>
+      <CasesJours />
       {erreurChamp(etat, "jours") ? (
         <p className="text-sm text-danger">{erreurChamp(etat, "jours")}</p>
       ) : null}

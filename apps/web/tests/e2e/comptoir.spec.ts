@@ -32,8 +32,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await cliquerDansLeMenu(menu, { name: "Temps de préparation" });
     const global = page.getByRole("form", { name: "Temps global" });
     await global.getByLabel("Temps global (min)").fill("20");
-    await global.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(global.getByText("Temps global enregistré.")).toBeVisible();
+    await expect(global.getByText("Enregistré.")).toBeVisible();
     await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
 
     // 2. Mode rush lancé puis arrêté depuis la page Cuisine.

@@ -4,7 +4,7 @@ import { AFFICHAGES_ECRAN, ORIENTATIONS_ECRAN, TYPES_ECRAN } from "@restoeat/sha
 import { Badge, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { categoriesRestaurant } from "@/modules/catalogue/requetes";
-import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
 import {
   enregistrerAffectations,
   enregistrerEcran,
@@ -63,10 +63,9 @@ export default async function PageReglagesEcran({
       <Carte>
         <TitreCarte>Réglages</TitreCarte>
         <div className="mt-4">
-          <FormulaireSimple
+          <FormulaireAuto
             action={enregistrerEcran.bind(null, restaurant.id, ecran.id)}
             nom="Réglages de l'écran"
-            libelleBouton="Enregistrer"
             champs={[
               { type: "texte", name: "nom", libelle: "Nom", defaut: ecran.nom },
               {
@@ -164,7 +163,6 @@ export default async function PageReglagesEcran({
             <FormulaireCases
               action={enregistrerAffectations.bind(null, restaurant.id, ecran.id)}
               nom="Affectations de l'écran"
-              libelleBouton="Enregistrer les affectations"
               groupes={[
                 {
                   name: "postes",

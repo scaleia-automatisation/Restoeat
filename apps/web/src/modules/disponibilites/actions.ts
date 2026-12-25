@@ -252,6 +252,39 @@ export async function ajouterPlageVente(
   return { ok: true, message: "Plage de vente ajoutée." };
 }
 
+export async function modifierPlageVente(
+  restaurantId: string,
+  produitId: string,
+  plageId: string,
+  _etat: EtatFormulaire,
+  formData: FormData,
+): Promise<EtatFormulaire> {
+  const analyse = schemaPlageVente.safeParse({
+    jours: formData.getAll("jours"),
+    debut: formData.get("debut"),
+    fin: formData.get("fin"),
+  });
+  if (!analyse.success) return erreurValidation(analyse.error);
+  const restaurant = await restaurantAvec(restaurantId, "catalogue.modifier");
+  if (!restaurant)
+    return erreurSimple("ACCES_REFUSE", "Vous n'avez pas le droit de modifier le catalogue.");
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("disponibilites_produits")
+    .update({
+      jours_semaine: analyse.data.jours,
+      heure_debut: analyse.data.debut,
+      heure_fin: analyse.data.fin,
+    })
+    .eq("id", plageId)
+    .eq("produit_id", produitId)
+    .eq("restaurant_id", restaurantId)
+    .select("id");
+  if (error || !data?.length) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
+  revalidatePath(`/app/${restaurant.slug}/catalogue/produits/${produitId}`);
+  return { ok: true, message: "Plage de vente enregistrée." };
+}
+
 export async function supprimerPlageVente(
   restaurantId: string,
   produitId: string,

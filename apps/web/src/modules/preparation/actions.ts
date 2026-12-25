@@ -107,24 +107,36 @@ export async function enregistrerPostesProduit(
   if (!restaurant) return erreurSimple("ACCES_REFUSE", "Accès refusé.");
   const choisis = formData.getAll("postes").filter((v): v is string => typeof v === "string");
   const supabase = await creerClientServeur();
-  const { error: erreurSuppression } = await supabase
+  const { data: actuels, error: erreurLecture } = await supabase
     .from("produits_postes")
-    .delete()
+    .select("poste_id")
     .eq("produit_id", produitId)
     .eq("restaurant_id", restaurantId);
-  if (erreurSuppression) {
-    return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  if (erreurLecture) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
+  // Seulement les différences, ajouts d'abord : une commande passée au même moment trouve
+  // toujours un poste.
+  const dejaLa = new Set(actuels.map((ligne) => ligne.poste_id as string));
+  const ajouts = choisis
+    .map((posteId, ordre) => ({
+      restaurant_id: restaurantId,
+      produit_id: produitId,
+      poste_id: posteId,
+      ordre,
+    }))
+    .filter((ligne) => !dejaLa.has(ligne.poste_id));
+  if (ajouts.length > 0) {
+    const { error } = await supabase.from("produits_postes").insert(ajouts);
+    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
   }
-  if (choisis.length > 0) {
-    const { error } = await supabase.from("produits_postes").insert(
-      choisis.map((posteId, ordre) => ({
-        restaurant_id: restaurantId,
-        produit_id: produitId,
-        poste_id: posteId,
-        ordre,
-      })),
-    );
-    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible. Réessayez.");
+  const retraits = [...dejaLa].filter((posteId) => !choisis.includes(posteId));
+  if (retraits.length > 0) {
+    const { error } = await supabase
+      .from("produits_postes")
+      .delete()
+      .eq("produit_id", produitId)
+      .eq("restaurant_id", restaurantId)
+      .in("poste_id", retraits);
+    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
   }
   rafraichir(restaurant.slug);
   return {
@@ -238,19 +250,43 @@ export async function enregistrerAffectations(
     .getAll("categories")
     .filter((v): v is string => typeof v === "string");
   const supabase = await creerClientServeur();
-  const { error: erreurSuppression } = await supabase
+  const { data: actuelles, error: erreurLecture } = await supabase
     .from("affectations_ecrans")
-    .delete()
+    .select("id, poste_id, categorie_id")
     .eq("ecran_id", ecranId)
     .eq("restaurant_id", restaurantId);
-  if (erreurSuppression) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.");
+  if (erreurLecture) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
+  // Seulement les différences, ajouts d'abord : l'écran ne repasse jamais par « tout montrer »
+  // entre deux clics.
   const lignes = [
     ...postes.map((poste) => ({ poste_id: poste, categorie_id: null })),
     ...categories.map((categorie) => ({ poste_id: null, categorie_id: categorie })),
-  ].map((ligne) => ({ restaurant_id: restaurantId, ecran_id: ecranId, ...ligne }));
-  if (lignes.length > 0) {
-    const { error } = await supabase.from("affectations_ecrans").insert(lignes);
-    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Enregistrement impossible.");
+  ];
+  const cible = (ligne: { poste_id: string | null; categorie_id: string | null }) =>
+    ligne.poste_id ?? ligne.categorie_id;
+  const dejaLa = new Set(actuelles.map(cible));
+  const voulues = new Set(lignes.map(cible));
+  const ajouts = lignes.filter((ligne) => !dejaLa.has(cible(ligne)));
+  if (ajouts.length > 0) {
+    const { error } = await supabase
+      .from("affectations_ecrans")
+      .insert(
+        ajouts.map((ligne) => ({ restaurant_id: restaurantId, ecran_id: ecranId, ...ligne })),
+      );
+    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
+  }
+  const retraits = actuelles.filter((ligne) => !voulues.has(cible(ligne)));
+  if (retraits.length > 0) {
+    const { error } = await supabase
+      .from("affectations_ecrans")
+      .delete()
+      .eq("ecran_id", ecranId)
+      .eq("restaurant_id", restaurantId)
+      .in(
+        "id",
+        retraits.map((ligne) => ligne.id as string),
+      );
+    if (error) return erreurSimple("SERVICE_INDISPONIBLE", "Réessayez.");
   }
   rafraichir(restaurant.slug);
   return {

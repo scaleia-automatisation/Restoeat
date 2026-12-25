@@ -29,7 +29,6 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     const carte = page.getByRole("form", { name: "Moyen Carte bancaire" });
     await carte.getByLabel("Nom", { exact: true }).fill("Carte");
     await carte.getByLabel("Actif").uncheck();
-    await carte.getByRole("button", { name: "Enregistrer" }).click();
     const carteRenommee = page.getByRole("form", { name: "Moyen Carte" });
     await expect(carteRenommee.getByLabel("Actif")).not.toBeChecked();
 
@@ -48,12 +47,15 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     const emporter = page.getByRole("form", { name: "Réglages À emporter" });
     await emporter.getByLabel("Actif").check();
     await emporter.getByLabel("Délai minimum (min)").fill("20");
+    // Caisse et en ligne pas encore alignées : un bouton, puis le réglage devient automatique.
     await emporter.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Mode de commande enregistré.")).toBeVisible();
+    await expect(emporter.getByText("Vos changements s'enregistrent tout seuls.")).toBeVisible();
+    await emporter.getByLabel("Délai minimum (min)").fill("25");
+    await expect(emporter.getByText("Enregistré.")).toBeVisible();
     await page.reload();
     const apres = page.getByRole("form", { name: "Réglages À emporter" });
     await expect(apres.getByLabel("Actif")).toBeChecked();
-    await expect(apres.getByLabel("Délai minimum (min)")).toHaveValue("20");
+    await expect(apres.getByLabel("Délai minimum (min)")).toHaveValue("25");
 
     // 3. Tables : ajout, nom en double refusé, plan des tables.
     await page.getByRole("link", { name: "Tables et chevalets" }).first().click();
@@ -84,8 +86,7 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     // 5. Choix de la table à la prise de commande.
     const choix = page.getByRole("form", { name: "Choix à la prise de commande" });
     await choix.getByLabel("Demander la table").check();
-    await choix.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Réglage enregistré.")).toBeVisible();
+    await expect(choix.getByText("Enregistré.")).toBeVisible();
   });
 
   test("libérer une table occupée", async ({ page }, infos) => {
@@ -165,8 +166,7 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     const reglage = page.getByRole("form", { name: "Libération automatique de la table" });
     await expect(reglage.getByRole("checkbox")).not.toBeChecked();
     await reglage.getByRole("checkbox").check();
-    await reglage.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.getByText("Réglage enregistré.")).toBeVisible();
+    await expect(reglage.getByText("Enregistré.")).toBeVisible();
     await page.reload();
     await expect(reglage.getByRole("checkbox")).toBeChecked();
 

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { monnaieDeDevise } from "@restoeat/shared";
 import { Badge, BandeauCarte, Carte, DescriptionCarte } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
-import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
+import {
+  FormulaireSimple,
+  type ChampSimple,
+} from "@/modules/catalogue/composants/formulaire-simple";
 import {
   ajouterMoyenPaiement,
   deplacerMoyenPaiement,
@@ -112,10 +116,10 @@ export default async function PageParametres({
           {moyens.map((moyen, index) => (
             <li key={moyen.id} className="flex flex-wrap items-end justify-between gap-3 py-3">
               <div className="flex-1">
-                <FormulaireSimple
+                <FormulaireAuto
                   action={enregistrerMoyenPaiement.bind(null, restaurant.id, moyen.id)}
                   nom={`Moyen ${moyen.libelle}`}
-                  libelleBouton="Enregistrer"
+                  discret
                   champs={[
                     { type: "texte", name: "libelle", libelle: "Nom", defaut: moyen.libelle },
                     { type: "case", name: "actif", libelle: "Actif", defaut: moyen.actif },
@@ -188,6 +192,20 @@ export default async function PageParametres({
         <div className="mt-4 flex flex-col gap-5">
           {modesAffiches.map((reglage) => {
             const verrouille = reglage.mode === "livraison" && !livraisonPremium;
+            const champsMode = {
+              action: enregistrerModeCommande.bind(null, restaurant.id, reglage.mode),
+              nom: `Réglages ${LIBELLES_MODES[reglage.mode]}`,
+              champs: [
+                { type: "case", name: "actif", libelle: "Actif", defaut: reglage.actif },
+                {
+                  type: "texte",
+                  name: "delaiMinimum",
+                  libelle: "Délai minimum (min)",
+                  inputMode: "numeric",
+                  defaut: String(reglage.delaiMinimum),
+                },
+              ] satisfies ChampSimple[],
+            };
             return (
               <section
                 key={reglage.mode}
@@ -217,22 +235,11 @@ export default async function PageParametres({
                     ville={villeListee ? restaurant.ville : null}
                     quartiers={quartiers}
                   />
+                ) : reglage.aAligner ? (
+                  // Rien n'a à changer pour aligner la caisse et l'en ligne : il faut un bouton.
+                  <FormulaireSimple {...champsMode} libelleBouton="Enregistrer" />
                 ) : (
-                  <FormulaireSimple
-                    action={enregistrerModeCommande.bind(null, restaurant.id, reglage.mode)}
-                    nom={`Réglages ${LIBELLES_MODES[reglage.mode]}`}
-                    libelleBouton="Enregistrer"
-                    champs={[
-                      { type: "case", name: "actif", libelle: "Actif", defaut: reglage.actif },
-                      {
-                        type: "texte",
-                        name: "delaiMinimum",
-                        libelle: "Délai minimum (min)",
-                        inputMode: "numeric",
-                        defaut: String(reglage.delaiMinimum),
-                      },
-                    ]}
-                  />
+                  <FormulaireAuto {...champsMode} />
                 )}
               </section>
             );
@@ -250,10 +257,9 @@ export default async function PageParametres({
             des tables.
           </DescriptionCarte>
           <div className="mt-4">
-            <FormulaireSimple
+            <FormulaireAuto
               action={reglerLiberationAuto.bind(null, restaurant.id)}
               nom="Libération automatique de la table"
-              libelleBouton="Enregistrer"
               champs={[
                 {
                   type: "case",
