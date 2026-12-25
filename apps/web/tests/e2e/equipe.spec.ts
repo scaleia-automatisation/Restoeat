@@ -61,6 +61,42 @@ test.describe("équipe", () => {
     await nouveauRole.getByRole("button", { name: "Créer le rôle" }).click();
     await expect(page.getByRole("form", { name: "Rôle Plongeur" })).toBeVisible();
 
+    // Tout cocher puis décocher deux permissions d'un coup sur un rôle existant.
+    const rolePlongeur = page.getByRole("form", { name: "Rôle Plongeur" });
+    await expect(rolePlongeur.getByRole("checkbox", { checked: true })).toHaveCount(1);
+    await expect(nouveauRole.getByRole("checkbox", { checked: true })).toHaveCount(0);
+    await rolePlongeur.getByRole("button", { name: "Tout cocher" }).click();
+    await rolePlongeur.getByLabel("Gérer l'abonnement").uncheck();
+    await rolePlongeur.getByLabel("Clôturer la caisse").uncheck();
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    await expect(rolePlongeur.getByText("Rôle modifié.")).toBeVisible();
+    await page.reload();
+    await expect(rolePlongeur.getByRole("checkbox", { checked: true })).toHaveCount(16);
+
+    // Plusieurs permissions ajoutées et retirées à Fatou en un seul enregistrement.
+    const ligneFatou = page.getByRole("row", { name: /Fatou/ });
+    const permissionsFatou = page.getByRole("dialog", { name: "Permissions de Fatou" });
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Valider la préparation")).toBeChecked();
+    await permissionsFatou.getByLabel("Valider la préparation").uncheck();
+    await permissionsFatou.getByLabel("Voir les statistiques").check();
+    await permissionsFatou.getByLabel("Gérer les clients").check();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(permissionsFatou).toBeHidden();
+    await expect(ligneFatou.getByText("Permissions enregistrées.")).toBeVisible();
+    await expect(ligneFatou.getByRole("listitem")).toHaveText([
+      /Gérer les clients/,
+      /Valider la préparation/,
+      /Voir les statistiques/,
+    ]);
+    // « Comme son rôle » efface toutes les différences.
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Voir les statistiques")).toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Comme son rôle" }).click();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(permissionsFatou).toBeHidden();
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(0);
+
     // 5. Bruno accepte par le lien.
     const contexteBruno = await browser.newContext();
     const pageBruno = await contexteBruno.newPage();

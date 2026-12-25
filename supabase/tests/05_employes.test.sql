@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(45);
+select plan(52);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -153,6 +153,30 @@ select lives_ok($$ select public.definir_permission_employe(pg_temp.id('employe_
   'Awa donne une permission en plus à Bruno');
 set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-0000-0000-000000000002"}';
 select ok(prive.a_permission(pg_temp.id('restaurant'), 'statistiques.voir'), 'Bruno a la permission ajoutée');
+
+-- Plusieurs permissions en une fois (Bruno est « Plongeur » : catalogue.rupture seulement).
+select throws_ok($$ select public.definir_permissions_employe(pg_temp.id('employe_bruno'), array['clients.gerer'], '{}') $$,
+  '42501', null, 'Bruno ne peut pas se donner des permissions');
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-0000-0000-000000000001"}';
+select is(public.definir_permissions_employe(pg_temp.id('employe_bruno'),
+  array['clients.gerer', 'horaires.modifier'], array['catalogue.rupture', 'statistiques.voir', 'caisse.cloturer']), 4,
+  'Deux ajouts et deux retraits partent ensemble');
+select results_eq($$ select permission_code, accordee from public.permissions_employes
+    where employe_id = pg_temp.id('employe_bruno') order by permission_code $$,
+  $$ values ('catalogue.rupture', false), ('clients.gerer', true), ('horaires.modifier', true) $$,
+  'Seules les différences avec le rôle sont gardées');
+select is(public.definir_permissions_employe(pg_temp.id('employe_bruno'),
+  array['clients.gerer', 'horaires.modifier'], array['catalogue.rupture']), 0,
+  'Enregistrer sans rien changer ne fait rien');
+select throws_ok($$ select public.definir_permissions_employe(pg_temp.id('employe_bruno'),
+    array['statistiques.voir', 'inconnue'], '{}') $$, '22023', null, 'Une permission inconnue est refusée');
+select is((select count(*)::int from public.permissions_employes
+  where employe_id = pg_temp.id('employe_bruno') and permission_code = 'statistiques.voir'), 0,
+  'Après un refus, rien n''est enregistré à moitié');
+select public.definir_permissions_employe(pg_temp.id('employe_bruno'),
+  array['catalogue.rupture'], array['clients.gerer', 'horaires.modifier']);
+select is((select count(*)::int from public.permissions_employes where employe_id = pg_temp.id('employe_bruno')), 0,
+  'Revenir aux permissions du rôle efface les différences');
 
 -- En formule Essentiel, plus de rôles personnalisés.
 reset role;

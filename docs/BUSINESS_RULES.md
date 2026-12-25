@@ -71,7 +71,7 @@ Dès la suspension, automatique ou manuelle :
 - R4.2 Connexion par e-mail ou par identifiant, avec mot de passe. Un code PIN permet de changer rapidement d'employé sur une tablette partagée.
 - R4.3 Il y a toujours au moins un propriétaire actif. Un rôle ne peut pas attribuer de droits supérieurs aux siens.
 - R4.4 Retirer un employé coupe son accès tout de suite. Son historique reste attribué à son nom.
-- R4.5 Premium : rôles personnalisés et ajustement des permissions par employé.
+- R4.5 Premium : rôles personnalisés et ajustement des permissions par employé. Les permissions se cochent toutes sur le même écran et s'enregistrent en une fois ; seules les différences avec le rôle sont gardées.
 
 ## 5. Catalogue
 

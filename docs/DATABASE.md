@@ -206,7 +206,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | actif | boolean | |
 | | unique (restaurant_id, utilisateur_id) | |
 
-**permissions_employes** : ajustements individuels (Premium) : `employe_id`, `permission_code`, `accordee boolean`.
+**permissions_employes** : ajustements individuels (Premium) : `employe_id`, `permission_code`, `accordee boolean`. Écriture en une fois par `public.definir_permissions_employe(employe, cochees, decochees)`, qui ne garde que les différences avec le rôle.
 
 **invitations** : `id`, `restaurant_id`, `email`, `role_id`, `jeton_empreinte` (SHA-256 du jeton, jamais le jeton en clair), `expire_le` (7 jours), `acceptee_le`, `annulee_le`, `invite_par`. Les comptes sans e-mail ont une adresse technique `<identifiant>@employes.restoeat.local`, jamais affichée.
 
