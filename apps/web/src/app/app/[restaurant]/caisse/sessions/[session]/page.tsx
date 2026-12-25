@@ -152,7 +152,12 @@ export default async function PageSessionCaisse({
                   libelle: `${ligne.libelle} compté`,
                   montant: devise,
                 })),
-                { type: "texte" as const, name: "commentaire", libelle: "Commentaire" },
+                {
+                  type: "texte" as const,
+                  name: "prenom",
+                  libelle: "Prénom",
+                  autoComplete: "given-name",
+                },
                 {
                   type: "texte" as const,
                   name: "code",
