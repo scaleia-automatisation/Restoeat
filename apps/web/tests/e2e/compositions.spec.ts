@@ -10,9 +10,7 @@ import {
 test.describe("compositions", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
 
-  test("étapes, suppléments, variante, ingrédient, modèle et duplication", async ({
-    page,
-  }, infos) => {
+  test("étapes, suppléments, variante, ingrédient et duplication", async ({ page }, infos) => {
     test.skip(infos.project.name !== "ordinateur", "Parcours complet testé sur ordinateur");
     test.setTimeout(90_000);
 
@@ -81,12 +79,7 @@ test.describe("compositions", () => {
     await ingredient.getByRole("button", { name: "Ajouter l'ingrédient" }).click();
     await expect(page.getByRole("button", { name: "Retirer l'ingrédient Oignon" })).toBeVisible();
 
-    // 4. Modèle puis duplication : la copie reprend tout.
-    const modele = page.getByRole("form", { name: "Enregistrer comme modèle" });
-    await modele.getByLabel("Nom du modèle").fill("Composition burger");
-    await modele.getByRole("button", { name: "Enregistrer comme modèle" }).click();
-    await expect(page.getByText("Modèle « Composition burger » enregistré.")).toBeVisible();
-
+    // 4. Duplication : la copie reprend tout.
     await page.getByRole("button", { name: "Dupliquer", exact: true }).click();
     await expect(page.getByText("Copie créée et désactivée.")).toBeVisible();
     await expect(

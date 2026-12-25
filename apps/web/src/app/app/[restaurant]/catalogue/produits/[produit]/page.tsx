@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
+import { BoutonsModele } from "@/modules/catalogue/composants/boutons-modele";
 import { ListeArchives } from "@/modules/catalogue/composants/liste-archives";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
 import { SectionComposition } from "@/modules/catalogue/composants/section-composition";
@@ -11,7 +12,7 @@ import {
   bibliothequeArticles,
   categoriesRestaurant,
   compositionProduit,
-  modelesConfiguration,
+  modelesProduit,
   produitParId,
   produitsArchives,
   produitsAvecEtapes,
@@ -33,13 +34,13 @@ export default async function PageProduit({
   searchParams,
 }: {
   params: Promise<{ restaurant: string; produit: string }>;
-  searchParams: Promise<{ copie?: string }>;
+  searchParams: Promise<{ copie?: string; importe?: string; ignores?: string }>;
 }) {
   const { restaurant: slug, produit: produitId } = await params;
   const contexte = await exigerContexte(slug, "catalogue.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [produit, categories, { copie }] = await Promise.all([
+  const [produit, categories, { copie, importe, ignores }] = await Promise.all([
     produitParId(restaurant.id, produitId),
     categoriesRestaurant(restaurant.id),
     searchParams,
@@ -83,7 +84,7 @@ export default async function PageProduit({
     bibliothequeArticles(restaurant.id),
     produitsRestaurant(restaurant.id),
     produitsAvecEtapes(restaurant.id),
-    modelesConfiguration(restaurant.id),
+    modelesProduit(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
     plagesVenteProduit(produit.id),
     postesRestaurant(restaurant.id),
@@ -91,6 +92,8 @@ export default async function PageProduit({
   ]);
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
+
+  const nombreIgnores = Number(ignores) || 0;
 
   return (
     <>
@@ -105,9 +108,35 @@ export default async function PageProduit({
           Copie créée et désactivée. Vérifiez-la puis cochez « Disponible à la vente ».
         </Alerte>
       ) : null}
+      {importe ? (
+        <Alerte ton="succes">
+          Modèle importé : ce produit a maintenant sa configuration.
+          {nombreIgnores > 0
+            ? ` ${nombreIgnores} choix ${nombreIgnores > 1 ? "n'ont pas été repris" : "n'a pas été repris"} : l'article ou le produit n'existe plus, ou c'est ce produit lui-même.`
+            : ""}
+        </Alerte>
+      ) : null}
+      <BoutonsModele
+        key={`modele-${importe ?? ""}`}
+        restaurantId={restaurant.id}
+        produit={{
+          id: produit.id,
+          nom: produit.nom,
+          contenu: {
+            etapes: composition.etapes.length,
+            variantes: composition.variantes.length,
+            postes: postesProduit.length,
+            ingredients: composition.ingredients.length,
+            plages: plagesVente.length,
+          },
+        }}
+        modeles={modeles}
+        actifs={active("duplication_avancee")}
+      />
       <FormulaireProduit
         titre={produit.nom}
-        key={produit.id}
+        // Après un import, le formulaire repart des valeurs importées.
+        key={`${produit.id}-${importe ?? ""}`}
         action={enregistrerProduit.bind(null, restaurant.id, produit.id)}
         enLigne={produit.visibleMarketplace && produit.actif}
         imageActuelle={urlImage(produit.imageChemin)}
@@ -141,10 +170,8 @@ export default async function PageProduit({
           .filter((autre) => autre.id !== produit.id)
           .map((autre) => ({ valeur: autre.id, libelle: autre.nom }))}
         catalogue={{ chemin: `/app/${slug}/catalogue`, produits: produitsEtapes }}
-        modeles={modeles}
         avance={active("compositions_avancees")}
         variantesIngredients={active("variantes_ingredients")}
-        modelesActifs={active("duplication_avancee")}
       />
       <SectionPlagesVente
         restaurantId={restaurant.id}
@@ -160,6 +187,7 @@ export default async function PageProduit({
           </DescriptionCarte>
           <div className="mt-4">
             <FormulaireCases
+              key={importe}
               action={enregistrerPostesProduit.bind(null, restaurant.id, produit.id)}
               nom="Postes du produit"
               libelleBouton="Enregistrer les postes"
