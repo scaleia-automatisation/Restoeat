@@ -30,8 +30,8 @@ export interface TacheEcran {
   produit: string;
   variante: string | null;
   instructions: string | null;
-  /** Dans l'ordre où le client les a touchés. */
-  options: { etape: string; nom: string; quantite: number }[];
+  /** Dans l'ordre reçu. « a_preparer » : ce choix a envoyé la tâche à ce poste (R11.27). */
+  options: { etape: string; nom: string; quantite: number; a_preparer?: boolean }[];
   quantite: number;
   quantite_prete: number;
   statut: "en_attente" | "en_preparation" | "prete";
@@ -214,6 +214,11 @@ export function lignesDeChoix(options: ContenuCommande["lignes"][number]["option
     etapes.set(etape, articles);
   }
   return [...etapes.values()].map((articles) => articles.join(", "));
+}
+
+/** Ce que ce poste prépare dans le produit : « 2 × Frites, Mayo ». Vide s'il prépare tout le produit. */
+export function choixAPreparer(options: TacheEcran["options"]): string {
+  return lignesDeChoix(options.filter((option) => option.a_preparer)).join(", ");
 }
 
 /** Minutes restantes avant l'heure estimée (null sans estimation, 0 si dépassée). */

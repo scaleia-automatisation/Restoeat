@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  choixAPreparer,
   colonnesPubliques,
   grouperParCommande,
   libelleEcoule,
@@ -55,6 +56,13 @@ function affichee(numero: string, statut: CommandeAffichee["statut"], preteLe: s
 }
 
 describe("flux d'un écran", () => {
+  it("dit à un poste quels choix le concernent", () => {
+    const frites = { etape: "Avec", nom: "Frites", quantite: 2, a_preparer: true };
+    const pain = { etape: "Pain", nom: "Pain noir", quantite: 1, a_preparer: false };
+    expect(choixAPreparer([pain, frites])).toBe("2 × Frites");
+    expect(choixAPreparer([pain])).toBe("");
+  });
+
   it("regroupe par commande en gardant l'ordre d'arrivée", () => {
     const commandes = grouperParCommande([
       tache("t1", "c1", "S1"),

@@ -41,8 +41,38 @@ export type ResultatCopie = { etat: EtatFormulaire; id?: string };
 /** Où ranger un article dès sa création. */
 export type DestinationArticle = { groupe: string } | { etape: string };
 
+/** Remplace les postes d'un article (R5.24). Renvoie faux si l'enregistrement a échoué. */
+async function enregistrerPostes(
+  supabase: Awaited<ReturnType<typeof creerClientServeur>>,
+  restaurantId: string,
+  articleId: string,
+  postes: string[],
+): Promise<boolean> {
+  // Les nouveaux d'abord : une coupure entre les deux étapes ne laisse jamais l'article sans poste.
+  if (postes.length > 0) {
+    const { error } = await supabase.from("articles_postes").upsert(
+      postes.map((poste) => ({
+        restaurant_id: restaurantId,
+        ingredient_id: articleId,
+        poste_id: poste,
+      })),
+      { onConflict: "ingredient_id,poste_id", ignoreDuplicates: true },
+    );
+    if (error) return false;
+  }
+  const retraits = supabase
+    .from("articles_postes")
+    .delete()
+    .eq("ingredient_id", articleId)
+    .eq("restaurant_id", restaurantId);
+  const { error } = await (postes.length > 0
+    ? retraits.not("poste_id", "in", `(${postes.join(",")})`)
+    : retraits);
+  return !error;
+}
+
 /**
- * Crée un article, ou modifie son nom et sa photo quand `articleId` est donné. Un nouvel article
+ * Crée un article, ou modifie son nom, sa photo et ses postes quand `articleId` est donné. Un nouvel article
  * peut entrer tout de suite dans un groupe ou une étape.
  */
 export async function enregistrerArticle(
@@ -52,7 +82,10 @@ export async function enregistrerArticle(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, ["nom"]);
+  const postes = formData
+    .getAll("postes")
+    .filter((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v));
+  const valeurs = { ...valeursSaisies(formData, ["nom"]), postes: postes.join(",") };
   const analyse = schemaNomSimple.safeParse(donneesFormulaire(formData));
   if (!analyse.success) return erreurValidation(analyse.error, valeurs);
   const chemin = await cheminModifiable(restaurantId);
@@ -85,6 +118,10 @@ export async function enregistrerArticle(
       valeurs,
     );
   }
+  // Sans le bloc à l'écran (pas de Premium, aucun poste), les postes déjà choisis ne changent pas.
+  const postesOk =
+    formData.get("postesAffiches") !== "oui" ||
+    (await enregistrerPostes(supabase, restaurantId, data[0]!.id, postes));
   const lieu = destination && "groupe" in destination ? "au groupe" : "à l'étape";
   if (!articleId && destination) {
     const nouvel = data[0]!.id;
@@ -109,6 +146,13 @@ export async function enregistrerArticle(
     }
   }
   revalidatePath(chemin, "layout");
+  if (!postesOk) {
+    return erreurSimple(
+      "SERVICE_INDISPONIBLE",
+      `Article « ${analyse.data.nom} » enregistré, mais pas ses postes. Modifiez-le pour réessayer.`,
+      valeurs,
+    );
+  }
   return {
     ok: true,
     message: articleId
@@ -117,7 +161,7 @@ export async function enregistrerArticle(
   };
 }
 
-/** Copie un article avec sa photo, sous un nom libre. La copie est indépendante. */
+/** Copie un article avec sa photo et ses postes, sous un nom libre. La copie est indépendante. */
 export async function dupliquerArticle(
   restaurantId: string,
   articleId: string,
@@ -147,8 +191,25 @@ export async function dupliquerArticle(
       etat: erreurSimple("ACCES_REFUSE", messageBase(error, "Un article porte déjà ce nom.")),
     };
   }
+  const { data: postes } = await supabase
+    .from("articles_postes")
+    .select("poste_id")
+    .eq("ingredient_id", articleId)
+    .eq("restaurant_id", restaurantId);
+  const postesOk = await enregistrerPostes(
+    supabase,
+    restaurantId,
+    data.id,
+    (postes ?? []).map((lien) => lien.poste_id as string),
+  );
   revalidatePath(chemin, "layout");
-  return { etat: { ok: true, message: `Article « ${nom} » créé.` }, id: data.id };
+  return {
+    etat: {
+      ok: true,
+      message: `Article « ${nom} » créé${postesOk ? "" : ", sans ses postes : cochez-les dans sa fiche"}.`,
+    },
+    id: data.id,
+  };
 }
 
 /** Supprime un article : il quitte aussi les groupes et les étapes des produits. */
