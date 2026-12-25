@@ -369,5 +369,5 @@ export async function restaurerProduit(restaurantId: string, produitId: string):
     .select("id");
   revalidatePath(cheminCatalogue(restaurant.slug), "layout");
   const retour = error || !data?.length ? "erreur=1" : "restaure=1";
-  redirect(`${cheminCatalogue(restaurant.slug)}?filtre=archives&${retour}`);
+  redirect(`${cheminCatalogue(restaurant.slug)}/archives?${retour}`);
 }

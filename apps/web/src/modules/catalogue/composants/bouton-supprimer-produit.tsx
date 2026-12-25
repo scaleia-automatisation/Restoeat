@@ -58,7 +58,7 @@ export function BoutonSupprimerProduit({
         >
           <p className="break-words">
             « {nom} » disparaîtra de votre carte. Les commandes déjà passées ne changent pas. Vous
-            pourrez le restaurer depuis « Archivés ».
+            pourrez le restaurer depuis l&apos;onglet « Archivés ».
           </p>
         </Modale>
       ) : null}

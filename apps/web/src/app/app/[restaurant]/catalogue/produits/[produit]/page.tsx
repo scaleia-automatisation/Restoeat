@@ -51,7 +51,7 @@ export default async function PageProduit({
     return (
       <>
         <Link
-          href={`/app/${slug}/catalogue?filtre=archives`}
+          href={`/app/${slug}/catalogue/archives`}
           className="text-sm font-medium text-marque hover:underline"
         >
           ← Produits archivés
@@ -182,7 +182,8 @@ export default async function PageProduit({
           <TitreCarte>Dupliquer ou archiver</TitreCarte>
           <DescriptionCarte>
             La copie est indépendante de l&apos;original. Un produit archivé disparaît de la carte
-            mais reste dans l&apos;historique des commandes ; il se restaure depuis « Archivés ».
+            mais reste dans l&apos;historique des commandes ; il se restaure depuis l&apos;onglet «
+            Archivés ».
           </DescriptionCarte>
         </div>
         <div className="flex gap-2">
