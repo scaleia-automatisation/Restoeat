@@ -17,12 +17,15 @@ import { BoutonSupprimerProduit } from "@/modules/catalogue/composants/bouton-su
 import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
+import { ListeArchives } from "@/modules/catalogue/composants/liste-archives";
 import {
   categoriesRestaurant,
+  produitsArchives,
   produitsRestaurant,
   urlImage,
   type Produit,
 } from "@/modules/catalogue/requetes";
+import { cn } from "@/lib/cn";
 import { RafraichirDans } from "@/components/rafraichir-dans";
 import { enregistrerHorairesCategorie } from "@/modules/disponibilites/actions";
 import { etatCarte, horairesCategories } from "@/modules/disponibilites/requetes";
@@ -32,7 +35,9 @@ export const metadata: Metadata = { title: "Catalogue" };
 
 const MESSAGES: Record<string, string> = {
   ajoute: "Produit créé.",
-  archive: "Produit archivé : il n'apparaît plus sur la carte mais reste dans l'historique.",
+  archive:
+    "Produit archivé : il n'apparaît plus sur la carte mais reste dans l'historique. Il se restaure depuis « Archivés ».",
+  restaure: "Produit restauré : il est de nouveau en vente.",
 };
 
 export default async function PageCatalogue({
@@ -40,20 +45,38 @@ export default async function PageCatalogue({
   searchParams,
 }: {
   params: Promise<{ restaurant: string }>;
-  searchParams: Promise<{ ajoute?: string; archive?: string }>;
+  searchParams: Promise<{
+    ajoute?: string;
+    archive?: string;
+    restaure?: string;
+    erreur?: string;
+    filtre?: string;
+  }>;
 }) {
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "catalogue.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [categories, produits, retour, horaires, etat] = await Promise.all([
+  const [categories, produits, archives, retour, horaires, etat] = await Promise.all([
     categoriesRestaurant(restaurant.id),
     produitsRestaurant(restaurant.id),
+    produitsArchives(restaurant.id),
     searchParams,
     horairesCategories(restaurant.id),
     etatCarte(restaurant.id),
   ]);
-  const message = retour.ajoute ? MESSAGES.ajoute : retour.archive ? MESSAGES.archive : null;
+  const cleMessage = (["ajoute", "archive", "restaure"] as const).find((cle) => retour[cle]);
+  const message = cleMessage ? MESSAGES[cleMessage] : null;
+  const voirArchives = retour.filtre === "archives";
+  const filtres = [
+    { libelle: "Sur la carte", nombre: produits.length, suffixe: "", actif: !voirArchives },
+    {
+      libelle: "Archivés",
+      nombre: archives.length,
+      suffixe: "?filtre=archives",
+      actif: voirArchives,
+    },
+  ];
 
   const parCategorie = new Map<string | null, Produit[]>();
   for (const produit of produits) {
@@ -83,10 +106,40 @@ export default async function PageCatalogue({
         </Link>
       </EnTeteCatalogue>
       {message ? <Alerte ton="succes">{message}</Alerte> : null}
+      {retour.erreur ? (
+        <Alerte ton="danger">Ce produit n&apos;a pas pu être restauré. Réessayez.</Alerte>
+      ) : null}
 
       <Carte>
-        <TitreCarte>Produits</TitreCarte>
-        {groupes.length === 0 ? (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <TitreCarte>Produits</TitreCarte>
+          <nav aria-label="Filtrer les produits" className="flex gap-2">
+            {filtres.map((filtre) => (
+              <Link
+                key={filtre.libelle}
+                href={`/app/${slug}/catalogue${filtre.suffixe}`}
+                aria-current={filtre.actif ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-11 items-center rounded-xl border px-4 text-sm font-semibold",
+                  "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                  filtre.actif
+                    ? "border-marque bg-marque-doux text-texte"
+                    : "border-bordure text-texte-doux hover:bg-surface-relief",
+                )}
+              >
+                {filtre.libelle} ({filtre.nombre})
+              </Link>
+            ))}
+          </nav>
+        </div>
+        {voirArchives ? (
+          <ListeArchives
+            slug={slug}
+            restaurant={restaurant}
+            produits={archives}
+            nomsCategories={new Map(categories.map(({ id, nom }) => [id, nom]))}
+          />
+        ) : groupes.length === 0 ? (
           <DescriptionCarte>
             Aucun produit pour l&apos;instant. Commencez par « Nouveau produit ».
           </DescriptionCarte>

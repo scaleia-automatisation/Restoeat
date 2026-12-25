@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
+import { ListeArchives } from "@/modules/catalogue/composants/liste-archives";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
 import { SectionComposition } from "@/modules/catalogue/composants/section-composition";
 import {
@@ -12,6 +13,7 @@ import {
   compositionProduit,
   modelesConfiguration,
   produitParId,
+  produitsArchives,
   produitsAvecEtapes,
   produitsRestaurant,
   urlImage,
@@ -42,7 +44,30 @@ export default async function PageProduit({
     categoriesRestaurant(restaurant.id),
     searchParams,
   ]);
-  if (!produit) notFound();
+  if (!produit) {
+    // Un produit archivé ne se modifie pas : sa fiche propose de le restaurer.
+    const archive = (await produitsArchives(restaurant.id)).find(({ id }) => id === produitId);
+    if (!archive) notFound();
+    return (
+      <>
+        <Link
+          href={`/app/${slug}/catalogue?filtre=archives`}
+          className="text-sm font-medium text-marque hover:underline"
+        >
+          ← Produits archivés
+        </Link>
+        <Carte>
+          <TitreCarte>Produit archivé</TitreCarte>
+          <ListeArchives
+            slug={slug}
+            restaurant={restaurant}
+            produits={[archive]}
+            nomsCategories={new Map(categories.map(({ id, nom }) => [id, nom]))}
+          />
+        </Carte>
+      </>
+    );
+  }
   const [
     composition,
     bibliotheque,
@@ -157,7 +182,7 @@ export default async function PageProduit({
           <TitreCarte>Dupliquer ou archiver</TitreCarte>
           <DescriptionCarte>
             La copie est indépendante de l&apos;original. Un produit archivé disparaît de la carte
-            mais reste dans l&apos;historique des commandes.
+            mais reste dans l&apos;historique des commandes ; il se restaure depuis « Archivés ».
           </DescriptionCarte>
         </div>
         <div className="flex gap-2">
