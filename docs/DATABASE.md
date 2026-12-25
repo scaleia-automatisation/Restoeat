@@ -161,7 +161,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 | telephone, email_contact | text | |
 | devise | text default `XOF` | `XOF`, `XAF` (franc CFA, selon le pays), `EUR`, `MAD` ; choisie par le restaurateur dans ses paramètres |
 | fuseau_horaire | text default `Africa/Dakar` | |
-| heure_debut_journee | time default `04:00` | bascule de la journée de service |
+| heure_debut_journee | time default `00:00` | bascule de la journée de service |
 | logo_chemin, couverture_chemin | text | |
 | couleur_principale | text | personnalisation |
 | presence_marketplace | enum `aucune`, `vitrine`, `commande` | |

@@ -59,7 +59,9 @@ export function TableauCommandes({
                 </Link>
               </Cellule>
               <Cellule>
-                {formaterHeure(commande.creeLe, fuseau)}
+                {commande.jourPasse
+                  ? formaterDateHeure(commande.creeLe, fuseau)
+                  : formaterHeure(commande.creeLe, fuseau)}
                 {commande.programmeePour ? (
                   <span className="block text-xs text-texte-doux">
                     pour {formaterDateHeure(commande.programmeePour, fuseau)}

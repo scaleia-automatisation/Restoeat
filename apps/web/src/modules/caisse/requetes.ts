@@ -118,24 +118,30 @@ export async function totauxCaisseJour(restaurantId: string) {
   ).map((ligne) => ({ ...ligne, total: Number(ligne.total) }));
 }
 
-/** Commandes du jour avec un reste à payer, les plus anciennes d'abord. */
+/**
+ * Commandes à encaisser : celles du jour, et celles prises depuis moins de 12 heures. Une table servie
+ * avant minuit se paie encore après. Les plus anciennes d'abord.
+ */
 export async function commandesAEncaisser(restaurantId: string) {
   const supabase = await creerClientServeur();
   const { data: jour } = await supabase.rpc("jour_service", { restaurant: restaurantId });
   if (!jour) return [];
+  const recente = new Date(Date.now() - 12 * 3_600_000).toISOString();
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero:numero_affiche, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
+      "id, numero:numero_affiche, jour_service, mode, emplacement, prenom_client, total, remise, montant_paye, montant_rembourse, statut_paiement",
     )
     .eq("restaurant_id", restaurantId)
-    .eq("jour_service", jour as string)
+    .or(`jour_service.eq.${jour},cree_le.gt.${recente}`)
     .neq("statut", "annulee")
     .in("statut_paiement", ["non_payee", "partiellement_payee"])
+    .order("jour_service")
     .order("numero");
   return (data ?? []).map((ligne) => ({
     id: ligne.id as string,
     numero: ligne.numero as string,
+    jourPasse: (ligne.jour_service as string) < (jour as string),
     mode: ligne.mode as string,
     emplacement: ligne.emplacement as string | null,
     prenomClient: ligne.prenom_client as string | null,

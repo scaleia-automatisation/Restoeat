@@ -219,6 +219,8 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
       total: 3000,
       total_tva: 0,
       cle_idempotence: `hier-000${numero}`,
+      // Prise hier : une commande de moins de 3 heures resterait dans « Aujourd'hui » (R11.20).
+      validee_le: hier.toISOString(),
       terminee_le: statut === "recuperee" ? hier.toISOString() : null,
     });
     const { error } = await clientAdmin()

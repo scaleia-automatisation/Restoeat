@@ -250,9 +250,14 @@ export interface ResumeCommande {
   /** Heure programmée, ou heure de retrait ou de livraison demandée (R8.11). */
   programmeePour: string | null;
   creeLe: string;
+  /** Prise avant le changement de journée, et pas encore terminée. */
+  jourPasse: boolean;
 }
 
-/** Commandes de la journée de service et commandes programmées en attente, récentes d'abord. */
+/**
+ * Commandes du jour, commandes programmées en attente, et commandes de moins de 3 heures pas encore
+ * terminées : à minuit, une commande en cuisine ne disparaît pas de la liste. Récentes d'abord.
+ */
 export async function commandesDuJour(restaurantId: string): Promise<{
   jour: string | null;
   commandes: ResumeCommande[];
@@ -260,15 +265,17 @@ export async function commandesDuJour(restaurantId: string): Promise<{
   const supabase = await creerClientServeur();
   const { data: jour } = await supabase.rpc("jour_service", { restaurant: restaurantId });
   if (!jour) return { jour: null, commandes: [] };
+  const enCours = `statut.not.in.(${STATUTS_TERMINES.join(",")})`;
+  const recente = new Date(Date.now() - 3 * 3_600_000).toISOString();
   const { data } = await supabase
     .from("commandes")
     .select(
-      "id, numero:numero_affiche, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
+      "id, numero:numero_affiche, jour_service, mode, statut, statut_paiement, total, remise, prenom_client, emplacement, programmee_pour, heure_souhaitee, cree_le",
     )
     .eq("restaurant_id", restaurantId)
     // Une commande prise un autre jour pour plus tard reste visible tant qu'elle n'est pas terminée.
     .or(
-      `jour_service.eq.${jour},and(programmee_pour.not.is.null,statut.not.in.(${STATUTS_TERMINES.join(",")}))`,
+      `jour_service.eq.${jour},and(programmee_pour.not.is.null,${enCours}),and(cree_le.gt.${recente},${enCours})`,
     )
     .order("cree_le", { ascending: false });
   return {
@@ -284,6 +291,7 @@ export async function commandesDuJour(restaurantId: string): Promise<{
       emplacement: ligne.emplacement,
       programmeePour: ligne.programmee_pour ?? ligne.heure_souhaitee,
       creeLe: ligne.cree_le,
+      jourPasse: ligne.jour_service < (jour as string),
     })),
   };
 }

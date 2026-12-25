@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(17);
+select plan(19);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -25,10 +25,10 @@ insert into public.ecrans (id, restaurant_id, nom, type) values
   (pg_temp.id('cuisine'), pg_temp.id('awa'), 'Cuisine', 'toutes_commandes');
 
 insert into public.commandes (restaurant_id, numero, jour_service, mode, statut, total, total_tva,
-    cle_idempotence, programmee_pour, terminee_le, test)
+    cle_idempotence, programmee_pour, terminee_le, test, validee_le)
 select pg_temp.id('awa'), n, public.jour_service(pg_temp.id('awa')) - recul, 'emporter',
   statut::public.statut_commande, 1000, 0, 'jours-' || recul || '-' || n, pour,
-  case when statut = 'recuperee' then now() - make_interval(days => recul) end, essai
+  case when statut = 'recuperee' then now() - make_interval(days => recul) end, essai, now() - make_interval(hours => 20 * recul)
 from (values
   (1, 0, 'nouvelle', null::timestamptz, false),
   (2, 0, 'recuperee', null, false),
@@ -62,6 +62,18 @@ select is((select string_agg(p ->> 'numero', ',') from r, jsonb_array_elements(j
 select is((select j -> 'programmees' -> 1 ->> 'statut' from r), 'en_attente', 'Même avant l''envoi en cuisine');
 select is((select count(*)::integer from r, jsonb_array_elements(j -> 'programmees') p
   where p ?| array['nom_client', 'telephone_client', 'total']), 0, 'Ni nom, ni téléphone, ni montant');
+
+-- Au changement de journée, une commande récente pas encore remise ne quitte pas « Aujourd'hui ».
+reset role;
+update public.commandes set validee_le = now() - interval '20 minutes' where cle_idempotence = 'jours-1-1';
+set local role authenticated;
+select is(jsonb_array_length(public.jours_comptoir(pg_temp.id('comptoir')) -> 'hier'), 0,
+  'Prise avant minuit, il y a 20 minutes : elle reste dans aujourd''hui');
+reset role;
+update public.commandes set validee_le = now() - interval '4 hours' where cle_idempotence = 'jours-1-1';
+set local role authenticated;
+select is(jsonb_array_length(public.jours_comptoir(pg_temp.id('comptoir')) -> 'hier'), 1,
+  'Après 3 heures, elle passe dans hier');
 
 -- Heure demandée à la caisse : colonne ajoutée par une autre migration.
 reset role;
