@@ -323,6 +323,8 @@ Une rupture est active si `debut ≤ maintenant < fin` et `levee_le` est null. L
 
 **produits_postes** : un produit peut aller vers **plusieurs** postes : `produit_id`, `poste_id`, `ordre`.
 
+**articles_postes** (migration `20261226200000_postes_des_articles.sql`) : un article peut aller vers **plusieurs** postes : `restaurant_id`, `ingredient_id`, `poste_id`. Lecture : équipe du restaurant ; écriture : `catalogue.modifier`. `options_lignes_commande.ingredient_id` retient l'article de chaque choix (déclencheur `options_lignes_article`) ; `prive.envoyer_en_cuisine` ajoute une tâche par poste d'article, et `flux_ecran` rend `options[].a_preparer`.
+
 **ecrans**
 | colonne | type | note |
 |---|---|---|

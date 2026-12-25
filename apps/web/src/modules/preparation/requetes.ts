@@ -131,6 +131,29 @@ export async function postesDuProduit(produitId: string): Promise<string[]> {
   return (data ?? []).map((ligne) => ligne.poste_id as string);
 }
 
+export interface PostesArticles {
+  postes: Poste[];
+  /** Identifiants des postes de chaque article qui en a. */
+  parArticle: Record<string, string[]>;
+}
+
+/** Postes du restaurant et ceux de chacun de ses articles (R5.24). */
+export async function postesDesArticles(restaurantId: string): Promise<PostesArticles> {
+  const supabase = await creerClientServeur();
+  const [postes, { data }] = await Promise.all([
+    postesRestaurant(restaurantId),
+    supabase
+      .from("articles_postes")
+      .select("ingredient_id, poste_id")
+      .eq("restaurant_id", restaurantId),
+  ]);
+  const parArticle: Record<string, string[]> = {};
+  for (const lien of data ?? []) {
+    (parArticle[lien.ingredient_id as string] ??= []).push(lien.poste_id as string);
+  }
+  return { postes, parArticle };
+}
+
 export interface TacheCommande {
   id: string;
   produit: string;

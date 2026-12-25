@@ -10,6 +10,7 @@ import type { EtatFormulaire } from "@/lib/formulaire";
 import { enregistrerArticle, type DestinationArticle } from "../articles";
 import type { Article } from "../requetes";
 import { CaseACocher } from "./case-a-cocher";
+import { ChampPostesArticle, PastillesPostes } from "./postes-articles";
 import { VignetteArticle } from "./vignette-article";
 
 /** Article en vignette à cocher ; les boutons éventuels passent sous son nom. */
@@ -41,6 +42,7 @@ export function TuileArticle({
         />
         <VignetteArticle image={article.image} className="h-24 w-full" />
         <span className="break-words p-2 text-sm font-medium">{article.nom}</span>
+        <PastillesPostes articleId={article.id} />
       </label>
       {coche ? (
         <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-marque p-1 text-sur-marque">
@@ -52,7 +54,7 @@ export function TuileArticle({
   );
 }
 
-/** Nom et photo d'un article, à créer ou à modifier. */
+/** Nom, photo et postes d'un article, à créer ou à modifier. */
 export function FormulaireArticle({
   nom,
   article,
@@ -92,6 +94,11 @@ export function FormulaireArticle({
         />
       </div>
       {article?.image ? <CaseACocher libelle="Retirer la photo" name="retirerImage" /> : null}
+      <ChampPostesArticle
+        key={saisies?.postes}
+        articleId={article?.id}
+        saisis={saisies?.postes?.split(",")}
+      />
       <div>
         <Bouton type="submit" enCours={enCours}>
           {libelleBouton}

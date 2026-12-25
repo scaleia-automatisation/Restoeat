@@ -7,6 +7,7 @@ import { Bouton, Modale } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { LigneDeChoix } from "@/modules/commandes/composants/liste-choix";
 import {
+  choixAPreparer,
   lignesDeChoix,
   grouperParCommande,
   libelleEcoule,
@@ -233,6 +234,12 @@ export function EcranPreparation({ initial }: { initial: FluxEcran }) {
                 confirmation.tache.quantite - confirmation.tache.quantite_prete}{" "}
               × {confirmation.tache.produit}
             </strong>
+            {choixAPreparer(confirmation.tache.options) ? (
+              <>
+                {" "}
+                pour <strong>{choixAPreparer(confirmation.tache.options)}</strong>
+              </>
+            ) : null}
           </p>
         ) : null}
       </Modale>
@@ -476,6 +483,9 @@ function LigneTache({
   const reste = tache.quantite - tache.quantite_prete;
   const prete = tache.statut === "prete";
   const occupe = enCours === tache.id;
+  const aPreparer = choixAPreparer(tache.options);
+  // Le même produit peut attendre à plusieurs postes : le bouton dit lequel des choix il valide.
+  const libelle = aPreparer ? `${aPreparer} de ${tache.produit}` : tache.produit;
   return (
     <li
       className={cn(
@@ -501,7 +511,7 @@ function LigneTache({
               variante="secondaire"
               disabled={occupe}
               onClick={() => onValider(tache, 1)}
-              aria-label={`Valider 1 ${tache.produit} (commande ${tache.numero})`}
+              aria-label={`Valider 1 ${libelle} (commande ${tache.numero})`}
             >
               +1
             </Bouton>
@@ -510,7 +520,7 @@ function LigneTache({
             type="button"
             disabled={occupe}
             onClick={() => onValider(tache, null)}
-            aria-label={`${tache.produit} prêt (commande ${tache.numero})`}
+            aria-label={`${libelle} prêt (commande ${tache.numero})`}
           >
             <Check className="size-5" aria-hidden />
           </Bouton>
@@ -518,6 +528,17 @@ function LigneTache({
       )}
       {/* La composition prend toute la largeur, sous les boutons : « Oignons rouges » reste entier. */}
       <div className="w-full min-w-0">
+        {aPreparer ? (
+          <p
+            className="my-1 rounded-lg border-2 bg-surface px-3 py-2"
+            style={{ borderColor: tache.poste?.couleur }}
+          >
+            <span className="block text-sm font-medium">À préparer ici</span>
+            <span className="block text-2xl leading-tight font-bold break-words">
+              <LigneDeChoix>{aPreparer}</LigneDeChoix>
+            </span>
+          </p>
+        ) : null}
         {tache.options.length > 0 ? (
           <ul aria-label={`Choix pour ${tache.produit}`}>
             {lignesDeChoix(tache.options).map((ligneDeChoix, rang) => (
