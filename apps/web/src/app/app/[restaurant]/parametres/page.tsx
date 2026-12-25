@@ -15,6 +15,7 @@ import { FormulaireLivraison } from "@/modules/salle/composants/formulaire-livra
 import { liberationAutoTables, modesCommande, moyensPaiement } from "@/modules/salle/requetes";
 import { SectionFidelite } from "@/modules/fidelite/composants/section-fidelite";
 import { SectionCodesPromo } from "@/modules/promos/composants/section-codes-promo";
+import { SectionRemises } from "@/modules/remises/composants/section-remises";
 import { quartiersRestaurant, villesParPays } from "@/modules/lieux/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
@@ -174,6 +175,8 @@ export default async function PageParametres({
           />
         </div>
       </Carte>
+
+      <SectionRemises restaurantId={restaurant.id} devise={restaurant.devise} />
 
       <SectionCodesPromo restaurantId={restaurant.id} fuseau={restaurant.fuseauHoraire} />
 

@@ -22,6 +22,8 @@ export function pointsGagnes(montant: number, devise: Devise): number {
 /** Remise d'une commande, détaillée : code promo ou remise à la main, puis points de fidélité. */
 export function detailRemise(commande: {
   remise?: number | null;
+  /** Remise d'un profil ou remise rapide (R9.21), telle que le client la lit. */
+  remiseLibelle?: string | null;
   codePromo?: string | null;
   pourcentage?: number | null;
   remisePoints?: number | null;
@@ -30,7 +32,10 @@ export function detailRemise(commande: {
   const points = commande.remisePoints ?? 0;
   const autre = (commande.remise ?? 0) - points;
   return [
-    { libelle: libelleRemise(commande.codePromo, commande.pourcentage), montant: autre },
+    {
+      libelle: commande.remiseLibelle || libelleRemise(commande.codePromo, commande.pourcentage),
+      montant: autre,
+    },
     {
       libelle: `${commande.pointsUtilises ?? POINTS_REDUCTION} points de fidélité`,
       montant: points,

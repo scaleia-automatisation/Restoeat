@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  choixRemisePourBase,
   numeroCommande,
   schemaAnnulation,
   schemaNouvelleCommande,
@@ -66,6 +67,7 @@ export async function validerCommande(
           : null,
       instructions: commande.instructions,
       code_promo: commande.codePromo || null,
+      remise: commande.remise ? choixRemisePourBase(commande.remise) : null,
       carte_fidelite: commande.carteFidelite || null,
       utiliser_points: commande.utiliserPoints,
       livraison:

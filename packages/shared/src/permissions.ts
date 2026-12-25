@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   "commandes.regrouper",
   "encaissements.enregistrer",
   "encaissements.corriger",
+  "remises.accorder",
   "caisse.cloturer",
   "preparation.valider",
   "preparation.corriger",

@@ -113,6 +113,7 @@ export default async function PageTicket({
               </p>
               {detailRemise({
                 remise: contenu.remise,
+                remiseLibelle: contenu.remise_libelle,
                 codePromo: contenu.code_promo,
                 pourcentage: contenu.code_promo_pourcentage,
                 remisePoints: contenu.remise_points,

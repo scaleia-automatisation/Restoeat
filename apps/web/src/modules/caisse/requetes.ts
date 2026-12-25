@@ -193,6 +193,8 @@ export interface ContenuTicket {
   }[];
   total: number;
   remise: number;
+  /** Absent des tickets émis avant les profils de remise. */
+  remise_libelle?: string | null;
   /** Absents des tickets émis avant les codes promo. */
   code_promo?: string | null;
   code_promo_pourcentage?: number | null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowLeft, Percent } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { analyserMontant, formaterMontant, montantPourSaisie, type Devise } from "@restoeat/shared";
 import { Bouton, Modale } from "@/components/ui";
@@ -8,10 +9,18 @@ import { cn } from "@/lib/cn";
 import { encaisser } from "@/modules/caisse/actions";
 import { ListePaiements } from "@/modules/caisse/composants/liste-paiements";
 import { lirePaiements, type PaiementCommande } from "@/modules/caisse/paiements";
+import { accorderRemise, employesRemise, lireReglagesRemise } from "@/modules/remises/actions";
+import { ChoixDeRemise, type RemiseChoisie } from "@/modules/remises/composants/choix-remise";
+import type { ReglagesRemise } from "@/modules/remises/requetes";
 
 interface AEncaisser {
   devise: Devise;
   reste: number;
+  /** Prix des produits, hors livraison et avant remise. */
+  produits: number;
+  remise: number;
+  /** Libellé de la remise accordée, code promo compris. */
+  libelleRemise: string;
   moyens: { id: string; libelle: string; rendu_monnaie: boolean }[];
   /** Ce qui a déjà été encaissé, quand la commande est payée en plusieurs fois. */
   paiements: PaiementCommande[];
@@ -27,7 +36,9 @@ async function lireAEncaisser(
     supabase.from("restaurants").select("devise").eq("id", restaurantId).maybeSingle(),
     supabase
       .from("commandes")
-      .select("total, remise, montant_paye, montant_rembourse")
+      .select(
+        "total, remise, remise_libelle, motif_remise, frais_livraison, montant_paye, montant_rembourse",
+      )
       .eq("id", commandeId)
       .maybeSingle(),
     supabase
@@ -42,6 +53,9 @@ async function lireAEncaisser(
   const { total, remise, montant_paye, montant_rembourse } = commande.data;
   return {
     devise: restaurant.data.devise as Devise,
+    produits: total - commande.data.frais_livraison,
+    remise,
+    libelleRemise: commande.data.remise_libelle ?? commande.data.motif_remise ?? "Remise",
     reste: Math.max(total - remise - (montant_paye - montant_rembourse), 0),
     moyens: moyens.data,
     paiements: paiements?.[commandeId] ?? [],
@@ -75,6 +89,22 @@ export function EncaisserComptoir({
   const [enCours, setEnCours] = useState(false);
   // Une clé par encaissement : un double appui n'encaisse qu'une fois (R8.7).
   const [cle, setCle] = useState(nouvelleCle);
+  // Remises que le compte peut accorder ; `null` : aucune, le bouton n'apparaît pas.
+  const [remises, setRemises] = useState<ReglagesRemise | null>(null);
+  const [choixOuvert, setChoixOuvert] = useState(false);
+
+  useEffect(() => {
+    let annule = false;
+    lireReglagesRemise(restaurantId).then(
+      (lus) => {
+        if (!annule) setRemises(lus);
+      },
+      () => undefined,
+    );
+    return () => {
+      annule = true;
+    };
+  }, [restaurantId]);
 
   useEffect(() => {
     let annule = false;
@@ -96,6 +126,32 @@ export function EncaisserComptoir({
   const recu = detail ? analyserMontant(saisie, detail.devise) : null;
   const resteraAPayer = detail && recu ? Math.max(detail.reste - recu, 0) : 0;
   const aRendre = detail && moyen?.rendu_monnaie && recu ? recu - detail.reste : 0;
+
+  async function remettre(remise: RemiseChoisie | null) {
+    setEnCours(true);
+    setErreur(null);
+    try {
+      const resultat = await accorderRemise(restaurantId, commande.id, remise?.choix ?? null);
+      if (resultat.ok) {
+        const lu = await lireAEncaisser(supabase, restaurantId, commande.id);
+        setChoixOuvert(false);
+        if (lu) {
+          setDetail(lu);
+          setSaisie(montantPourSaisie(lu.reste, lu.devise));
+          onEncaisse(lu.reste === 0);
+        } else {
+          // Le montant affiché n'est plus le bon : on ne laisse pas encaisser dessus.
+          setDetail(null);
+          setErreur("Remise enregistrée. Fermez puis rouvrez pour voir le nouveau montant.");
+        }
+      } else {
+        setErreur(resultat.message);
+      }
+    } catch {
+      setErreur("Remise non enregistrée. Vérifiez la connexion puis réessayez.");
+    }
+    setEnCours(false);
+  }
 
   async function valider() {
     if (!moyen || !detail) return;
@@ -147,7 +203,7 @@ export function EncaisserComptoir({
           <Bouton
             taille="grande"
             enCours={enCours}
-            disabled={!moyen || !recu || detail?.reste === 0}
+            disabled={choixOuvert || !moyen || !recu || detail?.reste === 0}
             onClick={() => void valider()}
           >
             Valider l&apos;encaissement
@@ -169,6 +225,28 @@ export function EncaisserComptoir({
           )
         ) : detail.reste === 0 ? (
           <p className="font-semibold text-succes">Cette commande est déjà payée.</p>
+        ) : choixOuvert && remises ? (
+          <>
+            <Bouton
+              variante="secondaire"
+              className="self-start"
+              onClick={() => {
+                setErreur(null);
+                setChoixOuvert(false);
+              }}
+            >
+              <ArrowLeft className="size-5" aria-hidden />
+              Retour au paiement
+            </Bouton>
+            <ChoixDeRemise
+              reglages={remises}
+              devise={detail.devise}
+              produits={detail.produits}
+              chargerEmployes={() => employesRemise(restaurantId)}
+              enCours={enCours}
+              onChoisir={(remise) => void remettre(remise)}
+            />
+          </>
         ) : (
           <>
             <p>
@@ -177,6 +255,37 @@ export function EncaisserComptoir({
                 {formaterMontant(detail.reste, detail.devise)}
               </span>
             </p>
+            {detail.remise > 0 ? (
+              <p className="rounded-xl bg-succes-doux px-3 py-2 text-sm font-semibold text-succes">
+                {detail.libelleRemise} : − {formaterMontant(detail.remise, detail.devise)}
+              </p>
+            ) : null}
+            {remises ? (
+              <div className="flex flex-wrap gap-2">
+                <Bouton
+                  variante="secondaire"
+                  className="h-12 flex-1"
+                  disabled={enCours}
+                  onClick={() => {
+                    setErreur(null);
+                    setChoixOuvert(true);
+                  }}
+                >
+                  <Percent className="size-5" aria-hidden />
+                  {detail.remise > 0 ? "Changer la remise" : "Remise"}
+                </Bouton>
+                {detail.remise > 0 ? (
+                  <Bouton
+                    variante="secondaire"
+                    className="h-12"
+                    disabled={enCours}
+                    onClick={() => void remettre(null)}
+                  >
+                    Retirer la remise
+                  </Bouton>
+                ) : null}
+              </div>
+            ) : null}
             {detail.paiements.length > 0 ? (
               <div className="rounded-xl bg-succes-doux p-3">
                 <p className="text-sm font-semibold text-succes">Déjà payé</p>

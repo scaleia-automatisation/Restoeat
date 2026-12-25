@@ -132,6 +132,7 @@ export default async function PageSuivi({ params }: { params: Promise<{ code: st
         ) : null}
         {detailRemise({
           remise: suivi.remise,
+          remiseLibelle: suivi.remise_libelle,
           codePromo: suivi.code_promo,
           pourcentage: suivi.code_promo_pourcentage,
           remisePoints: suivi.remise_points,

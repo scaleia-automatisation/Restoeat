@@ -6,6 +6,8 @@ import { appliquerRemise, encaisser, imprimerTicket, rembourser } from "@/module
 import { ListeEncaissements } from "@/modules/caisse/composants/liste-encaissements";
 import { caisseCommande, moyensActifs } from "@/modules/caisse/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
+import { RemiseCommande } from "@/modules/remises/composants/remise-commande";
+import { reglagesRemise } from "@/modules/remises/requetes";
 
 /** Encaissements d'une commande : saisie, liste, corrections, remise, remboursement, ticket. */
 export async function SectionCaisse({
@@ -17,6 +19,8 @@ export async function SectionCaisse({
   annulee,
   total,
   remise,
+  motifRemise,
+  produits,
   reste,
   dejaPaye,
   permissions,
@@ -29,13 +33,18 @@ export async function SectionCaisse({
   annulee: boolean;
   total: number;
   remise: number;
+  /** Motif interne de la remise, pour l'équipe seulement. */
+  motifRemise: string | null;
+  /** Prix des produits, hors livraison et avant remise. */
+  produits: number;
   reste: number;
   dejaPaye: number;
   permissions: string[];
 }) {
-  const [{ encaissements, remboursements, tickets }, moyens] = await Promise.all([
+  const [{ encaissements, remboursements, tickets }, moyens, remises] = await Promise.all([
     caisseCommande(commandeId),
     moyensActifs(restaurantId),
+    reglagesRemise(restaurantId),
   ]);
   const peutEncaisser = permissions.includes("encaissements.enregistrer");
   const peutCorriger = permissions.includes("encaissements.corriger");
@@ -66,7 +75,10 @@ export async function SectionCaisse({
         </div>
       </dl>
       {remise > 0 ? (
-        <p className="mt-2 text-sm text-texte-doux">Remise : {formaterMontant(remise, devise)}</p>
+        <p className="mt-2 text-sm text-texte-doux">
+          Remise : {formaterMontant(remise, devise)}
+          {motifRemise ? ` · ${motifRemise}` : ""}
+        </p>
       ) : null}
 
       <ListeEncaissements
@@ -114,6 +126,19 @@ export async function SectionCaisse({
             "Demandez au responsable d'en activer un."
           )}
         </p>
+      ) : null}
+
+      {!annulee && remises && (reste > 0 || remise > 0) ? (
+        <div className="mt-4 flex flex-col gap-2 border-t border-bordure pt-4">
+          <RemiseCommande
+            restaurantId={restaurantId}
+            commandeId={commandeId}
+            reglages={remises}
+            devise={devise}
+            produits={produits}
+            accordee={remise > 0}
+          />
+        </div>
       ) : null}
 
       {!annulee && peutEncaisser && reste > 0 && options.length > 0 ? (

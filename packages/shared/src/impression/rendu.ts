@@ -204,6 +204,8 @@ export interface ContenuBon {
   total?: number | null;
   /** Remise déjà déduite du total ; avec un code promo (R9.19), son code et son pourcentage. */
   remise?: number | null;
+  /** Remise d'un profil ou remise rapide (R9.21). */
+  remise_libelle?: string | null;
   code_promo?: string | null;
   code_promo_pourcentage?: number | null;
   /** Part de la remise due aux points de fidélité (R16.7). */
@@ -254,6 +256,7 @@ export interface ContenuTicketCaisse {
     lignes?: (LigneBon & { prix_unitaire?: number })[];
     total?: number;
     remise?: number;
+    remise_libelle?: string | null;
     code_promo?: string | null;
     code_promo_pourcentage?: number | null;
     remise_points?: number | null;
@@ -355,13 +358,19 @@ function enTeteDuplicata(duplicata: boolean): Bloc[] {
 function lignesRemise(
   c: Pick<
     ContenuBon,
-    "remise" | "code_promo" | "code_promo_pourcentage" | "remise_points" | "points_utilises"
+    | "remise"
+    | "remise_libelle"
+    | "code_promo"
+    | "code_promo_pourcentage"
+    | "remise_points"
+    | "points_utilises"
   >,
   devise: Devise,
   largeur: number,
 ): Bloc[] {
   return detailRemise({
     remise: c.remise,
+    remiseLibelle: c.remise_libelle,
     codePromo: c.code_promo,
     pourcentage: c.code_promo_pourcentage,
     remisePoints: c.remise_points,

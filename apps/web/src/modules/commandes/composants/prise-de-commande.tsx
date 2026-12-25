@@ -6,6 +6,7 @@ import { ShoppingBag } from "lucide-react";
 import {
   formaterMontant,
   libelleRemise,
+  montantRemise,
   MONTANTS_FIDELITE,
   POINTS_REDUCTION,
   type Devise,
@@ -34,6 +35,10 @@ import {
   useCodePromo,
   type VerifierCodePromo,
 } from "@/modules/promos/composants/champ-code-promo";
+import type { EmployeRemise } from "@/modules/remises/actions";
+import { remiseDuProfil, type RemiseChoisie } from "@/modules/remises/composants/choix-remise";
+import { RemisePanier } from "@/modules/remises/composants/remise-panier";
+import type { ReglagesRemise } from "@/modules/remises/requetes";
 import { ChoixQuartier } from "@/modules/lieux/composants/choix-quartier";
 import { libellePrixLivraison, type QuartierLivre } from "@/modules/lieux/quartiers";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
@@ -86,6 +91,8 @@ export function PriseDeCommande({
   moyens,
   caisseAOuvrir,
   fidelite,
+  remises,
+  chargerEmployes,
   chercherClients,
   valider,
   verifierPromo,
@@ -113,6 +120,9 @@ export function PriseDeCommande({
   caisseAOuvrir: boolean;
   /** Points de fidélité activés (R16.7). */
   fidelite: boolean;
+  /** Remises que le compte peut accorder (R9.21) ; `null` : aucune. */
+  remises: ReglagesRemise | null;
+  chargerEmployes: () => Promise<EmployeRemise[]>;
   chercherClients: ChercherClients;
   valider: (commande: NouvelleCommande) => Promise<ResultatValidation>;
   verifierPromo: VerifierCodePromo;
@@ -138,6 +148,10 @@ export function PriseDeCommande({
   const [instructions, setInstructions] = useState("");
   const [carteFidelite, setCarteFidelite] = useState("");
   const promo = useCodePromo(verifierPromo);
+  // Avec « clientId », la remise vient du profil de ce client : elle part avec lui.
+  const [remiseChoisie, setRemiseChoisie] = useState<
+    (RemiseChoisie & { clientId?: string }) | null
+  >(null);
   const fidele = useClientCaisse(chercherClients, client.telephone, carteFidelite, (trouve) => {
     setClient((actuel) => ({
       prenom: trouve.prenom || actuel.prenom,
@@ -145,7 +159,15 @@ export function PriseDeCommande({
       telephone: trouve.telephone || actuel.telephone,
     }));
     setCarteFidelite(trouve.carte);
+    const profil = remises?.profils.find(({ id }) => id === trouve.profilRemiseId);
+    if (profil && promo.saisie === "") {
+      setRemiseChoisie(
+        (actuelle) => actuelle ?? { ...remiseDuProfil(profil, devise), clientId: trouve.id },
+      );
+    }
   });
+  const remise =
+    remiseChoisie?.clientId && remiseChoisie.clientId !== fidele.client?.id ? null : remiseChoisie;
   const [programmee, setProgrammee] = useState("");
   const [livraison, setLivraison] = useState({ adresse: "", indications: "" });
   const [adresseManquante, setAdresseManquante] = useState(false);
@@ -170,7 +192,10 @@ export function PriseDeCommande({
     categorie === "autres" ? produit.categorieId === null : produit.categorieId === categorie,
   );
   const sousTotal = panier.reduce((somme, ligne) => somme + ligne.prixUnitaire * ligne.quantite, 0);
-  const reductionCode = promo.reduction(sousTotal);
+  // Code promo ou remise : une seule des deux.
+  const reductionCode = remise
+    ? montantRemise(sousTotal, remise.type, remise.valeur)
+    : promo.reduction(sousTotal);
   const avecPoints =
     fidelite &&
     fidele.utiliser &&
@@ -277,7 +302,8 @@ export function PriseDeCommande({
 
   /** Sans paiement : la commande est validée et s'encaisse plus tard. */
   function envoyerPanier(paiement?: { moyenId: string; recu: number }) {
-    if (!mode || panier.length === 0 || !livraisonComplete() || !promo.pret()) return;
+    if (!mode || panier.length === 0 || !livraisonComplete()) return;
+    if (!remise && !promo.pret()) return;
     const commande: NouvelleCommande = {
       cle,
       mode,
@@ -286,7 +312,8 @@ export function PriseDeCommande({
       ...momentDemande(),
       client,
       instructions,
-      codePromo: promo.code,
+      codePromo: remise ? "" : promo.code,
+      remise: remise?.choix ?? null,
       carteFidelite,
       utiliserPoints: avecPoints,
       livraison: mode === "livraison" ? { ...livraison, quartierId: quartier?.id ?? null } : null,
@@ -320,6 +347,7 @@ export function PriseDeCommande({
           setCarteFidelite("");
           fidele.vider();
           promo.vider();
+          setRemiseChoisie(null);
           setLivraison({ adresse: "", indications: "" });
           setQuartier(null);
           setHeure("");
@@ -713,8 +741,21 @@ export function PriseDeCommande({
               ) : null}
             </div>
 
-            <div className="border-t border-bordure pt-3">
-              <ChampCodePromo promo={promo} />
+            <div className="flex flex-col gap-3 border-t border-bordure pt-3">
+              {remises && promo.saisie === "" ? (
+                <RemisePanier
+                  reglages={remises}
+                  devise={devise}
+                  produits={sousTotal}
+                  remise={remise}
+                  chargerEmployes={chargerEmployes}
+                  onChanger={(choisie) => {
+                    setEnvoi({ etat: "pret" });
+                    setRemiseChoisie(choisie);
+                  }}
+                />
+              ) : null}
+              {remise ? null : <ChampCodePromo promo={promo} />}
             </div>
             {reduction > 0 ? (
               <div className="flex flex-col gap-1 text-sm">
@@ -724,7 +765,7 @@ export function PriseDeCommande({
                 </p>
                 {reductionCode > 0 ? (
                   <p className="flex justify-between font-semibold text-succes">
-                    <span>{libelleRemise(promo.code, promo.pourcentage)}</span>
+                    <span>{remise ? "Remise" : libelleRemise(promo.code, promo.pourcentage)}</span>
                     <span data-testid="reduction-panier">
                       − {formaterMontant(reductionCode, devise)}
                     </span>
