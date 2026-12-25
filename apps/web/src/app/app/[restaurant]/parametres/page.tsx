@@ -23,6 +23,7 @@ import { quartiersRestaurant, villesParPays } from "@/modules/lieux/requetes";
 import { modifierInfosRestaurant } from "@/modules/restaurants/actions";
 import { FormulaireInfosRestaurant } from "@/modules/restaurants/composants/formulaire-infos-restaurant";
 import { exigerContexte } from "@/modules/restaurants/requetes";
+import { optionsDelai } from "@/lib/options-nombre";
 
 export const metadata: Metadata = { title: "Paramètres" };
 
@@ -198,10 +199,10 @@ export default async function PageParametres({
               champs: [
                 { type: "case", name: "actif", libelle: "Actif", defaut: reglage.actif },
                 {
-                  type: "texte",
+                  type: "liste",
                   name: "delaiMinimum",
-                  libelle: "Délai minimum (min)",
-                  inputMode: "numeric",
+                  libelle: "Délai minimum",
+                  options: optionsDelai(reglage.delaiMinimum),
                   defaut: String(reglage.delaiMinimum),
                 },
               ] satisfies ChampSimple[],

@@ -71,7 +71,7 @@ test.describe("images des catégories", () => {
     const ligne = page
       .getByRole("listitem")
       .filter({ has: page.getByLabel("Nom de la catégorie Plats") });
-    await ligne.getByLabel("Temps de préparation de Plats (minutes)").fill("12");
+    await ligne.getByLabel("Temps de préparation de Plats").selectOption("15 min");
     await expect(ligne.getByText("Enregistré.")).toBeVisible();
 
     // 3. Dans Nouvelle commande : la photo pour Plats, une icône pour Entrées.

@@ -5,6 +5,7 @@ import { DEVISES, MOYENS_REGLEMENT, nomDevise, type Devise } from "@restoeat/sha
 import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { optionsNombre, suite } from "@/lib/options-nombre";
 
 const OPTIONS_DEVISES = (Object.keys(DEVISES) as Devise[]).map((devise) => ({
   valeur: devise,
@@ -47,12 +48,10 @@ export function FormulairePaiementManuel({
           defaultValue={valeurs.moyen ?? "orange_money"}
           erreur={erreurChamp(etat, "moyen")}
         />
-        <Champ
+        <Selection
           libelle="Nombre de mois payés"
           name="mois"
-          type="number"
-          min={1}
-          max={24}
+          options={optionsNombre([...suite(1, 12), 18, 24], (mois) => `${mois} mois`)}
           defaultValue={valeurs.mois ?? "1"}
           erreur={erreurChamp(etat, "mois")}
         />

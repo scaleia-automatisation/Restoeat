@@ -65,7 +65,7 @@ test.describe("codes promo et carte de fidélité", () => {
       formulaire.getByText("Indiquez un pourcentage entre 1 et 100.").first(),
     ).toBeVisible();
     await expect(formulaire.getByLabel("Code à 4 chiffres")).toHaveValue("0427");
-    await formulaire.getByLabel("Réduction (%)").fill("10");
+    await formulaire.getByLabel("Réduction").selectOption("10 %");
     await formulaire.getByRole("button", { name: "Créer le code promo" }).click();
     await expect(formulaire.getByText("Code promo 0427 créé : 10 % de réduction.")).toBeVisible();
     const codes = page.getByRole("list", { name: "Codes promo" });

@@ -17,6 +17,7 @@ import {
 import { BoutonLibererTable } from "@/modules/salle/composants/bouton-liberer-table";
 import { salleRestaurant } from "@/modules/salle/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
+import { optionsNombre, suite } from "@/lib/options-nombre";
 
 export const metadata: Metadata = { title: "Tables et chevalets" };
 
@@ -184,10 +185,10 @@ export default async function PageTables({ params }: { params: Promise<{ restaur
             champs={[
               { type: "texte", name: "nom", libelle: "Nom de la table" },
               {
-                type: "texte",
+                type: "liste",
                 name: "places",
                 libelle: "Places",
-                inputMode: "numeric",
+                options: optionsNombre([...suite(1, 20), 25, 30, 40, 50], String),
                 defaut: "4",
               },
               { type: "texte", name: "zone", libelle: "Zone (facultatif)" },

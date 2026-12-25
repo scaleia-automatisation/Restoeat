@@ -2,6 +2,7 @@ import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import { corrigerTache, reaffecterTache } from "../actions";
 import type { Poste, TacheCommande } from "../requetes";
+import { optionsNombre, suite } from "@/lib/options-nombre";
 
 const LIBELLES_STATUT: Record<TacheCommande["statut"], string> = {
   en_attente: "À préparer",
@@ -66,10 +67,14 @@ export function SectionPreparation({
                     libelleBouton="Corriger"
                     champs={[
                       {
-                        type: "texte",
+                        type: "liste",
                         name: "quantitePrete",
                         libelle: "Quantité prête",
-                        inputMode: "numeric",
+                        options: optionsNombre(
+                          suite(0, tache.quantite),
+                          String,
+                          tache.quantitePrete,
+                        ),
                         defaut: String(tache.quantitePrete),
                       },
                       { type: "texte", name: "justification", libelle: "Raison" },

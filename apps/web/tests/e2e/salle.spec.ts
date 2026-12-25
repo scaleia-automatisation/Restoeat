@@ -46,23 +46,23 @@ test.describe("moyens de paiement, modes de commande, tables et chevalets", () =
     // 2. À emporter activé avec un délai de 20 minutes.
     const emporter = page.getByRole("form", { name: "Réglages À emporter" });
     await emporter.getByLabel("Actif").check();
-    await emporter.getByLabel("Délai minimum (min)").fill("20");
+    await emporter.getByLabel("Délai minimum").selectOption("20");
     // Caisse et en ligne pas encore alignées : un bouton, puis le réglage devient automatique.
     await emporter.getByRole("button", { name: "Enregistrer" }).click();
     await expect(emporter.getByText("Vos changements s'enregistrent tout seuls.")).toBeVisible();
-    await emporter.getByLabel("Délai minimum (min)").fill("25");
+    await emporter.getByLabel("Délai minimum").selectOption("25");
     await expect(emporter.getByText("Enregistré.")).toBeVisible();
     await page.reload();
     const apres = page.getByRole("form", { name: "Réglages À emporter" });
     await expect(apres.getByLabel("Actif")).toBeChecked();
-    await expect(apres.getByLabel("Délai minimum (min)")).toHaveValue("25");
+    await expect(apres.getByLabel("Délai minimum")).toHaveValue("25");
 
     // 3. Tables : ajout, nom en double refusé, plan des tables.
     await page.getByRole("link", { name: "Tables et chevalets" }).first().click();
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}/tables`));
     const table = page.getByRole("form", { name: "Nouvelle table" });
     await table.getByLabel("Nom de la table").fill("T1");
-    await table.getByLabel("Places").fill("6");
+    await table.getByLabel("Places").selectOption("6");
     await table.getByLabel("Zone (facultatif)").fill("Terrasse");
     await table.getByRole("button", { name: "Ajouter la table" }).click();
     await expect(page.getByText("Table « T1 » ajoutée.")).toBeVisible();

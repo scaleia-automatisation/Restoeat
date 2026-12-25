@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bouton, Champ } from "@/components/ui";
+import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import { enregistrerParametresPlateforme } from "../actions";
+import { libelleJours, optionsNombre, suite } from "@/lib/options-nombre";
 
 export function FormulaireParametresPlateforme({ initial }: { initial: Record<string, string> }) {
   const [etat, action, enCours] = useActionState(enregistrerParametresPlateforme, null);
@@ -21,11 +22,13 @@ export function FormulaireParametresPlateforme({ initial }: { initial: Record<st
         <Champ libelle="E-mail du support" type="email" {...champ("contactEmail")} />
         <Champ libelle="Téléphone du support" type="tel" {...champ("contactTelephone")} />
       </div>
-      <Champ
-        libelle="Délai de grâce (jours)"
-        type="number"
-        min={0}
-        max={60}
+      <Selection
+        libelle="Délai de grâce"
+        options={optionsNombre(
+          [...suite(0, 7), 10, 14, 21, 30, 45, 60],
+          (jours) => (jours === 0 ? "Aucun" : libelleJours(jours)),
+          initial.delaiGraceJours,
+        )}
         aide="Durée pendant laquelle un restaurant en retard de paiement garde l'accès avant suspension."
         {...champ("delaiGraceJours")}
       />

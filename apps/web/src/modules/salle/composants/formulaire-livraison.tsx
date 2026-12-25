@@ -2,13 +2,16 @@
 
 import { useActionState, useRef } from "react";
 import { DEVISES, montantPourSaisie, type Devise } from "@restoeat/shared";
-import { Bouton, Champ, ChampMontant } from "@/components/ui";
+import { Bouton, Champ, ChampMontant, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "@/modules/catalogue/composants/case-a-cocher";
 import type { QuartierReglage } from "@/modules/lieux/requetes";
 import type { ReglageModeCommande } from "../requetes";
 import { ChampQuartiers } from "./champ-quartiers";
+import { optionsDelai, optionsNombre, suite } from "@/lib/options-nombre";
+
+const RAYONS_KM = [...suite(1, 10), 12, 15, 20, 25, 30];
 
 /** Réglages du mode « Livraison » : délai, minimum, quartiers livrés et leur prix, remise. */
 export function FormulaireLivraison({
@@ -52,9 +55,9 @@ export function FormulaireLivraison({
         defaultChecked={saisies ? saisies.actif === "on" : reglage.actif}
       />
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
-        <Champ
-          libelle="Délai minimum (min)"
-          inputMode="numeric"
+        <Selection
+          libelle="Délai minimum"
+          options={optionsDelai(reglage.delaiMinimum)}
           {...texte("delaiMinimum", String(reglage.delaiMinimum))}
         />
         <ChampMontant
@@ -88,9 +91,16 @@ export function FormulaireLivraison({
         </p>
       )}
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-        <Champ
-          libelle="Rayon de livraison (km, facultatif)"
-          inputMode="decimal"
+        <Selection
+          libelle="Rayon de livraison"
+          options={[
+            { valeur: "", libelle: "Sans limite" },
+            ...optionsNombre(
+              RAYONS_KM,
+              (km) => `${String(km).replace(".", ",")} km`,
+              reglage.rayonKm,
+            ),
+          ]}
           aide="Refuse les adresses plus éloignées quand le client partage sa position."
           {...texte(
             "rayonKm",

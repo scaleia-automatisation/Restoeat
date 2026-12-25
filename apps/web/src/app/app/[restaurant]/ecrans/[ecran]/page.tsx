@@ -22,6 +22,7 @@ import {
   postesRestaurant,
 } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
+import { optionsAttente } from "@/lib/options-nombre";
 
 export const metadata: Metadata = { title: "Réglages de l'écran" };
 
@@ -99,26 +100,26 @@ export default async function PageReglagesEcran({
                 })),
               },
               {
-                type: "texte",
+                type: "liste",
                 name: "seuilAlerte",
-                libelle: "Orange après (min)",
-                inputMode: "numeric",
+                libelle: "Orange après",
+                options: optionsAttente(p.seuilAlerte),
                 defaut: String(p.seuilAlerte),
               },
               {
-                type: "texte",
+                type: "liste",
                 name: "seuilRetard",
-                libelle: "Rouge après (min)",
-                inputMode: "numeric",
+                libelle: "Rouge après",
+                options: optionsAttente(p.seuilRetard),
                 defaut: String(p.seuilRetard),
               },
               ...(estPublic
                 ? ([
                     {
-                      type: "texte",
+                      type: "liste",
                       name: "dureePrete",
-                      libelle: "Commande prête affichée (min)",
-                      inputMode: "numeric",
+                      libelle: "Commande prête affichée",
+                      options: optionsAttente(p.dureePrete),
                       defaut: String(p.dureePrete),
                     },
                     {

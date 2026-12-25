@@ -5,6 +5,7 @@ import { DUREES_RUPTURE } from "@restoeat/shared";
 import { Bouton, Champ, ChampDateHeure, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { libelleJours, optionsNombre, suite } from "@/lib/options-nombre";
 
 export function FormulaireRupture({
   action: actionServeur,
@@ -70,10 +71,10 @@ export function FormulaireRupture({
           erreur={erreurChamp(etat, "duree")}
         />
         {duree === "jours" ? (
-          <Champ
+          <Selection
             libelle="Nombre de jours"
             name="nombreJours"
-            inputMode="numeric"
+            options={optionsNombre([...suite(2, 7), 10, 14, 21, 30, 60], libelleJours)}
             defaultValue={saisies?.nombreJours ?? "2"}
             erreur={erreurChamp(etat, "nombreJours")}
           />

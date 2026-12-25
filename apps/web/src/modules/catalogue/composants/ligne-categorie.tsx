@@ -9,6 +9,7 @@ import {
 } from "@/components/formulaire/enregistrement-auto";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { OPTION_TEMPS_PAR_DEFAUT, optionsTemps } from "@/lib/options-nombre";
 import { HorairesCategorie, type Creneau } from "./horaires-categorie";
 import { ImageCategorie } from "./image-categorie";
 
@@ -84,14 +85,18 @@ export function LigneCategorie({
             aria-invalid={erreurChamp(etat, "nom") ? true : undefined}
             className="h-9 min-w-40 flex-1 rounded-lg border border-bordure bg-surface px-2 text-sm"
           />
-          <input
+          <select
             name="tempsPreparation"
-            inputMode="numeric"
-            aria-label={`Temps de préparation de ${categorie.nom} (minutes)`}
-            placeholder="min"
+            aria-label={`Temps de préparation de ${categorie.nom}`}
             defaultValue={depart.tempsPreparation ?? ""}
-            className="h-9 w-16 rounded-lg border border-bordure bg-surface px-2 text-sm"
-          />
+            className="h-9 rounded-lg border border-bordure bg-surface px-2 text-sm"
+          >
+            {[OPTION_TEMPS_PAR_DEFAUT, ...optionsTemps(depart.tempsPreparation)].map((option) => (
+              <option key={option.valeur} value={option.valeur}>
+                {option.libelle}
+              </option>
+            ))}
+          </select>
           <label className="flex items-center gap-1 text-sm">
             <input type="checkbox" name="actif" defaultChecked={depart.actif} className="size-4" />
             Active

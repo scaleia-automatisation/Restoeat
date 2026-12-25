@@ -35,6 +35,7 @@ export type ChampSimple =
       name: string;
       libelle: string;
       options: { valeur: string; libelle: string }[];
+      aide?: string;
       defaut?: string;
     }
   | { type: "couleur"; name: string; libelle: string; aide?: string; defaut?: string }
@@ -93,6 +94,7 @@ export function ChampsSimples({
             libelle={champ.libelle}
             name={champ.name}
             options={champ.options}
+            aide={champ.aide}
             defaultValue={saisies?.[champ.name] ?? champ.defaut}
             erreur={erreurChamp(etat, champ.name)}
           />

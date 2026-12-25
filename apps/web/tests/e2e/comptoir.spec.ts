@@ -31,17 +31,18 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     // 1. Temps global et choix d'afficher le temps estimé.
     await cliquerDansLeMenu(menu, { name: "Temps de préparation" });
     const global = page.getByRole("form", { name: "Temps global" });
-    await global.getByLabel("Temps global (min)").fill("20");
+    await global.getByLabel("Temps global").selectOption("20 min");
     await expect(global.getByText("Enregistré.")).toBeVisible();
     await expect(page.getByRole("form", { name: "Temps par mode de commande" })).toBeVisible();
 
     // 2. Mode rush lancé puis arrêté depuis la page Cuisine.
     await cliquerDansLeMenu(menu, { name: "ECRANS" });
     const rush = page.getByRole("form", { name: "Lancer le mode rush" });
-    await rush.getByLabel("Valeur").fill("500");
-    await rush.getByRole("button", { name: "Lancer le mode rush" }).click();
-    await expect(rush.getByText("120 minutes ou 200 % au maximum.")).toBeVisible();
-    await rush.getByLabel("Valeur").fill("5");
+    // Les valeurs proposées suivent la majoration choisie.
+    await rush.getByLabel("Majoration").selectOption("En pourcentage");
+    await expect(rush.getByLabel("Valeur")).toHaveValue("20");
+    await rush.getByLabel("Majoration").selectOption("En minutes");
+    await rush.getByLabel("Valeur").selectOption("5 min");
     await rush.getByRole("button", { name: "Lancer le mode rush" }).click();
     await expect(page.getByText(/Rush en cours jusqu'à .* \+5 min sur tout/)).toBeVisible();
     await page.getByRole("button", { name: "Arrêter le rush" }).click();
@@ -62,7 +63,7 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
       idsEcrans.push(page.url().split("/").pop()!);
     }
     const reglages = page.getByRole("form", { name: "Réglages de l'écran" });
-    await expect(reglages.getByLabel("Commande prête affichée (min)")).toHaveValue("10");
+    await expect(reglages.getByLabel("Commande prête affichée")).toHaveValue("10");
 
     const comptoir = await page.context().newPage();
     await comptoir.goto(`/ecran/${idsEcrans[0]}`);
