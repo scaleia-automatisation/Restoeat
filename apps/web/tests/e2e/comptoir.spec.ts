@@ -277,4 +277,100 @@ test.describe("écran comptoir, écran public et temps de préparation", () => {
     await expect(programmees).not.toContainText("Omar");
     await expect(programmees).toContainText("Khady");
   });
+
+  test("épurer puis vider l'écran", async ({ page }, infos) => {
+    test.skip(infos.project.name === "tablette", "Vérifié sur ordinateur et mobile");
+    const proprietaire = await creerCompteConfirme("vider", "Ibrahim");
+    const restaurant = await creerRestaurantPour(proprietaire, `Vider ${Date.now()}`);
+    const admin = clientAdmin();
+    const { data: ecran } = await admin
+      .from("ecrans")
+      .insert({ restaurant_id: restaurant.id, nom: "Comptoir", type: "comptoir" })
+      .select("id")
+      .single();
+    const { data: jourService } = await admin.rpc("jour_service", { restaurant: restaurant.id });
+    const commande = (
+      numero: number,
+      prenom: string,
+      statutPaiement: string,
+      statut = "servie",
+    ) => ({
+      restaurant_id: restaurant.id,
+      numero,
+      jour_service: jourService,
+      mode: "sur_place",
+      statut,
+      statut_paiement: statutPaiement,
+      prenom_client: prenom,
+      total: 3000,
+      total_tva: 0,
+      cle_idempotence: `vider-000${numero}`,
+      validee_le: new Date(Date.now() - 600_000).toISOString(),
+      terminee_le: statut === "servie" ? new Date(Date.now() - 60_000).toISOString() : null,
+    });
+    const { error } = await admin
+      .from("commandes")
+      .insert([
+        commande(1, "Moussa", "payee"),
+        commande(2, "Fatou", "payee"),
+        commande(3, "Awa", "non_payee"),
+        commande(4, "Omar", "payee", "prete"),
+        commande(5, "Khady", "non_payee", "en_preparation"),
+      ]);
+    expect(error).toBeNull();
+
+    await seConnecter(page, proprietaire);
+    await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
+    await page.goto(`/ecran/${ecran!.id}`);
+    const remises = page.getByRole("list", { name: "Commandes déjà remises" });
+    await expect(remises.getByRole("listitem")).toHaveCount(3);
+    const capture = async (nom: string) => {
+      if (!process.env.CAPTURES) return;
+      await page.screenshot({
+        path: `${process.env.CAPTURES}/${nom}-${infos.project.name}.png`,
+        fullPage: nom !== "3-confirmation",
+      });
+    };
+    await capture("1-bouton");
+
+    // Épurer : un seul geste, seulement les commandes remises et payées.
+    const epurer = page.getByRole("button", { name: /^Épurer l'écran/ });
+    await expect(epurer).toContainText("Remises et payées (2)");
+    await epurer.click();
+    await expect(remises.getByRole("listitem")).toHaveCount(1);
+    await expect(remises).toContainText("Awa");
+    await expect(epurer).toBeDisabled();
+    await expect(page.getByRole("list", { name: "Commandes à remettre" })).toContainText("Omar");
+    await capture("2-epure");
+
+    // Vider : l'alerte dit ce qui est encore en cours ; refuser ne change rien.
+    const bouton = page.getByRole("button", { name: /^Vider l'écran/ });
+    await bouton.click();
+    const fenetre = page.getByRole("dialog", { name: "Vider tout l'écran ?" });
+    await expect(fenetre).toContainText("3 commandes d'aujourd'hui et d'hier vont disparaître");
+    await expect(fenetre).toContainText("1 commande à remettre au client");
+    await expect(fenetre).toContainText("1 commande en cuisine");
+    await expect(fenetre).toContainText("2 commandes pas entièrement payées");
+    await capture("3-confirmation");
+    await fenetre.getByRole("button", { name: "Non, garder" }).click();
+    await expect(remises.getByRole("listitem")).toHaveCount(1);
+
+    await bouton.click();
+    await fenetre.getByRole("button", { name: "Oui, vider" }).click();
+    await expect(page.getByText("Aucune commande remise.")).toBeVisible();
+    await expect(page.getByText("Aucune commande prête.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "En cuisine (0)" })).toBeVisible();
+    await expect(bouton).toBeDisabled();
+    await capture("4-vide");
+
+    // L'écran reste vidé après rechargement, et les commandes sont toujours en base.
+    await page.reload();
+    await expect(page.getByText("Aucune commande remise.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "En cuisine (0)" })).toBeVisible();
+    const { count } = await admin
+      .from("commandes")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurant.id);
+    expect(count).toBe(5);
+  });
 });
