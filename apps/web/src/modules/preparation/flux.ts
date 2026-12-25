@@ -205,7 +205,7 @@ export function libelleHeurePrevue(
   return `${nom}${autreJour} à ${formaterHeure(heure, fuseau)}`;
 }
 
-/** Une ligne par étape, sans son titre : « 2 × Fromage, Œuf », dans l'ordre de clic. */
+/** Une ligne par étape, sans son titre : « 2 × Fromage, Œuf », dans l'ordre reçu (celui des étapes). */
 export function lignesDeChoix(options: ContenuCommande["lignes"][number]["options"]): string[] {
   const etapes = new Map<string, string[]>();
   for (const { etape, nom, quantite } of options) {

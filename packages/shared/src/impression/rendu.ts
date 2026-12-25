@@ -408,7 +408,9 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
     if (c.livraison.telephone) blocs.push(texte(`Tél. ${c.livraison.telephone}`));
   }
   blocs.push({ type: "separateur" });
-  for (const l of c.lignes) {
+  for (const [rang, l] of c.lignes.entries()) {
+    // Un trait entre deux produits (R15.8).
+    if (rang > 0) blocs.push({ type: "separateur" });
     const libelle = `${l.quantite} x ${l.nom}${l.variante ? ` (${l.variante})` : ""}`;
     // En cuisine, les produits sont imprimés en grand (double largeur sur 80 mm).
     const double = !client && largeur >= 48;
@@ -492,7 +494,8 @@ function rendreTicketCaisse(c: ContenuTicketCaisse, largeur: number, duplicata: 
   }
   blocs.push(texte(dateHeure(t.commande?.cree_le, r.fuseau_horaire)));
   blocs.push({ type: "separateur" });
-  for (const l of t.lignes ?? []) {
+  for (const [rang, l] of (t.lignes ?? []).entries()) {
+    if (rang > 0) blocs.push({ type: "separateur" });
     // Le prix unitaire figé inclut déjà les suppléments des options.
     const unitaire = l.prix_unitaire ?? 0;
     const libelle = `${l.quantite} x ${l.nom}${l.variante ? ` (${l.variante})` : ""}`;

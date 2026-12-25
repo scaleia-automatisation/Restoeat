@@ -154,6 +154,7 @@ async function lireSansFonction(supabase: SupabaseClient, commandeId: string) {
     )
     .eq("id", commandeId)
     .order("position", { referencedTable: "lignes_commande" })
+    .order("ordre", { referencedTable: "lignes_commande.options" })
     .single();
   if (error) return { data: null, error };
   const { restaurants, lignes_commande, ...reste } = data;

@@ -85,9 +85,9 @@ export default async function PageTicket({
           {LIBELLES_MODES[contenu.commande.mode as ModeCommande]}
           {contenu.commande.emplacement ? ` · ${contenu.commande.emplacement}` : ""}
         </p>
-        <ul className="mt-2">
+        <ul className="mt-2 divide-y divide-dashed divide-black">
           {contenu.lignes.map((ligne, index) => (
-            <li key={index} className="py-0.5">
+            <li key={index} className="py-1">
               <div className="flex justify-between gap-2">
                 <span>
                   {ligne.quantite} × {ligne.nom}
