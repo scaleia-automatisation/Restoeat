@@ -24,6 +24,7 @@ export type ChampSimple =
       /** Champ de prix dans cette devise : les centimes se complètent seuls. */
       montant?: Devise;
       defaut?: string;
+      autoComplete?: string;
       /** Saisie masquée (code employé) : jamais réaffichée après une erreur. */
       secret?: boolean;
     }
@@ -121,7 +122,8 @@ export function FormulaireSimple({
                   name={champ.name}
                   inputMode={champ.inputMode}
                   aide={champ.aide}
-                  autoComplete="off"
+                  // « off » est ignoré : le navigateur remplirait l'e-mail et le mot de passe du compte.
+                  autoComplete="one-time-code"
                   erreur={erreurChamp(etat, champ.name)}
                 />
               ) : champ.montant ? (
@@ -138,6 +140,7 @@ export function FormulaireSimple({
                   libelle={champ.libelle}
                   name={champ.name}
                   inputMode={champ.inputMode}
+                  autoComplete={champ.autoComplete}
                   aide={champ.aide}
                   defaultValue={saisies?.[champ.name] ?? champ.defaut}
                   erreur={erreurChamp(etat, champ.name)}

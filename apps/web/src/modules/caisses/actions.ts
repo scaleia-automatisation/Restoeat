@@ -124,7 +124,7 @@ export async function cloturerSession(
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const valeurs = valeursSaisies(formData, [...moyens.map((m) => `compte_${m}`), "commentaire"]);
+  const valeurs = valeursSaisies(formData, [...moyens.map((m) => `compte_${m}`), "prenom"]);
   const restaurant = await restaurantParId(restaurantId);
   if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS, valeurs);
   const comptes: Record<string, number> = {};
@@ -137,9 +137,9 @@ export async function cloturerSession(
     }
     comptes[moyen] = montant;
   }
-  const commentaire = String(formData.get("commentaire") ?? "").trim();
-  if (commentaire.length > 500) {
-    return erreurSimple("DONNEES_INVALIDES", "Commentaire trop long (500 caractères).", valeurs);
+  const prenom = String(formData.get("prenom") ?? "").trim();
+  if (prenom.length > 80) {
+    return erreurSimple("DONNEES_INVALIDES", "Prénom trop long (80 caractères).", valeurs);
   }
   const code = String(formData.get("code") ?? "");
   if (!CODE.test(code))
@@ -148,7 +148,8 @@ export async function cloturerSession(
   const { data, error } = await supabase.rpc("cloturer_session_caisse", {
     session: sessionId,
     comptes,
-    commentaire,
+    // Gardé dans la colonne « commentaire », avec les commentaires des anciennes clôtures.
+    commentaire: prenom,
     code,
   });
   if (error) {

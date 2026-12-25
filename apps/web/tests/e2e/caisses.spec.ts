@@ -107,10 +107,13 @@ test.describe("caisses, sessions et chiffre d'affaires", () => {
     }
     const cloture = page.getByRole("form", { name: "Clôturer ma caisse" });
     await cloture.getByLabel("Espèces compté").fill("14000");
-    await cloture.getByLabel("Commentaire").fill("Pièces manquantes");
+    await cloture.getByLabel("Prénom").fill("Ibrahim");
     await cloture.getByLabel("Code employé").fill("4821");
+    if (process.env.CAPTURES) {
+      await cloture.screenshot({ path: `${process.env.CAPTURES}/cloture-prenom.png` });
+    }
     await cloture.getByRole("button", { name: "Clôturer" }).click();
-    await expect(page.getByTestId("ecart-total")).toContainText(/-1\s000\sFCFA/);
+    await expect(page.getByTestId("ecart-total")).toContainText(/-1\s000\sFCFA · Ibrahim/);
     await expect(etat.getByRole("row").last()).toContainText(/14\s000\sFCFA-1\s000\sFCFA/);
     await expect(page.getByText("Clôturée", { exact: true })).toBeVisible();
 
