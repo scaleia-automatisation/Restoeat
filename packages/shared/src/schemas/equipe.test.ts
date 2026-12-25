@@ -5,6 +5,7 @@ import {
   schemaCompteIdentifiant,
   schemaIdentifiant,
   schemaInvitationEmploye,
+  schemaPermissionsEmploye,
   schemaRolePersonnalise,
 } from "./equipe";
 
@@ -48,6 +49,18 @@ describe("équipe", () => {
     ).toBe(true);
     expect(
       schemaRolePersonnalise.safeParse({ nom: "Plongeur", permissions: ["tout"] }).success,
+    ).toBe(false);
+  });
+
+  it("sépare les permissions cochées et décochées, sans dépasser celles affichées", () => {
+    expect(
+      schemaPermissionsEmploye.parse({
+        affichees: ["commandes.creer", "caisse.cloturer"],
+        permissions: ["commandes.creer", "abonnement.gerer"],
+      }),
+    ).toEqual({ cochees: ["commandes.creer"], decochees: ["caisse.cloturer"] });
+    expect(
+      schemaPermissionsEmploye.safeParse({ affichees: ["tout"], permissions: [] }).success,
     ).toBe(false);
   });
 });

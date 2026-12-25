@@ -4,11 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   emailTechnique,
-  estPermission,
   schemaChangementRole,
   schemaCodePin,
   schemaCompteIdentifiant,
   schemaInvitationEmploye,
+  schemaPermissionsEmploye,
   schemaRolePersonnalise,
 } from "@restoeat/shared";
 import { estSuperAdmin, obtenirUtilisateur } from "@/lib/auth/utilisateur";
@@ -280,7 +280,7 @@ export async function changerRoleEmploye(
     return erreurSimple("ACCES_REFUSE", messageRefus(error.message, "Changement impossible."));
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
-  return { ok: true, message: "Rôle modifié." };
+  return { ok: true, message: "Rôle modifié : ses permissions sont appliquées." };
 }
 
 export async function retirerEmploye(
@@ -326,7 +326,11 @@ export async function enregistrerRolePersonnalise(
   }
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
-  return { ok: true, message: roleId ? "Rôle modifié." : "Rôle créé." };
+  const nombre = analyse.data.permissions.length;
+  return {
+    ok: true,
+    message: `${roleId ? "Rôle enregistré" : "Rôle créé"} avec ${nombre} permission${nombre > 1 ? "s" : ""}.`,
+  };
 }
 
 export async function supprimerRolePersonnalise(
@@ -343,30 +347,30 @@ export async function supprimerRolePersonnalise(
   return { ok: true, message: "Rôle supprimé." };
 }
 
-/** Ajoute (« accorder »), retire (« refuser ») ou rend au rôle (« role ») une permission d'un employé. */
-export async function definirPermissionEmploye(
+/** Enregistre en une fois toutes les cases cochées et décochées d'un employé (Premium). */
+export async function definirPermissionsEmploye(
   restaurantId: string,
   employeId: string,
   _etat: EtatFormulaire,
   formData: FormData,
 ): Promise<EtatFormulaire> {
-  const permission = String(formData.get("permission") ?? "");
-  const choix = String(formData.get("choix") ?? "");
-  if (!estPermission(permission) || !["accorder", "refuser", "role"].includes(choix)) {
-    return erreurSimple("DONNEES_INVALIDES", "Choix invalide.");
-  }
+  const analyse = schemaPermissionsEmploye.safeParse({
+    affichees: formData.getAll("affichees"),
+    permissions: formData.getAll("permissions"),
+  });
+  if (!analyse.success) return erreurSimple("DONNEES_INVALIDES", "Choix invalide.");
   await exigerConnexion();
   const supabase = await creerClientServeur();
-  const { error } = await supabase.rpc("definir_permission_employe", {
+  const { error } = await supabase.rpc("definir_permissions_employe", {
     employe: employeId,
-    permission,
-    accordee: choix === "role" ? null : choix === "accorder",
+    cochees: analyse.data.cochees,
+    decochees: analyse.data.decochees,
   });
   if (error)
     return erreurSimple("ACCES_REFUSE", messageRefus(error.message, "Modification impossible."));
   const chemin = await cheminEquipe(restaurantId);
   if (chemin) revalidatePath(chemin);
-  return { ok: true, message: "Permission mise à jour." };
+  return { ok: true, message: "Permissions enregistrées." };
 }
 
 /** L'employé choisit son code PIN pour un restaurant (changement rapide sur tablette partagée). */

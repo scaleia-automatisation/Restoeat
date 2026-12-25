@@ -85,3 +85,14 @@ export const schemaRolePersonnalise = z.object({
     .max(60, "Le nom du rôle est trop long."),
   permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
 });
+
+/** Cases du formulaire des permissions d'une personne : celles affichées, dont celles cochées. */
+export const schemaPermissionsEmploye = z
+  .object({
+    affichees: z.array(z.enum(PERMISSIONS)).min(1).max(PERMISSIONS.length),
+    permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length),
+  })
+  .transform(({ affichees, permissions }) => ({
+    cochees: affichees.filter((permission) => permissions.includes(permission)),
+    decochees: affichees.filter((permission) => !permissions.includes(permission)),
+  }));

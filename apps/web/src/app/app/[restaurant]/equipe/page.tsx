@@ -18,7 +18,7 @@ import {
   attribuerCodeEmploye,
   changerRoleEmploye,
   creerCompteIdentifiant,
-  definirPermissionEmploye,
+  definirPermissionsEmploye,
   enregistrerRolePersonnalise,
   inviterEmploye,
   retirerEmploye,
@@ -28,7 +28,7 @@ import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simp
 import { ActionsMembre } from "@/modules/equipe/composants/actions-membre";
 import { FormulaireCompteIdentifiant } from "@/modules/equipe/composants/formulaire-compte-identifiant";
 import { FormulaireInvitation } from "@/modules/equipe/composants/formulaire-invitation";
-import { FormulairePermissionEmploye } from "@/modules/equipe/composants/formulaire-permission-employe";
+import { FormulairePermissionsEmploye } from "@/modules/equipe/composants/formulaire-permissions-employe";
 import { FormulaireRolePersonnalise } from "@/modules/equipe/composants/formulaire-role-personnalise";
 import {
   equipeRestaurant,
@@ -62,6 +62,7 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
     .filter((role) => role.niveau <= niveau && (role.systeme || premium))
     .map((role) => ({ valeur: role.id, libelle: role.nom }));
   const nomRole = new Map(roles.map((role) => [role.id, role.nom]));
+  const permissionsRole = new Map(roles.map((role) => [role.id, role.permissions]));
   const actifs = membres.filter((membre) => membre.actif);
   const anciens = membres.filter((membre) => !membre.actif);
   const rolesPersonnalises = roles.filter((role) => !role.systeme);
@@ -144,10 +145,12 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
                             retirer={retirerEmploye.bind(null, restaurant.id, membre.employeId)}
                           />
                           {premium ? (
-                            <FormulairePermissionEmploye
+                            <FormulairePermissionsEmploye
                               nom={nom}
                               permissionsAttribuables={permissions}
-                              action={definirPermissionEmploye.bind(
+                              permissionsRole={permissionsRole.get(membre.roleId) ?? []}
+                              particulieres={[...(ajouts ?? [])]}
+                              action={definirPermissionsEmploye.bind(
                                 null,
                                 restaurant.id,
                                 membre.employeId,
@@ -247,6 +250,9 @@ export default async function PageEquipe({ params }: { params: Promise<{ restaur
                     supprimer={supprimerRolePersonnalise.bind(null, restaurant.id, role.id)}
                     permissionsAttribuables={permissions}
                     initial={{ nom: role.nom, permissions: role.permissions }}
+                    membres={actifs
+                      .filter((membre) => membre.roleId === role.id)
+                      .map((membre) => `${membre.prenom} ${membre.nom}`.trim() || "Sans nom")}
                   />
                 </div>
               ))}

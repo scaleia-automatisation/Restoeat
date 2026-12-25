@@ -61,6 +61,76 @@ test.describe("équipe", () => {
     await nouveauRole.getByRole("button", { name: "Créer le rôle" }).click();
     await expect(page.getByRole("form", { name: "Rôle Plongeur" })).toBeVisible();
 
+    // Tout cocher puis décocher deux permissions d'un coup sur un rôle existant.
+    const rolePlongeur = page.getByRole("form", { name: "Rôle Plongeur" });
+    await expect(rolePlongeur.getByRole("checkbox", { checked: true })).toHaveCount(1);
+    await expect(nouveauRole.getByRole("checkbox", { checked: true })).toHaveCount(0);
+    await rolePlongeur.getByRole("button", { name: "Tout cocher" }).click();
+    await rolePlongeur.getByLabel("Gérer l'abonnement").uncheck();
+    await rolePlongeur.getByLabel("Clôturer la caisse").uncheck();
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    // La confirmation est visible sans défiler, et le bouton ne tourne plus.
+    await expect(rolePlongeur.getByText("Rôle enregistré avec 16 permissions.")).toBeInViewport();
+    await expect(rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" })).toBeEnabled();
+    await expect(rolePlongeur.getByText("Aucun membre n'a encore ce rôle.")).toBeVisible();
+    await page.reload();
+    await expect(rolePlongeur.getByRole("checkbox", { checked: true })).toHaveCount(16);
+
+    // Plusieurs permissions ajoutées et retirées à Fatou en un seul enregistrement.
+    const ligneFatou = page.getByRole("row", { name: /Fatou/ });
+    const permissionsFatou = page.getByRole("dialog", { name: "Permissions de Fatou" });
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Valider la préparation")).toBeChecked();
+    await permissionsFatou.getByLabel("Valider la préparation").uncheck();
+    await permissionsFatou.getByLabel("Voir les statistiques").check();
+    await permissionsFatou.getByLabel("Gérer les clients").check();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(permissionsFatou).toBeHidden();
+    await expect(ligneFatou.getByText("Permissions enregistrées.")).toBeVisible();
+    await expect(ligneFatou.getByRole("listitem")).toHaveText([
+      /Gérer les clients/,
+      /Valider la préparation/,
+      /Voir les statistiques/,
+    ]);
+    // « Comme son rôle » efface toutes les différences.
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Voir les statistiques")).toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Comme son rôle" }).click();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(permissionsFatou).toBeHidden();
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(0);
+
+    // Attribuer le rôle personnalisé applique ses permissions, même celle retirée avant à la main.
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await permissionsFatou.getByLabel("Valider la préparation").uncheck();
+    await permissionsFatou.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(1);
+    await ligneFatou.getByLabel("Rôle de Fatou").selectOption({ label: "Plongeur" });
+    await ligneFatou.getByRole("button", { name: "Changer" }).last().click();
+    await expect(ligneFatou.getByText("ses permissions sont appliquées")).toBeVisible();
+    await expect(ligneFatou.getByLabel("Rôle de Fatou").locator("option:checked")).toHaveText(
+      "Plongeur",
+    );
+    await expect(ligneFatou.getByRole("listitem")).toHaveCount(0);
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByRole("checkbox", { checked: true })).toHaveCount(16);
+    await expect(permissionsFatou.getByLabel("Gérer l'abonnement")).not.toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Annuler" }).click();
+    // Modifier ensuite le rôle change tout de suite les permissions de Fatou.
+    await expect(rolePlongeur.getByText(/dès l'enregistrement à : Fatou/)).toBeVisible();
+    await rolePlongeur.getByLabel("Gérer l'abonnement").check();
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    await expect(rolePlongeur.getByText("Rôle enregistré avec 17 permissions.")).toBeVisible();
+    await ligneFatou.getByRole("button", { name: "Permissions de Fatou" }).click();
+    await expect(permissionsFatou.getByLabel("Gérer l'abonnement")).toBeChecked();
+    await permissionsFatou.getByRole("button", { name: "Annuler" }).click();
+    // Réseau coupé : un message, pas un bouton qui tourne sans fin.
+    await page.route(`**/app/${slug}/equipe`, (route) => route.abort());
+    await rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" }).click();
+    await expect(rolePlongeur.getByText("Enregistrement impossible.")).toBeVisible();
+    await expect(rolePlongeur.getByRole("button", { name: "Enregistrer le rôle" })).toBeEnabled();
+    await page.unroute(`**/app/${slug}/equipe`);
+
     // 5. Bruno accepte par le lien.
     const contexteBruno = await browser.newContext();
     const pageBruno = await contexteBruno.newPage();
