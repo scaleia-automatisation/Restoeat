@@ -78,7 +78,7 @@ describe("schemaInfosRestaurant", () => {
     emailContact: "",
     monnaie: "franc_cfa",
     fuseauHoraire: "Africa/Dakar",
-    heureDebutJournee: "04:00",
+    heureDebutJournee: "00:00",
   };
   it("transforme les champs vides en null", () => {
     const resultat = schemaInfosRestaurant.parse(base);

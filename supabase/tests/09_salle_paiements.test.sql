@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'awa@test.local', '{"prenom":"Awa"}'),
@@ -117,10 +117,13 @@ select results_eq($$ select nom, occupee from public.etat_tables(pg_temp.id('awa
 reset role;
 select is((select numero from prive.prochain_numero_commande(pg_temp.id('awa'), '2030-01-10 12:00+00')), 1,
   'Le premier numéro du jour est 1');
-select is((select numero from prive.prochain_numero_commande(pg_temp.id('awa'), '2030-01-11 01:30+00')), 2,
-  'À 1 h 30, la commande compte encore pour la veille (journée qui commence à 4 h)');
-select is((select numero from prive.prochain_numero_commande(pg_temp.id('awa'), '2030-01-11 05:00+00')), 1,
-  'Le lendemain après 4 h, la numérotation repart à 1');
+select is((select numero from prive.prochain_numero_commande(pg_temp.id('awa'), '2030-01-10 23:59+00')), 2,
+  'À 23 h 59, la commande compte encore pour ce jour');
+select is((select numero from prive.prochain_numero_commande(pg_temp.id('awa'), '2030-01-11 00:19+00')), 1,
+  'À 0 h 19, c''est le nouveau jour : la numérotation repart à 1');
+update public.restaurants set heure_debut_journee = '04:00' where id = pg_temp.id('awa');
+select is(public.jour_service(pg_temp.id('awa'), '2030-01-11 01:30+00'), '2030-01-10'::date,
+  'Un restaurant qui ferme tard peut faire commencer sa journée à 4 h');
 
 select * from finish();
 rollback;
