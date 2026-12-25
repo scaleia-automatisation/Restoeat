@@ -103,20 +103,20 @@ test.describe("catalogue", () => {
     await page.getByRole("button", { name: "Supprimer Grillades" }).click();
     await expect(page.getByText("Cette catégorie contient encore des produits")).toBeVisible();
     await grillades.getByRole("link", { name: "Poisson braisé" }).click();
-    await page.getByRole("button", { name: "Archiver" }).click();
+    await page.getByRole("button", { name: "Archiver", exact: true }).click();
     await expect(page.getByText("Produit archivé")).toBeVisible();
     await expect(page.getByRole("link", { name: "Poisson braisé" })).toHaveCount(0);
 
-    // 7. L'icône « Supprimer » demande confirmation, sans ouvrir la fiche.
-    const confirmation = page.getByRole("dialog", { name: "Supprimer ce produit ?" });
-    await bloc.getByRole("button", { name: "Supprimer Poulet braisé" }).click();
+    // 7. L'icône « Archiver » demande confirmation, sans ouvrir la fiche.
+    const confirmation = page.getByRole("dialog", { name: "Archiver ce produit ?" });
+    await bloc.getByRole("button", { name: "Archiver Poulet braisé" }).click();
     await expect(confirmation).toContainText("Poulet braisé");
     await confirmation.getByRole("button", { name: "Annuler" }).click();
     await expect(confirmation).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/app/${slug}/catalogue(\\?.*)?$`));
     await expect(bloc).toBeVisible();
-    await bloc.getByRole("button", { name: "Supprimer Poulet braisé" }).click();
-    await confirmation.getByRole("button", { name: "Supprimer" }).click();
+    await bloc.getByRole("button", { name: "Archiver Poulet braisé" }).click();
+    await confirmation.getByRole("button", { name: "Archiver" }).click();
     await expect(page.getByRole("link", { name: "Poulet braisé" })).toHaveCount(0);
     await expect(confirmation).toHaveCount(0);
 

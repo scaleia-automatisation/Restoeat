@@ -1,13 +1,46 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ImageOff } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
 import { DescriptionCarte } from "@/components/ui";
 import { formaterDateHeure } from "@/lib/dates";
-import { restaurerProduit } from "@/modules/catalogue/actions";
-import { BoutonRestaurerProduit } from "@/modules/catalogue/composants/bouton-restaurer-produit";
-import { urlImage, type ProduitArchive } from "@/modules/catalogue/requetes";
+import { restaurerProduit, supprimerProduit } from "../actions";
+import { restaurerArticle, supprimerArticleArchive } from "../articles";
+import { urlImage, type ArticleArchive, type ProduitArchive } from "../requetes";
+import { BoutonRestaurer } from "./bouton-restaurer";
+import { BoutonSupprimer } from "./bouton-supprimer";
+import { VignetteArticle } from "./vignette-article";
 
-/** Produits archivés, le plus récent en premier, chacun avec son bouton « Restaurer ». */
+function LigneArchive({
+  image,
+  titre,
+  details,
+  archiveLe,
+  fuseauHoraire,
+  children,
+}: {
+  image: string | null;
+  titre: ReactNode;
+  details?: ReactNode;
+  archiveLe: string;
+  fuseauHoraire: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-bordure p-2">
+      <VignetteArticle image={image} className="size-12 rounded-lg" />
+      <div className="min-w-0 flex-1 basis-40">
+        {titre}
+        {details ? <p className="text-sm text-texte-doux">{details}</p> : null}
+        <p className="text-sm text-texte-doux">
+          Archivé le {formaterDateHeure(archiveLe, fuseauHoraire)}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </li>
+  );
+}
+
+/** Produits archivés, le plus récent en premier, chacun avec « Restaurer » et « Supprimer ». */
 export function ListeArchives({
   slug,
   restaurant,
@@ -24,49 +57,83 @@ export function ListeArchives({
     <>
       <DescriptionCarte>
         Hors de la carte pour le moment. «&nbsp;Restaurer&nbsp;» remet le produit en vente avec sa
-        photo, son prix et ses étapes.
+        photo, son prix et ses étapes. «&nbsp;Supprimer&nbsp;» l&apos;efface pour toujours.
       </DescriptionCarte>
       <ul aria-label="Produits archivés" className="mt-4 flex flex-col gap-2">
-        {produits.map((produit) => {
-          const image = urlImage(produit.imageChemin);
-          const categorie = produit.categorieId ? nomsCategories.get(produit.categorieId) : null;
-          return (
-            <li
-              key={produit.id}
-              className="flex flex-wrap items-center gap-3 rounded-xl border border-bordure p-2"
-            >
-              {image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase
-                <img src={image} alt="" className="size-12 rounded-lg object-cover" />
-              ) : (
-                <div className="flex size-12 items-center justify-center rounded-lg bg-surface-relief text-texte-doux">
-                  <ImageOff className="size-4" aria-hidden />
-                </div>
-              )}
-              <div className="min-w-0 flex-1 basis-40">
-                <Link
-                  href={`/app/${slug}/catalogue/produits/${produit.id}`}
-                  className="break-words font-medium hover:underline"
-                >
-                  {produit.nom}
-                </Link>
-                <p className="text-sm text-texte-doux">
-                  {categorie ?? "Sans catégorie"} ·{" "}
-                  <span className="tabular-nums">
-                    {formaterMontant(produit.prix, restaurant.devise)}
-                  </span>
-                </p>
-                <p className="text-sm text-texte-doux">
-                  Archivé le {formaterDateHeure(produit.archiveLe, restaurant.fuseauHoraire)}
-                </p>
-              </div>
-              <BoutonRestaurerProduit
-                nom={produit.nom}
-                restaurer={restaurerProduit.bind(null, restaurant.id, produit.id)}
-              />
-            </li>
-          );
-        })}
+        {produits.map((produit) => (
+          <LigneArchive
+            key={produit.id}
+            image={urlImage(produit.imageChemin)}
+            archiveLe={produit.archiveLe}
+            fuseauHoraire={restaurant.fuseauHoraire}
+            titre={
+              <Link
+                href={`/app/${slug}/catalogue/produits/${produit.id}`}
+                className="break-words font-medium hover:underline"
+              >
+                {produit.nom}
+              </Link>
+            }
+            details={
+              <>
+                {(produit.categorieId && nomsCategories.get(produit.categorieId)) ??
+                  "Sans catégorie"}{" "}
+                ·{" "}
+                <span className="tabular-nums">
+                  {formaterMontant(produit.prix, restaurant.devise)}
+                </span>
+              </>
+            }
+          >
+            <BoutonRestaurer
+              nom={produit.nom}
+              restaurer={restaurerProduit.bind(null, restaurant.id, produit.id)}
+            />
+            <BoutonSupprimer
+              element={{ type: "produit", nom: produit.nom }}
+              supprimer={supprimerProduit.bind(null, restaurant.id, produit.id, "archives")}
+            />
+          </LigneArchive>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Articles archivés, avec les mêmes boutons que les produits. */
+export function ListeArticlesArchives({
+  restaurant,
+  articles,
+}: {
+  restaurant: { id: string; fuseauHoraire: string };
+  articles: ArticleArchive[];
+}) {
+  if (articles.length === 0) return <DescriptionCarte>Aucun article archivé.</DescriptionCarte>;
+  return (
+    <>
+      <DescriptionCarte>
+        Plus proposés dans vos produits. «&nbsp;Restaurer&nbsp;» remet l&apos;article dans ses
+        groupes et ses étapes, avec ses prix. «&nbsp;Supprimer&nbsp;» l&apos;efface pour toujours.
+      </DescriptionCarte>
+      <ul aria-label="Articles archivés" className="mt-4 flex flex-col gap-2">
+        {articles.map((article) => (
+          <LigneArchive
+            key={article.id}
+            image={article.image}
+            archiveLe={article.archiveLe}
+            fuseauHoraire={restaurant.fuseauHoraire}
+            titre={<p className="break-words font-medium">{article.nom}</p>}
+          >
+            <BoutonRestaurer
+              nom={`l'article ${article.nom}`}
+              restaurer={restaurerArticle.bind(null, restaurant.id, article.id)}
+            />
+            <BoutonSupprimer
+              element={{ type: "article", nom: article.nom }}
+              supprimer={supprimerArticleArchive.bind(null, restaurant.id, article.id)}
+            />
+          </LigneArchive>
+        ))}
       </ul>
     </>
   );

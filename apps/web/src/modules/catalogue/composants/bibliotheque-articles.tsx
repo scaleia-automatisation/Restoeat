@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import {
   ajouterAuGroupe,
+  archiverArticle,
   creerGroupe,
   dupliquerArticle,
   dupliquerGroupe,
@@ -21,6 +22,8 @@ import {
 import { ajouterALEtape, ajouterANouvelleEtape } from "../compositions";
 import type { Article, GroupeArticles } from "../requetes";
 import { AjoutAUneEtape, type CatalogueEtapes } from "./ajout-a-une-etape";
+import { BoutonArchiver } from "./bouton-archiver";
+import { BoutonSupprimer } from "./bouton-supprimer";
 import { FormulaireSimple } from "./formulaire-simple";
 import { ChoisirArticles, FormulaireArticle, TuileArticle } from "./choisir-articles";
 import { TitreBloc } from "./titre-bloc";
@@ -144,7 +147,7 @@ export function BibliothequeArticles({
                     )
                   }
                 >
-                  <div className="flex justify-end px-0.5 pb-0.5">
+                  <div className="flex justify-between px-0.5 pb-0.5">
                     <BoutonIcone
                       libelle={`Dupliquer l'article ${article.nom}`}
                       disabled={enCours}
@@ -164,6 +167,18 @@ export function BibliothequeArticles({
                     >
                       <Pencil className="size-4" aria-hidden />
                     </BoutonIcone>
+                    <BoutonArchiver
+                      element={{ type: "article", nom: article.nom }}
+                      archiver={archiverArticle.bind(null, restaurantId, article.id)}
+                      onFait={setRetourArticles}
+                    />
+                    <BoutonSupprimer
+                      icone
+                      element={{ type: "article", nom: article.nom }}
+                      supprimer={supprimerArticle.bind(null, restaurantId, article.id)}
+                      archiver={archiverArticle.bind(null, restaurantId, article.id)}
+                      onFait={setRetourArticles}
+                    />
                   </div>
                 </TuileArticle>
               );
@@ -389,35 +404,14 @@ export function BibliothequeArticles({
 
       {enModification ? (
         <Modale ouverte titre="Modifier l'article" onFermer={() => setModifie(null)}>
-          <div className="flex flex-col gap-4">
-            <FormulaireArticle
-              key={enModification.id}
-              nom="Article"
-              article={enModification}
-              action={enregistrerArticle.bind(null, restaurantId, enModification.id, null)}
-              libelleBouton="Enregistrer"
-              onEnregistre={() => setModifie(null)}
-            />
-            <div className="border-t border-bordure pt-4">
-              <Bouton
-                variante="danger"
-                taille="petite"
-                enCours={enCours}
-                onClick={() =>
-                  lancer(
-                    () => supprimerArticle(restaurantId, enModification.id),
-                    setRetourArticles,
-                    () => setModifie(null),
-                  )
-                }
-              >
-                Supprimer l&apos;article
-              </Bouton>
-              <p className="mt-2 text-sm text-texte-doux">
-                Il sera aussi retiré des groupes et des étapes de tous les produits.
-              </p>
-            </div>
-          </div>
+          <FormulaireArticle
+            key={enModification.id}
+            nom="Article"
+            article={enModification}
+            action={enregistrerArticle.bind(null, restaurantId, enModification.id, null)}
+            libelleBouton="Enregistrer"
+            onEnregistre={() => setModifie(null)}
+          />
         </Modale>
       ) : null}
 

@@ -12,8 +12,10 @@ import {
   modifierCategorie,
   modifierImageCategorie,
   supprimerCategorie,
+  supprimerProduit,
 } from "@/modules/catalogue/actions";
-import { BoutonSupprimerProduit } from "@/modules/catalogue/composants/bouton-supprimer-produit";
+import { BoutonArchiver } from "@/modules/catalogue/composants/bouton-archiver";
+import { BoutonSupprimer } from "@/modules/catalogue/composants/bouton-supprimer";
 import { EnTeteCatalogue } from "@/modules/catalogue/composants/en-tete-catalogue";
 import { FormulaireNouvelleCategorie } from "@/modules/catalogue/composants/formulaire-nouvelle-categorie";
 import { LigneCategorie } from "@/modules/catalogue/composants/ligne-categorie";
@@ -34,6 +36,7 @@ const MESSAGES: Record<string, string> = {
   ajoute: "Produit créé.",
   archive:
     "Produit archivé : il n'apparaît plus sur la carte mais reste dans l'historique. Il se restaure depuis l'onglet « Archivés ».",
+  supprime: "Produit supprimé définitivement. Les commandes déjà passées ne changent pas.",
 };
 
 export default async function PageCatalogue({
@@ -41,7 +44,7 @@ export default async function PageCatalogue({
   searchParams,
 }: {
   params: Promise<{ restaurant: string }>;
-  searchParams: Promise<{ ajoute?: string; archive?: string }>;
+  searchParams: Promise<{ ajoute?: string; archive?: string; supprime?: string }>;
 }) {
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "catalogue.modifier");
@@ -54,7 +57,8 @@ export default async function PageCatalogue({
     horairesCategories(restaurant.id),
     etatCarte(restaurant.id),
   ]);
-  const message = retour.ajoute ? MESSAGES.ajoute : retour.archive ? MESSAGES.archive : null;
+  const cleMessage = (["ajoute", "archive", "supprime"] as const).find((cle) => retour[cle]);
+  const message = cleMessage ? MESSAGES[cleMessage] : null;
 
   const parCategorie = new Map<string | null, Produit[]>();
   for (const produit of produits) {
@@ -166,9 +170,20 @@ export default async function PageCatalogue({
                               <Copy className="size-4" aria-hidden />
                             </button>
                           </form>
-                          <BoutonSupprimerProduit
-                            nom={produit.nom}
-                            supprimer={archiverProduit.bind(null, restaurant.id, produit.id)}
+                          <BoutonArchiver
+                            element={{ type: "produit", nom: produit.nom }}
+                            archiver={archiverProduit.bind(null, restaurant.id, produit.id)}
+                          />
+                          <BoutonSupprimer
+                            icone
+                            element={{ type: "produit", nom: produit.nom }}
+                            supprimer={supprimerProduit.bind(
+                              null,
+                              restaurant.id,
+                              produit.id,
+                              "catalogue",
+                            )}
+                            archiver={archiverProduit.bind(null, restaurant.id, produit.id)}
                           />
                         </div>
                       </li>

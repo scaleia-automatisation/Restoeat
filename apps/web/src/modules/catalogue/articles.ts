@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { schemaNomSimple } from "@restoeat/shared";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
@@ -128,7 +129,8 @@ export async function dupliquerArticle(
   const { data: articles } = await supabase
     .from("ingredients")
     .select("id, nom, image_chemin")
-    .eq("restaurant_id", restaurantId);
+    .eq("restaurant_id", restaurantId)
+    .is("archive_le", null);
   const source = articles?.find((article) => article.id === articleId);
   if (!articles || !source) {
     return { etat: erreurSimple("INTROUVABLE", "Cet article n'existe plus.") };
@@ -163,6 +165,47 @@ export async function supprimerArticle(
   if (error) return erreurSimple("ACCES_REFUSE", "Suppression impossible. Réessayez.");
   revalidatePath(chemin, "layout");
   return { ok: true, message: "Article supprimé." };
+}
+
+/** Supprime un article depuis l'onglet « Archivés », puis le dit en haut de l'onglet. */
+export async function supprimerArticleArchive(
+  restaurantId: string,
+  articleId: string,
+): Promise<EtatFormulaire> {
+  const etat = await supprimerArticle(restaurantId, articleId);
+  if (!etat?.ok) return etat;
+  const chemin = await cheminModifiable(restaurantId);
+  redirect(`${chemin}/archives?supprime=article`);
+}
+
+/** Archive un article : il n'est plus proposé nulle part, mais garde ses groupes et ses étapes (R5.23). */
+export async function archiverArticle(
+  restaurantId: string,
+  articleId: string,
+): Promise<EtatFormulaire> {
+  const chemin = await cheminModifiable(restaurantId);
+  if (!chemin) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("archiver_article", { article: articleId });
+  if (error) return erreurSimple("ACCES_REFUSE", "Archivage impossible. Réessayez.");
+  revalidatePath(chemin, "layout");
+  return {
+    ok: true,
+    message: "Article archivé. Il se restaure depuis l'onglet « Archivés » du catalogue.",
+  };
+}
+
+/** Remet un article archivé dans ses groupes et ses étapes. */
+export async function restaurerArticle(restaurantId: string, articleId: string): Promise<void> {
+  const chemin = await cheminModifiable(restaurantId);
+  if (!chemin) return;
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("restaurer_article", { article: articleId });
+  revalidatePath(chemin, "layout");
+  const retour = error
+    ? `erreur=${error.code === "23505" ? "nom" : "article"}`
+    : "restaure=article";
+  redirect(`${chemin}/archives?${retour}`);
 }
 
 export async function creerGroupe(

@@ -13,7 +13,7 @@ Statut : **prévisionnel**, aligné sur le cahier des charges final (§22). Chaq
 - **Montants en unités minimales entières** (`integer` ou `bigint`) : des centimes pour l'euro, des francs pour le franc CFA, qui n'a pas de décimales. La devise est celle du restaurant (`restaurants.devise`). Pas de nombres à virgule pour l'argent.
 - Taux de TVA en **pour dix mille** (`integer`, suffixe `_pdm`) : 550 = 5,5 %, 1000 = 10 %, 1800 = 18 %, 1925 = 19,25 % (Cameroun). Le pour mille ne suffisait pas pour les taux à deux décimales de la zone CFA.
 - Les valeurs fixes (statuts, modes) sont des types `enum` PostgreSQL aux noms français.
-- Pas de suppression physique des données métier. Le catalogue est archivé (`archive_le`) et les commandes sont annulées (statut). Les encaissements ne sont **jamais** modifiés ni supprimés.
+- Pas de suppression physique des données métier. Le catalogue est archivé (`archive_le`) ; seul un produit peut être supprimé, par la fonction `supprimer_produit` (R5.22), et ses lignes de commande gardent leur copie. Les commandes sont annulées (statut). Les encaissements ne sont **jamais** modifiés ni supprimés.
 - Schéma `public` : les tables exposées à l'API, toutes avec RLS. Schéma `prive` : les fonctions d'aide à la sécurité, non exposé.
 - Migrations SQL horodatées dans `supabase/migrations/`. Une migration appliquée n'est jamais modifiée : une correction passe par une nouvelle migration.
 
@@ -288,7 +288,7 @@ IMPRESSION     imprimantes ─< regles_impression ; files_impression ─< histor
 
 **configurations_produits** : modèles réutilisables (« Sauces standard », « Composition burger ») : `id`, `restaurant_id`, `nom`, `contenu jsonb`. Appliquer un modèle **copie** les étapes dans le produit : modifier le modèle ne change pas les produits existants.
 
-**ingredients** (Premium), appelés « articles » dans l'interface : `id`, `restaurant_id`, `nom`, `image_chemin`, `actif`. **groupes_articles** : `id`, `restaurant_id`, `nom` ; **articles_groupes** : `groupe_id`, `ingredient_id`, `cree_le` (ordre d'ajout). **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
+**ingredients** (Premium), appelés « articles » dans l'interface : `id`, `restaurant_id`, `nom` (unique parmi les articles en service), `image_chemin`, `actif`, `archive_le` null (archivage par `archiver_article` / `restaurer_article` ; les choix concernés passent `actif = false` et `retire_par_archive = true`). **groupes_articles** : `id`, `restaurant_id`, `nom` ; **articles_groupes** : `groupe_id`, `ingredient_id`, `cree_le` (ordre d'ajout). **ingredients_produits** : `produit_id`, `ingredient_id`. Un ingrédient en rupture rend indisponibles les produits et choix qui en dépendent.
 
 **ruptures_stock** : historique et état des ruptures
 | colonne | type | note |

@@ -158,6 +158,28 @@ export interface GroupeArticles {
   articles: string[];
 }
 
+export interface ArticleArchive extends Article {
+  archiveLe: string;
+}
+
+/** Articles archivés du restaurant, le dernier archivé en premier. */
+export async function articlesArchives(restaurantId: string): Promise<ArticleArchive[]> {
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase
+    .from("ingredients")
+    .select("id, nom, image_chemin, archive_le")
+    .eq("restaurant_id", restaurantId)
+    .not("archive_le", "is", null)
+    .order("archive_le", { ascending: false });
+  if (error) throw new Error("Lecture des articles archivés impossible");
+  return (data ?? []).map((article) => ({
+    id: article.id,
+    nom: article.nom,
+    image: urlImage(article.image_chemin),
+    archiveLe: article.archive_le,
+  }));
+}
+
 /** Articles et groupes du restaurant, pour configurer les étapes des produits (R5.10). */
 export async function bibliothequeArticles(
   restaurantId: string,
@@ -168,6 +190,7 @@ export async function bibliothequeArticles(
       .from("ingredients")
       .select("id, nom, image_chemin")
       .eq("restaurant_id", restaurantId)
+      .is("archive_le", null)
       .order("nom"),
     supabase
       .from("groupes_articles")
@@ -175,6 +198,7 @@ export async function bibliothequeArticles(
       .eq("restaurant_id", restaurantId)
       .order("nom"),
   ]);
+  const enService = new Set((articles ?? []).map((article) => article.id));
   return {
     articles: (articles ?? []).map((article) => ({
       id: article.id,
@@ -186,7 +210,8 @@ export async function bibliothequeArticles(
       nom: groupe.nom,
       articles: (groupe.articles_groupes as { ingredient_id: string; cree_le: string }[])
         .sort((a, b) => a.cree_le.localeCompare(b.cree_le))
-        .map((lien) => lien.ingredient_id),
+        .map((lien) => lien.ingredient_id)
+        .filter((id) => enService.has(id)),
     })),
   };
 }
@@ -294,7 +319,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
     supabase
       .from("etapes_composition")
       .select(
-        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, ingredient_id, actif, position, cree_le, ingredients(image_chemin), groupes_articles(id, nom))",
+        "id, type, titre, description, obligatoire, choix_min, choix_max, position, choix_composition(id, nom, prix_supplement, quantite_max, quantite_incluse, prix_quantite_sup, seuil_supplement, produit_lie_id, ingredient_id, actif, retire_par_archive, position, cree_le, ingredients(image_chemin), groupes_articles(id, nom))",
       )
       .eq("produit_id", produitId)
       .order("position"),
@@ -306,7 +331,7 @@ export async function compositionProduit(produitId: string): Promise<Composition
       .order("cree_le"),
     supabase
       .from("ingredients_produits")
-      .select("ingredients(id, nom)")
+      .select("ingredients(id, nom, archive_le)")
       .eq("produit_id", produitId),
   ]);
   return {
@@ -333,10 +358,13 @@ export async function compositionProduit(produitId: string): Promise<Composition
           produit_lie_id: string | null;
           ingredient_id: string | null;
           actif: boolean;
+          retire_par_archive: boolean;
           position: number;
           cree_le: string;
         }[]
       )
+        // Un article archivé garde sa place et ses prix, mais ne s'affiche pas (R5.23).
+        .filter((choix) => !choix.retire_par_archive)
         .sort((a, b) => a.position - b.position || a.cree_le.localeCompare(b.cree_le))
         .map((choix) => ({
           id: choix.id,
@@ -361,8 +389,16 @@ export async function compositionProduit(produitId: string): Promise<Composition
       actif: variante.actif,
     })),
     ingredients: (ingredients ?? [])
-      .map((ligne) => ligne.ingredients as unknown as { id: string; nom: string } | null)
-      .filter((ingredient): ingredient is { id: string; nom: string } => ingredient !== null),
+      .map(
+        (ligne) =>
+          ligne.ingredients as unknown as {
+            id: string;
+            nom: string;
+            archive_le: string | null;
+          } | null,
+      )
+      .filter((ingredient) => ingredient !== null && ingredient.archive_le === null)
+      .map((ingredient) => ({ id: ingredient!.id, nom: ingredient!.nom })),
   };
 }
 
