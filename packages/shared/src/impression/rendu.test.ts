@@ -73,6 +73,33 @@ describe("rendu des documents", () => {
     expect(t).not.toContain("FCFA");
     expect(t).not.toContain("DUPLICATA");
   });
+  it("un trait entre deux produits, sur les bons et le ticket de caisse", () => {
+    const trait = "-".repeat(48);
+    const lignes = [
+      { quantite: 1, nom: "Poulet", prix: 4000, prix_unitaire: 4000 },
+      { quantite: 1, nom: "Burger", prix: 4500, prix_unitaire: 4500, options: [{ nom: "Pain" }] },
+      { quantite: 2, nom: "Soda", prix: 1000, prix_unitaire: 500 },
+    ];
+    const attendu = [
+      trait,
+      expect.stringMatching(/^1 x Poulet/),
+      trait,
+      expect.stringMatching(/^1 x Burger/),
+      "+ Pain",
+      trait,
+      expect.stringMatching(/^2 x Soda/),
+    ];
+    const contenus: (ContenuBon | ContenuTicketCaisse)[] = [
+      { ...bon, instructions: null, lignes },
+      { ...bon, instructions: null, document: "ticket_client", lignes },
+      { document: "ticket_caisse", numero_ticket: 1, devise: "XOF", ticket: { lignes } },
+    ];
+    for (const contenu of contenus) {
+      const t = blocsEnTexte(rendreDocument(contenu, { largeurMm: 80 }), 80).split("\n");
+      const debut = t.findIndex((l) => l.startsWith("1 x Poulet")) - 1;
+      expect(t.slice(debut, debut + attendu.length)).toEqual(attendu);
+    }
+  });
   it("marque les duplicatas", () => {
     expect(blocsEnTexte(rendreDocument(bon, { largeurMm: 58, duplicata: true }), 58)).toContain(
       "** DUPLICATA **",
