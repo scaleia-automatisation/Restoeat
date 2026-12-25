@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  blocsEnTexte,
   CONNEXIONS_IMPRIMANTE,
   DECLENCHEURS_IMPRESSION,
   DOCUMENTS_IMPRESSION,
   LANGAGES_IMPRIMANTE,
-  rendreDocument,
-  STATUTS_IMPRESSION,
-  type ContenuImpression,
 } from "@restoeat/shared";
 import {
   Alerte,
@@ -19,7 +15,6 @@ import {
   DescriptionCarte,
   TitreCarte,
 } from "@/components/ui";
-import { formaterDateHeure } from "@/lib/dates";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { categoriesRestaurant } from "@/modules/catalogue/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
@@ -31,36 +26,24 @@ import {
   enregistrerSortieCommandes,
   genererCodePont,
   imprimerTest,
-  reimprimerTravail,
-  resoudreTravail,
   revoquerPont,
   supprimerImprimante,
   supprimerRegle,
 } from "@/modules/impression/actions";
 import { BoutonAction } from "@/modules/impression/composants/bouton-action";
+import { HistoriqueImpressions } from "@/modules/impression/composants/historique-impressions";
 import { CodePont } from "@/modules/impression/composants/code-pont";
 import {
   imprimantesRestaurant,
   pontsImpression,
   reglesImpression,
   sortieCommandes,
-  travauxImpression,
   type Imprimante,
-  type StatutImpression,
 } from "@/modules/impression/requetes";
 import { postesRestaurant } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Imprimantes" };
-
-const TON_STATUT: Record<StatutImpression, "neutre" | "info" | "succes" | "alerte" | "danger"> = {
-  en_attente: "info",
-  reserve: "info",
-  imprime: "succes",
-  erreur: "danger",
-  a_verifier: "alerte",
-  annule: "neutre",
-};
 
 function champsImprimante(imprimante?: Imprimante) {
   return [
@@ -144,18 +127,19 @@ function champsImprimante(imprimante?: Imprimante) {
 
 export default async function PageImprimantes({
   params,
+  searchParams,
 }: {
   params: Promise<{ restaurant: string }>;
+  searchParams: Promise<{ jour?: string; page?: string }>;
 }) {
-  const { restaurant: slug } = await params;
+  const [{ restaurant: slug }, { jour, page }] = await Promise.all([params, searchParams]);
   const contexte = await exigerContexte(slug, "materiel.gerer");
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
-  const [imprimantes, regles, travaux, ponts, postes, categories, fonctionnalites, sortie] =
+  const [imprimantes, regles, ponts, postes, categories, fonctionnalites, sortie] =
     await Promise.all([
       imprimantesRestaurant(restaurant.id),
       reglesImpression(restaurant.id),
-      travauxImpression(restaurant.id, { limite: 40 }),
       pontsImpression(restaurant.id),
       postesRestaurant(restaurant.id),
       categoriesRestaurant(restaurant.id),
@@ -171,7 +155,6 @@ export default async function PageImprimantes({
     ...categories.map((c) => [c.id, `Catégorie ${c.nom}`] as [string, string]),
   ]);
   const enAlerte = imprimantes.filter((i) => i.actif && i.derniere_erreur);
-  const aVerifier = travaux.filter((t) => t.statut === "a_verifier" || t.statut === "erreur");
   const pontConnecte = ponts.some((p) => p.connecte);
 
   return (
@@ -459,99 +442,13 @@ export default async function PageImprimantes({
         </div>
       </Carte>
 
-      <Carte>
-        <TitreCarte className="flex items-center gap-2">Historique des impressions</TitreCarte>
-        <DescriptionCarte>
-          Chaque document a un identifiant unique : il n&apos;est jamais imprimé deux fois par
-          erreur. Une réimpression porte la mention « DUPLICATA ».
-          {aVerifier.length > 0
-            ? ` ${aVerifier.length} impression${aVerifier.length > 1 ? "s" : ""} à vérifier.`
-            : ""}
-        </DescriptionCarte>
-        {travaux.length > 0 ? (
-          <ul className="mt-4 divide-y divide-bordure" aria-label="Historique des impressions">
-            {travaux.map((travail) => {
-              const imprimanteTravail = imprimantes.find((i) => i.id === travail.imprimante_id);
-              const largeur =
-                imprimanteTravail?.usage === "etiquette"
-                  ? 58
-                  : (imprimanteTravail?.largeur_mm ?? 80);
-              const libelle = `${DOCUMENTS_IMPRESSION[travail.document]}${travail.numero ? ` n° ${travail.numero}` : ""}`;
-              return (
-                <li key={travail.id} className="flex flex-col gap-2 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="flex flex-col">
-                      <span className="flex flex-wrap items-center gap-2 font-medium">
-                        {libelle}
-                        <Badge ton={TON_STATUT[travail.statut]}>
-                          {STATUTS_IMPRESSION[travail.statut]}
-                        </Badge>
-                        {travail.duplicata ? <Badge>Duplicata</Badge> : null}
-                      </span>
-                      <span className="text-sm text-texte-doux">
-                        {nomImprimante.get(travail.imprimante_id) ?? "?"} ·{" "}
-                        {formaterDateHeure(travail.cree_le, restaurant.fuseauHoraire)}
-                        {travail.derniere_erreur ? ` · ${travail.derniere_erreur}` : ""}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-2">
-                      {travail.statut === "a_verifier" || travail.statut === "erreur" ? (
-                        <>
-                          <form
-                            action={resoudreTravail.bind(null, restaurant.id, travail.id, true)}
-                          >
-                            <Bouton
-                              type="submit"
-                              variante="secondaire"
-                              aria-label={`${libelle} : le ticket est sorti`}
-                            >
-                              Il est sorti
-                            </Bouton>
-                          </form>
-                          <form
-                            action={resoudreTravail.bind(null, restaurant.id, travail.id, false)}
-                          >
-                            <Bouton
-                              type="submit"
-                              variante="secondaire"
-                              aria-label={`${libelle} : abandonner`}
-                            >
-                              Abandonner
-                            </Bouton>
-                          </form>
-                        </>
-                      ) : null}
-                      <form action={reimprimerTravail.bind(null, restaurant.id, travail.id)}>
-                        <Bouton
-                          type="submit"
-                          variante="secondaire"
-                          aria-label={`Réimprimer : ${libelle}`}
-                        >
-                          Réimprimer
-                        </Bouton>
-                      </form>
-                    </span>
-                  </div>
-                  <details>
-                    <summary className="cursor-pointer text-sm text-marque">Aperçu</summary>
-                    <pre className="mt-2 w-fit max-w-full overflow-x-auto rounded-lg border border-bordure bg-white p-3 font-mono text-xs text-black">
-                      {blocsEnTexte(
-                        rendreDocument(travail.contenu as ContenuImpression, {
-                          largeurMm: largeur,
-                          duplicata: travail.duplicata,
-                        }),
-                        largeur,
-                      )}
-                    </pre>
-                  </details>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-texte-doux">Aucune impression pour l&apos;instant.</p>
-        )}
-      </Carte>
+      <HistoriqueImpressions
+        restaurant={restaurant}
+        base={`/app/${slug}/imprimantes`}
+        imprimantes={imprimantes}
+        jour={jour}
+        page={page}
+      />
       {premium || !(permissions as string[]).includes("abonnement.gerer") ? null : (
         <p className="text-sm text-texte-doux">
           <BadgePremium /> Une imprimante par poste (bar, grill…) et des bons filtrés par catégorie
