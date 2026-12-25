@@ -185,12 +185,12 @@ export function BoutonsModele({
               </fieldset>
               {remplace ? (
                 <Alerte ton="alerte">
-                  Ce produit a déjà {remplace} : le modèle va les remplacer.
+                  Le modèle va remplacer ce que ce produit a déjà : {remplace}.
                 </Alerte>
               ) : null}
               <p className="text-sm text-texte-doux">
-                Le nom, le prix, la photo, la description, les allergènes et la TVA de ce produit ne
-                changent pas.
+                La catégorie et le temps de préparation viennent aussi du modèle. Le nom, le prix,
+                la photo, la description, les allergènes et la TVA de ce produit ne changent pas.
               </p>
             </div>
           )}

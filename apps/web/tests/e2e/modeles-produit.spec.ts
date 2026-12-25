@@ -90,7 +90,7 @@ test.describe("modèles de produit", () => {
     const importer = page.getByRole("dialog", { name: "Importer un modèle" });
     await expect(importer.getByRole("button", { name: "Importer" })).toBeDisabled();
     await importer.getByRole("radio", { name: "Burger maison" }).check();
-    await expect(importer).toContainText("Ce produit a déjà 1 étape");
+    await expect(importer).toContainText("ce que ce produit a déjà : 1 étape");
     await importer.getByRole("button", { name: "Remplacer et importer" }).click();
     await expect(page.getByText("Modèle importé")).toBeVisible();
     await expect(importer).toHaveCount(0);
