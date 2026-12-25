@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { lireEnvPublic } from "@/lib/env";
+import type { ContenuConfiguration } from "./resume-modele";
 
 export interface Categorie {
   id: string;
@@ -402,18 +403,43 @@ export async function compositionProduit(produitId: string): Promise<Composition
   };
 }
 
-export async function modelesConfiguration(
-  restaurantId: string,
-): Promise<{ id: string; nom: string; nombreEtapes: number }[]> {
+export interface ModeleProduit {
+  id: string;
+  nom: string;
+  majLe: string;
+  /** Produit d'où vient le modèle ; null pour un ancien modèle. */
+  origine: { id: string; nom: string } | null;
+  /** Titres des étapes, dans l'ordre. */
+  etapes: string[];
+  contenu: ContenuConfiguration;
+}
+
+/** Modèles de produit du restaurant, le dernier enregistré en premier (R5.21). */
+export async function modelesProduit(restaurantId: string): Promise<ModeleProduit[]> {
   const supabase = await creerClientServeur();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("configurations_produits")
-    .select("id, nom, contenu")
+    .select("id, nom, contenu, reglages, maj_le, produits(id, nom)")
     .eq("restaurant_id", restaurantId)
-    .order("nom");
-  return (data ?? []).map((modele) => ({
-    id: modele.id,
-    nom: modele.nom,
-    nombreEtapes: Array.isArray(modele.contenu) ? modele.contenu.length : 0,
-  }));
+    .order("maj_le", { ascending: false });
+  if (error) throw new Error("Lecture des modèles impossible");
+  return (data ?? []).map((modele) => {
+    const etapes = (modele.contenu as { titre: string }[]).map(({ titre }) => titre);
+    const reglages = modele.reglages as Partial<Record<string, unknown[]>> | null;
+    const nombre = (cle: string) => reglages?.[cle]?.length ?? 0;
+    return {
+      id: modele.id,
+      nom: modele.nom,
+      majLe: modele.maj_le,
+      origine: modele.produits as unknown as ModeleProduit["origine"],
+      etapes,
+      contenu: {
+        etapes: etapes.length,
+        variantes: nombre("variantes"),
+        postes: nombre("postes"),
+        ingredients: nombre("ingredients"),
+        plages: nombre("plages"),
+      },
+    };
+  });
 }
