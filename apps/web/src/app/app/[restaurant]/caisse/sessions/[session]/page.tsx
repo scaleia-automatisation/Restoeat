@@ -97,21 +97,21 @@ export default async function PageSessionCaisse({
               </tr>
             ))}
           </tbody>
-          <tfoot className="bg-surface-relief font-bold">
+          <tfoot className="bg-red-600 text-lg font-bold">
             <tr>
-              <Cellule>Total</Cellule>
-              <Cellule data-testid="total-attendu">
+              <Cellule className="text-white">Total</Cellule>
+              <Cellule data-testid="total-attendu" className="text-white">
                 {montant(totalAttendu)}
                 {fondInclus ? (
-                  <span className="block text-xs font-medium text-texte-doux">
+                  <span className="block text-sm font-medium">
                     dont {montant(session.fond_initial)} de fond de caisse
                   </span>
                 ) : null}
               </Cellule>
               {session.fermee_le ? (
                 <>
-                  <Cellule>{montant(totalCompte)}</Cellule>
-                  <Cellule className={ecartTotal === 0 ? "text-succes" : "text-danger"}>
+                  <Cellule className="text-white">{montant(totalCompte)}</Cellule>
+                  <Cellule className="text-white">
                     {ecartTotal > 0 ? "+" : ""}
                     {montant(ecartTotal)}
                   </Cellule>
