@@ -14,8 +14,8 @@ function Envoi({ nom }: { nom: string }) {
   );
 }
 
-/** Remet un produit archivé en vente. */
-export function BoutonRestaurerProduit({
+/** Remet en service un produit ou un article archivé. */
+export function BoutonRestaurer({
   nom,
   restaurer,
 }: {

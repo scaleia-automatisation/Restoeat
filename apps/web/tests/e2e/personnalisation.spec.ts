@@ -147,7 +147,12 @@ test.describe("personnalisation des produits", () => {
     const fenetreArticle = page.getByRole("dialog", { name: "Modifier l'article" });
     await expect(fenetreArticle.getByLabel("Nom de l'article")).toHaveValue("Pain rouge (copie)");
     await expect(fenetreArticle.getByAltText("Photo actuelle")).toBeVisible();
-    await fenetreArticle.getByRole("button", { name: "Supprimer l'article" }).click();
+    await fenetreArticle.getByRole("button", { name: "Fermer" }).click();
+    await articles.getByRole("button", { name: "Supprimer l'article Pain rouge (copie)" }).click();
+    await page
+      .getByRole("dialog", { name: "Supprimer définitivement cet article ?" })
+      .getByRole("button", { name: "Supprimer" })
+      .click();
     await expect(page.getByText("Article supprimé.")).toBeVisible();
     // L'original n'a pas changé.
     await expect(groupes.getByRole("listitem", { name: "Base pain burger" })).not.toContainText(

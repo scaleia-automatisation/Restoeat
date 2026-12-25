@@ -371,3 +371,28 @@ export async function restaurerProduit(restaurantId: string, produitId: string):
   const retour = error || !data?.length ? "erreur=1" : "restaure=1";
   redirect(`${cheminCatalogue(restaurant.slug)}/archives?${retour}`);
 }
+
+/**
+ * Supprime un produit pour toujours ; les commandes passées gardent son nom et son prix (R5.22).
+ * La base refuse s'il est dans une commande en cours ou proposé dans un menu.
+ */
+export async function supprimerProduit(
+  restaurantId: string,
+  produitId: string,
+  retour: "catalogue" | "archives",
+): Promise<EtatFormulaire> {
+  const restaurant = await restaurantModifiable(restaurantId);
+  if (!restaurant) return erreurSimple("ACCES_REFUSE", REFUS);
+  const supabase = await creerClientServeur();
+  const { error } = await supabase.rpc("supprimer_produit", { produit: produitId });
+  if (error) {
+    return erreurSimple(
+      "CONFLIT",
+      // P0001 : refus écrits pour la personne.
+      error.code === "P0001" ? error.message : "Suppression impossible. Réessayez.",
+    );
+  }
+  revalidatePath(cheminCatalogue(restaurant.slug), "layout");
+  const page = retour === "archives" ? "/archives" : "";
+  redirect(`${cheminCatalogue(restaurant.slug)}${page}?supprime=1`);
+}

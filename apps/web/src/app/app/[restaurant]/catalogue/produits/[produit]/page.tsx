@@ -3,7 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formaterTaux, montantPourSaisie } from "@restoeat/shared";
 import { Alerte, Bouton, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { archiverProduit, dupliquerProduit, enregistrerProduit } from "@/modules/catalogue/actions";
+import {
+  archiverProduit,
+  dupliquerProduit,
+  enregistrerProduit,
+  supprimerProduit,
+} from "@/modules/catalogue/actions";
+import { BoutonSupprimer } from "@/modules/catalogue/composants/bouton-supprimer";
 import { BoutonsModele } from "@/modules/catalogue/composants/boutons-modele";
 import { ListeArchives } from "@/modules/catalogue/composants/liste-archives";
 import { FormulaireProduit } from "@/modules/catalogue/composants/formulaire-produit";
@@ -207,24 +213,29 @@ export default async function PageProduit({
       ) : null}
       <Carte className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <TitreCarte>Dupliquer ou archiver</TitreCarte>
+          <TitreCarte>Dupliquer, archiver ou supprimer</TitreCarte>
           <DescriptionCarte>
             La copie est indépendante de l&apos;original. Un produit archivé disparaît de la carte
             mais reste dans l&apos;historique des commandes ; il se restaure depuis l&apos;onglet «
-            Archivés ».
+            Archivés ». Un produit supprimé est effacé pour toujours.
           </DescriptionCarte>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <form action={dupliquerProduit.bind(null, restaurant.id, produit.id)}>
             <Bouton type="submit" variante="secondaire">
               Dupliquer
             </Bouton>
           </form>
           <form action={archiverProduit.bind(null, restaurant.id, produit.id)}>
-            <Bouton type="submit" variante="danger">
+            <Bouton type="submit" variante="secondaire">
               Archiver
             </Bouton>
           </form>
+          <BoutonSupprimer
+            element={{ type: "produit", nom: produit.nom }}
+            supprimer={supprimerProduit.bind(null, restaurant.id, produit.id, "catalogue")}
+            archiver={archiverProduit.bind(null, restaurant.id, produit.id)}
+          />
         </div>
       </Carte>
     </>

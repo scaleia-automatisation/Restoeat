@@ -636,6 +636,7 @@ export async function ajouterIngredient(
     .from("ingredients")
     .select("id, nom")
     .eq("restaurant_id", restaurantId)
+    .is("archive_le", null)
     .ilike("nom", analyse.data.nom.replace(/[%_\\]/g, "\\$&"));
   let ingredientId = existants?.[0]?.id as string | undefined;
   if (!ingredientId) {

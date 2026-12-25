@@ -45,7 +45,12 @@ async function nomsCibles(restaurantId: string) {
         .select("id, nom, ingredient_id, etapes_composition(titre, produits(nom))")
         .eq("restaurant_id", restaurantId)
         .order("nom"),
-      supabase.from("ingredients").select("id, nom").eq("restaurant_id", restaurantId).order("nom"),
+      supabase
+        .from("ingredients")
+        .select("id, nom")
+        .eq("restaurant_id", restaurantId)
+        .is("archive_le", null)
+        .order("nom"),
     ]);
   const noms = new Map<string, string>();
   const groupes: Record<CibleRupture, { valeur: string; libelle: string }[]> = {
