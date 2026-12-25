@@ -10,6 +10,7 @@ import {
   retirerMiseEnAvant,
 } from "@/modules/marketplace/actions";
 import { adminMarketplace } from "@/modules/marketplace/requetes";
+import { libelleJours, optionsNombre } from "@/lib/options-nombre";
 
 export const metadata: Metadata = { title: "Marketplace" };
 
@@ -127,10 +128,10 @@ export default async function PageAdminMarketplace() {
                 aide: "Nom d'un produit de sa carte en ligne, par exemple Thiéboudienne. Utilisé seulement si le restaurant n'a pas choisi son produit vedette.",
               },
               {
-                type: "texte",
+                type: "liste",
                 name: "jours",
-                libelle: "Durée en jours",
-                inputMode: "numeric",
+                libelle: "Durée",
+                options: optionsNombre([1, 3, 7, 14, 21, 30, 60, 90], libelleJours),
                 defaut: "7",
               },
             ]}

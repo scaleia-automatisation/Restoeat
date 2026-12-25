@@ -206,7 +206,7 @@ Dès la suspension, automatique ou manuelle :
 
 ## 14. Temps de préparation et mode rush
 
-- R14.1 Temps configurables : global, par catégorie, par produit, par mode de commande et par poste. Le plus précis l'emporte (produit > catégorie > poste > global).
+- R14.1 Temps configurables : global, par catégorie, par produit, par mode de commande et par poste. Le plus précis l'emporte (produit > catégorie > poste > global). Chaque temps se choisit dans une liste : 5 à 30 minutes par tranche de 5, ou « Par défaut » (niveau suivant), sauf pour le temps global. Dans toutes les listes de nombres (temps, délais, places, articles d'une étape…), une valeur déjà réglée hors de la liste reste proposée et n'est pas modifiée.
 - R14.2 Les moyennes réelles sont calculées à partir des tâches terminées. Le restaurateur peut les appliquer ou garder ses valeurs.
 - R14.3 Temps estimé d'une commande = temps du produit le plus long + attente due aux tâches déjà en cours sur le même poste + majoration rush. Il est recalculé à chaque changement.
 - R14.4 Mode rush : majoration temporaire (en minutes ou en pourcentage), sur tout ou sur certaines catégories, avec une heure de fin.

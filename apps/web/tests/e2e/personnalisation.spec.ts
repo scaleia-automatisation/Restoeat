@@ -95,8 +95,8 @@ test.describe("personnalisation des produits", () => {
       ["Choisis ta sauce", "0", ""],
     ] as const) {
       await nouvelleEtape.getByLabel("Titre de l'étape").fill(titre);
-      await nouvelleEtape.getByLabel("Articles minimum requis").fill(minimum);
-      await nouvelleEtape.getByLabel("Articles maximum").fill(maximum);
+      await nouvelleEtape.getByLabel("Articles minimum requis").selectOption(minimum);
+      await nouvelleEtape.getByLabel("Articles maximum").selectOption(maximum);
       await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
       await expect(page.getByText(`Étape « ${titre} » ajoutée.`)).toBeVisible();
     }
@@ -337,7 +337,7 @@ test.describe("personnalisation des produits", () => {
     await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
     await expect(versEtape.getByText("Le titre est obligatoire.")).toBeVisible();
     await versEtape.getByLabel("Titre de l'étape").fill("Avec ton bissap");
-    await versEtape.getByLabel("Articles minimum requis").fill("0");
+    await versEtape.getByLabel("Articles minimum requis").selectOption("0");
     await versEtape.getByRole("button", { name: "Ajouter à l'étape" }).click();
     await expect(versEtape.getByText("C'est ajouté à « Bissap ».")).toBeVisible();
     await versEtape.getByRole("button", { name: "Rester ici" }).click();

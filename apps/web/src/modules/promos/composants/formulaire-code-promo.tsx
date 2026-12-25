@@ -2,9 +2,10 @@
 
 import { useActionState, useState } from "react";
 import { Shuffle } from "lucide-react";
-import { Bouton, Champ } from "@/components/ui";
+import { Bouton, Champ, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { optionsNombre, suite } from "@/lib/options-nombre";
 
 /** Quatre chiffres au hasard, différents des codes existants. */
 function genererCode(existants: string[]): string {
@@ -73,14 +74,14 @@ export function FormulaireCodePromo({
             Générer
           </Bouton>
         </div>
-        <Champ
-          libelle="Réduction (%)"
+        <Selection
+          libelle="Réduction"
           name="pourcentage"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={5}
-          placeholder="Ex. 10"
-          defaultValue={saisies?.pourcentage}
+          options={[
+            { valeur: "", libelle: "Choisir…" },
+            ...optionsNombre(suite(5, 100, 5), (taux) => `${taux} %`),
+          ]}
+          defaultValue={saisies?.pourcentage ?? ""}
           erreur={erreurChamp(etat, "pourcentage")}
         />
         <Champ

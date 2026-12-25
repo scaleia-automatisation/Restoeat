@@ -15,6 +15,7 @@ import {
   postesAvecTemps,
   reglagesTemps,
 } from "@/modules/preparation/requetes";
+import { OPTION_TEMPS_PAR_DEFAUT, optionsTemps } from "@/lib/options-nombre";
 import type { ModeCommande } from "@/modules/salle/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
@@ -61,10 +62,10 @@ export default async function PageTempsPreparation({
             nom="Temps global"
             champs={[
               {
-                type: "texte",
+                type: "liste",
                 name: "temps",
-                libelle: "Temps global (min)",
-                inputMode: "numeric",
+                libelle: "Temps global",
+                options: optionsTemps(reglages.global),
                 defaut: String(reglages.global),
               },
               {
@@ -109,10 +110,10 @@ export default async function PageTempsPreparation({
                 action={enregistrerTempsModes.bind(null, restaurant.id)}
                 nom="Temps par mode de commande"
                 champs={modesActifs.map((mode) => ({
-                  type: "texte" as const,
+                  type: "liste" as const,
                   name: `temps_${mode.mode}`,
-                  libelle: `${LIBELLES_MODE_ECRAN[mode.mode as ModeCommande]} (min)`,
-                  inputMode: "numeric" as const,
+                  libelle: LIBELLES_MODE_ECRAN[mode.mode as ModeCommande],
+                  options: [OPTION_TEMPS_PAR_DEFAUT, ...optionsTemps(mode.temps)],
                   defaut: mode.temps === null ? "" : String(mode.temps),
                 }))}
               />
@@ -131,10 +132,10 @@ export default async function PageTempsPreparation({
                       discret
                       champs={[
                         {
-                          type: "texte",
+                          type: "liste",
                           name: "temps",
-                          libelle: `${poste.nom} (min)`,
-                          inputMode: "numeric",
+                          libelle: poste.nom,
+                          options: [OPTION_TEMPS_PAR_DEFAUT, ...optionsTemps(poste.temps)],
                           defaut: poste.temps === null ? "" : String(poste.temps),
                         },
                       ]}

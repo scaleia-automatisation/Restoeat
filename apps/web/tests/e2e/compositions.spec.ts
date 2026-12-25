@@ -35,8 +35,8 @@ test.describe("compositions", () => {
     // 1. Étape obligatoire « Pain » avec un choix.
     const nouvelleEtape = page.getByRole("form", { name: "Nouvelle étape" });
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Pain");
-    await nouvelleEtape.getByLabel("Articles minimum requis").fill("1");
-    await nouvelleEtape.getByLabel("Articles maximum").fill("1");
+    await nouvelleEtape.getByLabel("Articles minimum requis").selectOption("1");
+    await nouvelleEtape.getByLabel("Articles maximum").selectOption("1");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Pain » ajoutée.")).toBeVisible();
     const etape = (nom: string) => page.getByRole("listitem", { name: nom });
@@ -54,7 +54,7 @@ test.describe("compositions", () => {
 
     // 2. Suppléments payants avec quantité, et boisson du menu (produit lié).
     await nouvelleEtape.getByLabel("Titre de l'étape").fill("Suppléments");
-    await nouvelleEtape.getByLabel("Articles minimum requis").fill("0");
+    await nouvelleEtape.getByLabel("Articles minimum requis").selectOption("0");
     await nouvelleEtape.getByRole("button", { name: "Ajouter l'étape" }).click();
     await expect(page.getByText("Étape « Suppléments » ajoutée.")).toBeVisible();
     await creerDansEtape("Suppléments", "Bacon");

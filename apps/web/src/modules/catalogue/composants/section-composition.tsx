@@ -34,26 +34,26 @@ import { DupliquerEtape } from "./dupliquer-etape";
 import { FormulaireSimple, type ChampSimple } from "./formulaire-simple";
 import { LignesEtape } from "./lignes-etape";
 import { TitreBloc } from "./titre-bloc";
+import { optionsArticlesMax, optionsArticlesMin } from "@/lib/options-nombre";
 
 /** Champs d'une étape Premium : titre, nombre d'articles minimum requis et maximum. */
 function champsEtape(valeurs: { titre: string; minimum: string; maximum: string }): ChampSimple[] {
   return [
     { type: "texte", name: "titre", libelle: "Titre de l'étape", defaut: valeurs.titre },
     {
-      type: "texte",
+      type: "liste",
       name: "choixMin",
       libelle: "Articles minimum requis",
-      inputMode: "numeric",
+      options: optionsArticlesMin(valeurs.minimum),
       defaut: valeurs.minimum,
       aide: "0 : étape facultative",
     },
     {
-      type: "texte",
+      type: "liste",
       name: "choixMax",
       libelle: "Articles maximum",
-      inputMode: "numeric",
+      options: optionsArticlesMax(valeurs.maximum),
       defaut: valeurs.maximum,
-      aide: "Vide : sans limite",
     },
     { type: "cache", name: "type", valeur: "composition" },
     { type: "cache", name: "description", valeur: "" },

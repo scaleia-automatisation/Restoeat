@@ -6,6 +6,7 @@ import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-fo
 import { Bouton, Champ, Selection } from "@/components/ui";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import type { ProduitEtapes } from "../requetes";
+import { optionsArticlesMin } from "@/lib/options-nombre";
 
 export interface CatalogueEtapes {
   /** Adresse du catalogue du restaurant. */
@@ -124,10 +125,10 @@ export function AjoutAUneEtape({
             erreur={erreurChamp(etat, "titre")}
             onChange={(evenement) => setTitre(evenement.target.value)}
           />
-          <Champ
+          <Selection
             libelle="Articles minimum requis"
             aide="0 : étape facultative"
-            inputMode="numeric"
+            options={optionsArticlesMin()}
             value={choixMin}
             erreur={erreurChamp(etat, "choixMin")}
             onChange={(evenement) => setChoixMin(evenement.target.value)}

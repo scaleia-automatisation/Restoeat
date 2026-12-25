@@ -161,7 +161,7 @@ test.describe("postes et écrans de préparation", () => {
     await expect(preparation).toContainText("Bar");
     await preparation.getByText("Corriger ou réaffecter").first().click();
     const correction = page.getByRole("form", { name: "Corriger Burger" });
-    await correction.getByLabel("Quantité prête").fill("1");
+    await correction.getByLabel("Quantité prête").selectOption("1");
     await correction.getByLabel("Raison").fill("Un burger est tombé");
     await correction.getByRole("button", { name: "Corriger" }).click();
     await expect(page.getByText("Validation corrigée.")).toBeVisible();

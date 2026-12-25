@@ -1,10 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
-import { Bouton, Champ, Selection } from "@/components/ui";
+import { useActionState, useState } from "react";
+import { Bouton, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { CaseACocher } from "@/modules/catalogue/composants/case-a-cocher";
+import { libelleMinutes, optionsNombre, suite } from "@/lib/options-nombre";
+
+const DUREES = [15, 30, 45, 60, 90, 120, 180, 240];
+const MAJORATIONS = {
+  minutes: { defaut: "10", options: optionsNombre([...suite(5, 30, 5), 45, 60], libelleMinutes) },
+  pourcent: {
+    defaut: "20",
+    options: optionsNombre([10, 20, 25, 30, 40, 50, 75, 100, 150, 200], (taux) => `${taux} %`),
+  },
+};
 
 /** Lancer le mode rush : durée, majoration, catégories concernées (R14.4). */
 export function FormulaireRush({
@@ -16,6 +26,7 @@ export function FormulaireRush({
 }) {
   const [etat, action, enCours] = useActionState(actionServeur, null);
   const saisies = etat && !etat.ok ? etat.valeurs : undefined;
+  const [type, setType] = useState<keyof typeof MAJORATIONS>("minutes");
   return (
     <form
       action={action}
@@ -26,27 +37,32 @@ export function FormulaireRush({
     >
       <RetourFormulaire etat={etat} />
       <div className="flex flex-wrap items-end gap-3">
-        <Champ
-          libelle="Pendant (minutes)"
+        <Selection
+          libelle="Pendant"
           name="duree"
-          inputMode="numeric"
+          options={optionsNombre(DUREES, libelleMinutes)}
           defaultValue={saisies?.duree ?? "60"}
           erreur={erreurChamp(etat, "duree")}
         />
         <Selection
           libelle="Majoration"
           name="type"
-          defaultValue={saisies?.type ?? "minutes"}
+          value={type}
+          onChange={(evenement) => setType(evenement.target.value as keyof typeof MAJORATIONS)}
           options={[
             { valeur: "minutes", libelle: "En minutes" },
             { valeur: "pourcent", libelle: "En pourcentage" },
           ]}
         />
-        <Champ
+        <Selection
+          // Les choix suivent la majoration : en minutes ou en pourcentage.
+          key={type}
           libelle="Valeur"
           name="valeur"
-          inputMode="numeric"
-          defaultValue={saisies?.valeur ?? "10"}
+          options={MAJORATIONS[type].options}
+          defaultValue={
+            saisies?.type === type && saisies.valeur ? saisies.valeur : MAJORATIONS[type].defaut
+          }
           erreur={erreurChamp(etat, "valeur")}
         />
       </div>

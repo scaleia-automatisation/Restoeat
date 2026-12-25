@@ -19,7 +19,12 @@ test.describe("enregistrement automatique des réglages", () => {
     const admin = clientAdmin();
     const { data: produit } = await admin
       .from("produits")
-      .insert({ restaurant_id: restaurant.id, nom: "Bissap", prix: 500 })
+      .insert({
+        restaurant_id: restaurant.id,
+        nom: "Bissap",
+        prix: 500,
+        temps_preparation_minutes: 12,
+      })
       .select("id")
       .single();
     await admin.from("postes_preparation").insert(
@@ -51,6 +56,29 @@ test.describe("enregistrement automatique des réglages", () => {
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     const fiche = `/app/${restaurant.slug}/catalogue/produits/${produit!.id}`;
     await page.goto(fiche);
+
+    // Un temps réglé hors des tranches de la liste reste choisi et survit à l'enregistrement.
+    const formulaireProduit = page.getByRole("form", { name: "Produit", exact: true });
+    const temps = formulaireProduit.getByLabel("Temps de préparation");
+    await expect(temps).toHaveValue("12");
+    await expect(temps.getByRole("option")).toHaveText([
+      "Par défaut",
+      ...[5, 10, 12, 15, 20, 25, 30].map((minutes) => `${minutes} min`),
+    ]);
+    await formulaireProduit.getByRole("button", { name: "Enregistrer le produit" }).click();
+    await expect(formulaireProduit.getByRole("status")).toBeVisible();
+    const tempsEnBase = async () => {
+      const { data } = await admin
+        .from("produits")
+        .select("temps_preparation_minutes")
+        .eq("id", produit!.id)
+        .single();
+      return data!.temps_preparation_minutes as number | null;
+    };
+    expect(await tempsEnBase()).toBe(12);
+    await temps.selectOption("Par défaut");
+    await formulaireProduit.getByRole("button", { name: "Enregistrer le produit" }).click();
+    await expect.poll(tempsEnBase).toBeNull();
 
     // 1. Des clics qui se suivent sans attendre : le dernier état gagne.
     const postes = page.getByRole("form", { name: "Postes du produit" });
@@ -113,11 +141,11 @@ test.describe("enregistrement automatique des réglages", () => {
     const reglages = page.getByRole("form", { name: "Réglages de l'écran" });
     await reglages.getByLabel("Nom", { exact: true }).fill("Salle");
     await expect(page.getByRole("heading", { name: "Salle", exact: true })).toBeVisible();
-    await reglages.getByLabel("Orange après (min)").fill("30");
+    await reglages.getByLabel("Orange après").selectOption("30");
     await expect(
       reglages.getByText("Le seuil de retard doit dépasser le seuil d'alerte."),
     ).toBeVisible();
-    await reglages.getByLabel("Rouge après (min)").fill("40");
+    await reglages.getByLabel("Rouge après").selectOption("40");
     await expect(reglages.getByText("Enregistré.", { exact: true })).toBeVisible();
     await reglages.getByRole("slider", { name: /cercle des teintes/ }).click();
     await expect(reglages.getByText("Enregistrement…")).toBeVisible({ timeout: 5_000 });

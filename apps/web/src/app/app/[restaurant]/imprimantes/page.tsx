@@ -51,6 +51,7 @@ import {
 } from "@/modules/impression/requetes";
 import { postesRestaurant } from "@/modules/preparation/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
+import { optionsNombre, suite } from "@/lib/options-nombre";
 
 export const metadata: Metadata = { title: "Imprimantes" };
 
@@ -417,10 +418,10 @@ export default async function PageImprimantes({
                   ],
                 },
                 {
-                  type: "texte",
+                  type: "liste",
                   name: "copies",
                   libelle: "Exemplaires",
-                  inputMode: "numeric",
+                  options: optionsNombre(suite(1, 5), String),
                   defaut: "1",
                 },
               ]}

@@ -7,6 +7,7 @@ import { DEVISES, type Devise } from "@restoeat/shared";
 import { Badge, Bouton, Carte, Champ, ChampMontant, Selection } from "@/components/ui";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
+import { OPTION_TEMPS_PAR_DEFAUT, optionsTemps } from "@/lib/options-nombre";
 import { CaseACocher } from "./case-a-cocher";
 import { CasesAllergenes } from "./cases-allergenes";
 
@@ -127,11 +128,14 @@ export function FormulaireProduit({
               defaultValue={saisies?.prix ?? initial.prix}
               erreur={erreurChamp(etat, "prix")}
             />
-            <Champ
-              libelle="Temps de préparation (minutes)"
+            <Selection
+              libelle="Temps de préparation"
               name="tempsPreparation"
-              inputMode="numeric"
-              aide="Laissez vide pour reprendre celui de la catégorie."
+              aide="« Par défaut » reprend celui de la catégorie."
+              options={[
+                OPTION_TEMPS_PAR_DEFAUT,
+                ...optionsTemps(initial.tempsPreparation, saisies?.tempsPreparation),
+              ]}
               defaultValue={saisies?.tempsPreparation ?? initial.tempsPreparation}
               erreur={erreurChamp(etat, "tempsPreparation")}
             />
