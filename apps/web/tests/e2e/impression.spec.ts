@@ -54,8 +54,7 @@ test.describe("imprimantes et Print Bridge", () => {
     // 2. Sortie « impression et affichage » et bon client automatique.
     const sortie = page.getByRole("form", { name: "Sortie des commandes" });
     await sortie.getByLabel("Sortie des commandes").selectOption("impression_et_affichage");
-    await sortie.getByRole("button", { name: "Enregistrer la sortie" }).click();
-    await expect(sortie.getByText("Réglage enregistré.")).toBeVisible();
+    await expect(sortie.getByText("Enregistré.")).toBeVisible();
     const regle = page.getByRole("form", { name: "Nouvelle règle d'impression" });
     await regle.getByLabel("Document").selectOption("ticket_client");
     await regle.getByRole("button", { name: "Ajouter la règle" }).click();

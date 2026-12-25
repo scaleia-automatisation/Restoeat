@@ -39,8 +39,7 @@ test.describe("organisations multi-établissements", () => {
     const restaurants = page.getByRole("form", { name: "Restaurants pour Yassa poulet" });
     await restaurants.getByLabel(`Plateau ${suffixe}`).check();
     await restaurants.getByLabel(`Almadies ${suffixe}`).check();
-    await restaurants.getByRole("button", { name: "Enregistrer les restaurants" }).click();
-    await expect(page.getByText("Proposé dans 2 restaurants.")).toBeVisible();
+    await expect(restaurants.getByText("Enregistré.")).toBeVisible();
 
     // 3. Prix spécifique aux Almadies.
     const prix = page.getByRole("form", { name: `Prix Yassa poulet à Almadies ${suffixe}` });

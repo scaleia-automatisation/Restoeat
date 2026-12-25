@@ -64,8 +64,7 @@ test.describe("postes et écrans de préparation", () => {
       await page.goto(`/app/${restaurant.slug}/catalogue/produits/${idProduit(nom)}`);
       const formulaire = page.getByRole("form", { name: "Postes du produit" });
       await formulaire.getByLabel(poste).check();
-      await formulaire.getByRole("button", { name: "Enregistrer les postes" }).click();
-      await expect(formulaire.getByText("Postes enregistrés.")).toBeVisible();
+      await expect(formulaire.getByText("Enregistré.")).toBeVisible();
     }
 
     // 3. Écran « toutes commandes » et écran du bar.
@@ -85,8 +84,7 @@ test.describe("postes et écrans de préparation", () => {
     const adresseBar = page.url();
     const affectations = page.getByRole("form", { name: "Affectations de l'écran" });
     await affectations.getByRole("group", { name: "Postes" }).getByLabel("Bar").check();
-    await affectations.getByRole("button", { name: "Enregistrer les affectations" }).click();
-    await expect(affectations.getByText("Affectations enregistrées.")).toBeVisible();
+    await expect(affectations.getByText("Enregistré.")).toBeVisible();
 
     // 4. L'écran cuisine est ouvert dans un autre onglet, vide.
     const ecran = await page.context().newPage();

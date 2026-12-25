@@ -104,6 +104,7 @@ Dès la suspension, automatique ou manuelle :
   - **Horaires d'une catégorie** : dans le catalogue, « Horaires » choisit un ou plusieurs créneaux (jours, ouverture, fermeture). La catégorie s'ouvre et se ferme toute seule ; sans créneau, elle est toujours ouverte. Une fermeture plus tôt que l'ouverture vaut « après minuit » ; de 00:00 à 00:00, toute la journée.
   - Fermée, elle reste visible sous le voile « Bientôt de retour » et ses produits ne peuvent être ajoutés ni en ligne, ni sur la borne, ni à la caisse ; la base refuse aussi la commande. Les plages propres à un produit s'ajoutent à celles de sa catégorie : il faut que les deux soient ouvertes.
   - Un écran resté ouvert se met à jour tout seul au moment de l'ouverture ou de la fermeture, sans perdre le panier.
+  - Une plage de vente existante se modifie sur la fiche du produit : jours et heures s'enregistrent tout seuls.
 - R6.8 **Heures sur 24 h** : toutes les heures s'affichent et se saisissent sur 24 h, même si l'appareil est réglé en AM/PM. On peut taper « 9 », « 930 » ou « 14h » : le champ se complète.
 
 ## 7. Horaires
@@ -294,6 +295,7 @@ Assistant en 10 étapes, que l'on peut passer et reprendre : création du restau
 
 - R22.1 Toute personne qui peut prendre des commandes est prévenue d'une nouvelle commande en ligne ou par QR code dans les 20 secondes : bannière, son au choix sur chaque appareil (bip, voix qui annonce « Nouvelle commande numéro S12, sur place », ou aucun), et notification du navigateur si elle l'a activée. Les commandes de caisse et de test ne déclenchent pas d'alerte.
 - R22.2 Les erreurs techniques sont suivies sans aucune donnée personnelle des clients ni de l'équipe.
+- R22.3 **Enregistrement automatique** : les réglages simples (cases, listes, choix, petits nombres et noms) s'enregistrent dès qu'ils changent, sans bouton, avec « Enregistré. » ou la raison du refus à côté. Un champ texte part une seconde après la dernière frappe ou en le quittant ; une heure, en quittant le champ. Le bouton reste pour créer un élément, pour les champs qui doivent aller ensemble (produit, informations du restaurant, livraison, vitrine, imprimante) et pour les droits d'accès (rôles, permissions).
 
 ## 23. Pages légales et données personnelles
 

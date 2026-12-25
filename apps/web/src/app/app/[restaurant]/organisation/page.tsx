@@ -11,6 +11,7 @@ import {
   Tableau,
   TitreCarte,
 } from "@/components/ui";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
   definirPrixRestaurant,
@@ -108,10 +109,9 @@ export default async function PageOrganisation({
           ))}
         </ul>
         <div className="mt-4">
-          <FormulaireSimple
+          <FormulaireAuto
             action={reglerOrganisation.bind(null, slug, organisation.id)}
             nom="Réglages de l'organisation"
-            libelleBouton="Enregistrer"
             champs={[
               { type: "texte", name: "nom", libelle: "Nom du groupe", defaut: organisation.nom },
               {
@@ -207,10 +207,9 @@ export default async function PageOrganisation({
                       { type: "case", name: "actif", libelle: "Actif", defaut: produit.actif },
                     ]}
                   />
-                  <FormulaireSimple
+                  <FormulaireAuto
                     action={deployerProduitCommun.bind(null, slug, produit.id, idsRestaurants)}
                     nom={`Restaurants pour ${produit.nom}`}
-                    libelleBouton="Enregistrer les restaurants"
                     champs={organisation.restaurants.map((r) => ({
                       type: "case" as const,
                       name: `r_${r.id}`,

@@ -78,8 +78,8 @@ test.describe("ruptures et horaires", () => {
     await vente.getByLabel("De", { exact: true }).fill("07:00");
     await vente.getByLabel("À", { exact: true }).fill("11:00");
     await vente.getByRole("button", { name: "Ajouter la plage de vente" }).click();
-    await expect(page.getByRole("list", { name: "Plages de vente" })).toContainText(
-      "tous les jours",
-    );
+    const plages = page.getByRole("list", { name: "Plages de vente" });
+    const plageVente = plages.getByRole("form", { name: "Plage 07:00 – 11:00" });
+    await expect(plageVente.getByRole("checkbox", { checked: true })).toHaveCount(7);
   });
 });

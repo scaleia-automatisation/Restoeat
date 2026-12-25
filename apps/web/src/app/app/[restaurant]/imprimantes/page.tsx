@@ -22,6 +22,7 @@ import {
 import { formaterDateHeure } from "@/lib/dates";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { categoriesRestaurant } from "@/modules/catalogue/requetes";
+import { FormulaireAuto } from "@/modules/catalogue/composants/formulaire-auto";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
   ajouterImprimante,
@@ -297,10 +298,9 @@ export default async function PageImprimantes({
           document sort sur quelle imprimante.
         </DescriptionCarte>
         <div className="mt-4">
-          <FormulaireSimple
+          <FormulaireAuto
             action={enregistrerSortieCommandes.bind(null, restaurant.id)}
             nom="Sortie des commandes"
-            libelleBouton="Enregistrer la sortie"
             champs={[
               {
                 type: "liste",

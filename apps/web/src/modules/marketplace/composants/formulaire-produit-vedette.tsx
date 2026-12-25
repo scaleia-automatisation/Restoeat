@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState } from "react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
-import { Bouton } from "@/components/ui";
-import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
+import {
+  StatutEnregistrement,
+  useEnregistrementAuto,
+} from "@/components/formulaire/enregistrement-auto";
 import type { EtatFormulaire } from "@/lib/formulaire";
 
 export interface ProduitPropose {
@@ -16,10 +18,10 @@ export interface ProduitPropose {
 
 /**
  * Choix du produit vedette montré dans la bannière « Les plats à la une » quand le restaurant
- * est à la une : un produit de la carte en ligne, ou le choix automatique.
+ * est à la une : un produit de la carte en ligne, ou le choix automatique. Enregistré au clic.
  */
 export function FormulaireProduitVedette({
-  action: actionServeur,
+  action,
   produits,
   choisi,
   devise,
@@ -29,11 +31,10 @@ export function FormulaireProduitVedette({
   choisi: string | null;
   devise: Devise;
 }) {
-  const [etat, action, enCours] = useActionState(actionServeur, null);
-  const saisie = etat && !etat.ok ? etat.valeurs?.produit_vedette : undefined;
-  const valeur = saisie ?? choisi ?? "";
+  const { proprietes, ...enregistrement } = useEnregistrementAuto(action);
+  const [valeur] = useState(choisi ?? "");
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate aria-label="Produit vedette">
+    <form {...proprietes} className="flex flex-col gap-4" aria-label="Produit vedette">
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">Produit vedette</legend>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -85,12 +86,7 @@ export function FormulaireProduitVedette({
           ))}
         </ul>
       </fieldset>
-      <RetourFormulaire etat={etat} />
-      <div>
-        <Bouton type="submit" enCours={enCours}>
-          Enregistrer le produit vedette
-        </Bouton>
-      </div>
+      <StatutEnregistrement {...enregistrement} />
     </form>
   );
 }

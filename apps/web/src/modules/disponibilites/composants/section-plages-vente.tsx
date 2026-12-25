@@ -1,9 +1,11 @@
-import { JOURS_SEMAINE } from "@restoeat/shared";
 import { Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
-import { ajouterPlageVente, supprimerPlageVente } from "@/modules/disponibilites/actions";
+import {
+  ajouterPlageVente,
+  modifierPlageVente,
+  supprimerPlageVente,
+} from "@/modules/disponibilites/actions";
 import { FormulairePlage } from "@/modules/disponibilites/composants/formulaire-plage";
-
-const NOM_JOUR = new Map<number, string>(JOURS_SEMAINE.map((jour) => [jour.valeur, jour.libelle]));
+import { LignePlageVente } from "@/modules/disponibilites/composants/ligne-plage-vente";
 
 /** Heures pendant lesquelles un produit peut être vendu (R6.7). Sans plage : toujours. */
 export function SectionPlagesVente({
@@ -23,34 +25,19 @@ export function SectionPlagesVente({
         vendu pendant toutes les heures d&apos;ouverture.
       </DescriptionCarte>
       {plages.length > 0 ? (
-        <ul className="mt-4 flex flex-col gap-2 text-sm" aria-label="Plages de vente">
+        <ul className="mt-4 flex flex-col gap-3" aria-label="Plages de vente">
           {plages.map((plage) => (
-            <li key={plage.id}>
-              <form
-                action={supprimerPlageVente.bind(null, restaurantId, produitId, plage.id)}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <span className="font-medium">
-                  {plage.debut} – {plage.fin}
-                </span>
-                <span className="text-texte-doux">
-                  {plage.jours.length === 7
-                    ? "tous les jours"
-                    : plage.jours.map((jour) => NOM_JOUR.get(jour)).join(", ")}
-                </span>
-                <button
-                  type="submit"
-                  className="text-texte-doux hover:text-danger"
-                  aria-label={`Supprimer la plage ${plage.debut} – ${plage.fin}`}
-                >
-                  ×
-                </button>
-              </form>
-            </li>
+            <LignePlageVente
+              key={plage.id}
+              plage={plage}
+              enregistrer={modifierPlageVente.bind(null, restaurantId, produitId, plage.id)}
+              supprimer={supprimerPlageVente.bind(null, restaurantId, produitId, plage.id)}
+            />
           ))}
         </ul>
       ) : null}
-      <div className="mt-4">
+      <div className={plages.length > 0 ? "mt-4 border-t border-bordure pt-4" : "mt-4"}>
+        {plages.length > 0 ? <h3 className="mb-3 font-semibold">Ajouter une plage</h3> : null}
         <FormulairePlage
           action={ajouterPlageVente.bind(null, restaurantId, produitId)}
           avecMode={false}

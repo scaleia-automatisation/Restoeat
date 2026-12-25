@@ -1,8 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Bouton } from "@/components/ui";
+import {
+  StatutEnregistrement,
+  useEnregistrementAuto,
+} from "@/components/formulaire/enregistrement-auto";
 import { erreurChamp, RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { HorairesCategorie, type Creneau } from "./horaires-categorie";
@@ -10,7 +14,10 @@ import { ImageCategorie } from "./image-categorie";
 
 type Action = (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
 
-/** Une catégorie : image, nom, temps de préparation, activation, ordre, horaires et suppression. */
+/**
+ * Une catégorie : image, nom, temps de préparation, activation, ordre, horaires et suppression.
+ * Le nom, le temps et l'activation s'enregistrent tout seuls.
+ */
 export function LigneCategorie({
   categorie,
   image,
@@ -38,9 +45,10 @@ export function LigneCategorie({
   monter: () => Promise<void>;
   descendre: () => Promise<void>;
 }) {
-  const [etat, action, enCours] = useActionState(enregistrer, null);
+  const { proprietes, ...enregistrement } = useEnregistrementAuto(enregistrer);
+  const { etat } = enregistrement;
+  const [depart] = useState(categorie);
   const [etatSuppression, actionSuppression, enCoursSuppression] = useActionState(supprimer, null);
-  const valeurs = etat?.valeurs;
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-bordure p-3">
       <RetourFormulaire etat={etat?.ok ? null : etat} />
@@ -67,12 +75,12 @@ export function LigneCategorie({
           </form>
         </div>
         <ImageCategorie nom={categorie.nom} image={image} modifier={modifierImage} />
-        <form action={action} className="flex flex-1 flex-wrap items-center gap-2" noValidate>
+        <form {...proprietes} className="flex flex-1 flex-wrap items-center gap-2">
           <input type="hidden" name="description" value="" />
           <input
             name="nom"
             aria-label={`Nom de la catégorie ${categorie.nom}`}
-            defaultValue={valeurs?.nom ?? categorie.nom}
+            defaultValue={depart.nom}
             aria-invalid={erreurChamp(etat, "nom") ? true : undefined}
             className="h-9 min-w-40 flex-1 rounded-lg border border-bordure bg-surface px-2 text-sm"
           />
@@ -81,21 +89,14 @@ export function LigneCategorie({
             inputMode="numeric"
             aria-label={`Temps de préparation de ${categorie.nom} (minutes)`}
             placeholder="min"
-            defaultValue={valeurs?.tempsPreparation ?? categorie.tempsPreparation ?? ""}
+            defaultValue={depart.tempsPreparation ?? ""}
             className="h-9 w-16 rounded-lg border border-bordure bg-surface px-2 text-sm"
           />
           <label className="flex items-center gap-1 text-sm">
-            <input
-              type="checkbox"
-              name="actif"
-              defaultChecked={categorie.actif}
-              className="size-4"
-            />
+            <input type="checkbox" name="actif" defaultChecked={depart.actif} className="size-4" />
             Active
           </label>
-          <Bouton type="submit" variante="secondaire" taille="petite" enCours={enCours}>
-            {etat?.ok ? "Enregistré" : "Enregistrer"}
-          </Bouton>
+          <StatutEnregistrement {...enregistrement} discret />
         </form>
         <span className="text-xs text-texte-doux">
           {nombreProduits} produit{nombreProduits > 1 ? "s" : ""}

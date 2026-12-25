@@ -67,12 +67,12 @@ test.describe("images des catégories", () => {
     await expect(page.getByRole("button", { name: "Retirer l'image de Plats" })).toBeVisible();
     await expect(page.getByText("Image refusée")).toHaveCount(0);
 
-    // Enregistrer le nom de la catégorie ne touche pas à son image.
+    // Changer un réglage de la catégorie ne touche pas à son image.
     const ligne = page
       .getByRole("listitem")
       .filter({ has: page.getByLabel("Nom de la catégorie Plats") });
-    await ligne.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(ligne.getByRole("button", { name: "Enregistré" })).toBeVisible();
+    await ligne.getByLabel("Temps de préparation de Plats (minutes)").fill("12");
+    await expect(ligne.getByText("Enregistré.")).toBeVisible();
 
     // 3. Dans Nouvelle commande : la photo pour Plats, une icône pour Entrées.
     await page.goto(commande);
