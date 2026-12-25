@@ -3,7 +3,7 @@ import { Badge, Carte, DescriptionCarte, TitreCarte } from "@/components/ui";
 import { formaterHeure } from "@/lib/dates";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import { imprimerDocument } from "@/modules/impression/actions";
-import { imprimantesRestaurant, travauxImpression } from "@/modules/impression/requetes";
+import { imprimantesRestaurant, travauxCommande } from "@/modules/impression/requetes";
 
 /** Fiche commande : impression à la demande et suivi des bons de cette commande. */
 export async function SectionImpression({
@@ -17,7 +17,7 @@ export async function SectionImpression({
 }) {
   const [imprimantes, travaux] = await Promise.all([
     imprimantesRestaurant(restaurantId),
-    travauxImpression(restaurantId, { commandeId, limite: 20 }),
+    travauxCommande(restaurantId, commandeId, 20),
   ]);
   const disponibles = imprimantes.filter((i) => i.actif);
   const etiquettes = disponibles.some((i) => i.usage === "etiquette");

@@ -143,3 +143,10 @@ export function decalerJour(jour: string, jours: number): string {
   date.setUTCDate(date.getUTCDate() + jours);
   return date.toISOString().slice(0, 10);
 }
+
+/** Journée de service « AAAA-MM-JJ » à laquelle appartient un instant (même règle que la base). */
+export function journeeDeService(iso: string, heureDebut: string, fuseau: string): string {
+  const jour = jourLocal(fuseau, Date.parse(iso));
+  const bornes = bornesJournee(jour, heureDebut, fuseau);
+  return bornes && Date.parse(iso) < Date.parse(bornes.debut) ? decalerJour(jour, -1) : jour;
+}

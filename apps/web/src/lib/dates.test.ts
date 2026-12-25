@@ -6,6 +6,7 @@ import {
   formaterDateHeure,
   formaterHeure,
   jourLocal,
+  journeeDeService,
   libelleJour,
   quartsDuJour,
   versInstant,
@@ -68,6 +69,14 @@ describe("journées de service", () => {
       debut: "2026-12-08T04:00:00.000Z",
       fin: "2026-12-09T04:00:00.000Z",
     });
+  });
+
+  it("rattache un instant à sa journée de service", () => {
+    const journee = (iso: string, debut = "04:00") => journeeDeService(iso, debut, "Africa/Douala");
+    // Douala est à UTC+1 : la journée va de 03:00Z à 03:00Z.
+    expect(journee("2026-12-09T02:59:59Z")).toBe("2026-12-08");
+    expect(journee("2026-12-09T03:00:00Z")).toBe("2026-12-09");
+    expect(journee("2026-12-08T23:30:00Z", "00:00")).toBe("2026-12-09");
   });
 
   it("décale une date", () => {

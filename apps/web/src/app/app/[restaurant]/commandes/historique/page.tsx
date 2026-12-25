@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formaterMontant } from "@restoeat/shared";
 import { Alerte, Carte } from "@/components/ui";
 import { creerClientServeur } from "@/lib/supabase/serveur";
 import { lirePaiements } from "@/modules/caisse/paiements";
 import { ChoixPeriodeHistorique } from "@/modules/commandes/composants/choix-periode-historique";
+import { FlechePeriode } from "@/modules/commandes/composants/fleche-periode";
 import {
   ListeCommandes,
   ListeJours,
@@ -58,20 +58,6 @@ function LigneDetail({
   );
 }
 
-function Fleche({ adresse, sens }: { adresse: string | null; sens: "avant" | "apres" }) {
-  const Icone = sens === "avant" ? ChevronLeft : ChevronRight;
-  if (!adresse) return <span aria-hidden className="size-12 shrink-0" />;
-  return (
-    <Link
-      href={adresse}
-      aria-label={sens === "avant" ? "Période précédente" : "Période suivante"}
-      className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-bordure bg-surface hover:bg-surface-relief"
-    >
-      <Icone aria-hidden className="size-6" />
-    </Link>
-  );
-}
-
 /** Historique des commandes (R8.12) : jour par jour, avec les chiffres de la période en haut. */
 export default async function PageHistoriqueCommandes({
   params,
@@ -110,11 +96,19 @@ export default async function PageHistoriqueCommandes({
       <ChoixPeriodeHistorique base={base} periode={periode} aujourdhui={aujourdhui} />
 
       <div className="flex items-center justify-between gap-3">
-        <Fleche adresse={periode.precedente && `${base}?${periode.precedente}`} sens="avant" />
+        <FlechePeriode
+          adresse={periode.precedente && `${base}?${periode.precedente}`}
+          sens="avant"
+          libelle="Période précédente"
+        />
         <h2 className="text-center text-lg font-semibold first-letter:uppercase">
           {periode.libelle}
         </h2>
-        <Fleche adresse={periode.suivante && `${base}?${periode.suivante}`} sens="apres" />
+        <FlechePeriode
+          adresse={periode.suivante && `${base}?${periode.suivante}`}
+          sens="apres"
+          libelle="Période suivante"
+        />
       </div>
       {periode.raccourcie ? (
         <Alerte ton="info">

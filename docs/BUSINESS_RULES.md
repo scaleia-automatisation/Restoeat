@@ -219,6 +219,7 @@ Dès la suspension, automatique ou manuelle :
 - R15.4 Chaque tâche d'impression a un identifiant unique. Une même commande ne produit jamais deux fois le même document automatiquement. Une réimpression manuelle est marquée « DUPLICATA ».
 - R15.5 En cas de coupure, les tickets restent en file et sont réessayés. Une imprimante en erreur ne bloque jamais la commande : une alerte s'affiche.
 - R15.6 Étiquettes individuelles : une par unité de produit marqué « imprime étiquette » ou appartenant à une catégorie choisie.
+- R15.7 L'historique des impressions s'affiche une journée à la fois (journée de service du restaurant, aujourd'hui par défaut), avec jour précédent, jour suivant et choix d'une date. Chaque ticket du jour choisi se réimprime ; la réimpression est rangée à la date où elle est faite. Les impressions à vérifier des 7 derniers jours restent signalées, quel que soit le jour affiché.
 
 ## 16. Clients
 

@@ -289,8 +289,20 @@ export async function imprimerTicketCaisse(
   );
 }
 
-export async function reimprimerTravail(restaurantId: string, travailId: string): Promise<void> {
-  await appel(restaurantId, "reimprimer_travail", { travail: travailId }, "");
+/** La réimpression est un nouveau travail : elle est rangée à la date d'aujourd'hui. */
+export async function reimprimerTravail(
+  restaurantId: string,
+  travailId: string,
+  jourPasse: boolean,
+): Promise<EtatFormulaire> {
+  return appel(
+    restaurantId,
+    "reimprimer_travail",
+    { travail: travailId },
+    jourPasse
+      ? "Réimpression envoyée. Elle est aussi rangée dans « Aujourd'hui »."
+      : "Réimpression envoyée.",
+  );
 }
 
 export async function resoudreTravail(

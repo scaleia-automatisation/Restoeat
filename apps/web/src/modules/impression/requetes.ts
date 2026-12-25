@@ -1,6 +1,7 @@
 import "server-only";
 import type { DocumentImpression } from "@restoeat/shared";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { nombreDePages, pageCourante } from "@/modules/marketplace/pagination";
 import { appareilConnecte } from "@/modules/preparation/requetes";
 
 export type StatutImpression =
@@ -84,26 +85,85 @@ interface LigneTravail extends Omit<TravailImpression, "numero"> {
   commandes: { numero: string } | null;
 }
 
-/** Derniers travaux d'impression (historique), du plus récent au plus ancien. */
-export async function travauxImpression(
-  restaurantId: string,
-  options: { commandeId?: string; limite?: number } = {},
-): Promise<TravailImpression[]> {
-  const supabase = await creerClientServeur();
-  let requete = supabase
-    .from("files_impression")
-    .select(
-      "id, imprimante_id, commande_id, document, contenu, statut, tentatives, derniere_erreur, duplicata, cree_le, imprime_le, commandes(numero:numero_affiche)",
-    )
-    .eq("restaurant_id", restaurantId)
-    .order("cree_le", { ascending: false })
-    .limit(options.limite ?? 50);
-  if (options.commandeId) requete = requete.eq("commande_id", options.commandeId);
-  const { data } = await requete;
-  return ((data ?? []) as unknown as LigneTravail[]).map(({ commandes, ...travail }) => ({
+const COLONNES_TRAVAIL =
+  "id, imprimante_id, commande_id, document, contenu, statut, tentatives, derniere_erreur, duplicata, cree_le, imprime_le, commandes(numero:numero_affiche)";
+
+function versTravaux(lignes: unknown): TravailImpression[] {
+  return ((lignes ?? []) as LigneTravail[]).map(({ commandes, ...travail }) => ({
     ...travail,
     numero: commandes?.numero ?? null,
   }));
+}
+
+/** Derniers travaux d'impression d'une commande, du plus récent au plus ancien. */
+export async function travauxCommande(
+  restaurantId: string,
+  commandeId: string,
+  limite: number,
+): Promise<TravailImpression[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("files_impression")
+    .select(COLONNES_TRAVAIL)
+    .eq("restaurant_id", restaurantId)
+    .eq("commande_id", commandeId)
+    .order("cree_le", { ascending: false })
+    .limit(limite);
+  return versTravaux(data);
+}
+
+/** Nombre d'impressions affichées par page dans l'historique d'une journée. */
+export const IMPRESSIONS_PAR_PAGE = 50;
+
+/**
+ * Impressions d'une journée (fin exclue), de la plus récente à la plus ancienne, page par page.
+ * Null si l'historique n'a pas pu être lu.
+ */
+export async function travauxDuJour(
+  restaurantId: string,
+  bornes: { debut: string; fin: string },
+  pageDemandee: string,
+): Promise<{ travaux: TravailImpression[]; total: number; page: number; pages: number } | null> {
+  const supabase = await creerClientServeur();
+  const { count, error } = await supabase
+    .from("files_impression")
+    .select("id", { count: "exact", head: true })
+    .eq("restaurant_id", restaurantId)
+    .gte("cree_le", bornes.debut)
+    .lt("cree_le", bornes.fin);
+  if (error) return null;
+  const total = count ?? 0;
+  const page = pageCourante(pageDemandee, total, IMPRESSIONS_PAR_PAGE);
+  const pages = nombreDePages(total, IMPRESSIONS_PAR_PAGE);
+  if (total === 0) return { travaux: [], total, page, pages };
+  const premier = (page - 1) * IMPRESSIONS_PAR_PAGE;
+  const { data, error: erreurListe } = await supabase
+    .from("files_impression")
+    .select(COLONNES_TRAVAIL)
+    .eq("restaurant_id", restaurantId)
+    .gte("cree_le", bornes.debut)
+    .lt("cree_le", bornes.fin)
+    .order("cree_le", { ascending: false })
+    .order("id")
+    .range(premier, premier + IMPRESSIONS_PAR_PAGE - 1);
+  if (erreurListe) return null;
+  return { travaux: versTravaux(data), total, page, pages };
+}
+
+/** Dates des impressions en erreur ou à vérifier depuis un instant, la plus récente d'abord. */
+export async function impressionsAVerifier(
+  restaurantId: string,
+  depuis: string,
+): Promise<string[]> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("files_impression")
+    .select("cree_le")
+    .eq("restaurant_id", restaurantId)
+    .in("statut", ["a_verifier", "erreur"])
+    .gte("cree_le", depuis)
+    .order("cree_le", { ascending: false });
+  return (data ?? []).map((ligne) => ligne.cree_le as string);
 }
 
 export async function pontsImpression(restaurantId: string): Promise<PontImpression[]> {
