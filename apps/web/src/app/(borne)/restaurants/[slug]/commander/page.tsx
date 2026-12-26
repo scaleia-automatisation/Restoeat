@@ -83,7 +83,6 @@ export default async function PageBorne({
             slug={restaurant.slug}
             nom={restaurant.nom}
             logo={urlImage(restaurant.logo)}
-            couverture={urlImage(restaurant.couverture)}
             devise={restaurant.devise}
             pays={restaurant.pays}
             modes={enEssai ? proposes.map((mode) => ({ ...mode, ouvert: true })) : proposes}

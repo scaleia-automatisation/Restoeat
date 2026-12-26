@@ -8,27 +8,22 @@ import {
   ChevronRight,
   CreditCard,
   LoaderCircle,
-  Pencil,
   Plus,
-  Star,
-  Ticket,
-  Trash2,
 } from "lucide-react";
 import {
-  formaterMontantDeuxDecimales,
+  formaterMontant,
   formatTelephone,
   grouperTelephone,
   type CommandeBorne,
   type Devise,
 } from "@restoeat/shared";
-import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { ComposerProduit } from "@/modules/commandes/composants/composer-produit";
 import { ListeChoix } from "@/modules/commandes/composants/liste-choix";
 import type { ProduitCaisse } from "@/modules/commandes/requetes";
 import { produitAComposer } from "@/modules/marketplace/actions";
-import { BorneCommande, type SectionBorne } from "@/modules/marketplace/composants/borne-commande";
+import type { SectionBorne } from "@/modules/marketplace/composants/borne-commande";
 import {
   ecrirePanier,
   nombreArticles,
@@ -42,8 +37,9 @@ import {
   type VerifierCodePromo,
 } from "@/modules/promos/composants/champ-code-promo";
 import type { ModeBorne } from "../requetes";
-import { CadreBorne, CLASSE_GRAND_BOUTON, EcranBorne } from "./cadre";
+import { BoutonBorne, CadreBorne, EcranBorne, LienBorne, MARGE } from "./cadre";
 import { Inactivite } from "./inactivite";
+import { MenuBorne } from "./menu";
 import { PaveNumerique } from "./pave-numerique";
 
 type Paiement = CommandeBorne["paiement"];
@@ -65,7 +61,6 @@ export interface ParcoursBorneProps {
   slug: string;
   nom: string;
   logo: string | null;
-  couverture: string | null;
   devise: Devise;
   pays: string;
   modes: readonly { mode: ModeBorne; ouvert: boolean }[];
@@ -105,7 +100,7 @@ export function MessageBorne({ titre, texte }: { titre: string; texte: string })
   return (
     <CadreBorne>
       <main className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight">{titre}</h1>
+        <h1 className="text-4xl font-bold tracking-tight">{titre}</h1>
         <p className="max-w-md text-lg text-texte-doux">{texte}</p>
       </main>
     </CadreBorne>
@@ -117,7 +112,7 @@ function ClientBorne({
   onFin,
   ...props
 }: ParcoursBorneProps & { panier: string; onFin: () => void }) {
-  const { slug, nom, logo, devise, sections, fidelite, essai } = props;
+  const { slug, devise, sections, fidelite, essai } = props;
   const [etape, setEtape] = useState<Etape>("accueil");
   const [mode, setMode] = useState<ModeBorne>("sur_place");
   const [client, setClient] = useState({ telephone: "", email: "" });
@@ -132,7 +127,7 @@ function ClientBorne({
   /** Même identifiant tant que le panier ne change pas : un renvoi ne crée pas une seconde commande. */
   const cle = useRef<string | null>(null);
   const total = totalPanier(lignes) - promo.reduction(totalPanier(lignes));
-  const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
+  const montant = (valeur: number) => formaterMontant(valeur, devise);
 
   function payer(paiement: Paiement) {
     if (choisi) return;
@@ -197,18 +192,14 @@ function ClientBorne({
         );
       case "menu":
         return (
-          <BorneCommande
+          <MenuBorne
             slug={slug}
             panier={panier}
-            nom={nom}
-            logo={logo}
             devise={devise}
-            emplacement={LIBELLES_MODES[mode]}
+            mode={LIBELLES_MODES[mode]}
             sections={sections}
-            borne={{
-              onQuitter: onFin,
-              onPanier: () => setEtape(fidelite && !carteDemandee ? "fidelite" : "panier"),
-            }}
+            onQuitter={onFin}
+            onPanier={() => setEtape(fidelite && !carteDemandee ? "fidelite" : "panier")}
           />
         );
       case "fidelite":
@@ -277,82 +268,47 @@ function ClientBorne({
 function Accueil({
   nom,
   logo,
-  couverture,
   modes,
   onChoisir,
-}: Pick<ParcoursBorneProps, "nom" | "logo" | "couverture" | "modes"> & {
+}: Pick<ParcoursBorneProps, "nom" | "logo" | "modes"> & {
   onChoisir: (mode: ModeBorne) => void;
 }) {
   return (
-    <main className="relative flex h-full flex-col overflow-y-auto">
-      <div
-        aria-hidden
-        className="absolute inset-x-0 top-0 h-[42%] overflow-hidden rounded-b-[3rem] bg-marque"
-      >
-        {couverture ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase */}
-            <img src={couverture} alt="" className="size-full object-cover" />
-            <div className="absolute inset-0 bg-black/60" />
-          </>
-        ) : null}
-      </div>
-      <div className="relative flex flex-1 flex-col items-center gap-8 px-5 pb-8 pt-[max(8cqw,2rem)] @min-[40rem]:gap-12 @min-[40rem]:px-10 @min-[40rem]:pb-12">
-        <div
-          className={cn(
-            "flex flex-col items-center text-center",
-            couverture ? "text-white" : "text-sur-marque",
+    <main className={cn(MARGE, "flex h-full flex-col overflow-y-auto py-12")}>
+      <div className="my-auto flex flex-col items-center gap-14">
+        <div className="flex flex-col items-center text-center">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- image publique du stockage Supabase
+            <img src={logo} alt={nom} className="size-28 rounded-[1.75rem] object-cover" />
+          ) : (
+            <p className="break-words text-2xl font-semibold">{nom}</p>
           )}
-        >
-          <VignetteArticle
-            image={logo}
-            className="size-28 rounded-[2rem] shadow-xl ring-4 ring-surface @min-[40rem]:size-44"
-          />
-          <h1 className="mt-6 text-5xl font-extrabold tracking-tight @min-[40rem]:text-7xl">
-            Bienvenue
-          </h1>
-          <p className="mt-2 break-words text-xl font-medium @min-[40rem]:text-3xl">{nom}</p>
+          <h1 className="mt-10 text-6xl font-bold tracking-tight">Bienvenue</h1>
+          <p className="mt-4 text-2xl text-texte-doux">Où souhaitez-vous manger ?</p>
         </div>
         <div
           role="group"
-          aria-label="Où mangez-vous ?"
-          className={cn(
-            "grid min-h-64 w-full flex-1 gap-4 @min-[40rem]:gap-6",
-            modes.length > 1 && "grid-cols-2",
-          )}
+          aria-label="Où souhaitez-vous manger ?"
+          className={cn("grid w-full gap-5", modes.length > 1 ? "grid-cols-2" : "max-w-xs")}
         >
           {modes.map(({ mode, ouvert }) => (
             <button
               key={mode}
               type="button"
               disabled={!ouvert}
-              aria-label={ouvert ? LIBELLES_MODES[mode] : `${LIBELLES_MODES[mode]} : fermé`}
               onClick={() => onChoisir(mode)}
-              className="group relative overflow-hidden rounded-[2rem] bg-surface-relief text-left shadow-lg transition enabled:active:scale-[0.97] disabled:grayscale focus-visible:outline-none focus-visible:ring-8 focus-visible:ring-focus"
+              className="rounded-[2rem] bg-surface-relief p-3 text-center transition enabled:active:scale-[0.97] disabled:opacity-50 disabled:grayscale focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- fichier de l'application */}
               <img
                 src={IMAGES_MODES[mode]}
                 alt=""
-                className="absolute inset-0 size-full object-cover"
+                className="aspect-square w-full rounded-[1.25rem] object-cover"
               />
-              <span
-                aria-hidden
-                className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent"
-              />
-              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-white @min-[40rem]:p-8">
-                <span className="whitespace-nowrap text-lg font-extrabold leading-tight @min-[30rem]:text-2xl @min-[40rem]:text-4xl">
-                  {LIBELLES_MODES[mode]}
-                </span>
-                {ouvert ? (
-                  <span
-                    aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-marque text-sur-marque @min-[40rem]:size-16"
-                  >
-                    <ArrowRight className="size-6 @min-[40rem]:size-8" />
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-black/60 px-4 py-1.5 font-semibold">Fermé</span>
+              <span className="block whitespace-nowrap pb-5 pt-6 text-2xl font-semibold">
+                {LIBELLES_MODES[mode]}
+                {ouvert ? null : (
+                  <span className="block text-lg font-normal text-texte-doux">Fermé</span>
                 )}
               </span>
             </button>
@@ -367,7 +323,7 @@ function Accueil({
 // 2. Identification facultative : téléphone ou e-mail
 // -----------------------------------------------------------------------------
 const CLASSE_SAISIE =
-  "h-20 w-full min-w-0 rounded-2xl border-2 border-bordure bg-surface px-5 text-2xl font-semibold tabular-nums placeholder:font-normal placeholder:text-texte-doux/60 focus:border-marque focus:outline-none focus:ring-4 focus:ring-focus @min-[40rem]:h-24 @min-[40rem]:text-4xl";
+  "h-20 w-full min-w-0 rounded-3xl border-2 border-transparent bg-surface-relief px-6 text-center text-3xl font-semibold tabular-nums placeholder:font-normal placeholder:text-texte-doux/50 focus:border-texte focus:outline-none";
 
 function Identification({
   pays,
@@ -414,29 +370,24 @@ function Identification({
   return (
     <EcranBorne
       titre="Identifiez-vous"
-      sousTitre="Avec votre téléphone ou votre e-mail."
       onRetour={onRetour}
       centre
       pied={
         <div className="flex flex-col items-center gap-2">
-          <Bouton className={CLASSE_GRAND_BOUTON} onClick={continuer}>
+          <BoutonBorne onClick={continuer}>
             Continuer
             <ArrowRight className="size-6" aria-hidden />
-          </Bouton>
-          <button
-            type="button"
-            onClick={() => onSuite({ telephone: "", email: "" })}
-            className="min-h-12 rounded-xl px-4 text-base text-texte-doux underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus @min-[40rem]:text-xl"
-          >
+          </BoutonBorne>
+          <LienBorne onClick={() => onSuite({ telephone: "", email: "" })}>
             Ne pas s&apos;identifier
-          </button>
+          </LienBorne>
         </div>
       }
     >
       <form
         noValidate
         aria-label="Identification"
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-6"
         onSubmit={(evenement) => {
           evenement.preventDefault();
           continuer();
@@ -445,7 +396,7 @@ function Identification({
         <div
           role="group"
           aria-label="Moyen d'identification"
-          className="grid grid-cols-2 gap-1 rounded-2xl bg-surface-relief p-1.5"
+          className="grid grid-cols-2 rounded-full bg-surface-relief p-1.5"
         >
           {(["telephone", "email"] as const).map((choix) => (
             <button
@@ -457,8 +408,8 @@ function Identification({
                 setErreur(null);
               }}
               className={cn(
-                "h-14 rounded-xl text-lg font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus @min-[40rem]:h-16 @min-[40rem]:text-xl",
-                moyen === choix ? "bg-surface shadow-sm" : "text-texte-doux",
+                "h-14 rounded-full text-lg font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                moyen === choix ? "bg-surface" : "text-texte-doux",
               )}
             >
               {choix === "telephone" ? "Téléphone" : "E-mail"}
@@ -467,10 +418,8 @@ function Identification({
         </div>
         {moyen === "telephone" ? (
           <>
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-semibold text-texte-doux @min-[40rem]:text-4xl">
-                {format.indicatif}
-              </span>
+            <div className="flex h-20 items-center gap-4 rounded-3xl border-2 border-transparent bg-surface-relief px-6 text-3xl tabular-nums focus-within:border-texte">
+              <span className="text-texte-doux">{format.indicatif}</span>
               <input
                 aria-label="Numéro de téléphone"
                 aria-invalid={erreur ? true : undefined}
@@ -485,7 +434,7 @@ function Identification({
                 }
                 value={grouperTelephone(telephone, format.maximum)}
                 onChange={(evenement) => saisir(evenement.target.value)}
-                className={CLASSE_SAISIE}
+                className="min-w-0 flex-1 bg-transparent font-semibold placeholder:font-normal placeholder:text-texte-doux/50 focus:outline-none"
               />
             </div>
             <MessageErreur>{erreur}</MessageErreur>
@@ -524,7 +473,7 @@ function MessageErreur({ children }: { children: string | null }) {
   return children ? (
     <p
       role="alert"
-      className="rounded-2xl bg-danger-doux px-5 py-3 text-lg font-medium text-danger @min-[40rem]:text-xl"
+      className="rounded-3xl bg-danger-doux px-6 py-4 text-lg font-medium text-danger"
     >
       {children}
     </p>
@@ -562,29 +511,22 @@ function CarteFidelite({
   return (
     <EcranBorne
       titre="Carte de fidélité"
-      sousTitre="Saisissez son numéro pour gagner vos points."
       onRetour={onRetour}
       centre
       pied={
         <div className="flex flex-col items-center gap-2">
-          <Bouton className={CLASSE_GRAND_BOUTON} onClick={valider}>
+          <BoutonBorne onClick={valider}>
             Valider ma carte
             <ArrowRight className="size-6" aria-hidden />
-          </Bouton>
-          <button
-            type="button"
-            onClick={() => onSuite("")}
-            className="min-h-12 rounded-xl px-4 text-base text-texte-doux underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus @min-[40rem]:text-xl"
-          >
-            Continuer sans carte
-          </button>
+          </BoutonBorne>
+          <LienBorne onClick={() => onSuite("")}>Continuer sans carte</LienBorne>
         </div>
       }
     >
       <form
         noValidate
         aria-label="Carte de fidélité"
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-6"
         onSubmit={(evenement) => {
           evenement.preventDefault();
           valider();
@@ -597,7 +539,7 @@ function CarteFidelite({
           placeholder="Numéro de carte"
           value={saisie}
           onChange={(evenement) => changer(evenement.target.value)}
-          className={cn(CLASSE_SAISIE, "text-center")}
+          className={CLASSE_SAISIE}
         />
         <MessageErreur>{erreur}</MessageErreur>
         <PaveNumerique
@@ -612,8 +554,10 @@ function CarteFidelite({
 // -----------------------------------------------------------------------------
 // 4. Panier : modifier, enlever, ajouter, puis payer
 // -----------------------------------------------------------------------------
-const CLASSE_ACTION =
-  "flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-relief text-xl font-semibold transition active:scale-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus @min-[40rem]:size-14";
+const CLASSE_PAS =
+  "flex size-12 items-center justify-center rounded-full bg-surface text-2xl font-medium transition active:scale-90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus";
+const CLASSE_LIGNE =
+  "flex min-h-[4.5rem] w-full items-center gap-4 text-left text-lg font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus";
 
 function Panier({
   slug,
@@ -647,8 +591,9 @@ function Panier({
     null,
   );
   const [charge, setCharge] = useState<string | null>(null);
+  const [avecCode, setAvecCode] = useState(promo.saisie !== "");
   const [erreur, setErreur] = useState<string | null>(null);
-  const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
+  const montant = (valeur: number) => formaterMontant(valeur, devise);
   const nombre = nombreArticles(lignes);
   const sousTotal = totalPanier(lignes);
 
@@ -677,131 +622,135 @@ function Panier({
   return (
     <EcranBorne
       titre="Ma commande"
-      sousTitre={nombre > 0 ? `${nombre} article${nombre > 1 ? "s" : ""}` : "Elle est vide."}
       onRetour={onRetour}
       pied={
-        <div className="flex flex-col gap-4">
-          {sousTotal > total ? (
-            <p className="flex justify-between text-lg font-medium text-succes">
-              <span>Réduction</span>
-              <span>− {montant(sousTotal - total)}</span>
-            </p>
-          ) : null}
-          <p className="flex items-baseline justify-between" aria-live="polite">
-            <span className="text-xl font-medium @min-[40rem]:text-2xl">Total</span>
-            <span
-              className="text-3xl font-extrabold tabular-nums @min-[40rem]:text-5xl"
-              data-testid="total-borne"
-            >
-              {montant(total)}
-            </span>
-          </p>
-          <Bouton className={CLASSE_GRAND_BOUTON} disabled={nombre === 0} onClick={onPayer}>
-            Payer la commande
-            <ArrowRight className="size-6" aria-hidden />
-          </Bouton>
-        </div>
+        nombre > 0 ? (
+          <div className="flex flex-col gap-5">
+            <div>
+              {sousTotal > total ? (
+                <p className="mb-2 flex justify-between text-lg font-medium text-succes">
+                  <span>Réduction</span>
+                  <span className="tabular-nums">− {montant(sousTotal - total)}</span>
+                </p>
+              ) : null}
+              <p className="flex items-baseline justify-between" aria-live="polite">
+                <span className="text-xl text-texte-doux">Total</span>
+                <span className="text-4xl font-bold tabular-nums" data-testid="total-borne">
+                  {montant(total)}
+                </span>
+              </p>
+            </div>
+            <BoutonBorne onClick={onPayer}>
+              Payer la commande
+              <ArrowRight className="size-6" aria-hidden />
+            </BoutonBorne>
+          </div>
+        ) : (
+          <BoutonBorne onClick={onRetour}>Choisir un produit</BoutonBorne>
+        )
       }
     >
-      <div className="flex flex-col gap-4">
-        <MessageErreur>{erreur}</MessageErreur>
-        <ul className="flex flex-col gap-4 empty:hidden" aria-label="Récapitulatif de la commande">
-          {lignes.map((ligne) => (
-            <li
-              key={ligne.cleLocale}
-              className="rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-bordure @min-[40rem]:p-6"
-            >
-              <div className="flex gap-4">
-                <VignetteArticle
-                  image={images.get(ligne.produitId) ?? null}
-                  className="size-20 rounded-2xl @min-[40rem]:size-28"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-xl font-bold leading-tight @min-[40rem]:text-2xl">
-                    {ligne.nom}
-                  </p>
-                  <ListeChoix lignes={ligne.details} className="text-base" />
-                  <p className="mt-1 text-lg font-bold text-marque @min-[40rem]:text-xl">
-                    {montant(ligne.prixUnitaire * ligne.quantite)}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label={`Enlever ${ligne.nom}`}
-                  onClick={() => ecrire(lignes.filter((l) => l !== ligne))}
-                  className={cn(CLASSE_ACTION, "text-danger")}
-                >
-                  <Trash2 className="size-5" aria-hidden />
-                </button>
-                {ligne.options.length > 0 || ligne.varianteId ? (
-                  <button
-                    type="button"
-                    aria-label={`Modifier ${ligne.nom}`}
-                    disabled={charge !== null}
-                    onClick={() => void modifier(ligne)}
-                    className={cn(CLASSE_ACTION, "w-auto gap-2 px-4 text-base @min-[40rem]:w-auto")}
-                  >
-                    {charge === ligne.cleLocale ? (
-                      <LoaderCircle className="size-5 animate-spin" aria-hidden />
-                    ) : (
-                      <Pencil className="hidden size-5 @min-[28rem]:block" aria-hidden />
-                    )}
-                    Modifier
-                  </button>
-                ) : null}
-                <span className="ml-auto flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label={`Retirer un ${ligne.nom}`}
-                    onClick={() => changerQuantite(ligne, -1)}
-                    className={CLASSE_ACTION}
-                  >
-                    −
-                  </button>
-                  <span
-                    className="w-8 text-center @min-[28rem]:w-10 text-xl font-bold tabular-nums"
-                    aria-label={`Quantité de ${ligne.nom}`}
-                  >
-                    {ligne.quantite}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Ajouter un ${ligne.nom}`}
-                    onClick={() => changerQuantite(ligne, 1)}
-                    className={cn(CLASSE_ACTION, "bg-marque text-sur-marque")}
-                  >
-                    +
-                  </button>
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          onClick={onRetour}
-          className="flex min-h-16 items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-bordure text-lg font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
-        >
-          <Plus className="size-6 text-marque" aria-hidden />
-          Ajouter un produit
-        </button>
-        {carte !== null ? (
-          <button
-            type="button"
-            onClick={onCarte}
-            className="flex min-h-16 items-center gap-3 rounded-3xl bg-surface px-5 text-left text-lg shadow-sm ring-1 ring-bordure focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+      <MessageErreur>{erreur}</MessageErreur>
+      {nombre === 0 ? (
+        <p className="text-xl text-texte-doux">Votre commande est vide.</p>
+      ) : (
+        <>
+          <ul
+            className="divide-y divide-bordure [&>li:first-child]:pt-0"
+            aria-label="Récapitulatif de la commande"
           >
-            <Star className="size-6 shrink-0 text-marque" aria-hidden />
-            <span className="min-w-0 flex-1 break-words font-semibold">
-              {carte ? `Carte ${carte}` : "Ajouter ma carte de fidélité"}
-            </span>
-            <ChevronRight className="size-6 shrink-0 text-texte-doux" aria-hidden />
-          </button>
-        ) : null}
-        <ChampCodePromo promo={promo} onChange={onChange} />
-      </div>
+            {lignes.map((ligne) => (
+              <li key={ligne.cleLocale} className="py-7">
+                <div className="flex gap-5">
+                  <VignetteArticle
+                    image={images.get(ligne.produitId) ?? null}
+                    className="size-24 rounded-3xl"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xl font-semibold leading-snug">{ligne.nom}</p>
+                    <ListeChoix
+                      lignes={ligne.details}
+                      className="mt-1 text-base font-normal text-texte-doux"
+                    />
+                    <p className="mt-2 text-xl font-semibold tabular-nums">
+                      {montant(ligne.prixUnitaire * ligne.quantite)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-5 flex items-center justify-between gap-2">
+                  <div className="flex items-center rounded-full bg-surface-relief p-1">
+                    <button
+                      type="button"
+                      aria-label={`Retirer un ${ligne.nom}`}
+                      onClick={() => changerQuantite(ligne, -1)}
+                      className={CLASSE_PAS}
+                    >
+                      −
+                    </button>
+                    <span
+                      className="w-12 text-center text-xl font-semibold tabular-nums"
+                      aria-label={`Quantité de ${ligne.nom}`}
+                    >
+                      {ligne.quantite}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Ajouter un ${ligne.nom}`}
+                      onClick={() => changerQuantite(ligne, 1)}
+                      className={CLASSE_PAS}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="-mr-4 flex">
+                    {ligne.options.length > 0 || ligne.varianteId ? (
+                      <LienBorne
+                        aria-label={`Modifier ${ligne.nom}`}
+                        disabled={charge !== null}
+                        onClick={() => void modifier(ligne)}
+                        className="px-4 font-semibold text-texte disabled:opacity-40"
+                      >
+                        Modifier
+                      </LienBorne>
+                    ) : null}
+                    <LienBorne
+                      aria-label={`Enlever ${ligne.nom}`}
+                      onClick={() => ecrire(lignes.filter((l) => l !== ligne))}
+                      className="px-4"
+                    >
+                      Enlever
+                    </LienBorne>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <BoutonBorne variante="doux" onClick={onRetour}>
+            <Plus className="size-6" aria-hidden />
+            Ajouter un produit
+          </BoutonBorne>
+          <div className="mt-8 divide-y divide-bordure border-t border-bordure">
+            {carte !== null ? (
+              <button type="button" onClick={onCarte} className={CLASSE_LIGNE}>
+                <span className="min-w-0 flex-1 break-words">
+                  {carte ? `Carte ${carte}` : "Ajouter ma carte de fidélité"}
+                </span>
+                <ChevronRight className="size-6 shrink-0 text-texte-doux" aria-hidden />
+              </button>
+            ) : null}
+            {avecCode ? (
+              <div className="py-5">
+                <ChampCodePromo promo={promo} onChange={onChange} />
+              </div>
+            ) : (
+              <button type="button" onClick={() => setAvecCode(true)} className={CLASSE_LIGNE}>
+                <span className="flex-1">J&apos;ai un code promo</span>
+                <ChevronRight className="size-6 shrink-0 text-texte-doux" aria-hidden />
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {modifiee ? (
         <ComposerProduit
           key={modifiee.ligne.cleLocale}
@@ -809,6 +758,7 @@ function Panier({
           devise={devise}
           initiale={modifiee.ligne}
           libelleAjout="Enregistrer"
+          epure
           onFermer={() => setModifiee(null)}
           onAjouter={(nouvelle) => {
             const { cleLocale } = modifiee.ligne;
@@ -866,13 +816,16 @@ function ChoixPaiement({
   return (
     <EcranBorne
       titre="Comment payez-vous ?"
-      sousTitre={`Total : ${total}`}
       onRetour={() => {
         if (!choisi) onRetour();
       }}
       centre
     >
       <div className="flex flex-col gap-5">
+        <p className="mb-9 text-center">
+          <span className="block text-xl text-texte-doux">Total à payer</span>
+          <span className="mt-2 block text-6xl font-bold tracking-tight tabular-nums">{total}</span>
+        </p>
         <MessageErreur>{erreur}</MessageErreur>
         {choix.map(({ paiement, titre, detail, Icone }) => (
           <button
@@ -881,21 +834,21 @@ function ChoixPaiement({
             disabled={choisi !== null}
             aria-busy={choisi === paiement || undefined}
             onClick={() => onPayer(paiement)}
-            className="flex min-h-40 items-center gap-5 rounded-[2rem] bg-surface p-6 text-left shadow-lg ring-1 ring-bordure transition active:scale-[0.98] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-8 focus-visible:ring-focus @min-[40rem]:min-h-56 @min-[40rem]:gap-8 @min-[40rem]:p-10"
+            className="flex min-h-36 items-center gap-6 rounded-[2rem] bg-surface-relief p-6 text-left transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
           >
             <span
               aria-hidden
-              className="flex size-20 shrink-0 items-center justify-center rounded-3xl bg-marque text-sur-marque @min-[40rem]:size-28"
+              className="flex size-20 shrink-0 items-center justify-center rounded-full bg-surface"
             >
               {choisi === paiement ? (
-                <LoaderCircle className="size-10 animate-spin" />
+                <LoaderCircle className="size-9 animate-spin" />
               ) : (
-                <Icone className="size-10 @min-[40rem]:size-14" />
+                <Icone className="size-9 text-marque" strokeWidth={1.75} />
               )}
             </span>
             <span className="min-w-0">
-              <span className="block text-2xl font-extrabold @min-[40rem]:text-4xl">{titre}</span>
-              <span className="mt-1 block text-lg text-texte-doux @min-[40rem]:text-2xl">
+              <span className="block text-2xl font-semibold">{titre}</span>
+              <span className="mt-1 block text-balance text-lg leading-snug text-texte-doux">
                 {detail}
               </span>
             </span>
@@ -931,45 +884,41 @@ function Confirmation({
     };
   }, [onFin]);
   return (
-    <main className="flex h-full flex-col items-center justify-center gap-8 p-8 text-center @min-[40rem]:gap-12">
-      <span className="flex size-24 items-center justify-center rounded-full bg-succes text-white @min-[40rem]:size-36">
-        <Check className="size-14 @min-[40rem]:size-20" strokeWidth={3} aria-hidden />
-      </span>
-      <div role="status" className="flex flex-col items-center gap-6">
-        <h1 className="text-3xl font-extrabold tracking-tight @min-[40rem]:text-5xl">
+    <main className={cn(MARGE, "flex h-full flex-col items-center py-12 text-center")}>
+      <div role="status" className="my-auto flex flex-col items-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-succes text-white">
+          <Check className="size-10" strokeWidth={3} aria-hidden />
+        </span>
+        <h1 className="mt-10 text-4xl font-bold tracking-tight">
           {ticket ? "Prenez votre ticket" : "Retenez votre numéro"}
         </h1>
         <p
           data-testid="numero-borne"
-          className="flex items-center gap-4 rounded-[2rem] bg-surface px-10 py-6 text-7xl font-extrabold tabular-nums shadow-lg ring-1 ring-bordure @min-[40rem]:text-9xl"
+          className="mt-6 text-[9rem] font-bold leading-none tracking-tight tabular-nums"
         >
-          <Ticket className="size-12 text-marque @min-[40rem]:size-20" aria-hidden />
           {numero}
         </p>
-        <p className="text-2xl font-semibold @min-[40rem]:text-4xl">
+        <p className="mt-8 max-w-sm text-balance text-2xl leading-snug text-texte-doux">
           Présentez-vous au comptoir pour payer.
         </p>
         {essai ? (
-          <p className="rounded-2xl bg-alerte-doux px-5 py-3 text-lg">
+          <p className="mt-8 text-lg text-texte-doux">
             Essai : aucune commande n&apos;est envoyée.
           </p>
         ) : null}
       </div>
-      <div
-        aria-hidden
-        className="h-2 w-full max-w-md overflow-hidden rounded-full bg-surface-relief"
-      >
+      <div aria-hidden className="mb-7 h-1.5 w-40 overflow-hidden rounded-full bg-surface-relief">
         <div
-          className="h-full origin-left bg-marque transition-transform ease-linear"
+          className="h-full origin-left bg-texte transition-transform ease-linear"
           style={{
             transform: parti ? "scaleX(0)" : "scaleX(1)",
             transitionDuration: `${CONFIRMATION_S}s`,
           }}
         />
       </div>
-      <Bouton variante="secondaire" taille="grande" className="rounded-2xl" onClick={onFin}>
+      <BoutonBorne variante="doux" onClick={onFin}>
         Terminer
-      </Bouton>
+      </BoutonBorne>
     </main>
   );
 }

@@ -20,6 +20,8 @@ export interface ModaleProps {
    * colonne portrait (variables --borne-*).
    */
   taille?: "normale" | "borne";
+  /** Borne du restaurant : ni filets ni bordures, de grands espaces blancs. */
+  epure?: boolean;
 }
 
 /** Fenêtre modale accessible, basée sur l'élément natif <dialog>. */
@@ -32,6 +34,7 @@ export function Modale({
   children,
   actions,
   taille = "normale",
+  epure = false,
 }: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null);
   // Deux fenêtres peuvent être ouvertes en même temps : chacune a son propre titre.
@@ -56,23 +59,34 @@ export function Modale({
         borne
           ? "h-dvh max-h-none w-full max-w-none flex-col open:flex sm:h-[var(--borne-hauteur,min(56rem,calc(100dvh-2rem)))] sm:w-[var(--borne-largeur,min(64rem,calc(100%-2rem)))] sm:rounded-[var(--borne-arrondi,1.5rem)] sm:border sm:border-bordure"
           : "w-[min(32rem,calc(var(--borne-largeur,100%)-2rem))] rounded-2xl border border-bordure",
+        epure && (borne ? "sm:border-0" : "rounded-[2rem] border-0"),
       )}
     >
-      <div className="border-b border-bordure px-5 py-4">
+      <div className={cn("border-b border-bordure px-5 py-4", epure && "border-b-0 px-7 pt-7")}>
         <div
           className={cn(
             "flex justify-between gap-3 sm:gap-4",
             complement ? "items-center" : "items-start",
           )}
         >
-          <h2 id={idTitre} className="min-w-0 flex-1 break-words text-lg font-semibold">
+          <h2
+            id={idTitre}
+            className={cn(
+              "min-w-0 flex-1 break-words text-lg font-semibold",
+              epure && "text-3xl font-bold tracking-tight",
+            )}
+          >
             {titre}
           </h2>
           {complement}
           <button
             type="button"
             onClick={onFermer}
-            className="rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+            className={cn(
+              "rounded-lg p-1 text-texte-doux hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+              epure &&
+                "flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-relief text-texte",
+            )}
             aria-label="Fermer"
           >
             <X className="size-5" aria-hidden />
@@ -80,11 +94,24 @@ export function Modale({
         </div>
         {sousTitre}
       </div>
-      <div className={cn("@container px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>
+      <div
+        className={cn(
+          "@container px-5 py-4",
+          borne && "min-h-0 flex-1 overflow-y-auto",
+          epure && "px-7",
+        )}
+      >
         {children}
       </div>
       {actions ? (
-        <div className="flex justify-end gap-2 border-t border-bordure px-5 py-4">{actions}</div>
+        <div
+          className={cn(
+            "flex justify-end gap-2 border-t border-bordure px-5 py-4",
+            epure && "border-t-0 px-7 pb-7",
+          )}
+        >
+          {actions}
+        </div>
       ) : null}
     </dialog>
   );

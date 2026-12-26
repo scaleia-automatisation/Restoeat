@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bouton, Modale } from "@/components/ui";
+import { Modale } from "@/components/ui";
+import { BoutonBorne } from "./cadre";
 
 const SANS_GESTE_MS = 90_000;
 const REPONSE_S = 20;
@@ -37,11 +38,8 @@ export function Inactivite({ onAbandon }: { onAbandon: () => void }) {
       ouverte
       titre="Vous êtes toujours là ?"
       onFermer={() => setDemande(false)}
-      actions={
-        <Bouton taille="grande" className="w-full" onClick={() => setDemande(false)}>
-          Continuer ma commande
-        </Bouton>
-      }
+      epure
+      actions={<BoutonBorne onClick={() => setDemande(false)}>Continuer ma commande</BoutonBorne>}
     >
       <p className="text-lg">Sans réponse, la commande sera effacée.</p>
     </Modale>

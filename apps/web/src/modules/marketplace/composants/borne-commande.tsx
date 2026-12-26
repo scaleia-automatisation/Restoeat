@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { ArrowRight, LoaderCircle, Plus, ShoppingBag, X } from "lucide-react";
+import { LoaderCircle, Plus, ShoppingBag, X } from "lucide-react";
 import { formaterMontantDeuxDecimales, type Devise } from "@restoeat/shared";
 import { BIENTOT, Bouton, VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -38,8 +38,6 @@ export interface SectionBorne {
  */
 export function BorneCommande({
   slug,
-  panier = slug,
-  borne,
   nom,
   logo,
   devise,
@@ -47,14 +45,10 @@ export function BorneCommande({
   sections,
 }: {
   slug: string;
-  /** Clé du panier gardé sur l'appareil. */
-  panier?: string;
-  /** Étape « menu » du parcours de la borne (R17.23) : le panier et la sortie sont ses écrans. */
-  borne?: { onQuitter: () => void; onPanier: () => void };
   nom: string;
   logo: string | null;
   devise: Devise;
-  /** Table ou chevalet du QR code scanné, ou mode choisi à la borne. */
+  /** Table ou chevalet du QR code scanné. */
   emplacement: string | null;
   sections: SectionBorne[];
 }) {
@@ -66,7 +60,7 @@ export function BorneCommande({
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [, demarrer] = useTransition();
   const contenu = useRef<HTMLDivElement>(null);
-  const lignes = usePanier(panier);
+  const lignes = usePanier(slug);
   const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
   const nombre = nombreArticles(lignes);
   const section = sections.find((candidate) => candidate.id === rubrique) ?? sections[0]!;
@@ -83,7 +77,7 @@ export function BorneCommande({
   function choisir(produit: ProduitBorne) {
     setMessage(null);
     if (!produit.personnalisable) {
-      ajouterAuPanier(panier, {
+      ajouterAuPanier(slug, {
         produitId: produit.id,
         varianteId: null,
         quantite: 1,
@@ -112,7 +106,7 @@ export function BorneCommande({
 
   function changerQuantite(cleLocale: string, ecart: number) {
     ecrirePanier(
-      panier,
+      slug,
       lignes.flatMap((ligne) => {
         if (ligne.cleLocale !== cleLocale) return [ligne];
         const quantite = Math.min(99, ligne.quantite + ecart);
@@ -146,15 +140,9 @@ export function BorneCommande({
           <h1 className="truncate text-lg font-bold @min-[40rem]:text-2xl">{nom}</h1>
           {emplacement ? <p className="text-sm text-texte-doux">{emplacement}</p> : null}
         </div>
-        {borne ? (
-          <button type="button" onClick={borne.onQuitter} className={classesQuitter}>
-            {quitter}
-          </button>
-        ) : (
-          <Link href={`/restaurants/${slug}`} className={classesQuitter}>
-            {quitter}
-          </Link>
-        )}
+        <Link href={`/restaurants/${slug}`} className={classesQuitter}>
+          {quitter}
+        </Link>
       </header>
 
       {/* Téléphone : rubriques en haut, à faire glisser ; écran large : colonne à gauche. */}
@@ -252,13 +240,7 @@ export function BorneCommande({
               <h2 id="titre-rubrique" className="mb-4 text-2xl font-bold">
                 {section.nom}
               </h2>
-              <ul
-                className={cn(
-                  "grid grid-cols-2 gap-3 @min-[48rem]:gap-4",
-                  // Borne en portrait : deux grandes photos par ligne.
-                  !borne && "@min-[48rem]:grid-cols-3 @min-[80rem]:grid-cols-4",
-                )}
-              >
+              <ul className="grid grid-cols-2 gap-3 @min-[48rem]:grid-cols-3 @min-[48rem]:gap-4 @min-[80rem]:grid-cols-4">
                 {section.produits.map((produit) => {
                   const dansPanier = lignes
                     .filter((ligne) => ligne.produitId === produit.id)
@@ -360,7 +342,7 @@ export function BorneCommande({
             <Plus className="size-5 shrink-0" aria-hidden />
             Ajouter un produit
           </Bouton>
-        ) : nombre > 0 && !borne ? (
+        ) : nombre > 0 ? (
           <Bouton
             variante="secondaire"
             taille="grande"
@@ -371,12 +353,7 @@ export function BorneCommande({
             Ma commande
           </Bouton>
         ) : null}
-        {nombre === 0 ? null : borne ? (
-          <Bouton taille="grande" onClick={borne.onPanier} className="flex-1">
-            Voir ma commande
-            <ArrowRight className="size-5 shrink-0" aria-hidden />
-          </Bouton>
-        ) : (
+        {nombre === 0 ? null : (
           <Link href={`/restaurants/${slug}/panier`} className={classesValider}>
             Valider la commande
           </Link>
@@ -391,7 +368,7 @@ export function BorneCommande({
           libelleAjout="Ajouter à ma commande"
           onFermer={() => setCompose(null)}
           onAjouter={(ligne) => {
-            ajouterAuPanier(panier, ligne);
+            ajouterAuPanier(slug, ligne);
             setCompose(null);
             ajoute(ligne.nom);
           }}
