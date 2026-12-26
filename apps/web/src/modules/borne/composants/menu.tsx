@@ -128,7 +128,7 @@ export function MenuBorne({
                 aria-current={id === section.id}
                 onClick={() => ouvrir(id)}
                 className={cn(
-                  "flex w-[5.75rem] shrink-0 grow snap-start flex-col items-center gap-2 rounded-3xl px-1.5 py-3 text-center text-base leading-tight transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus",
+                  "flex w-[5.25rem] shrink-0 grow snap-start flex-col items-center gap-2 rounded-3xl px-1.5 py-3 text-center text-base leading-tight transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus",
                   id === section.id ? "bg-surface-relief font-semibold" : "text-texte-doux",
                 )}
               >
