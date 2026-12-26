@@ -341,7 +341,7 @@ function Accueil({
                 className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent"
               />
               <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-white @min-[40rem]:p-8">
-                <span className="text-xl font-extrabold leading-tight @min-[28rem]:text-2xl @min-[40rem]:text-4xl">
+                <span className="whitespace-nowrap text-lg font-extrabold leading-tight @min-[30rem]:text-2xl @min-[40rem]:text-4xl">
                   {LIBELLES_MODES[mode]}
                 </span>
                 {ouvert ? (
