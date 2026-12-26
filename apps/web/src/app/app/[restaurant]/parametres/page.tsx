@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { monnaieDeDevise } from "@restoeat/shared";
 import { Badge, BandeauCarte, Carte, DescriptionCarte } from "@/components/ui";
+import { languesProposees } from "@/lib/langues/langues";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
+import { choisirLanguesBorne } from "@/modules/borne/actions";
+import { FormulaireLangues } from "@/modules/borne/composants/formulaire-langues";
+import { languesChoisies } from "@/modules/borne/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
 import {
   ajouterMoyenPaiement,
@@ -38,14 +42,16 @@ export default async function PageParametres({
   const contexte = await exigerContexte(slug, "parametres.modifier");
   if (!contexte) return null;
   const { restaurant } = contexte;
-  const [moyens, modes, fonctionnalites, villes, liberationAuto, quartiers] = await Promise.all([
-    moyensPaiement(restaurant.id),
-    modesCommande(restaurant.id),
-    fonctionnalitesRestaurant(restaurant.id),
-    villesParPays(),
-    liberationAutoTables(restaurant.id),
-    quartiersRestaurant(restaurant.id),
-  ]);
+  const [moyens, modes, fonctionnalites, villes, liberationAuto, quartiers, langues] =
+    await Promise.all([
+      moyensPaiement(restaurant.id),
+      modesCommande(restaurant.id),
+      fonctionnalitesRestaurant(restaurant.id),
+      villesParPays(),
+      liberationAutoTables(restaurant.id),
+      quartiersRestaurant(restaurant.id),
+      languesChoisies(restaurant.id),
+    ]);
   // « À emporter » : un seul réglage pour la caisse et pour les commandes en ligne (R8.2).
   const enLigne = modes.find((mode) => mode.mode === "click_collect");
   const modesAffiches = modes
@@ -97,6 +103,20 @@ export default async function PageParametres({
               fuseauHoraire: restaurant.fuseauHoraire,
               heureDebutJournee: restaurant.heureDebutJournee,
             }}
+          />
+        </div>
+      </Carte>
+
+      <Carte id="langue">
+        <BandeauCarte>Langue</BandeauCarte>
+        <DescriptionCarte>
+          Langues proposées au client à l&apos;accueil de la borne. Avec une seule langue, il
+          n&apos;a rien à choisir. Les noms de vos produits restent comme vous les avez écrits.
+        </DescriptionCarte>
+        <div className="mt-4">
+          <FormulaireLangues
+            action={choisirLanguesBorne.bind(null, restaurant.id, slug)}
+            initiales={languesProposees(langues, restaurant.pays)}
           />
         </div>
       </Carte>
