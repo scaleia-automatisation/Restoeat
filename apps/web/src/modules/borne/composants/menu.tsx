@@ -191,7 +191,7 @@ export function MenuBorne({
                         aria-hidden
                         className={cn(
                           "absolute bottom-2.5 right-2.5 flex size-11 items-center justify-center rounded-full text-xl font-bold tabular-nums",
-                          dansPanier > 0 ? "bg-marque text-sur-marque" : "bg-surface text-texte",
+                          dansPanier > 0 ? "bg-texte text-surface" : "bg-marque text-sur-marque",
                         )}
                       >
                         {charge === produit.id ? (
