@@ -35,11 +35,36 @@ async function preparer(nom: string) {
   );
   const image = `${restaurant.id}/burger.jpg`;
   await admin.storage.from("images").upload(image, photo, { contentType: "image/jpeg" });
+  const { data: rubriques } = await admin
+    .from("categories")
+    .select("id, nom")
+    .eq("restaurant_id", restaurant.id);
+  const rubrique = (cherchee: string) => rubriques!.find(({ nom }) => nom === cherchee)!.id;
   const { data: produits, error } = await admin
     .from("produits")
     .insert([
-      { restaurant_id: restaurant.id, nom: "Burger maison", prix: 4500, image_chemin: image },
-      { restaurant_id: restaurant.id, nom: "Bissap", prix: 500 },
+      {
+        restaurant_id: restaurant.id,
+        nom: "Burger maison",
+        prix: 4500,
+        description: "Pain burger maison, salade, tomates, oignons, cheddar fondu",
+        image_chemin: image,
+        categorie_id: rubrique("Burgers"),
+      },
+      ...["Poulet rôti", "Assiette de brochettes royale"].map((plat) => ({
+        restaurant_id: restaurant.id,
+        nom: plat,
+        description: "Avec légumes de saison",
+        prix: 4000,
+        image_chemin: image,
+        categorie_id: rubrique("Burgers"),
+      })),
+      {
+        restaurant_id: restaurant.id,
+        nom: "Bissap",
+        prix: 500,
+        categorie_id: rubrique("Boissons"),
+      },
     ])
     .select("id, nom");
   expect(error).toBeNull();
@@ -69,6 +94,7 @@ async function preparer(nom: string) {
     etape_id: etape!.id,
     nom: "Fromage",
     prix_supplement: 500,
+    quantite_max: 3,
   });
   expect(erreurChoix).toBeNull();
   await admin
@@ -135,7 +161,7 @@ test.describe("parcours du client à la borne", () => {
     // 1. Accueil : une colonne en portrait, centrée sur un écran large ; pas de livraison.
     await page.goto(`/borne/${jeton}`);
     await expect(page.getByRole("heading", { name: "Bienvenue" })).toBeVisible();
-    const modes = page.getByRole("group", { name: "Où mangez-vous ?" });
+    const modes = page.getByRole("group", { name: "Où souhaitez-vous manger ?" });
     await expect(modes.getByRole("button")).toHaveCount(2);
     for (const [, width, height] of [...ECRANS, ["petit", 320, 568], ["plat", 844, 390]] as const) {
       await page.setViewportSize({ width, height });
@@ -172,10 +198,22 @@ test.describe("parcours du client à la borne", () => {
     await composition.getByRole("radio", { name: /Simple/ }).check();
     const suivant = composition.getByRole("button", { name: "Suivant" });
     await suivant.click();
-    await composition.getByLabel("Fromage").check();
+    await composition.getByRole("checkbox", { name: /Fromage/ }).check();
+    // « Un de plus » est un vrai bouton ; le prix n'est écrit qu'une fois.
+    await composition.getByRole("button", { name: /Un de plus : \+ 500\sFCFA/ }).click();
+    await expect(composition.getByTestId("prix-en-cours")).toHaveText(/5\s500\sFCFA/);
+    await capturer(page, "3-supplement");
+    await composition.getByRole("button", { name: "Moins de Fromage" }).click();
+    await expect(composition.getByText("Votre prix")).toHaveCount(0);
     await suivant.click();
     await composition.getByRole("button", { name: /^Ajouter à ma commande/ }).click();
+    // Les flèches mènent d'une rubrique à l'autre et s'éteignent aux deux bouts.
+    const precedente = page.getByRole("button", { name: "Rubrique précédente" });
+    await expect(precedente).toBeDisabled();
+    await page.getByRole("button", { name: "Rubrique suivante" }).click();
+    await expect(page.getByRole("button", { name: "Rubrique suivante" })).toBeDisabled();
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
+    await precedente.click();
     await capturer(page, "4-menu");
     await page.getByRole("button", { name: "Voir ma commande" }).click();
 
@@ -239,7 +277,9 @@ test.describe("parcours du client à la borne", () => {
     await modes.getByRole("button", { name: "À emporter" }).click();
     await expect(page.getByLabel("Numéro de téléphone")).toHaveValue("");
     await page.getByRole("button", { name: "Ne pas s'identifier" }).click();
-    await expect(page.getByText("Touchez un produit pour l'ajouter")).toBeVisible();
+    await page.getByRole("button", { name: "Boissons" }).click();
+    await expect(page.getByRole("button", { name: "Ajouter Bissap" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Voir ma commande" })).toHaveCount(0);
   });
 
   test("sans s'identifier, sans fidélité ni carte bancaire, puis client parti", async ({
@@ -264,6 +304,7 @@ test.describe("parcours du client à la borne", () => {
     await page.getByRole("button", { name: "Continuer" }).click();
     await expect(page.getByText("Vérifiez votre adresse e-mail.")).toBeVisible();
     await page.getByRole("button", { name: "Ne pas s'identifier" }).click();
+    await page.getByRole("button", { name: "Boissons" }).click();
     await page.getByRole("button", { name: "Ajouter Bissap" }).click();
     await page.getByRole("button", { name: "Voir ma commande" }).click();
     await expect(page.getByRole("heading", { name: "Ma commande" })).toBeVisible();

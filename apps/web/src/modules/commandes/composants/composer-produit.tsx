@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Pencil } from "lucide-react";
 import {
+  formaterMontant,
   formaterMontantDeuxDecimales,
   minimumEtape,
   prixChoix,
@@ -43,6 +44,7 @@ export function ComposerProduit({
   onAjouter,
   libelleAjout = "Ajouter au panier",
   initiale,
+  epure = false,
   onFermer,
 }: {
   produit: ProduitCaisse;
@@ -52,6 +54,8 @@ export function ComposerProduit({
   libelleAjout?: string;
   /** Ligne du panier à modifier : on repart de ses choix, sur le récapitulatif. */
   initiale?: LignePanier;
+  /** Borne du restaurant : présentation aérée, prix une seule fois à l'écran (R17.23). */
+  epure?: boolean;
   onFermer: () => void;
 }) {
   const [varianteId, setVarianteId] = useState<string | null>(
@@ -93,7 +97,8 @@ export function ComposerProduit({
   const variante = produit.variantes.find((candidat) => candidat.id === varianteId) ?? null;
   const problemes = verifierSelection(etapes, selection);
   const prix = prixUnitaire(produit.prix, variante?.prix ?? null, etapes, selection);
-  const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
+  const montant = (valeur: number) =>
+    epure ? formaterMontant(valeur, devise) : formaterMontantDeuxDecimales(valeur, devise);
   const parChoix = new Map(
     etapes.flatMap((etape) => etape.choix.map((choix) => [choix.id, choix] as const)),
   );
@@ -196,6 +201,8 @@ export function ComposerProduit({
             className={cn(
               "relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2",
               varianteId === option.id ? "border-marque bg-marque/5" : "border-bordure",
+              epure && "min-h-20 rounded-3xl px-6 text-xl",
+              epure && varianteId !== option.id && "border-transparent bg-surface-relief",
               !option.disponible && "cursor-not-allowed",
             )}
           >
@@ -210,7 +217,12 @@ export function ComposerProduit({
               />
               {option.nom}
             </span>
-            <span className="shrink-0 whitespace-nowrap text-sm text-texte-doux">
+            <span
+              className={cn(
+                "shrink-0 whitespace-nowrap text-sm text-texte-doux",
+                epure && "text-lg",
+              )}
+            >
               {montant(option.prix)}
             </span>
             {option.disponible ? null : <VoileBientot place="droite" />}
@@ -226,6 +238,7 @@ export function ComposerProduit({
       etape={etape}
       selection={selection}
       montant={montant}
+      epure={epure}
       erreur={erreurDe(etape)}
       onChanger={(choixId, nouvelle) => changer(etape, choixId, nouvelle)}
     />
@@ -243,6 +256,7 @@ export function ComposerProduit({
       <div className="flex items-center gap-3">
         <span className="font-semibold">Quantité</span>
         <BoutonQuantite
+          epure={epure}
           libelle="Diminuer la quantité"
           onClick={() => setQuantite((actuelle) => Math.max(1, actuelle - 1))}
         >
@@ -252,6 +266,7 @@ export function ComposerProduit({
           {quantite}
         </span>
         <BoutonQuantite
+          epure={epure}
           libelle="Augmenter la quantité"
           onClick={() => setQuantite((actuelle) => Math.min(99, actuelle + 1))}
         >
@@ -261,47 +276,64 @@ export function ComposerProduit({
     </div>
   );
 
+  // Le client voit à tout moment où en est son prix, une seule fois à l'écran.
+  const prixEnCours = (
+    <p
+      data-testid="prix-en-cours"
+      aria-live="polite"
+      className={
+        epure
+          ? "mt-1 text-2xl font-semibold tabular-nums text-marque"
+          : "shrink-0 whitespace-nowrap rounded-xl bg-marque px-3 py-1.5 text-xl font-bold tabular-nums text-sur-marque sm:px-4 sm:text-2xl"
+      }
+    >
+      <span className="sr-only">Prix en cours : </span>
+      {montant(prix * quantite)}
+    </p>
+  );
+
   return (
     <>
       <Modale
         ouverte
         titre={produit.nom}
         sousTitre={
-          produit.composition ? (
-            <div
-              role="group"
-              aria-label="Composition"
-              className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
-            >
-              <p className="text-xs font-semibold">Composition</p>
-              <p className="whitespace-pre-line break-words text-sm text-texte-doux">
-                {produit.composition}
-              </p>
-            </div>
-          ) : null
+          <>
+            {epure ? prixEnCours : null}
+            {produit.composition ? (
+              <div
+                role="group"
+                aria-label="Composition"
+                className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
+              >
+                <p className="text-xs font-semibold">Composition</p>
+                <p className="whitespace-pre-line break-words text-sm text-texte-doux">
+                  {produit.composition}
+                </p>
+              </div>
+            ) : null}
+          </>
         }
-        // Le client voit à tout moment où en est son prix.
-        complement={
-          <p
-            data-testid="prix-en-cours"
-            aria-live="polite"
-            className="shrink-0 whitespace-nowrap rounded-xl bg-marque px-3 py-1.5 text-xl font-bold tabular-nums text-sur-marque sm:px-4 sm:text-2xl"
-          >
-            <span className="sr-only">Prix en cours : </span>
-            {montant(prix * quantite)}
-          </p>
-        }
-        taille={parEtapes ? "borne" : "normale"}
+        complement={epure ? null : prixEnCours}
+        taille={parEtapes || epure ? "borne" : "normale"}
+        epure={epure}
         onFermer={onFermer}
         actions={
-          <div className="flex w-full flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3">
             {titres.length > 0 ? (
               <Bouton
                 variante="secondaire"
                 taille={parEtapes ? "grande" : "normale"}
                 // À la première étape, « Retour » ramène à la carte.
                 onClick={() => (ecran > 0 ? setEcran(ecran - 1) : onFermer())}
-                className={cn("px-4 sm:px-6", !surRecapitulatif && "flex-1 sm:flex-none")}
+                className={cn(
+                  "px-4 sm:px-6",
+                  !surRecapitulatif && "flex-1 sm:flex-none",
+                  epure && [
+                    CLASSE_EPUREE,
+                    "flex-none border-0 bg-surface-relief px-6 sm:flex-none",
+                  ],
+                )}
               >
                 <ArrowLeft className="size-5" aria-hidden />
                 Retour
@@ -311,26 +343,27 @@ export function ComposerProduit({
               <Bouton
                 taille={parEtapes ? "grande" : "normale"}
                 onClick={ajouter}
-                className="flex-1"
+                className={cn("flex-1", epure && CLASSE_EPUREE)}
               >
                 <span>
-                  {libelleAjout} ·{" "}
-                  <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
+                  {libelleAjout}
+                  {epure ? null : (
+                    <>
+                      {" · "}
+                      <span className="whitespace-nowrap">{montant(prix * quantite)}</span>
+                    </>
+                  )}
                 </span>
               </Bouton>
             ) : (
-              <>
-                <p className="-order-1 flex w-full items-baseline justify-between leading-tight sm:order-none sm:block sm:w-auto sm:flex-1">
-                  <span className="text-xs text-texte-doux sm:block">Votre prix</span>
-                  <span className="text-lg font-bold" data-testid="prix-composition">
-                    {montant(prix)}
-                  </span>
-                </p>
-                <Bouton taille="grande" onClick={avancer} className="flex-1 sm:flex-none">
-                  Suivant
-                  <ArrowRight className="size-5" aria-hidden />
-                </Bouton>
-              </>
+              <Bouton
+                taille="grande"
+                onClick={avancer}
+                className={cn("flex-1 sm:flex-none", epure && [CLASSE_EPUREE, "sm:flex-1"])}
+              >
+                Suivant
+                <ArrowRight className="size-5" aria-hidden />
+              </Bouton>
             )}
           </div>
         }
@@ -338,7 +371,7 @@ export function ComposerProduit({
         {parEtapes ? (
           <div className="flex flex-col gap-5">
             <div ref={haut} tabIndex={-1} className="scroll-mt-4 outline-none">
-              <Progression titres={titres} ecran={ecran} onAller={setEcran} />
+              <Progression titres={titres} ecran={ecran} epure={epure} onAller={setEcran} />
             </div>
             {surRecapitulatif ? (
               <section aria-label="Récapitulatif" className="flex flex-col gap-5">
@@ -442,10 +475,12 @@ function libelleChoisi({ nom, quantite }: { nom: string; quantite: number }) {
 function Progression({
   titres,
   ecran,
+  epure,
   onAller,
 }: {
   titres: string[];
   ecran: number;
+  epure: boolean;
   onAller: (rang: number) => void;
 }) {
   const fini = ecran === titres.length;
@@ -475,6 +510,7 @@ function Progression({
                 className={cn(
                   "mt-1 hidden truncate text-xs sm:block",
                   rang === ecran ? "font-semibold" : "text-texte-doux",
+                  epure && "sm:hidden",
                 )}
               >
                 {titre}
@@ -492,12 +528,14 @@ function EcranEtape({
   etape,
   selection,
   montant,
+  epure,
   erreur,
   onChanger,
 }: {
   etape: EtapeCaisse;
   selection: readonly ChoixSelectionne[];
   montant: (valeur: number) => string;
+  epure: boolean;
   erreur: string | undefined;
   onChanger: (choixId: string, quantite: number) => void;
 }) {
@@ -536,12 +574,19 @@ function EcranEtape({
           const nombre = quantiteDe(choix);
           const incluse = choix.quantiteIncluse ?? 1;
           const bloque = !choix.disponible || (complet && nombre === 0);
+          const auMaximum =
+            nombre >= choix.quantiteMax ||
+            (etape.choixMax !== null &&
+              compte - quantiteComptee(choix, nombre) + quantiteComptee(choix, nombre + 1) >
+                etape.choixMax);
           return (
             <div
               key={choix.id}
               className={cn(
                 "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition-colors",
                 nombre > 0 ? "border-marque" : "border-bordure",
+                epure && "rounded-3xl",
+                epure && nombre === 0 && "border-transparent bg-surface-relief",
                 bloque && choix.disponible && "opacity-50",
               )}
             >
@@ -564,7 +609,12 @@ function EcranEtape({
                 {avecPhotos ? (
                   <VignetteArticle image={choix.image} className="aspect-[4/3] w-full" />
                 ) : null}
-                <span className="flex flex-1 flex-col gap-0.5 p-3 pr-10">
+                <span
+                  className={cn(
+                    "flex flex-1 flex-col gap-0.5 p-3 pr-10",
+                    epure && "p-5 pr-12 text-lg",
+                  )}
+                >
                   <span className="break-words font-semibold leading-tight">
                     {incluse > 1 ? `${incluse} × ` : ""}
                     {choix.nom}
@@ -585,6 +635,7 @@ function EcranEtape({
                   !choix.disponible && "hidden",
                   "pointer-events-none absolute right-2 flex size-7 items-center justify-center rounded-full border-2",
                   avecPhotos ? "top-2" : "top-3",
+                  epure && (avecPhotos ? "right-3 top-3" : "right-4 top-6"),
                   nombre > 0
                     ? "border-marque bg-marque text-sur-marque"
                     : "border-bordure bg-surface",
@@ -593,9 +644,15 @@ function EcranEtape({
                 {nombre > 0 ? <Check className="size-4" /> : null}
               </span>
               {choix.quantiteMax > incluse && nombre > 0 ? (
-                <div className="flex flex-col gap-1 border-t border-bordure p-2">
+                <div
+                  className={cn(
+                    "flex flex-col gap-2 border-t border-bordure p-2",
+                    epure && "border-t-0 p-3 pt-0",
+                  )}
+                >
                   <div className="flex items-center justify-between">
                     <BoutonQuantite
+                      epure={epure}
                       libelle={`Moins de ${choix.nom}`}
                       onClick={() => onChanger(choix.id, nombre > incluse ? nombre - 1 : 0)}
                     >
@@ -605,23 +662,30 @@ function EcranEtape({
                       {nombre}
                     </span>
                     <BoutonQuantite
+                      epure={epure}
                       libelle={`Plus de ${choix.nom}`}
-                      disabled={
-                        nombre >= choix.quantiteMax ||
-                        (etape.choixMax !== null &&
-                          compte -
-                            quantiteComptee(choix, nombre) +
-                            quantiteComptee(choix, nombre + 1) >
-                            etape.choixMax)
-                      }
+                      disabled={auMaximum}
                       onClick={() => onChanger(choix.id, nombre + 1)}
                     >
                       +
                     </BoutonQuantite>
                   </div>
-                  <p className="text-center text-xs text-texte-doux">
-                    {texteSupplement(choix, nombre, montant)}
-                  </p>
+                  {auMaximum ? (
+                    <p className="py-1 text-center text-xs text-texte-doux">
+                      {nombre >= choix.quantiteMax ? `${choix.quantiteMax} au maximum` : "Complet"}
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onChanger(choix.id, nombre + 1)}
+                      className={cn(
+                        "min-h-11 rounded-xl bg-marque/10 px-2 text-sm font-semibold text-marque-survol transition hover:bg-marque/15 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                        epure && "rounded-full text-base",
+                      )}
+                    >
+                      {texteSupplement(choix, nombre, montant)}
+                    </button>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -632,23 +696,27 @@ function EcranEtape({
   );
 }
 
+/** Boutons de la borne : en pilule, tous à la même hauteur. */
+const CLASSE_EPUREE = "h-16 rounded-full text-xl font-semibold shadow-none";
+
 /** Ce que coûte l'unité suivante d'un article déjà choisi. */
 function texteSupplement(
   choix: ChoixCaisse,
   nombre: number,
   montant: (valeur: number) => string,
 ): string {
-  if (nombre >= choix.quantiteMax) return `${choix.quantiteMax} au maximum`;
   const suivant = prixChoix(choix, nombre + 1) - prixChoix(choix, nombre);
   return suivant > 0 ? `Un de plus : + ${montant(suivant)}` : "Un de plus : offert";
 }
 
 function BoutonQuantite({
   libelle,
+  epure,
   children,
   ...props
 }: {
   libelle: string;
+  epure: boolean;
   children: string;
   disabled?: boolean;
   onClick: () => void;
@@ -657,7 +725,10 @@ function BoutonQuantite({
     <button
       type="button"
       aria-label={libelle}
-      className="size-11 rounded-xl border border-bordure bg-surface text-lg font-semibold hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus disabled:opacity-30"
+      className={cn(
+        "size-11 rounded-xl border border-bordure bg-surface text-lg font-semibold hover:bg-surface-relief focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus disabled:opacity-30",
+        epure && "size-12 rounded-full border-0 bg-surface-relief text-2xl font-medium",
+      )}
       {...props}
     >
       {children}
