@@ -179,6 +179,7 @@ export function PriseDeCommande({
   const reduction = reductionCode + reductionPoints;
   const frais = mode === "livraison" ? (quartier?.prix ?? 0) : 0;
   const total = sousTotal - reduction + frais;
+  const images = new Map(produits.map((produit) => [produit.id, produit.image]));
   const nombre = panier.reduce((somme, ligne) => somme + ligne.quantite, 0);
   const refPanier = useRef<HTMLElement>(null);
   const surPlace = mode === "sur_place";
@@ -533,35 +534,41 @@ export function PriseDeCommande({
             <div className="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
               <ul className="flex flex-col divide-y divide-bordure" aria-label="Lignes du panier">
                 {panier.map((ligne) => (
-                  <li key={ligne.cleLocale} className="py-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 flex-1 break-words text-lg font-bold leading-tight">
-                        {ligne.nom}
-                      </p>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          className="size-9 rounded-lg border border-bordure"
-                          aria-label={`Retirer un ${ligne.nom}`}
-                          onClick={() => changerQuantite(ligne.cleLocale, -1)}
-                        >
-                          −
-                        </button>
-                        <span className="w-6 text-center font-semibold">{ligne.quantite}</span>
-                        <button
-                          type="button"
-                          className="size-9 rounded-lg border border-bordure"
-                          aria-label={`Ajouter un ${ligne.nom}`}
-                          onClick={() => changerQuantite(ligne.cleLocale, 1)}
-                        >
-                          +
-                        </button>
+                  <li key={ligne.cleLocale} className="flex items-start gap-3 py-2">
+                    <VignetteArticle
+                      image={images.get(ligne.produitId) ?? null}
+                      className="size-16 rounded-xl"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 flex-1 break-words text-lg font-bold leading-tight">
+                          {ligne.nom}
+                        </p>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            className="size-9 rounded-lg border border-bordure"
+                            aria-label={`Retirer un ${ligne.nom}`}
+                            onClick={() => changerQuantite(ligne.cleLocale, -1)}
+                          >
+                            −
+                          </button>
+                          <span className="w-6 text-center font-semibold">{ligne.quantite}</span>
+                          <button
+                            type="button"
+                            className="size-9 rounded-lg border border-bordure"
+                            aria-label={`Ajouter un ${ligne.nom}`}
+                            onClick={() => changerQuantite(ligne.cleLocale, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
+                      <ListeChoix lignes={ligne.details} />
+                      <p className="text-sm">
+                        {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
+                      </p>
                     </div>
-                    <ListeChoix lignes={ligne.details} />
-                    <p className="text-sm">
-                      {formaterMontant(ligne.prixUnitaire * ligne.quantite, devise)}
-                    </p>
                   </li>
                 ))}
               </ul>

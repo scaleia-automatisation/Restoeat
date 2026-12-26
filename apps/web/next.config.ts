@@ -9,7 +9,7 @@ const entetesSecurite = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
-/** Pages montrées dans la fenêtre « Aperçu » : affichables dans un cadre, par Restoeat seulement. */
+/** Pages montrées dans la fenêtre « Aperçu » ou l'onglet « Borne » : affichables dans un cadre, par Restoeat seulement. */
 const PAGES_EN_APERCU = ["/ecran/:ecran/apercu", "/restaurants/:slug/commander"];
 
 const config: NextConfig = {

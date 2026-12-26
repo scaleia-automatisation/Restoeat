@@ -43,6 +43,7 @@ export function BorneCommande({
   devise,
   emplacement,
   sections,
+  essai = false,
 }: {
   slug: string;
   nom: string;
@@ -51,7 +52,11 @@ export function BorneCommande({
   /** Table ou chevalet du QR code scanné. */
   emplacement: string | null;
   sections: SectionBorne[];
+  /** Onglet « Borne » du restaurant : tout se touche comme le client, mais rien n'est commandé. */
+  essai?: boolean;
 }) {
+  // L'essai a son propre panier : celui d'un vrai client sur cet appareil n'est jamais touché.
+  const panier = essai ? `${slug}:essai` : slug;
   const [rubrique, setRubrique] = useState(
     (sections.find(({ fermee }) => !fermee) ?? sections[0]!).id,
   );
@@ -61,7 +66,7 @@ export function BorneCommande({
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
   const [, demarrer] = useTransition();
   const contenu = useRef<HTMLDivElement>(null);
-  const lignes = usePanier(slug);
+  const lignes = usePanier(panier);
   const montant = (valeur: number) => formaterMontantDeuxDecimales(valeur, devise);
   const nombre = nombreArticles(lignes);
   const section = sections.find((candidate) => candidate.id === rubrique) ?? sections[0]!;
@@ -78,7 +83,7 @@ export function BorneCommande({
   function choisir(produit: ProduitBorne) {
     setMessage(null);
     if (!produit.personnalisable) {
-      ajouterAuPanier(slug, {
+      ajouterAuPanier(panier, {
         produitId: produit.id,
         varianteId: null,
         quantite: 1,
@@ -107,7 +112,7 @@ export function BorneCommande({
 
   function changerQuantite(cleLocale: string, ecart: number) {
     ecrirePanier(
-      slug,
+      panier,
       lignes.flatMap((ligne) => {
         if (ligne.cleLocale !== cleLocale) return [ligne];
         const quantite = Math.min(99, ligne.quantite + ecart);
@@ -122,6 +127,17 @@ export function BorneCommande({
     contenu.current?.scrollTo({ top: 0 });
   }
 
+  const classesQuitter =
+    "inline-flex h-11 items-center gap-2 rounded-xl border border-bordure px-4 text-sm font-semibold hover:bg-surface-relief";
+  const quitter = (
+    <>
+      <X className="size-4" aria-hidden />
+      Quitter
+    </>
+  );
+  const classesValider =
+    "inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-marque px-3 font-semibold text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus sm:flex-none sm:px-6";
+
   return (
     <div className="flex h-dvh flex-col bg-fond text-texte">
       <header className="flex items-center gap-3 border-b border-bordure bg-surface px-4 py-3">
@@ -130,13 +146,22 @@ export function BorneCommande({
           <h1 className="truncate text-lg font-bold sm:text-2xl">{nom}</h1>
           {emplacement ? <p className="text-sm text-texte-doux">{emplacement}</p> : null}
         </div>
-        <Link
-          href={`/restaurants/${slug}`}
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-bordure px-4 text-sm font-semibold hover:bg-surface-relief"
-        >
-          <X className="size-4" aria-hidden />
-          Quitter
-        </Link>
+        {essai ? (
+          <button
+            type="button"
+            onClick={() => {
+              ecrirePanier(panier, []);
+              afficher(false);
+            }}
+            className={classesQuitter}
+          >
+            {quitter}
+          </button>
+        ) : (
+          <Link href={`/restaurants/${slug}`} className={classesQuitter}>
+            {quitter}
+          </Link>
+        )}
       </header>
 
       {/* Téléphone : rubriques en haut, à faire glisser ; écran large : colonne à gauche. */}
@@ -347,14 +372,26 @@ export function BorneCommande({
             Ma commande
           </Bouton>
         ) : null}
-        {nombre > 0 ? (
-          <Link
-            href={`/restaurants/${slug}/panier`}
-            className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-marque px-3 font-semibold text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus sm:flex-none sm:px-6"
+        {nombre === 0 ? null : essai ? (
+          <button
+            type="button"
+            onClick={() => {
+              afficher(true);
+              setMessage({
+                texte:
+                  "Fin de l'essai : ici, le client choisit son mode de commande et confirme. Aucune commande n'est envoyée.",
+                erreur: false,
+              });
+            }}
+            className={classesValider}
           >
             Valider la commande
+          </button>
+        ) : (
+          <Link href={`/restaurants/${slug}/panier`} className={classesValider}>
+            Valider la commande
           </Link>
-        ) : null}
+        )}
       </footer>
 
       {compose ? (
@@ -365,7 +402,7 @@ export function BorneCommande({
           libelleAjout="Ajouter à ma commande"
           onFermer={() => setCompose(null)}
           onAjouter={(ligne) => {
-            ajouterAuPanier(slug, ligne);
+            ajouterAuPanier(panier, ligne);
             setCompose(null);
             ajoute(ligne.nom);
           }}
