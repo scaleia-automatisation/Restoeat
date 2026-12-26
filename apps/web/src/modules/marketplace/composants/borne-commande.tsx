@@ -38,6 +38,7 @@ interface SectionBorne {
  */
 export function BorneCommande({
   slug,
+  surBorne = false,
   nom,
   logo,
   devise,
@@ -46,6 +47,8 @@ export function BorneCommande({
   essai = false,
 }: {
   slug: string;
+  /** Borne du restaurant : le client y reste jusqu'à la validation, sans livraison (R17.22). */
+  surBorne?: boolean;
   nom: string;
   logo: string | null;
   devise: Devise;
@@ -146,7 +149,7 @@ export function BorneCommande({
           <h1 className="truncate text-lg font-bold sm:text-2xl">{nom}</h1>
           {emplacement ? <p className="text-sm text-texte-doux">{emplacement}</p> : null}
         </div>
-        {essai ? (
+        {essai || surBorne ? (
           <button
             type="button"
             onClick={() => {
@@ -388,7 +391,10 @@ export function BorneCommande({
             Valider la commande
           </button>
         ) : (
-          <Link href={`/restaurants/${slug}/panier`} className={classesValider}>
+          <Link
+            href={`/restaurants/${slug}/panier${surBorne ? "?borne=1" : ""}`}
+            className={classesValider}
+          >
             Valider la commande
           </Link>
         )}

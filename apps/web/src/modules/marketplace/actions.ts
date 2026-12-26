@@ -503,6 +503,17 @@ export async function passerCommandeEnLigne(
   );
 }
 
+/** Commande passée sur la borne du restaurant : jamais de livraison (R17.22). */
+export async function passerCommandeALaBorne(
+  slug: string,
+  saisie: CommandeEnLigne,
+): Promise<ResultatCommande> {
+  if (saisie.mode === "livraison") {
+    return { ok: false, message: "La livraison ne se commande pas à la borne." };
+  }
+  return passerCommandeEnLigne(slug, saisie);
+}
+
 /** Commande depuis le QR code d'une table ou d'un chevalet (R13.5) : sur place, servie à table. */
 export async function passerCommandeParQr(
   jeton: string,

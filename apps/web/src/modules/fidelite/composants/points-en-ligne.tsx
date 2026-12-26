@@ -10,7 +10,7 @@ import { ReductionPoints } from "./reduction-points";
 
 /** Panier en ligne : points du client connecté et réduction, ou comment en gagner. */
 export function PointsEnLigne({
-  slug,
+  panier,
   devise,
   points,
   connecte,
@@ -18,7 +18,8 @@ export function PointsEnLigne({
   utilises,
   onChanger,
 }: {
-  slug: string;
+  /** Adresse du panier, où revenir après la connexion. */
+  panier: string;
   devise: Devise;
   points: number | null;
   connecte: boolean;
@@ -53,7 +54,7 @@ export function PointsEnLigne({
           ) : (
             <>
               <Link
-                href={`/connexion?suivant=${encodeURIComponent(`/restaurants/${slug}/panier`)}`}
+                href={`/connexion?suivant=${encodeURIComponent(panier)}`}
                 className="font-medium text-marque hover:underline"
               >
                 Connectez-vous
