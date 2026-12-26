@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
 import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -19,7 +19,16 @@ export function FormulaireLangues({
   const [etat, action, enCours] = useActionState(actionServeur, null);
   const [choisies, setChoisies] = useState<readonly CodeLangue[]>(initiales);
   return (
-    <form action={action} aria-label="Langues de la borne" className="flex flex-col gap-4">
+    <form
+      aria-label="Langues de la borne"
+      className="flex flex-col gap-4"
+      onSubmit={(evenement) => {
+        // Avec « action », React remettrait les cases comme au chargement après l'enregistrement.
+        evenement.preventDefault();
+        const saisie = new FormData(evenement.currentTarget);
+        startTransition(() => action(saisie));
+      }}
+    >
       <RetourFormulaire etat={etat} />
       <div className="grid gap-3 sm:grid-cols-3">
         {LANGUES.map(({ code, court, nom }) => {
