@@ -60,10 +60,11 @@ export function BorneCommande({
 }) {
   // L'essai a son propre panier : celui d'un vrai client sur cet appareil n'est jamais touché.
   const panier = essai ? `${slug}:essai` : slug;
-  const [rubrique, setRubrique] = useState(
-    (sections.find(({ fermee }) => !fermee) ?? sections[0]!).id,
-  );
+  const premiereRubrique = (sections.find(({ fermee }) => !fermee) ?? sections[0]!).id;
+  const [rubrique, setRubrique] = useState(premiereRubrique);
   const [recapitulatif, setRecapitulatif] = useState(false);
+  /** Écran d'accueil de la borne, après « Quitter », en attendant le client suivant. */
+  const [accueil, setAccueil] = useState(false);
   const [compose, setCompose] = useState<ProduitCaisse | null>(null);
   const [charge, setCharge] = useState<string | null>(null);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
@@ -141,6 +142,27 @@ export function BorneCommande({
   const classesValider =
     "inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-marque px-3 font-semibold text-sur-marque shadow-sm hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus sm:flex-none sm:px-6";
 
+  if (accueil) {
+    return (
+      <main className="flex h-dvh flex-col items-center justify-center gap-8 bg-fond p-6 text-center text-texte">
+        {logo ? <VignetteArticle image={logo} className="size-32 rounded-3xl sm:size-40" /> : null}
+        <div>
+          <h1 className="break-words text-3xl font-bold sm:text-5xl">{nom}</h1>
+          <p className="mt-3 text-lg text-texte-doux sm:text-xl">Bienvenue</p>
+        </div>
+        <button
+          type="button"
+          autoFocus
+          onClick={() => setAccueil(false)}
+          className="inline-flex min-h-20 w-full max-w-md items-center justify-center gap-3 rounded-2xl bg-marque px-6 text-xl font-bold text-sur-marque shadow-lg hover:bg-marque-survol focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus sm:text-2xl"
+        >
+          <ShoppingBag className="size-7 shrink-0" aria-hidden />
+          Commencer ma commande
+        </button>
+      </main>
+    );
+  }
+
   return (
     <div className="flex h-dvh flex-col bg-fond text-texte">
       <header className="flex items-center gap-3 border-b border-bordure bg-surface px-4 py-3">
@@ -155,6 +177,8 @@ export function BorneCommande({
             onClick={() => {
               ecrirePanier(panier, []);
               afficher(false);
+              setRubrique(premiereRubrique);
+              setAccueil(true);
             }}
             className={classesQuitter}
           >

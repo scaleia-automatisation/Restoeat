@@ -21,7 +21,8 @@ async function capturer(page: Page, nom: string) {
     const repere = page.getByRole("combobox", {
       name: /^(Quartier de livraison|Heure de retrait)$/,
     });
-    await repere.evaluate((liste) => liste.scrollIntoView({ block: "center" }));
+    if (await repere.isVisible())
+      await repere.evaluate((liste) => liste.scrollIntoView({ block: "center" }));
     await page.screenshot({ path: `${captures}/${nom}-${appareil}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -183,10 +184,17 @@ test.describe("marketplace : livraison", () => {
       .eq("restaurant_id", restaurant.id)
       .eq("mode", "click_collect");
     await client.goto(`/restaurants/${restaurant.slug}/commander?borne=1`);
-    // « Quitter » vide la commande et garde la borne ouverte pour le client suivant.
+    // « Quitter » vide la commande et montre l'accueil de la borne, même sans rien de choisi.
+    const commencer = client.getByRole("button", { name: "Commencer ma commande" });
+    const vide = client.getByText("Touchez un produit pour l'ajouter");
     await client.getByRole("button", { name: "Ajouter Yassa" }).click();
     await client.getByRole("button", { name: "Quitter" }).click();
-    await expect(client.getByTestId("total-borne")).toBeHidden();
+    await commencer.click();
+    await expect(vide).toBeVisible();
+    await client.getByRole("button", { name: "Quitter" }).click();
+    await capturer(client, "borne-accueil");
+    await commencer.click();
+    await expect(vide).toBeVisible();
     await expect(client).toHaveURL(/\/commander\?borne=1$/);
     await client.getByRole("button", { name: "Ajouter Yassa" }).click();
     await client.getByRole("link", { name: "Valider la commande" }).click();

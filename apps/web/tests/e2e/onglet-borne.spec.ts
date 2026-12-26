@@ -90,6 +90,7 @@ test.describe("onglet « Borne »", () => {
       ),
     ).toBeNull();
     await borne.getByRole("button", { name: "Quitter" }).click();
+    await borne.getByRole("button", { name: "Commencer ma commande" }).click();
     await expect(borne.getByText("Touchez un produit pour l'ajouter")).toBeVisible();
   });
 });
