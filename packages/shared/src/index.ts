@@ -24,4 +24,5 @@ export * from "./numero-commande";
 export * from "./rapport";
 export * from "./schemas/legal";
 export * from "./schemas/inscription";
+export * from "./telephone-national";
 export * from "./emails";

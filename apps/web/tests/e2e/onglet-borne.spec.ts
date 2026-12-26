@@ -58,14 +58,16 @@ test.describe("onglet « Borne »", () => {
     // 2. L'onglet « Borne » : utilisable même si les commandes en ligne sont fermées.
     await page.getByRole("link", { name: "Borne", exact: true }).click();
     await expect(page).toHaveURL(/\/nouvelle-commande\/borne$/);
-    await expect(page.getByText("Les clients ne peuvent pas encore commander seuls")).toBeVisible();
     const borne = page.frameLocator('iframe[title="Borne de commande"]');
+    await borne.getByRole("button", { name: "Sur place" }).click();
+    await borne.getByRole("button", { name: "Ne pas s'identifier" }).click();
     await borne.getByRole("button", { name: "Ajouter Burger maison" }).click();
     await borne.getByRole("button", { name: "Ajouter Bissap" }).click();
     await expect(borne.getByTestId("total-borne")).toContainText("5 000");
-    await borne.getByRole("button", { name: "Ma commande" }).click();
+    await borne.getByRole("button", { name: "Voir ma commande" }).click();
+    await borne.getByRole("button", { name: "Continuer sans carte" }).click();
     const lignes = borne.getByRole("list", { name: "Récapitulatif de la commande" });
-    await expect(lignes.locator("img")).toHaveAttribute("src", /burger\.jpg/);
+    await expect(lignes.locator("img").first()).toHaveAttribute("src", /burger\.jpg/);
     await expect(lignes.getByText("Burger maison")).toBeVisible();
     if (captures) {
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -75,9 +77,10 @@ test.describe("onglet « Borne »", () => {
       });
     }
 
-    // 3. Valider n'envoie rien, et le panier d'essai reste à part de celui d'un vrai client.
-    await borne.getByRole("button", { name: "Valider la commande" }).click();
-    await expect(borne.getByText("Aucune commande n'est envoyée")).toBeVisible();
+    // 3. Payer n'envoie rien, et le panier d'essai reste à part de celui d'un vrai client.
+    await borne.getByRole("button", { name: "Payer la commande" }).click();
+    await borne.getByRole("button", { name: /^Au comptoir/ }).click();
+    await expect(borne.getByText("Essai : aucune commande n'est envoyée.")).toBeVisible();
     const { count } = await admin
       .from("commandes")
       .select("id", { count: "exact", head: true })
@@ -89,8 +92,7 @@ test.describe("onglet « Borne »", () => {
         restaurant.slug,
       ),
     ).toBeNull();
-    await borne.getByRole("button", { name: "Quitter" }).click();
-    await borne.getByRole("button", { name: "Commencer ma commande" }).click();
-    await expect(borne.getByText("Touchez un produit pour l'ajouter")).toBeVisible();
+    await borne.getByRole("button", { name: "Terminer" }).click();
+    await expect(borne.getByRole("heading", { name: "Bienvenue" })).toBeVisible();
   });
 });

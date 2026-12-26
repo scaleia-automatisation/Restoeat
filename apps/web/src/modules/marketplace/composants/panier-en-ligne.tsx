@@ -50,7 +50,6 @@ export interface ModeDisponible {
 /** Panier et validation : retrait, livraison ou sur place (QR code), créneau, adresse, coordonnées. */
 export function PanierEnLigne({
   slug,
-  surBorne = false,
   devise,
   modes,
   emplacement = null,
@@ -61,8 +60,6 @@ export function PanierEnLigne({
   fidelite = null,
 }: {
   slug: string;
-  /** Borne du restaurant : les liens gardent le client sur la borne (R17.22). */
-  surBorne?: boolean;
   devise: Devise;
   modes: ModeDisponible[];
   /** Table ou chevalet scanné (QR code). */
@@ -77,7 +74,6 @@ export function PanierEnLigne({
   fidelite?: { points: number | null } | null;
 }) {
   const router = useRouter();
-  const suiteBorne = surBorne ? "?borne=1" : "";
   const lignes = usePanier(slug);
   const [erreur, setErreur] = useState<string | null>(null);
   const [modeChoisi, setModeChoisi] = useState(modes[0]?.mode ?? "click_collect");
@@ -166,7 +162,7 @@ export function PanierEnLigne({
       <Carte>
         <p className="text-texte-doux">Votre panier est vide.</p>
         <Link
-          href={surBorne ? `/restaurants/${slug}/commander?borne=1` : `/restaurants/${slug}`}
+          href={`/restaurants/${slug}`}
           className="mt-3 inline-block font-medium text-marque hover:underline"
         >
           Voir la carte
@@ -254,7 +250,7 @@ export function PanierEnLigne({
           ))}
         </ul>
         <Link
-          href={`/restaurants/${slug}/commander${suiteBorne}`}
+          href={`/restaurants/${slug}/commander`}
           className="mt-2 inline-flex min-h-11 items-center font-medium text-marque hover:underline"
         >
           + Ajouter un autre produit
@@ -264,7 +260,7 @@ export function PanierEnLigne({
         </div>
         {fidelite ? (
           <PointsEnLigne
-            panier={`/restaurants/${slug}/panier${suiteBorne}`}
+            panier={`/restaurants/${slug}/panier`}
             devise={devise}
             points={fidelite.points}
             connecte={client !== null}
@@ -449,7 +445,7 @@ export function PanierEnLigne({
                 <p className="text-sm text-texte-doux">
                   Commande sans compte possible.{" "}
                   <Link
-                    href={`/inscription?suivant=${encodeURIComponent(`/restaurants/${slug}/panier${suiteBorne}`)}`}
+                    href={`/inscription?suivant=${encodeURIComponent(`/restaurants/${slug}/panier`)}`}
                     className="font-medium text-marque hover:underline"
                   >
                     Créer un compte

@@ -11,13 +11,9 @@ import {
 } from "@/components/ui";
 import { fonctionnalitesRestaurant } from "@/modules/abonnements/requetes";
 import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simple";
-import {
-  commandePossible,
-  emplacementScanne,
-  sansLivraison,
-  sectionsCarte,
-  vitrine,
-} from "@/modules/marketplace/requetes";
+import { choisirImprimanteBorne } from "@/modules/borne/actions";
+import { borneDuRestaurant, modesBorne } from "@/modules/borne/requetes";
+import { sectionsCarte, vitrine } from "@/modules/marketplace/requetes";
 import {
   ajouterEcran,
   ajouterPoste,
@@ -47,16 +43,16 @@ export default async function PageEcrans({
   const contexte = await exigerContexte(slug, "materiel.gerer");
   if (!contexte) return null;
   const { restaurant, permissions } = contexte;
-  const [ecrans, postes, fonctionnalites, donneesBorne, qr] = await Promise.all([
+  const [ecrans, postes, fonctionnalites, donneesBorne, borne] = await Promise.all([
     ecransRestaurant(restaurant.id),
     postesRestaurant(restaurant.id),
     fonctionnalitesRestaurant(restaurant.id),
     vitrine(slug),
-    emplacementScanne(slug),
+    borneDuRestaurant(restaurant.id),
   ]);
   const borneOuverte =
     donneesBorne !== null &&
-    commandePossible(sansLivraison(donneesBorne), qr) &&
+    modesBorne(donneesBorne).length > 0 &&
     sectionsCarte(donneesBorne).length > 0;
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
@@ -170,14 +166,18 @@ export default async function PageEcrans({
       <Carte>
         <TitreCarte>Borne de commande</TitreCarte>
         <DescriptionCarte>
-          L&apos;écran où le client compose sa commande au restaurant. La livraison n&apos;y est pas
-          proposée : elle reste sur le menu en ligne et à la caisse.
+          Le client commande seul, prend son ticket et paie au comptoir. Touchez « Ouvrir la borne »
+          sur l&apos;appareil qui sert de borne : il le reste, même sans employé connecté.
         </DescriptionCarte>
         <div className="mt-4">
           {borneOuverte ? (
             <div className="flex flex-wrap gap-2">
               <Link
-                href={`/restaurants/${slug}/commander?borne=1`}
+                href={
+                  borne.jeton ? `/borne/${borne.jeton}` : `/restaurants/${slug}/commander?borne=1`
+                }
+                // La page pose un cookie : elle ne se charge pas d'avance.
+                prefetch={false}
                 className="inline-flex h-11 items-center rounded-xl border border-bordure px-4 text-sm font-medium hover:bg-surface-relief"
               >
                 Ouvrir la borne
@@ -185,11 +185,39 @@ export default async function PageEcrans({
               <BoutonApercu
                 adresse={`/restaurants/${slug}/commander?borne=1&apercu=1`}
                 nom="Borne de commande"
+                portrait
               />
             </div>
           ) : (
             <p className="text-sm text-texte-doux">
-              L&apos;aperçu sera disponible quand les clients pourront commander en ligne.
+              La borne sera disponible quand le restaurant et un produit seront en ligne, avec « Sur
+              place » ou « À emporter » activé.
+            </p>
+          )}
+          {borne.imprimantes.length > 0 ? (
+            <div className="mt-4">
+              <FormulaireSimple
+                action={choisirImprimanteBorne.bind(null, restaurant.id, slug)}
+                nom="Imprimante de la borne"
+                libelleBouton="Enregistrer"
+                champs={[
+                  {
+                    type: "liste",
+                    name: "imprimante",
+                    libelle: "Imprimante des tickets de la borne",
+                    options: [
+                      { valeur: "", libelle: "Choix automatique" },
+                      ...borne.imprimantes.map(({ id, nom }) => ({ valeur: id, libelle: nom })),
+                    ],
+                    defaut: borne.imprimanteId ?? "",
+                  },
+                ]}
+              />
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-texte-doux">
+              Pour que le ticket sorte tout seul, ajoutez une imprimante de tickets dans «
+              Imprimantes ».
             </p>
           )}
         </div>

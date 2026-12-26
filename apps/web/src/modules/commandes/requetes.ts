@@ -304,7 +304,7 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
       supabase
         .from("commandes")
         .select(
-          "id, numero:numero_affiche, jour_service, mode, origine, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, remise_points, points_utilises, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
+          "id, numero:numero_affiche, jour_service, mode, origine, paiement_prevu, statut, statut_paiement, prenom_client, nom_client, telephone_client, emplacement, adresse_livraison, indications_livraison, frais_livraison, total, total_tva, remise, code_promo, code_promo_pourcentage, remise_points, points_utilises, carte_fidelite, montant_paye, montant_rembourse, corrigee, temps_estime_minutes, instructions, programmee_pour, heure_souhaitee, cree_le, prete_le, terminee_le, annulee_le, motif_annulation",
         )
         .eq("restaurant_id", restaurantId)
         .eq("id", commandeId)
@@ -328,7 +328,9 @@ export async function ficheCommande(restaurantId: string, commandeId: string) {
     id: commande.id as string,
     numero: commande.numero as string,
     mode: commande.mode as ModeCommande,
-    origine: commande.origine as "caisse" | "marketplace" | "qr_code",
+    origine: commande.origine as "caisse" | "marketplace" | "qr_code" | "borne",
+    /** Borne : comment le client compte payer au comptoir (R17.23). */
+    paiementPrevu: commande.paiement_prevu as "comptoir" | "carte" | null,
     statut: commande.statut as StatutCommande,
     statutPaiement: commande.statut_paiement as StatutPaiement,
     client: {

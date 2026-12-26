@@ -92,7 +92,7 @@ test.describe("aperçu des écrans", () => {
 
     // 3. La borne : aperçu dès que les clients peuvent commander.
     const borne = page.getByRole("button", { name: "Aperçu de l'écran Borne de commande" });
-    await expect(page.getByText("L'aperçu sera disponible quand")).toBeVisible();
+    await expect(page.getByText("La borne sera disponible quand")).toBeVisible();
     await expect(borne).toHaveCount(0);
     await admin
       .from("restaurants")
@@ -108,11 +108,9 @@ test.describe("aperçu des écrans", () => {
     const contenuBorne = page
       .getByRole("dialog", { name: "Aperçu : Borne de commande" })
       .frameLocator("iframe");
-    await expect(contenuBorne.getByText("Burger maison").first()).toBeVisible();
-    await contenuBorne
-      .getByRole("button", { name: "Ajouter Burger maison" })
-      .click({ force: true });
-    await expect(contenuBorne.getByText("Touchez un produit pour l'ajouter")).toBeVisible();
+    await expect(contenuBorne.getByRole("heading", { name: "Bienvenue" })).toBeVisible();
+    await contenuBorne.getByRole("button", { name: "À emporter" }).click({ force: true });
+    await expect(contenuBorne.getByRole("heading", { name: "Bienvenue" })).toBeVisible();
   });
 
   test("seules les pages d'aperçu s'affichent dans un cadre, et l'aperçu exige un compte", async ({

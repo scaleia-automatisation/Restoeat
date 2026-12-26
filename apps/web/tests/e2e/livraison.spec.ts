@@ -183,30 +183,18 @@ test.describe("marketplace : livraison", () => {
       .update({ actif: true })
       .eq("restaurant_id", restaurant.id)
       .eq("mode", "click_collect");
-    await client.goto(`/restaurants/${restaurant.slug}/commander?borne=1`);
-    // « Quitter » vide la commande et montre l'accueil de la borne, même sans rien de choisi.
-    const commencer = client.getByRole("button", { name: "Commencer ma commande" });
-    const vide = client.getByText("Touchez un produit pour l'ajouter");
-    await client.getByRole("button", { name: "Ajouter Yassa" }).click();
-    await client.getByRole("button", { name: "Quitter" }).click();
-    await commencer.click();
-    await expect(vide).toBeVisible();
-    await client.getByRole("button", { name: "Quitter" }).click();
-    await capturer(client, "borne-accueil");
-    await commencer.click();
-    await expect(vide).toBeVisible();
+    const { data: borne } = await admin
+      .from("bornes")
+      .select("jeton")
+      .eq("restaurant_id", restaurant.id)
+      .single();
+    await client.goto(`/borne/${borne!.jeton}`);
     await expect(client).toHaveURL(/\/commander\?borne=1$/);
+    await expect(client.getByRole("button", { name: "À emporter" })).toBeVisible();
+    await expect(client.getByText("Livraison", { exact: true })).toHaveCount(0);
+    // Le panier de la borne est à part : le menu en ligne a le sien.
+    await client.goto(`/restaurants/${restaurant.slug}/commander`);
     await client.getByRole("button", { name: "Ajouter Yassa" }).click();
-    await client.getByRole("link", { name: "Valider la commande" }).click();
-    await expect(client).toHaveURL(/\/panier\?borne=1$/);
-    await expect(client.getByRole("heading", { name: "À emporter" })).toBeVisible();
-    await expect(client.getByRole("group", { name: "Mode de commande" })).toBeHidden();
-    await expect(client.getByText("Livraison", { exact: true })).toBeHidden();
-    await capturer(client, "borne-sans-livraison");
-    await expect(client.getByRole("link", { name: "+ Ajouter un autre produit" })).toHaveAttribute(
-      "href",
-      `/restaurants/${restaurant.slug}/commander?borne=1`,
-    );
     await client.goto(`/restaurants/${restaurant.slug}/panier`);
     await expect(
       client.getByRole("group", { name: "Mode de commande" }).getByText("Livraison"),

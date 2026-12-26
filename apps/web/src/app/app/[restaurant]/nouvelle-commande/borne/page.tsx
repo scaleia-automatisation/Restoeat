@@ -2,12 +2,8 @@ import type { Metadata } from "next";
 import { Maximize } from "lucide-react";
 import { Alerte } from "@/components/ui";
 import { EnTeteNouvelleCommande } from "@/modules/commandes/composants/en-tete-nouvelle-commande";
-import {
-  commandePossible,
-  emplacementScanne,
-  sectionsCarte,
-  vitrine,
-} from "@/modules/marketplace/requetes";
+import { modesBorne } from "@/modules/borne/requetes";
+import { sectionsCarte, vitrine } from "@/modules/marketplace/requetes";
 import { exigerContexte } from "@/modules/restaurants/requetes";
 
 export const metadata: Metadata = { title: "Borne" };
@@ -21,7 +17,7 @@ export default async function PageBorneRestaurant({
   const { restaurant: slug } = await params;
   const contexte = await exigerContexte(slug, "commandes.creer");
   if (!contexte) return null;
-  const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
+  const donnees = await vitrine(slug);
   const adresse = `/restaurants/${slug}/commander?borne=1&essai=1`;
 
   return (
@@ -43,10 +39,10 @@ export default async function PageBorneRestaurant({
               Voir en grand
             </a>
           </div>
-          {commandePossible(donnees, qr) ? null : (
+          {modesBorne(donnees).length > 0 ? null : (
             <Alerte ton="alerte">
-              Les clients ne peuvent pas encore commander seuls : ouvrez les commandes en ligne dans
-              « Marketplace ».
+              Les clients ne peuvent pas encore commander seuls : activez « Sur place » ou « À
+              emporter » dans les paramètres.
             </Alerte>
           )}
           <iframe

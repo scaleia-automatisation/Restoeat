@@ -137,6 +137,16 @@ export default async function PageCommande({
               </dd>
             </div>
           ) : null}
+          {commande.paiementPrevu ? (
+            <div>
+              <dt className="text-texte-doux">Commandée à la borne</dt>
+              <dd className="font-medium">
+                {commande.paiementPrevu === "carte"
+                  ? "Paiement par carte au comptoir"
+                  : "Paiement au comptoir"}
+              </dd>
+            </div>
+          ) : null}
           {commande.carteFidelite ? (
             <div>
               <dt className="text-texte-doux">Carte de fidélité</dt>

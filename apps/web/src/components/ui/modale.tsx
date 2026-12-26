@@ -16,7 +16,8 @@ export interface ModaleProps {
   actions?: ReactNode;
   /**
    * « borne » : plein écran sur téléphone, très grande fenêtre ailleurs. L'en-tête et les actions
-   * restent en place, seul le contenu défile.
+   * restent en place, seul le contenu défile. Dans le parcours de la borne, elle remplit la
+   * colonne portrait (variables --borne-*).
    */
   taille?: "normale" | "borne";
 }
@@ -53,8 +54,8 @@ export function Modale({
       className={cn(
         "m-auto bg-surface p-0 text-texte shadow-2xl backdrop:bg-black/50",
         borne
-          ? "h-dvh max-h-none w-full max-w-none flex-col open:flex sm:h-[min(56rem,calc(100dvh-2rem))] sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-3xl sm:border sm:border-bordure"
-          : "w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-bordure",
+          ? "h-dvh max-h-none w-full max-w-none flex-col open:flex sm:h-[var(--borne-hauteur,min(56rem,calc(100dvh-2rem)))] sm:w-[var(--borne-largeur,min(64rem,calc(100%-2rem)))] sm:rounded-[var(--borne-arrondi,1.5rem)] sm:border sm:border-bordure"
+          : "w-[min(32rem,calc(var(--borne-largeur,100%)-2rem))] rounded-2xl border border-bordure",
       )}
     >
       <div className="border-b border-bordure px-5 py-4">
@@ -79,7 +80,9 @@ export function Modale({
         </div>
         {sousTitre}
       </div>
-      <div className={cn("px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>{children}</div>
+      <div className={cn("@container px-5 py-4", borne && "min-h-0 flex-1 overflow-y-auto")}>
+        {children}
+      </div>
       {actions ? (
         <div className="flex justify-end gap-2 border-t border-bordure px-5 py-4">{actions}</div>
       ) : null}

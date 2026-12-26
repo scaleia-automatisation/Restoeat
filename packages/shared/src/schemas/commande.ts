@@ -157,3 +157,22 @@ export const schemaCommandeEnLigne = z
   });
 
 export type CommandeEnLigne = z.input<typeof schemaCommandeEnLigne>;
+
+/** Commande passée par le client sur la borne du restaurant (R17.23) : aucune coordonnée obligatoire. */
+export const schemaCommandeBorne = z.object({
+  cle: identifiant,
+  mode: z.enum(["sur_place", "emporter"], "Choisissez sur place ou à emporter."),
+  paiement: z.enum(["comptoir", "carte"], "Choisissez le mode de paiement."),
+  client: z.object({
+    telephone: z
+      .string()
+      .trim()
+      .regex(/^(\+?[0-9 ]{6,20})?$/, "Indiquez un numéro de téléphone valide."),
+    email: z.union([z.literal(""), z.email("Adresse e-mail invalide.").max(254)]),
+  }),
+  codePromo: champCodePromo,
+  carteFidelite: champCarteFidelite,
+  lignes: lignesCommande,
+});
+
+export type CommandeBorne = z.input<typeof schemaCommandeBorne>;

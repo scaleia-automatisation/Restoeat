@@ -19,7 +19,7 @@ export interface CommandeSonnee {
   numero: string;
   mode: ModeCommande;
   emplacement?: string | null;
-  origine?: "caisse" | "marketplace" | "qr_code";
+  origine?: "caisse" | "marketplace" | "qr_code" | "borne";
 }
 
 /** Ce qui fait sonner un écran : des commandes qui arrivent, ou qui deviennent prêtes. */
@@ -54,7 +54,12 @@ export function numeroDit(numero: string): string {
   return numero.replace(/^([LES])(?=\d)/, (lettre) => `${LETTRES_DITES[lettre]} `);
 }
 
-const ORIGINES = { caisse: null, marketplace: "en ligne", qr_code: "QR code" } as const;
+const ORIGINES = {
+  caisse: null,
+  marketplace: "en ligne",
+  qr_code: "QR code",
+  borne: "borne",
+} as const;
 
 /** « n° S12 · Sur place · Table 4 · QR code » */
 export function detailCommandeSonnee(commande: CommandeSonnee): string {

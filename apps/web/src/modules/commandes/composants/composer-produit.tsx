@@ -42,6 +42,7 @@ export function ComposerProduit({
   devise,
   onAjouter,
   libelleAjout = "Ajouter au panier",
+  initiale,
   onFermer,
 }: {
   produit: ProduitCaisse;
@@ -49,15 +50,26 @@ export function ComposerProduit({
   onAjouter: (ligne: Omit<LignePanier, "cleLocale">) => void;
   /** « Ajouter à ma commande » sur la borne. */
   libelleAjout?: string;
+  /** Ligne du panier à modifier : on repart de ses choix, sur le récapitulatif. */
+  initiale?: LignePanier;
   onFermer: () => void;
 }) {
   const [varianteId, setVarianteId] = useState<string | null>(
-    produit.variantes.find((variante) => variante.disponible)?.id ?? null,
+    initiale
+      ? (produit.variantes.find((variante) => variante.id === initiale.varianteId)?.id ?? null)
+      : (produit.variantes.find((variante) => variante.disponible)?.id ?? null),
   );
-  const [selection, setSelection] = useState<ChoixSelectionne[]>([]);
-  const [quantite, setQuantite] = useState(1);
-  const [instructions, setInstructions] = useState("");
-  const [ecran, setEcran] = useState(0);
+  const [selection, setSelection] = useState<ChoixSelectionne[]>(() => {
+    // Un article retiré ou en rupture depuis l'ajout n'est pas repris.
+    const possibles = new Set(
+      produit.etapes.flatMap((etape) =>
+        etape.choix.filter((choix) => choix.disponible).map((choix) => choix.id),
+      ),
+    );
+    return (initiale?.options ?? []).filter((option) => possibles.has(option.choixId));
+  });
+  const [quantite, setQuantite] = useState(initiale?.quantite ?? 1);
+  const [instructions, setInstructions] = useState(initiale?.instructions ?? "");
   // Les messages d'une étape n'apparaissent qu'après une tentative d'avancer.
   const [tentees, setTentees] = useState<readonly string[]>([]);
   // Fenêtre qui prévient qu'un choix manque avant de continuer.
@@ -73,6 +85,7 @@ export function ComposerProduit({
     ...etapes.map((etape) => etape.titre),
   ];
   const parEtapes = titres.length > 1;
+  const [ecran, setEcran] = useState(initiale && parEtapes ? titres.length : 0);
   const surRecapitulatif = !parEtapes || ecran === titres.length;
   const premiereEtape = produit.variantes.length > 0 ? 1 : 0;
   const etapeCourante = parEtapes && !surRecapitulatif ? etapes[ecran - premiereEtape] : undefined;
@@ -173,7 +186,7 @@ export function ComposerProduit({
   const ecranVariantes = (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-3 text-xl font-bold">{TITRE_VARIANTES}</legend>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @min-[36rem]:grid-cols-2">
         {[
           { id: null, nom: "Classique", prix: produit.prix, disponible: true },
           ...produit.variantes,
@@ -197,7 +210,9 @@ export function ComposerProduit({
               />
               {option.nom}
             </span>
-            <span className="text-sm text-texte-doux">{montant(option.prix)}</span>
+            <span className="shrink-0 whitespace-nowrap text-sm text-texte-doux">
+              {montant(option.prix)}
+            </span>
             {option.disponible ? null : <VoileBientot place="droite" />}
           </label>
         ))}
@@ -512,7 +527,9 @@ function EcranEtape({
       <div
         className={cn(
           "grid gap-3",
-          avecPhotos ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" : "sm:grid-cols-2",
+          avecPhotos
+            ? "grid-cols-2 @min-[40rem]:grid-cols-3 @min-[56rem]:grid-cols-4"
+            : "@min-[28rem]:grid-cols-2",
         )}
       >
         {etape.choix.map((choix) => {
