@@ -14,6 +14,7 @@ import { FormulaireSimple } from "@/modules/catalogue/composants/formulaire-simp
 import {
   commandePossible,
   emplacementScanne,
+  sansLivraison,
   sectionsCarte,
   vitrine,
 } from "@/modules/marketplace/requetes";
@@ -55,7 +56,7 @@ export default async function PageEcrans({
   ]);
   const borneOuverte =
     donneesBorne !== null &&
-    commandePossible(donneesBorne, qr) &&
+    commandePossible(sansLivraison(donneesBorne), qr) &&
     sectionsCarte(donneesBorne).length > 0;
   const active = (code: string) =>
     fonctionnalites.find((fonctionnalite) => fonctionnalite.code === code)?.active ?? false;
@@ -169,14 +170,23 @@ export default async function PageEcrans({
       <Carte>
         <TitreCarte>Borne de commande</TitreCarte>
         <DescriptionCarte>
-          L&apos;écran où le client compose sa commande, en ligne ou avec le QR code de sa table.
+          L&apos;écran où le client compose sa commande au restaurant. La livraison n&apos;y est pas
+          proposée : elle reste sur le menu en ligne et à la caisse.
         </DescriptionCarte>
         <div className="mt-4">
           {borneOuverte ? (
-            <BoutonApercu
-              adresse={`/restaurants/${slug}/commander?borne=1&apercu=1`}
-              nom="Borne de commande"
-            />
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/restaurants/${slug}/commander?borne=1`}
+                className="inline-flex h-11 items-center rounded-xl border border-bordure px-4 text-sm font-medium hover:bg-surface-relief"
+              >
+                Ouvrir la borne
+              </Link>
+              <BoutonApercu
+                adresse={`/restaurants/${slug}/commander?borne=1&apercu=1`}
+                nom="Borne de commande"
+              />
+            </div>
           ) : (
             <p className="text-sm text-texte-doux">
               L&apos;aperçu sera disponible quand les clients pourront commander en ligne.

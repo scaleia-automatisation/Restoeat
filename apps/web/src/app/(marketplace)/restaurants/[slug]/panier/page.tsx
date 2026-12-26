@@ -4,18 +4,34 @@ import { BoutonRetour } from "@/components/navigation/boutons-navigation";
 import { Alerte } from "@/components/ui";
 import { obtenirUtilisateur } from "@/lib/auth/utilisateur";
 import { formaterDateHeure } from "@/lib/dates";
-import { passerCommandeEnLigne, passerCommandeParQr } from "@/modules/marketplace/actions";
+import {
+  passerCommandeALaBorne,
+  passerCommandeEnLigne,
+  passerCommandeParQr,
+} from "@/modules/marketplace/actions";
 import { PanierEnLigne } from "@/modules/marketplace/composants/panier-en-ligne";
 import { imagesProduits } from "@/modules/marketplace/images-produits";
-import { creneauxCommande, emplacementScanne, vitrine } from "@/modules/marketplace/requetes";
+import {
+  creneauxCommande,
+  emplacementScanne,
+  sansLivraison,
+  vitrine,
+} from "@/modules/marketplace/requetes";
 import { mesPointsFidelite } from "@/modules/fidelite/requetes";
 import { verifierCodePromo } from "@/modules/promos/actions";
 
 export const metadata: Metadata = { title: "Panier" };
 
-export default async function PagePanier({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const [donnees, qr, utilisateur] = await Promise.all([
+export default async function PagePanier({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ borne?: string }>;
+}) {
+  const [{ slug }, { borne }] = await Promise.all([params, searchParams]);
+  const surBorne = borne === "1";
+  const [publiee, qr, utilisateur] = await Promise.all([
     vitrine(slug),
     emplacementScanne(slug),
     obtenirUtilisateur(),
@@ -28,7 +44,8 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         email: utilisateur.email ?? "",
       }
     : null;
-  if (!donnees) notFound();
+  if (!publiee) notFound();
+  const donnees = surBorne ? sansLivraison(publiee) : publiee;
   const { restaurant } = donnees;
   const ouverteEnLigne =
     restaurant.presence === "commande" && !restaurant.commandes_fermees_jusqu_au;
@@ -61,7 +78,10 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
 
   return (
     <>
-      <BoutonRetour repli={`/restaurants/${slug}`} className="self-start" />
+      <BoutonRetour
+        repli={surBorne ? `/restaurants/${slug}/commander?borne=1` : `/restaurants/${slug}`}
+        className="self-start"
+      />
       <h1 className="text-2xl font-bold">Ma commande chez {restaurant.nom}</h1>
       {qr?.commande_possible ? (
         <PanierEnLigne
@@ -82,6 +102,7 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
             },
           ]}
           emplacement={qr.emplacement}
+          surBorne={surBorne}
           passer={passerCommandeParQr.bind(null, qr.jeton)}
           client={client}
           verifierPromo={verifierPromo}
@@ -93,7 +114,8 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
           devise={restaurant.devise}
           images={images}
           modes={modes}
-          passer={passerCommandeEnLigne.bind(null, slug)}
+          surBorne={surBorne}
+          passer={(surBorne ? passerCommandeALaBorne : passerCommandeEnLigne).bind(null, slug)}
           client={client}
           verifierPromo={verifierPromo}
           fidelite={fidelite}
@@ -102,7 +124,9 @@ export default async function PagePanier({ params }: { params: Promise<{ slug: s
         <Alerte ton="alerte">
           {restaurant.commandes_fermees_jusqu_au
             ? "Les commandes en ligne sont momentanément fermées."
-            : "Ce restaurant ne prend pas de commande en ligne."}
+            : surBorne
+              ? "La commande à la borne n'est pas disponible. Adressez-vous au comptoir."
+              : "Ce restaurant ne prend pas de commande en ligne."}
         </Alerte>
       )}
     </>

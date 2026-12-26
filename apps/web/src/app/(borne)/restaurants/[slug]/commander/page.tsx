@@ -6,6 +6,7 @@ import { BorneCommande } from "@/modules/marketplace/composants/borne-commande";
 import {
   commandePossible,
   emplacementScanne,
+  sansLivraison,
   sectionsCarte,
   vitrine,
 } from "@/modules/marketplace/requetes";
@@ -26,16 +27,20 @@ export default async function PageBorne({
   searchParams,
 }: {
   params: Parametres;
-  searchParams: Promise<{ apercu?: string; essai?: string }>;
+  searchParams: Promise<{ apercu?: string; essai?: string; borne?: string }>;
 }) {
-  const [{ slug }, { apercu, essai }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { apercu, essai, borne }] = await Promise.all([params, searchParams]);
   const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
   if (!donnees) notFound();
   const sections = sectionsCarte(donnees);
   // Onglet « Borne » du restaurant : la borne se regarde avant même d'ouvrir les commandes.
   const enEssai = essai === "1";
-  if ((!enEssai && !commandePossible(donnees, qr)) || sections.length === 0)
-    redirect(`/restaurants/${slug}`);
+  const surBorne = borne === "1";
+  const possible = commandePossible(surBorne ? sansLivraison(donnees) : donnees, qr);
+  if ((!enEssai && !possible) || sections.length === 0) {
+    // La borne ne renvoie pas vers la vitrine : la livraison y est proposée.
+    redirect(surBorne ? `/restaurants/${slug}/panier?borne=1` : `/restaurants/${slug}`);
+  }
   const { restaurant } = donnees;
   // Aperçu depuis « Réglages des écrans » : on regarde, on ne commande pas.
   return (
@@ -43,6 +48,7 @@ export default async function PageBorne({
       <RafraichirDans secondes={restaurant.changement_dans} />
       <BorneCommande
         slug={restaurant.slug}
+        surBorne={surBorne}
         nom={restaurant.nom}
         essai={enEssai}
         logo={urlImage(restaurant.logo)}

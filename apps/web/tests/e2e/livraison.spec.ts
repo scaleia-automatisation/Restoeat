@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   clientAdmin,
   creerCompteConfirme,
@@ -6,6 +6,27 @@ import {
   seConnecter,
   supabaseDisponible,
 } from "./outils";
+
+/** Dossier des captures d'écran, seulement quand on les demande. */
+const captures = process.env.CAPTURES;
+if (captures) test.use({ deviceScaleFactor: 2 });
+
+async function capturer(page: Page, nom: string) {
+  if (!captures) return;
+  for (const [appareil, width, height] of [
+    ["ordinateur", 1280, 900],
+    ["mobile", 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const repere = page.getByRole("combobox", {
+      name: /^(Quartier de livraison|Heure de retrait)$/,
+    });
+    if (await repere.isVisible())
+      await repere.evaluate((liste) => liste.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: `${captures}/${nom}-${appareil}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
 
 test.describe("marketplace : livraison", () => {
   test.skip(!supabaseDisponible, "Base Supabase locale non démarrée");
@@ -95,11 +116,22 @@ test.describe("marketplace : livraison", () => {
     await expect(client.getByTestId("frais-livraison")).toHaveText("selon le quartier");
     const validation = client.getByRole("form", { name: "Valider la commande" });
     await expect(validation).toBeHidden();
-    const quartier = client.getByRole("group", { name: "Quartier de livraison" });
-    await quartier.getByRole("button", { name: /^Cité Test/ }).click();
+    // Liste déroulante triée, avec le prix dans chaque option.
+    const quartier = client.getByRole("combobox", { name: "Quartier de livraison" });
+    await expect(quartier.getByRole("option")).toHaveText([
+      "Choisir le quartier",
+      "Attécoubé · Gratuit",
+      /^Cité Test · 2\s500\sFCFA$/,
+      /^Plateau · 1\s000\sFCFA$/,
+    ]);
+    const choisir = async (liste: typeof quartier, nom: string) => {
+      const option = liste.getByRole("option", { name: new RegExp(`^${nom} · `) });
+      await liste.selectOption(await option.getAttribute("value"));
+    };
+    await choisir(quartier, "Cité Test");
     await expect(client.getByTestId("total-panier")).toHaveText(/5\s500\sFCFA/);
-    await quartier.getByRole("button", { name: "Changer" }).click();
-    await quartier.getByRole("button", { name: /^Plateau/ }).click();
+    await choisir(quartier, "Plateau");
+    await capturer(client, "panier-en-ligne");
     await expect(client.getByTestId("total-panier")).toHaveText(/4\s000\sFCFA/);
     await expect(client.getByText("Le livreur vous appelle à l'arrivée.")).toBeVisible();
     await client.getByRole("button", { name: "Ajouter un Yassa" }).click();
@@ -129,10 +161,55 @@ test.describe("marketplace : livraison", () => {
     await page.getByLabel("Adresse de livraison").fill("Marché Test");
     await page.getByRole("button", { name: "Valider la commande" }).click();
     await expect(page.getByText("Choisissez le quartier de livraison.")).toBeVisible();
-    await page.getByRole("button", { name: /^Cité Test/ }).click();
+    await choisir(page.getByRole("combobox", { name: "Quartier de livraison" }), "Cité Test");
     await expect(page.getByTestId("total-panier")).toHaveText(/5\s500\sFCFA/);
+    await capturer(page, "caisse");
     await page.getByRole("button", { name: "Valider la commande" }).click();
     await page.getByRole("link", { name: "Voir la commande" }).click();
     await expect(page.getByText(/Cité Test · Marché Test · frais 2\s500\sFCFA/)).toBeVisible();
+
+    // 6. À la borne, seul « À emporter » est proposé ; le menu en ligne garde les deux modes.
+    await admin.from("horaires_restaurants").insert(
+      [1, 2, 3, 4, 5, 6, 7].map((jour) => ({
+        restaurant_id: restaurant.id,
+        mode: "click_collect",
+        jour_semaine: jour,
+        heure_ouverture: "00:00",
+        heure_fermeture: "23:59",
+      })),
+    );
+    await admin
+      .from("modes_commande")
+      .update({ actif: true })
+      .eq("restaurant_id", restaurant.id)
+      .eq("mode", "click_collect");
+    await client.goto(`/restaurants/${restaurant.slug}/commander?borne=1`);
+    // « Quitter » vide la commande et montre l'accueil de la borne, même sans rien de choisi.
+    const commencer = client.getByRole("button", { name: "Commencer ma commande" });
+    const vide = client.getByText("Touchez un produit pour l'ajouter");
+    await client.getByRole("button", { name: "Ajouter Yassa" }).click();
+    await client.getByRole("button", { name: "Quitter" }).click();
+    await commencer.click();
+    await expect(vide).toBeVisible();
+    await client.getByRole("button", { name: "Quitter" }).click();
+    await capturer(client, "borne-accueil");
+    await commencer.click();
+    await expect(vide).toBeVisible();
+    await expect(client).toHaveURL(/\/commander\?borne=1$/);
+    await client.getByRole("button", { name: "Ajouter Yassa" }).click();
+    await client.getByRole("link", { name: "Valider la commande" }).click();
+    await expect(client).toHaveURL(/\/panier\?borne=1$/);
+    await expect(client.getByRole("heading", { name: "À emporter" })).toBeVisible();
+    await expect(client.getByRole("group", { name: "Mode de commande" })).toBeHidden();
+    await expect(client.getByText("Livraison", { exact: true })).toBeHidden();
+    await capturer(client, "borne-sans-livraison");
+    await expect(client.getByRole("link", { name: "+ Ajouter un autre produit" })).toHaveAttribute(
+      "href",
+      `/restaurants/${restaurant.slug}/commander?borne=1`,
+    );
+    await client.goto(`/restaurants/${restaurant.slug}/panier`);
+    await expect(
+      client.getByRole("group", { name: "Mode de commande" }).getByText("Livraison"),
+    ).toBeVisible();
   });
 });
