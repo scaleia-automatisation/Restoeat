@@ -629,6 +629,7 @@ Historique des commandes : `historique_periode(restaurant, debut, fin)` (« comm
 
 - `origine_commande` gagne `borne` ; `commandes.paiement_prevu` (`comptoir` ou `carte`) dit comment le client compte payer.
 - `bornes` : une ligne par restaurant, `jeton` (clé d'activation de l'appareil) et `imprimante_id` (facultative : sinon l'imprimante qui sort déjà les bons des clients).
+- `parametres_restaurants.langues_borne` : codes des langues proposées à la borne (R17.24), null tant que rien n'est réglé ; `reglages_borne` les rend. Les textes sont dans `apps/web/src/lib/langues` : une langue de plus se déclare là, sans migration.
 - Fonctions publiques : `borne_restaurant(jeton)`, `reglages_borne(slug, jeton)`, `commander_a_la_borne(slug, jeton, contenu)`. Cette dernière crée la commande et met le ticket en file d'impression dans la même transaction.
 
 ---

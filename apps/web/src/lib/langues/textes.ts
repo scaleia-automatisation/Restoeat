@@ -17,12 +17,11 @@ const fr = {
   enregistrer: "Enregistrer",
   total: "Total",
   bientot: "Bientôt de retour",
-  articles: (nombre: number) => `${nombre} article${s(nombre)}`,
 
   // Accueil
   bienvenue: "Bienvenue",
   choisirLangue: "Choisissez votre langue",
-  ouMangezVous: "Où mangez-vous ?",
+  ouMangezVous: "Où souhaitez-vous manger ?",
   modes: { sur_place: "Sur place", emporter: "À emporter" },
   ferme: "Fermé",
   borneFermee: "Borne fermée",
@@ -30,7 +29,6 @@ const fr = {
 
   // Identification
   identifiezVous: "Identifiez-vous",
-  identifiezVousAvec: "Avec votre téléphone ou votre e-mail.",
   identification: "Identification",
   moyenIdentification: "Moyen d'identification",
   sansIdentification: "Ne pas s'identifier",
@@ -47,7 +45,6 @@ const fr = {
 
   // Carte de fidélité
   carteFidelite: "Carte de fidélité",
-  carteFideliteAide: "Saisissez son numéro pour gagner vos points.",
   validerCarte: "Valider ma carte",
   sansCarte: "Continuer sans carte",
   numeroCarte: "Numéro de carte",
@@ -55,16 +52,14 @@ const fr = {
 
   // Menu
   rubriques: "Rubriques",
-  ajoute: (produit: string) =>
-    `${produit} ajouté à votre commande. Choisissez un autre produit ou validez.`,
-  produitNonOuvert: (produit: string) =>
-    `${produit} ne peut pas être ouvert pour le moment. Réessayez.`,
+  autres: "Autres",
+  rubriquePrecedente: "Rubrique précédente",
+  rubriqueSuivante: "Rubrique suivante",
+  ajoute: (produit: string) => `${produit} ajouté à votre commande.`,
+  produitNonOuvert: (produit: string) => `${produit} ne s'ouvre pas pour le moment. Réessayez.`,
   composer: (produit: string) => `Composer ${produit}`,
   ajouterProduit: (produit: string) => `Ajouter ${produit}`,
-  aComposer: "À composer",
-  touchezProduit: "Touchez un produit pour l'ajouter à votre commande.",
   voirCommande: "Voir ma commande",
-  validerCommande: "Valider la commande",
   ajouterACommande: "Ajouter à ma commande",
 
   // Composition d'un produit
@@ -77,7 +72,6 @@ const fr = {
   augmenterQuantite: "Augmenter la quantité",
   composition: "Composition",
   prixEnCours: "Prix en cours : ",
-  votrePrix: "Votre prix",
   recapitulatif: "Récapitulatif",
   vosChoix: "Vos choix",
   verifiezPuis: (bouton: string) => `Vérifiez, puis appuyez sur « ${bouton} ».`,
@@ -95,6 +89,7 @@ const fr = {
   facultatif: "Facultatif",
   auMoins: (minimum: number) => `Choisissez au moins ${minimum} article${s(minimum)}`,
   auMaximum: (maximum: number) => `${maximum} au maximum`,
+  complet: "Complet",
   inclus: "Inclus",
   moinsDe: (choix: string) => `Moins de ${choix}`,
   plusDe: (choix: string) => `Plus de ${choix}`,
@@ -103,7 +98,6 @@ const fr = {
 
   // Panier
   maCommande: "Ma commande",
-  commandeVide: "Elle est vide.",
   votreCommandeVide: "Votre commande est vide.",
   recapitulatifCommande: "Récapitulatif de la commande",
   reduction: "Réduction",
@@ -114,11 +108,14 @@ const fr = {
   ajouterUn: (produit: string) => `Ajouter un ${produit}`,
   quantiteDe: (produit: string) => `Quantité de ${produit}`,
   produitNonModifiable: (produit: string) => `${produit} ne peut pas être modifié pour le moment.`,
+  choisirProduit: "Choisir un produit",
+  enleverLigne: "Enlever",
   ajouterUnProduit: "Ajouter un produit",
   carte: (numero: string) => `Carte ${numero}`,
   ajouterCarte: "Ajouter ma carte de fidélité",
 
   // Code promo
+  jaiUnCode: "J'ai un code promo",
   codePromo: "Code promo",
   quatreChiffres: "4 chiffres",
   verification: "Vérification…",
@@ -127,7 +124,7 @@ const fr = {
 
   // Paiement
   commentPayer: "Comment payez-vous ?",
-  totalDe: (montant: string) => `Total : ${montant}`,
+  totalAPayer: "Total à payer",
   auComptoir: "Au comptoir",
   especes: "espèces",
   ticketResto: "ticket resto",
@@ -186,18 +183,16 @@ const en: Textes = {
   enregistrer: "Save",
   total: "Total",
   bientot: "Back soon",
-  articles: (nombre) => `${nombre} item${s(nombre)}`,
 
   bienvenue: "Welcome",
   choisirLangue: "Choose your language",
-  ouMangezVous: "Where are you eating?",
+  ouMangezVous: "Where would you like to eat?",
   modes: { sur_place: "Eat in", emporter: "Take away" },
   ferme: "Closed",
   borneFermee: "Kiosk closed",
   allezAuComptoir: "Please order at the counter.",
 
   identifiezVous: "Who's ordering?",
-  identifiezVousAvec: "Enter your phone number or email.",
   identification: "Your details",
   moyenIdentification: "Phone or email",
   sansIdentification: "Continue as a guest",
@@ -213,21 +208,20 @@ const en: Textes = {
   effacer: "Delete",
 
   carteFidelite: "Loyalty card",
-  carteFideliteAide: "Enter your card number to earn points.",
   validerCarte: "Confirm my card",
   sansCarte: "Continue without a card",
   numeroCarte: "Card number",
   carteInvalide: "Please check your card number.",
 
   rubriques: "Categories",
-  ajoute: (produit) => `${produit} added to your order. Choose something else or check out.`,
+  autres: "Other",
+  rubriquePrecedente: "Previous category",
+  rubriqueSuivante: "Next category",
+  ajoute: (produit) => `${produit} added to your order.`,
   produitNonOuvert: (produit) => `${produit} can't be opened right now. Please try again.`,
   composer: (produit) => `Customise ${produit}`,
   ajouterProduit: (produit) => `Add ${produit}`,
-  aComposer: "Customise",
-  touchezProduit: "Tap a product to add it to your order.",
   voirCommande: "View my order",
-  validerCommande: "Check out",
   ajouterACommande: "Add to my order",
 
   tailleOuVariante: "Size or option",
@@ -239,7 +233,6 @@ const en: Textes = {
   augmenterQuantite: "Increase quantity",
   composition: "Ingredients",
   prixEnCours: "Current price: ",
-  votrePrix: "Your price",
   recapitulatif: "Summary",
   vosChoix: "Your choices",
   verifiezPuis: (bouton) => `Check, then tap “${bouton}”.`,
@@ -257,6 +250,7 @@ const en: Textes = {
   facultatif: "Optional",
   auMoins: (minimum) => `Choose at least ${minimum} item${s(minimum)}`,
   auMaximum: (maximum) => `${maximum} maximum`,
+  complet: "Full",
   inclus: "Included",
   moinsDe: (choix) => `Less ${choix}`,
   plusDe: (choix) => `More ${choix}`,
@@ -264,7 +258,6 @@ const en: Textes = {
   unDePlusOffert: "One more: free",
 
   maCommande: "My order",
-  commandeVide: "It's empty.",
   votreCommandeVide: "Your order is empty.",
   recapitulatifCommande: "Order summary",
   reduction: "Discount",
@@ -275,10 +268,13 @@ const en: Textes = {
   ajouterUn: (produit) => `Add one ${produit}`,
   quantiteDe: (produit) => `Quantity of ${produit}`,
   produitNonModifiable: (produit) => `${produit} can't be edited right now.`,
+  choisirProduit: "Choose an item",
+  enleverLigne: "Remove",
   ajouterUnProduit: "Add another item",
   carte: (numero) => `Card ${numero}`,
   ajouterCarte: "Add my loyalty card",
 
+  jaiUnCode: "I have a promo code",
   codePromo: "Promo code",
   quatreChiffres: "4 digits",
   verification: "Checking…",
@@ -286,7 +282,7 @@ const en: Textes = {
   retirerCode: "Remove promo code",
 
   commentPayer: "How would you like to pay?",
-  totalDe: (montant) => `Total: ${montant}`,
+  totalAPayer: "Total to pay",
   auComptoir: "At the counter",
   especes: "cash",
   ticketResto: "meal voucher",
@@ -340,18 +336,16 @@ const wo: Textes = {
   enregistrer: "Denc",
   total: "Lépp",
   bientot: "Dina dellusi",
-  articles: (nombre) => `${nombre} mbir`,
 
   bienvenue: "Dalal ak jàmm",
   choisirLangue: "Tànnal sa làkk",
-  ouMangezVous: "Fan ngay lekke ?",
+  ouMangezVous: "Fan nga bëgga lekke ?",
   modes: { sur_place: "Lekk fii", emporter: "Yóbbu" },
   ferme: "Tëj na",
   borneFermee: "Borne bi tëj na",
   allezAuComptoir: "Demal ci kontuwaar bi ngir komànde.",
 
   identifiezVous: "Wax nu kan nga",
-  identifiezVousAvec: "Ak sa telefon wala sa email.",
   identification: "Kan nga",
   moyenIdentification: "Telefon wala email",
   sansIdentification: "Wéyal te bul bind dara",
@@ -367,21 +361,20 @@ const wo: Textes = {
   effacer: "Far",
 
   carteFidelite: "Kàrtu fidelite",
-  carteFideliteAide: "Bindal nimero kàrt bi ngir am say poñ.",
   validerCarte: "Dëggal sama kàrt",
   sansCarte: "Amuma kàrt",
   numeroCarte: "Nimero kàrt bi",
   carteInvalide: "Saytul nimero sa kàrt.",
 
   rubriques: "Xeet yi",
-  ajoute: (produit) => `Yokk nañu ${produit} ci sa komànd. Tànnal leneen wala nga dëggal.`,
+  autres: "Yeneen",
+  rubriquePrecedente: "Xeet wi jiitu",
+  rubriqueSuivante: "Xeet wi ci topp",
+  ajoute: (produit) => `Yokk nañu ${produit} ci sa komànd.`,
   produitNonOuvert: (produit) => `Mënuñu ubbi ${produit} léegi. Jéemaatal.`,
   composer: (produit) => `Defar ${produit}`,
   ajouterProduit: (produit) => `Yokk ${produit}`,
-  aComposer: "Defaral sa bos",
-  touchezProduit: "Bësal li nga bëgg ngir yokk ko ci sa komànd.",
   voirCommande: "Xool sama komànd",
-  validerCommande: "Dëggal komànd bi",
   ajouterACommande: "Yokk ci sama komànd",
 
   tailleOuVariante: "Dayo wala xeet",
@@ -393,7 +386,6 @@ const wo: Textes = {
   augmenterQuantite: "Yokk",
   composition: "Li ci nekk",
   prixEnCours: "Njëg li léegi : ",
-  votrePrix: "Sa njëg",
   recapitulatif: "Li nga tànn",
   vosChoix: "Li nga tànn",
   verifiezPuis: (bouton) => `Saytul, ba noppi nga bës « ${bouton} ».`,
@@ -411,6 +403,7 @@ const wo: Textes = {
   facultatif: "Su la neexee",
   auMoins: (minimum) => `Tànnal ${minimum} lu mu néew néew`,
   auMaximum: (maximum) => `${maximum} lu ci ëpp`,
+  complet: "Mat na",
   inclus: "Ci biir la",
   moinsDe: (choix) => `Wàññi ${choix}`,
   plusDe: (choix) => `Yokk ${choix}`,
@@ -418,7 +411,6 @@ const wo: Textes = {
   unDePlusOffert: "Yokk benn : du fey",
 
   maCommande: "Sama komànd",
-  commandeVide: "Dara nekkul ci.",
   votreCommandeVide: "Dara nekkul ci sa komànd.",
   recapitulatifCommande: "Li nekk ci komànd bi",
   reduction: "Wàññi",
@@ -429,10 +421,13 @@ const wo: Textes = {
   ajouterUn: (produit) => `Yokk benn ${produit}`,
   quantiteDe: (produit) => `Ñaata ${produit}`,
   produitNonModifiable: (produit) => `Mënuloo soppi ${produit} léegi.`,
+  choisirProduit: "Tànnal li nga bëgg",
+  enleverLigne: "Dindi",
   ajouterUnProduit: "Yokk leneen",
   carte: (numero) => `Kàrt ${numero}`,
   ajouterCarte: "Yokk sama kàrtu fidelite",
 
+  jaiUnCode: "Am naa kod promo",
   codePromo: "Kod promo",
   quatreChiffres: "4 siifar",
   verification: "Nu ngi saytu…",
@@ -440,7 +435,7 @@ const wo: Textes = {
   retirerCode: "Dindi kod promo bi",
 
   commentPayer: "Naka ngay feye ?",
-  totalDe: (montant) => `Lépp : ${montant}`,
+  totalAPayer: "Li ngay fey",
   auComptoir: "Ci kontuwaar bi",
   especes: "xaalis ci loxo",
   ticketResto: "ticket resto",

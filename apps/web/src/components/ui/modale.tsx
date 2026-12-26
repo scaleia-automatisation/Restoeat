@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useTextes } from "@/lib/langues/contexte";
 
 export interface ModaleProps {
   ouverte: boolean;
@@ -36,6 +37,7 @@ export function Modale({
   taille = "normale",
   epure = false,
 }: ModaleProps) {
+  const t = useTextes();
   const ref = useRef<HTMLDialogElement>(null);
   // Deux fenêtres peuvent être ouvertes en même temps : chacune a son propre titre.
   const idTitre = useId();
@@ -87,7 +89,7 @@ export function Modale({
               epure &&
                 "flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-relief text-texte",
             )}
-            aria-label="Fermer"
+            aria-label={t.fermer}
           >
             <X className="size-5" aria-hidden />
           </button>

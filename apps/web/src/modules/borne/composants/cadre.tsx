@@ -2,6 +2,7 @@ import localFont from "next/font/local";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { useTextes } from "@/lib/langues/contexte";
 
 /** Figtree (licence OFL, dans le même dossier) : la police de la borne, servie par l'application. */
 const police = localFont({
@@ -108,12 +109,13 @@ export function EcranBorne({
   centre?: boolean;
   children: ReactNode;
 }) {
+  const t = useTextes();
   return (
     <div className="flex h-full flex-col">
       <header className={cn(MARGE, "pt-7")}>
         <BoutonHaut onClick={onRetour}>
           <ArrowLeft className="size-5" aria-hidden />
-          Retour
+          {t.retour}
         </BoutonHaut>
         <h1 className="mt-7 text-4xl font-bold tracking-tight">{titre}</h1>
       </header>

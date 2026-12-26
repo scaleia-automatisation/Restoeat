@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { languesProposees } from "@/lib/langues/langues";
+import { TEXTES } from "@/lib/langues/textes";
 import { RafraichirDans } from "@/components/rafraichir-dans";
 import { MessageBorne, ParcoursBorne } from "@/modules/borne/composants/parcours-borne";
 import { modesBorne, reglagesBorne } from "@/modules/borne/requetes";
@@ -64,6 +66,7 @@ export default async function PageBorne({
     const enApercu = apercu === "1";
     const enEssai = essai === "1";
     const reglages = await reglagesBorne(slug);
+    const langues = languesProposees(reglages?.langues ?? null, restaurant.pays);
     const modes = modesBorne(donnees);
     const proposes = enEssai && modes.length === 0 ? MODES_ESSAI : modes;
     return (
@@ -77,7 +80,11 @@ export default async function PageBorne({
         ) : sections.length === 0 ||
           proposes.length === 0 ||
           (!enEssai && restaurant.commandes_fermees_jusqu_au) ? (
-          <MessageBorne titre="Borne fermée" texte="Adressez-vous au comptoir pour commander." />
+          <MessageBorne
+            langue={langues[0]!}
+            titre={TEXTES[langues[0]!].borneFermee}
+            texte={TEXTES[langues[0]!].allezAuComptoir}
+          />
         ) : (
           <ParcoursBorne
             slug={restaurant.slug}
@@ -89,6 +96,7 @@ export default async function PageBorne({
             moyens={reglages?.moyens ?? []}
             fidelite={reglages?.fidelite ?? false}
             sections={sections}
+            langues={langues}
             essai={enEssai}
             passer={passerCommandeALaBorne.bind(null, slug)}
             verifierPromo={verifierCodePromo.bind(null, restaurant.id)}

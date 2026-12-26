@@ -1,7 +1,9 @@
 import { Clock } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { TEXTES } from "@/lib/langues/textes";
+import { TexteBientot } from "./texte-bientot";
 
-export const BIENTOT = "Bientôt de retour";
+export const BIENTOT = TEXTES.fr.bientot;
 
 /**
  * Voile pêche posé sur une catégorie fermée, un produit ou un article en rupture (R6.4, R6.7).
@@ -50,7 +52,7 @@ export function VoileBientot({
             aria-hidden
           />
         )}
-        {BIENTOT}
+        <TexteBientot />
       </span>
     </span>
   );

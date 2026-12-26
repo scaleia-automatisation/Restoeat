@@ -271,6 +271,7 @@ Dès la suspension, automatique ou manuelle :
   - **Préparation** : la commande arrive « En attente » (origine « Borne ») et part en préparation dès qu'elle est entièrement payée, sans second ticket ; le restaurant peut aussi l'accepter avant.
   - **Client parti** : après 90 secondes sans geste, la borne demande s'il est là, puis efface tout 20 secondes plus tard.
   - **Activation** : « Réglages des écrans » › « Ouvrir la borne » active l'appareil pour un an, même sans employé connecté. Un appareil non activé ne peut pas commander par ce parcours. L'imprimante de la borne se choisit au même endroit.
+- R17.24 **Langues de la borne** : dans Paramètres › « Langue », le restaurant coche les langues proposées (français, anglais, wolof ; au moins une). Tant qu'il n'a rien réglé : français et anglais, avec le wolof au Sénégal. L'accueil de la borne montre un bouton par langue (code court et drapeau) ; avec une seule langue, aucun bouton. Tout le parcours suit la langue choisie, y compris les messages d'erreur. Les noms des produits, des rubriques et des étapes restent ceux du restaurant, et le ticket reste en français. Chaque client recommence dans la première langue cochée (le français s'il est proposé).
 
 ## 18. Organisations (Premium)
 
