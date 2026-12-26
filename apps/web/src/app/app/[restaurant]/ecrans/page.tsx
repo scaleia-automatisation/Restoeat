@@ -174,7 +174,7 @@ export default async function PageEcrans({
         <div className="mt-4">
           {borneOuverte ? (
             <BoutonApercu
-              adresse={`/restaurants/${slug}/commander?apercu=1`}
+              adresse={`/restaurants/${slug}/commander?borne=1&apercu=1`}
               nom="Borne de commande"
             />
           ) : (

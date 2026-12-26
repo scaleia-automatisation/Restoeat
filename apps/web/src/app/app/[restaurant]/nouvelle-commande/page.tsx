@@ -4,6 +4,7 @@ import { creerClientServeur } from "@/lib/supabase/serveur";
 import { moyensActifs } from "@/modules/caisse/requetes";
 import { caisseAOuvrir } from "@/modules/caisses/requetes";
 import { validerCommande, validerEtEncaisser } from "@/modules/commandes/actions";
+import { EnTeteNouvelleCommande } from "@/modules/commandes/composants/en-tete-nouvelle-commande";
 import { PriseDeCommande } from "@/modules/commandes/composants/prise-de-commande";
 import { carteCaisse } from "@/modules/commandes/requetes";
 import { chercherClients } from "@/modules/fidelite/actions";
@@ -38,7 +39,7 @@ export default async function PageNouvelleCommande({
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Nouvelle commande</h1>
+      <EnTeteNouvelleCommande slug={slug} actif="caisse" />
       <RafraichirDans secondes={carte.changementDans} />
       <PriseDeCommande
         slug={slug}

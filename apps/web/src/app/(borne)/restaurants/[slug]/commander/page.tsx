@@ -26,13 +26,16 @@ export default async function PageBorne({
   searchParams,
 }: {
   params: Parametres;
-  searchParams: Promise<{ apercu?: string }>;
+  searchParams: Promise<{ apercu?: string; essai?: string }>;
 }) {
-  const [{ slug }, { apercu }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { apercu, essai }] = await Promise.all([params, searchParams]);
   const [donnees, qr] = await Promise.all([vitrine(slug), emplacementScanne(slug)]);
   if (!donnees) notFound();
   const sections = sectionsCarte(donnees);
-  if (!commandePossible(donnees, qr) || sections.length === 0) redirect(`/restaurants/${slug}`);
+  // Onglet « Borne » du restaurant : la borne se regarde avant même d'ouvrir les commandes.
+  const enEssai = essai === "1";
+  if ((!enEssai && !commandePossible(donnees, qr)) || sections.length === 0)
+    redirect(`/restaurants/${slug}`);
   const { restaurant } = donnees;
   // Aperçu depuis « Réglages des écrans » : on regarde, on ne commande pas.
   return (
@@ -41,6 +44,7 @@ export default async function PageBorne({
       <BorneCommande
         slug={restaurant.slug}
         nom={restaurant.nom}
+        essai={enEssai}
         logo={urlImage(restaurant.logo)}
         devise={restaurant.devise}
         emplacement={qr?.commande_possible ? qr.emplacement : null}
