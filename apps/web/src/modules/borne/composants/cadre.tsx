@@ -26,11 +26,11 @@ export function CadreBorne({ children }: { children: ReactNode }) {
     <div
       className={cn(
         police.className,
-        "flex h-dvh justify-center bg-surface-relief text-texte [--borne-arrondi:0px] [--borne-hauteur:100dvh] [--borne-largeur:100vw] landscape:[--borne-largeur:min(100vw,max(56.25dvh,22rem))]",
+        "flex h-dvh justify-center bg-bordure text-texte [--borne-arrondi:0px] [--borne-hauteur:100dvh] [--borne-largeur:100vw] landscape:[--borne-largeur:min(100vw,max(56.25dvh,22rem))]",
       )}
     >
       <style>{UNITE}</style>
-      <div className="@container relative h-dvh w-[var(--borne-largeur)] overflow-hidden bg-surface">
+      <div className="@container relative h-dvh w-[var(--borne-largeur)] overflow-hidden bg-surface-relief">
         {children}
       </div>
     </div>
@@ -40,9 +40,17 @@ export function CadreBorne({ children }: { children: ReactNode }) {
 /** Marge latérale commune à tous les écrans. */
 export const MARGE = "px-7";
 
+/** Carte blanche au contour net, posée sur le fond gris : produits, lignes du panier, choix. */
+export const CARTE =
+  "rounded-[1.75rem] border-2 border-bordure bg-surface shadow-[0_0.75rem_1.5rem_-1rem_rgb(60_35_20/0.25)]";
+
+/** Bandeau du bas, avec le bouton principal. */
+export const PIED =
+  "rounded-t-[2rem] bg-surface pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-0.75rem_2rem_-1rem_rgb(60_35_20/0.25)]";
+
 const variantes = {
   principal: "bg-marque text-sur-marque active:bg-marque-survol",
-  doux: "bg-surface-relief text-texte active:bg-bordure",
+  doux: "border-2 border-bordure bg-surface text-texte active:bg-bordure",
 } as const;
 
 /** Bouton de la borne : en pilule, toujours à la même hauteur. */
@@ -55,7 +63,7 @@ export function BoutonBorne({
     <button
       type="button"
       className={cn(
-        "flex h-[4.5rem] w-full select-none items-center justify-center gap-3 rounded-full px-8 text-xl font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
+        "flex h-[4.5rem] w-full select-none items-center justify-center gap-3 rounded-full px-8 text-[1.375rem] font-extrabold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
         "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
         variantes[variante],
         className,
@@ -85,7 +93,7 @@ export function BoutonHaut({ className, ...props }: ButtonHTMLAttributes<HTMLBut
     <button
       type="button"
       className={cn(
-        "inline-flex h-12 items-center gap-2 rounded-full bg-surface-relief px-5 text-base font-semibold transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+        "inline-flex h-12 items-center gap-2 rounded-full border border-bordure bg-surface px-5 text-base font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
         className,
       )}
       {...props}
@@ -115,16 +123,12 @@ export function EcranBorne({
           <ArrowLeft className="size-5" aria-hidden />
           Retour
         </BoutonHaut>
-        <h1 className="mt-7 text-4xl font-bold tracking-tight">{titre}</h1>
+        <h1 className="mt-7 text-4xl font-black leading-none tracking-tight">{titre}</h1>
       </header>
       <main className={cn(MARGE, "flex min-h-0 flex-1 flex-col overflow-y-auto py-6")}>
         <div className={cn("w-full", centre && "my-auto")}>{children}</div>
       </main>
-      {pied ? (
-        <footer className={cn(MARGE, "pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]")}>
-          {pied}
-        </footer>
-      ) : null}
+      {pied ? <footer className={cn(MARGE, PIED)}>{pied}</footer> : null}
     </div>
   );
 }

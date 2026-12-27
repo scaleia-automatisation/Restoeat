@@ -225,10 +225,8 @@ test.describe("parcours du client à la borne", () => {
     await expect(page.getByText("Carte FID 1234")).toBeVisible();
     await expect(page.getByTestId("total-borne")).toContainText(/5\s500/);
     await page.getByRole("button", { name: "Modifier Burger maison" }).click();
-    await composition
-      .getByRole("button", { name: /^Modifier :/ })
-      .first()
-      .click();
+    await capturer(page, "6-recapitulatif");
+    await composition.getByRole("button", { name: "Modifier mes choix" }).click();
     await composition.getByRole("radio", { name: /Double/ }).check();
     await suivant.click();
     await suivant.click();

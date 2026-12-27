@@ -17,33 +17,33 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 
 ## 2. Formules et fonctionnalités
 
-| Fonctionnalité | Essentiel 24 900 FCFA | Premium 39 900 FCFA |
-|---|:-:|:-:|
-| Espace sécurisé, tableau de bord, statistiques essentielles | ✓ | ✓ |
-| Catalogue, catégories, prix et TVA | ✓ | ✓ |
-| Suppléments simples (groupes de suppléments) | ✓ | ✓ |
-| Étapes de composition (jusqu'à 15 par produit), suppléments avancés | 🔒 | ✓ |
-| Variantes, sous-produits et ingrédients | 🔒 | ✓ |
-| Duplication avancée (copier une configuration vers d'autres produits) | 🔒 | ✓ |
-| Commandes, statuts, prise de commande sur tablette | ✓ | ✓ |
-| Encaissements manuels, moyens de paiement, paiements partagés | ✓ | ✓ |
-| Regroupement de commandes et paiement groupé | 🔒 | ✓ |
-| Horaires, disponibilités, ruptures simples | ✓ | ✓ |
-| Ruptures avancées (ingrédients, variantes, durées personnalisées) | 🔒 | ✓ |
-| Imprimantes | 1 | illimité, avec destinations par poste |
-| Écrans | 1 écran cuisine « toutes commandes » | illimité |
-| Postes de préparation, écrans par catégorie ou poste | 🔒 | ✓ |
-| Écran comptoir, écran public des commandes prêtes | 🔒 | ✓ |
-| Tables, chevalets, QR codes de commande | 🔒 | ✓ |
-| Temps de préparation avancés, mode rush, commandes programmées avancées | 🔒 | ✓ |
-| Clients | ✓ | ✓ |
-| Employés avec rôles de base | ✓ | ✓ |
-| Permissions personnalisées | 🔒 | ✓ |
-| Marketplace : vitrine et commande à emporter | ✓ | ✓ |
-| Livraison | ✓ | ✓ |
-| Statistiques avancées, export CSV | 🔒 | ✓ |
-| Plusieurs établissements, cartes centralisées, paramètres par établissement | 🔒 | ✓ |
-| Historique avancé des opérations | 🔒 | ✓ |
+| Fonctionnalité                                                              |        Essentiel 24 900 FCFA         |          Premium 39 900 FCFA          |
+| --------------------------------------------------------------------------- | :----------------------------------: | :-----------------------------------: |
+| Espace sécurisé, tableau de bord, statistiques essentielles                 |                  ✓                   |                   ✓                   |
+| Catalogue, catégories, prix et TVA                                          |                  ✓                   |                   ✓                   |
+| Suppléments simples (groupes de suppléments)                                |                  ✓                   |                   ✓                   |
+| Étapes de composition (jusqu'à 15 par produit), suppléments avancés         |                  🔒                  |                   ✓                   |
+| Variantes, sous-produits et ingrédients                                     |                  🔒                  |                   ✓                   |
+| Duplication avancée (copier une configuration vers d'autres produits)       |                  🔒                  |                   ✓                   |
+| Commandes, statuts, prise de commande sur tablette                          |                  ✓                   |                   ✓                   |
+| Encaissements manuels, moyens de paiement, paiements partagés               |                  ✓                   |                   ✓                   |
+| Regroupement de commandes et paiement groupé                                |                  🔒                  |                   ✓                   |
+| Horaires, disponibilités, ruptures simples                                  |                  ✓                   |                   ✓                   |
+| Ruptures avancées (ingrédients, variantes, durées personnalisées)           |                  🔒                  |                   ✓                   |
+| Imprimantes                                                                 |                  1                   | illimité, avec destinations par poste |
+| Écrans                                                                      | 1 écran cuisine « toutes commandes » |               illimité                |
+| Postes de préparation, écrans par catégorie ou poste                        |                  🔒                  |                   ✓                   |
+| Écran comptoir, écran public des commandes prêtes                           |                  🔒                  |                   ✓                   |
+| Tables, chevalets, QR codes de commande                                     |                  🔒                  |                   ✓                   |
+| Temps de préparation avancés, mode rush, commandes programmées avancées     |                  🔒                  |                   ✓                   |
+| Clients                                                                     |                  ✓                   |                   ✓                   |
+| Employés avec rôles de base                                                 |                  ✓                   |                   ✓                   |
+| Permissions personnalisées                                                  |                  🔒                  |                   ✓                   |
+| Marketplace : vitrine et commande à emporter                                |                  ✓                   |                   ✓                   |
+| Livraison                                                                   |                  ✓                   |                   ✓                   |
+| Statistiques avancées, export CSV                                           |                  🔒                  |                   ✓                   |
+| Plusieurs établissements, cartes centralisées, paramètres par établissement |                  🔒                  |                   ✓                   |
+| Historique avancé des opérations                                            |                  🔒                  |                   ✓                   |
 
 🔒 = visible avec un cadenas et une invitation à passer en Premium, **jamais utilisable** sans la formule. Le blocage est vérifié côté serveur et en base, pas seulement dans l'interface.
 
@@ -58,6 +58,7 @@ Ce document est aligné sur le cahier des charges final. Toutes les règles ont 
 ## 3. Suspension
 
 Dès la suspension, automatique ou manuelle :
+
 - R3.1 Toutes les sessions des employés et des appareils du restaurant sont fermées.
 - R3.2 L'espace restaurant, la caisse, les écrans et le Print Bridge sont bloqués. Aucune commande ne peut être prise ni validée. Les impressions automatiques sont arrêtées.
 - R3.3 La vitrine publique reste visible, mais les commandes y sont désactivées.
@@ -256,7 +257,7 @@ Dès la suspension, automatique ou manuelle :
 - R17.16 **Modalités de remise** : le restaurant décrit comment la commande est remise (paiement à la livraison, appel à l'arrivée…). L'adresse, les indications et le téléphone figurent sur les bons ; les frais seulement sur le ticket client.
 - R17.17 **E-mail de confirmation** : le client peut laisser son e-mail (facultatif) ; il reçoit la confirmation avec le lien de suivi. Un échec d'envoi n'annule pas la commande.
 - R17.18 **Compte client** : une commande passée en étant connecté (en ligne ou par QR code) apparaît dans « Mes commandes », avec son statut et son lien de suivi. Le suivi se met à jour toutes les dix secondes et dès que le client revient sur la page.
-- R17.19 **Commande comme sur une borne** : depuis la vitrine, « Commencer ma commande » ouvre un écran plein écran avec les rubriques, les produits en grandes vignettes et le total toujours visible. Un produit personnalisable se compose un écran par étape, avec retour possible et récapitulatif avant l'ajout. Un produit simple s'ajoute en un geste. La validation passe par le panier habituel (R17.12, R17.13). L'écran n'est proposé que si la commande est possible (en ligne ou à table par QR code). Tant que la commande est vide, rien n'est à valider ; dès le premier ajout, le total, « Ma commande » et « Valider la commande » restent visibles pendant que le client ajoute d'autres produits. La caisse suit la même règle (R9.18).
+- R17.19 **Commande comme sur une borne** : depuis la vitrine, « Commencer ma commande » ouvre un écran plein écran avec les rubriques, les produits en grandes vignettes et le total toujours visible. Un produit personnalisable se compose un écran par étape, avec retour possible et récapitulatif avant l'ajout : tous les choix à la suite, en gras, sans le titre des étapes. Un produit simple s'ajoute en un geste. La validation passe par le panier habituel (R17.12, R17.13). L'écran n'est proposé que si la commande est possible (en ligne ou à table par QR code). Tant que la commande est vide, rien n'est à valider ; dès le premier ajout, le total, « Ma commande » et « Valider la commande » restent visibles pendant que le client ajoute d'autres produits. La caisse suit la même règle (R9.18).
   - **Onglet « Borne »** : « Nouvelle commande » a deux onglets, « Caisse » et « Borne ». « Borne » montre l'écran du client et se touche comme lui (tout le parcours R17.23), avec un panier d'essai à part ; payer n'envoie rien et n'imprime rien. Il marche même si les commandes en ligne sont fermées, avec les produits en ligne. Le panier montre la photo de chaque produit, sur la borne comme à la caisse.
 - R17.20 **Les plus proches** : le visiteur trie les restaurants du plus proche au plus loin, depuis sa position exacte (autorisation demandée par le navigateur, position non enregistrée) ou depuis une ville de la liste, même sans restaurant. Les filtres sont conservés et la distance passe avant « à la une ». Sans position exacte, un restaurant est situé au centre de sa ville et sa distance est annoncée « environ » ; sans ville connue, il vient en dernier.
 - R17.21 **Quartiers de livraison** : dans les paramètres du mode « Livraison », le restaurant coche les quartiers de sa ville où il livre et donne un prix à chacun (0 : gratuit). Un quartier absent de la liste s'ajoute sur le même écran et reste propre au restaurant ; décoché, il disparaît. Dès qu'un quartier est coché, le client en ligne et l'employé à la caisse choisissent d'abord le quartier dans une liste déroulante, chaque quartier avec son prix : son prix s'ajoute au total (hors codes promo et points), un quartier non livré est refusé par la base, et le quartier est noté devant l'adresse sur les bons, les écrans et le suivi. La vitrine montre les quartiers et leurs prix. Tant qu'aucun quartier n'est coché, l'ancien texte de zone et les frais uniques restent en place (à la caisse, sans frais). Si le restaurant change de ville, il coche les quartiers de la nouvelle ville.
@@ -264,7 +265,7 @@ Dès la suspension, automatique ou manuelle :
 - R17.23 **Parcours de la borne** : un écran par décision, toujours en portrait et centré, quelle que soit la taille de l'écran.
   - **Accueil** : logo, « Bienvenue », puis deux grandes images, « Sur place » et « À emporter ». Un mode hors de ses horaires est grisé (« Fermé »).
   - **Identifiez-vous** : téléphone (format du pays du restaurant, 9 chiffres au Sénégal, au pavé de l'écran) ou e-mail ; « Ne pas s'identifier », plus petit, mène aussi au menu.
-  - **Menu** : rubriques en images avec une flèche de chaque côté pour passer à la précédente ou à la suivante, puis deux grandes photos par ligne. Chaque produit : photo, nom en gras centré sur une ligne, description sur un fond, prix. Pendant la personnalisation, le prix est écrit une seule fois, sous le nom du produit ; « Un de plus » est un bouton.
+  - **Menu** : rubriques en images avec une flèche de chaque côté pour passer à la précédente ou à la suivante, puis deux grandes photos par ligne. Chaque produit est une carte blanche au contour net : photo, « + » en haut à droite, nom en gras centré sur une ligne, description sur un fond, prix. Pendant la personnalisation, le prix est écrit une seule fois, sous le nom du produit ; « Un de plus » est un bouton.
   - **Carte de fidélité** : demandée une fois avant le panier, si le programme est actif. La carte désigne le client qui gagne les points ; une carte inconnue crée sa fiche. Elle ne donne pas accès aux points à dépenser. « Continuer sans carte » est toujours possible.
   - **Ma commande** : modifier, enlever, changer la quantité, ajouter un produit, code promo, puis « Payer la commande ».
   - **Paiement** : « Au comptoir » (espèces, ticket resto, mobile money, selon les moyens actifs) ou « Carte bancaire » (si activée). Dans les deux cas le client paie au comptoir : le ticket sort aussitôt, avec « À payer au comptoir », et l'écran affiche 10 secondes le numéro et « Présentez-vous au comptoir pour payer », puis revient à l'accueil. Sans imprimante joignable, l'écran dit « Retenez votre numéro ».
