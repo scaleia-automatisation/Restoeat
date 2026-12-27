@@ -10,6 +10,12 @@ export function lignesParEtape(choix: { etape: string; libelle: string }[]): str
   return [...etapes.values()].map((libelles) => libelles.join(", "));
 }
 
+/** Met les choix à la suite, avec une majuscule au début : « Pain noir, Tomates, Œuf ». */
+export function enPhrase(libelles: string[]): string {
+  const phrase = libelles.join(", ");
+  return phrase.charAt(0).toLocaleUpperCase("fr") + phrase.slice(1);
+}
+
 /**
  * « Tomates, Oignons rouges » : le retour à la ligne se fait entre deux ingrédients, jamais au milieu
  * d'un nom (« Oignons / rouges »), sauf si ce nom est à lui seul plus large que la ligne.

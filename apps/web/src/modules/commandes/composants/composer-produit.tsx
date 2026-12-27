@@ -19,6 +19,7 @@ import { useTextes, useTraduireMessage } from "@/lib/langues/contexte";
 import type { Textes } from "@/lib/langues/textes";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { EtapeCaisse, ProduitCaisse } from "../requetes";
+import { enPhrase, LigneDeChoix } from "./liste-choix";
 
 export interface LignePanier {
   cleLocale: string;
@@ -101,9 +102,11 @@ export function ComposerProduit({
   const prix = prixUnitaire(produit.prix, variante?.prix ?? null, etapes, selection);
   const montant = (valeur: number) =>
     epure ? formaterMontant(valeur, devise) : formaterMontantDeuxDecimales(valeur, devise);
-  const parChoix = new Map(
-    etapes.flatMap((etape) => etape.choix.map((choix) => [choix.id, choix] as const)),
-  );
+  // Tout ce qui est choisi, à la suite et sans le titre des étapes : « Pain noir, tomates, œuf ».
+  const composition = enPhrase([
+    ...(produit.variantes.length > 0 ? [variante?.nom ?? t.classique] : []),
+    ...etapes.flatMap((etape) => choisisDe(etape, selection).map(libelleChoisi)),
+  ]);
 
   // À chaque écran, on repart du haut et le lecteur d'écran annonce la nouvelle étape.
   useEffect(() => {
@@ -191,7 +194,9 @@ export function ComposerProduit({
 
   const ecranVariantes = (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-3 text-xl font-bold">{t.tailleOuVariante}</legend>
+      <legend className={cn("mb-3 text-xl font-bold", epure && "text-2xl font-extrabold")}>
+        {t.tailleOuVariante}
+      </legend>
       <div className="grid gap-2 @min-[36rem]:grid-cols-2">
         {[
           { id: null, nom: t.classique, prix: produit.prix, disponible: true },
@@ -202,8 +207,7 @@ export function ComposerProduit({
             className={cn(
               "relative flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2",
               varianteId === option.id ? "border-marque bg-marque/5" : "border-bordure",
-              epure && "min-h-20 rounded-3xl px-6 text-xl",
-              epure && varianteId !== option.id && "border-transparent bg-surface-relief",
+              epure && "min-h-20 rounded-3xl bg-surface px-6 text-xl",
               !option.disponible && "cursor-not-allowed",
             )}
           >
@@ -246,7 +250,12 @@ export function ComposerProduit({
   );
 
   const finalisation = (
-    <div className="flex flex-col gap-5">
+    <div
+      className={cn(
+        "flex flex-col gap-5",
+        epure && "rounded-[1.75rem] border border-bordure bg-surface p-6",
+      )}
+    >
       <Champ
         libelle={t.instructions}
         placeholder={t.exempleInstructions}
@@ -284,7 +293,7 @@ export function ComposerProduit({
       aria-live="polite"
       className={
         epure
-          ? "mt-1 text-2xl font-semibold tabular-nums text-marque"
+          ? "mt-1 text-[1.75rem] font-extrabold tabular-nums text-marque"
           : "shrink-0 whitespace-nowrap rounded-xl bg-marque px-3 py-1.5 text-xl font-bold tabular-nums text-sur-marque sm:px-4 sm:text-2xl"
       }
     >
@@ -305,7 +314,10 @@ export function ComposerProduit({
               <div
                 role="group"
                 aria-label={t.composition}
-                className="mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2"
+                className={cn(
+                  "mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2",
+                  epure && "rounded-2xl border border-bordure bg-surface px-5 py-3",
+                )}
               >
                 <p className="text-xs font-semibold">{t.composition}</p>
                 <p className="whitespace-pre-line break-words text-sm text-texte-doux">
@@ -332,7 +344,7 @@ export function ComposerProduit({
                   !surRecapitulatif && "flex-1 sm:flex-none",
                   epure && [
                     CLASSE_EPUREE,
-                    "flex-none border-0 bg-surface-relief px-6 sm:flex-none",
+                    "flex-none border-2 border-bordure bg-surface px-6 sm:flex-none",
                   ],
                 )}
               >
@@ -383,39 +395,26 @@ export function ComposerProduit({
                     <p className="text-texte-doux">{t.verifiezPuis(libelleAjout)}</p>
                   </div>
                 </div>
-                <ul className="divide-y divide-bordure rounded-2xl border border-bordure">
-                  {titres.map((titre, rang) => {
-                    const etape = etapes[rang - premiereEtape];
-                    const choisis = etape ? choisisDe(etape, selection) : [];
-                    const texte = etape
-                      ? choisis.map(libelleChoisi).join(", ")
-                      : (variante?.nom ?? t.classique);
-                    const ajout = choisis.reduce(
-                      (total, choisi) =>
-                        total + prixChoix(parChoix.get(choisi.id)!, choisi.quantite),
-                      0,
-                    );
-                    return (
-                      <li key={rang} className="flex items-center gap-3 px-4 py-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm text-texte-doux">{titre}</p>
-                          <p className="break-words font-medium">{texte || t.aucun}</p>
-                        </div>
-                        {ajout > 0 ? (
-                          <span className="text-sm text-texte-doux">+ {montant(ajout)}</span>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => setEcran(rang)}
-                          aria-label={t.modifierEtape(titre)}
-                          className="flex size-11 items-center justify-center rounded-xl text-marque hover:bg-surface-relief"
-                        >
-                          <Pencil className="size-4" aria-hidden />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div
+                  className={cn(
+                    "flex flex-col items-start gap-4 rounded-2xl bg-surface-relief p-5",
+                    epure && "rounded-[1.75rem] border border-bordure bg-surface p-6",
+                  )}
+                >
+                  <p className={cn("text-lg font-bold leading-relaxed", epure && "text-2xl")}>
+                    <LigneDeChoix>{composition || t.aucunChoix}</LigneDeChoix>
+                  </p>
+                  <Bouton
+                    variante="secondaire"
+                    onClick={() => setEcran(0)}
+                    className={cn(
+                      epure && "h-12 rounded-full px-5 text-base font-bold shadow-none",
+                    )}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                    {t.modifierChoix}
+                  </Bouton>
+                </div>
                 {finalisation}
               </section>
             ) : etapeCourante ? (
@@ -503,7 +502,7 @@ function Progression({
               <span
                 className={cn(
                   "block h-2 rounded-full",
-                  rang <= ecran ? "bg-marque" : "bg-surface-relief",
+                  rang <= ecran ? "bg-marque" : epure ? "bg-bordure" : "bg-surface-relief",
                 )}
               />
               <span
@@ -554,7 +553,9 @@ function EcranEtape({
 
   return (
     <fieldset className="flex flex-col" aria-label={etape.titre}>
-      <legend className="text-xl font-bold">{etape.titre}</legend>
+      <legend className={cn("text-xl font-bold", epure && "text-2xl font-extrabold")}>
+        {etape.titre}
+      </legend>
       <p className="mb-3 text-texte-doux">{consigne}</p>
       {erreur ? (
         <p role="alert" className="mb-3 rounded-xl bg-danger-doux px-3 py-2 text-sm text-danger">
@@ -585,7 +586,6 @@ function EcranEtape({
                 "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-surface transition-colors",
                 nombre > 0 ? "border-marque" : "border-bordure",
                 epure && "rounded-3xl",
-                epure && nombre === 0 && "border-transparent bg-surface-relief",
                 bloque && choix.disponible && "opacity-50",
               )}
             >
@@ -696,7 +696,7 @@ function EcranEtape({
 }
 
 /** Boutons de la borne : en pilule, tous à la même hauteur. */
-const CLASSE_EPUREE = "h-16 rounded-full text-xl font-semibold shadow-none";
+const CLASSE_EPUREE = "h-16 rounded-full text-[1.375rem] font-extrabold shadow-none";
 
 /** Ce que coûte l'unité suivante d'un article déjà choisi. */
 function texteSupplement(

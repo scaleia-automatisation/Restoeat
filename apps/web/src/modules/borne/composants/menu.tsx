@@ -17,7 +17,7 @@ import {
   totalPanier,
   usePanier,
 } from "@/modules/marketplace/panier";
-import { BoutonBorne, BoutonHaut, MARGE } from "./cadre";
+import { BoutonBorne, BoutonHaut, CARTE, MARGE, PIED } from "./cadre";
 
 /** Le menu : une rubrique à la fois, deux grandes photos par ligne, un seul bouton en bas. */
 export function MenuBorne({
@@ -103,60 +103,62 @@ export function MenuBorne({
 
   return (
     <div className="flex h-full flex-col">
-      <header className={cn(MARGE, "flex items-center justify-between gap-4 pt-7")}>
-        <BoutonHaut onClick={onQuitter}>
-          <X className="size-5" aria-hidden />
-          {t.quitter}
-        </BoutonHaut>
-        <p className="text-lg text-texte-doux">{mode}</p>
-      </header>
+      <div className="rounded-b-[2rem] bg-surface pb-5 shadow-[0_0.75rem_2rem_-1rem_rgb(60_35_20/0.25)]">
+        <header className={cn(MARGE, "flex items-center justify-between gap-4 pt-7")}>
+          <BoutonHaut onClick={onQuitter}>
+            <X className="size-5" aria-hidden />
+            {t.quitter}
+          </BoutonHaut>
+          <p className="text-lg font-bold">{mode}</p>
+        </header>
 
-      {sections.length > 1 ? (
-        <div className="mt-6 flex items-center gap-1 px-3">
-          <Fleche
-            libelle={t.rubriquePrecedente}
-            disabled={rang === 0}
-            onClick={() => ouvrir(sections[rang - 1]!.id)}
-          >
-            <ChevronLeft className="size-7" aria-hidden />
-          </Fleche>
-          <nav
-            ref={onglets}
-            aria-label={t.rubriques}
-            className="flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto [scrollbar-width:none]"
-          >
-            {sections.map(({ id, nom, image, fermee }) => (
-              <button
-                key={id}
-                type="button"
-                aria-current={id === section.id}
-                onClick={() => ouvrir(id)}
-                className={cn(
-                  "flex w-[5.25rem] shrink-0 grow snap-start flex-col items-center gap-2 rounded-3xl px-1.5 py-3 text-center text-base leading-tight transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus",
-                  id === section.id ? "bg-surface-relief font-semibold" : "text-texte-doux",
-                )}
-              >
-                <VignetteArticle
-                  image={image}
-                  className={cn("size-14 rounded-2xl", fermee && "opacity-50")}
-                />
-                <span className="line-clamp-2 w-full break-words">{nomDe({ id, nom })}</span>
-                {fermee ? <span className="text-sm font-normal">{t.bientot}</span> : null}
-              </button>
-            ))}
-          </nav>
-          <Fleche
-            libelle={t.rubriqueSuivante}
-            disabled={rang === sections.length - 1}
-            onClick={() => ouvrir(sections[rang + 1]!.id)}
-          >
-            <ChevronRight className="size-7" aria-hidden />
-          </Fleche>
-        </div>
-      ) : null}
+        {sections.length > 1 ? (
+          <div className="mt-6 flex items-center gap-1 px-3">
+            <Fleche
+              libelle={t.rubriquePrecedente}
+              disabled={rang === 0}
+              onClick={() => ouvrir(sections[rang - 1]!.id)}
+            >
+              <ChevronLeft className="size-7" aria-hidden />
+            </Fleche>
+            <nav
+              ref={onglets}
+              aria-label={t.rubriques}
+              className="flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto [scrollbar-width:none]"
+            >
+              {sections.map(({ id, nom, image, fermee }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={id === section.id}
+                  onClick={() => ouvrir(id)}
+                  className={cn(
+                    "flex w-[5.25rem] shrink-0 grow snap-start flex-col items-center gap-2 rounded-3xl px-1.5 py-3 text-center text-base leading-tight transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-focus",
+                    id === section.id ? "bg-marque font-bold text-sur-marque" : "font-medium",
+                  )}
+                >
+                  <VignetteArticle
+                    image={image}
+                    className={cn("size-14 rounded-2xl", fermee && "opacity-50")}
+                  />
+                  <span className="line-clamp-2 w-full break-words">{nomDe({ id, nom })}</span>
+                  {fermee ? <span className="text-sm font-normal">{t.bientot}</span> : null}
+                </button>
+              ))}
+            </nav>
+            <Fleche
+              libelle={t.rubriqueSuivante}
+              disabled={rang === sections.length - 1}
+              onClick={() => ouvrir(sections[rang + 1]!.id)}
+            >
+              <ChevronRight className="size-7" aria-hidden />
+            </Fleche>
+          </div>
+        ) : null}
+      </div>
 
-      <main ref={contenu} className={cn(MARGE, "min-h-0 flex-1 overflow-y-auto pb-8 pt-8")}>
-        <h1 className="text-4xl font-bold tracking-tight">{nomDe(section)}</h1>
+      <main ref={contenu} className={cn(MARGE, "min-h-0 flex-1 overflow-y-auto pb-10 pt-8")}>
+        <h1 className="text-4xl font-black leading-none tracking-tight">{nomDe(section)}</h1>
         <p
           role="status"
           className={cn(
@@ -167,7 +169,7 @@ export function MenuBorne({
         >
           {message?.texte}
         </p>
-        <ul className="mt-7 grid grid-cols-2 gap-x-5 gap-y-8">
+        <ul className="mt-6 grid grid-cols-2 gap-4">
           {section.produits.map((produit) => {
             const dansPanier = lignes
               .filter(({ produitId }) => produitId === produit.id)
@@ -186,15 +188,19 @@ export function MenuBorne({
                         : t.ajouterProduit(produit.nom)
                   }
                   onClick={() => void choisir(produit)}
-                  className="flex h-full w-full flex-col rounded-[1.75rem] text-center transition enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus focus-visible:ring-offset-4 focus-visible:ring-offset-surface"
+                  className={cn(
+                    CARTE,
+                    "relative flex h-full w-full flex-col overflow-hidden text-center transition enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+                    dansPanier > 0 && "border-marque",
+                  )}
                 >
-                  <span className="relative block w-full overflow-hidden rounded-[1.75rem]">
+                  <span className="relative block w-full">
                     <VignetteArticle image={produit.image} className="aspect-[4/3] w-full" />
                     {produit.disponible ? (
                       <span
                         aria-hidden
                         className={cn(
-                          "absolute bottom-2.5 right-2.5 flex size-11 items-center justify-center rounded-full text-xl font-bold tabular-nums",
+                          "absolute right-3 top-3 flex size-12 items-center justify-center rounded-full text-xl font-extrabold shadow-[0_0.25rem_0.75rem_rgb(0_0_0/0.2)] tabular-nums",
                           dansPanier > 0 ? "bg-texte text-surface" : "bg-marque text-sur-marque",
                         )}
                       >
@@ -203,7 +209,7 @@ export function MenuBorne({
                         ) : dansPanier > 0 ? (
                           dansPanier
                         ) : (
-                          <Plus className="size-6" strokeWidth={2.5} />
+                          <Plus className="size-7" strokeWidth={3} />
                         )}
                       </span>
                     ) : (
@@ -212,7 +218,7 @@ export function MenuBorne({
                   </span>
                   <span
                     className={cn(
-                      "mt-3 block w-full truncate font-bold tracking-tight",
+                      "mt-4 block w-full truncate px-3 font-extrabold tracking-tight",
                       // Un nom long se réduit un peu avant d'être coupé : il tient sur une ligne.
                       produit.nom.length > 15 ? "text-lg" : "text-[1.625rem] leading-7",
                     )}
@@ -220,13 +226,13 @@ export function MenuBorne({
                     {produit.nom}
                   </span>
                   {produit.description ? (
-                    <span className="mt-2 flex w-full flex-1 items-center justify-center rounded-2xl bg-surface-relief px-3 py-2.5">
+                    <span className="mx-3 mt-2 flex flex-1 items-center justify-center self-stretch rounded-2xl bg-surface-relief px-3 py-2.5">
                       <span className="line-clamp-2 text-base leading-snug">
                         {produit.description}
                       </span>
                     </span>
                   ) : null}
-                  <span className="mt-auto block w-full pt-2.5 text-xl font-semibold tabular-nums text-marque">
+                  <span className="mt-auto block w-full pb-4 pt-3 text-2xl font-extrabold tabular-nums text-marque">
                     {montant(produit.prix)}
                   </span>
                 </button>
@@ -237,7 +243,7 @@ export function MenuBorne({
       </main>
 
       {nombre > 0 ? (
-        <footer className={cn(MARGE, "pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))]")}>
+        <footer className={cn(MARGE, PIED)}>
           <BoutonBorne onClick={onPanier} className="justify-between">
             <span>{t.voirCommande}</span>
             <span data-testid="total-borne" className="tabular-nums">
@@ -281,7 +287,7 @@ function Fleche({
     <button
       type="button"
       aria-label={libelle}
-      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-relief transition active:scale-90 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full border border-bordure bg-surface transition active:scale-90 disabled:opacity-30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus"
       {...props}
     >
       {children}
