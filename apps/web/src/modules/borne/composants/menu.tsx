@@ -222,11 +222,7 @@ export function MenuBorne({
                     {produit.nom}
                   </span>
                   {produit.description ? (
-                    <span className="mx-3 mt-2 flex flex-1 items-center justify-center self-stretch rounded-2xl bg-surface-relief px-3 py-2.5">
-                      <span className="line-clamp-2 text-base leading-snug">
-                        {produit.description}
-                      </span>
-                    </span>
+                    <DescriptionProduit>{produit.description}</DescriptionProduit>
                   ) : null}
                   <span className="mt-auto block w-full pb-4 pt-3 text-2xl font-extrabold tabular-nums text-marque">
                     {montant(produit.prix)}
@@ -265,6 +261,35 @@ export function MenuBorne({
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Description entière sur trois lignes au plus : plus elle compte de mots, plus elle s'écrit petit.
+ * Au-delà d'une centaine de caractères, la suite se lit en ouvrant le produit.
+ */
+function DescriptionProduit({ children }: { children: string }) {
+  const texte = children
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/ ([,.])/g, "$1");
+  return (
+    <span className="mx-2 mt-2 flex flex-1 items-center justify-center self-stretch rounded-2xl bg-surface-relief px-2 py-2.5">
+      <span
+        className={cn(
+          "line-clamp-3 text-balance leading-[1.3]",
+          texte.length <= 60
+            ? "text-base"
+            : texte.length <= 70
+              ? "text-[0.875rem]"
+              : texte.length <= 90
+                ? "text-[0.75rem]"
+                : "text-[0.6875rem]",
+        )}
+      >
+        {texte}
+      </span>
+    </span>
   );
 }
 
