@@ -15,6 +15,8 @@ import {
 } from "@restoeat/shared";
 import { Bouton, Champ, Modale, VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useTextes, useTraduireMessage } from "@/lib/langues/contexte";
+import type { Textes } from "@/lib/langues/textes";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import type { EtapeCaisse, ProduitCaisse } from "../requetes";
 import { enPhrase, LigneDeChoix } from "./liste-choix";
@@ -32,8 +34,6 @@ export interface LignePanier {
 }
 
 type ChoixCaisse = EtapeCaisse["choix"][number];
-
-const TITRE_VARIANTES = "Taille ou variante";
 
 /**
  * Composition d'un produit comme sur une borne de commande : un écran par étape avec les photos
@@ -59,6 +59,8 @@ export function ComposerProduit({
   epure?: boolean;
   onFermer: () => void;
 }) {
+  const t = useTextes();
+  const traduire = useTraduireMessage();
   const [varianteId, setVarianteId] = useState<string | null>(
     initiale
       ? (produit.variantes.find((variante) => variante.id === initiale.varianteId)?.id ?? null)
@@ -86,7 +88,7 @@ export function ComposerProduit({
     (etape) => etape.choix.length > 0 || minimumEtape(etape) > 0,
   );
   const titres = [
-    ...(produit.variantes.length > 0 ? [TITRE_VARIANTES] : []),
+    ...(produit.variantes.length > 0 ? [t.tailleOuVariante] : []),
     ...etapes.map((etape) => etape.titre),
   ];
   const parEtapes = titres.length > 1;
@@ -102,7 +104,7 @@ export function ComposerProduit({
     epure ? formaterMontant(valeur, devise) : formaterMontantDeuxDecimales(valeur, devise);
   // Tout ce qui est choisi, à la suite et sans le titre des étapes : « Pain noir, tomates, œuf ».
   const composition = enPhrase([
-    ...(produit.variantes.length > 0 ? [variante?.nom ?? "Classique"] : []),
+    ...(produit.variantes.length > 0 ? [variante?.nom ?? t.classique] : []),
     ...etapes.flatMap((etape) => choisisDe(etape, selection).map(libelleChoisi)),
   ]);
 
@@ -136,13 +138,10 @@ export function ComposerProduit({
     setAlerte(
       compte < minimum
         ? {
-            titre: "Faites un choix",
-            message:
-              `Choisissez au moins ${minimum} article${minimum > 1 ? "s" : ""} dans ` +
-              `«\u00a0${etape.titre}\u00a0» pour continuer.` +
-              (compte > 0 ? ` Il en manque ${minimum - compte}.` : ""),
+            titre: t.faitesUnChoix,
+            message: t.choixManquant(minimum, etape.titre, compte > 0 ? minimum - compte : null),
           }
-        : { titre: "Vérifiez votre choix", message },
+        : { titre: t.verifiezChoix, message: traduire(message) },
     );
   }
 
@@ -186,19 +185,21 @@ export function ComposerProduit({
     });
   }
 
-  const erreurDe = (etape: EtapeCaisse) =>
-    tentees.includes(etape.id)
-      ? problemes.find((probleme) => probleme.etapeId === etape.id)?.message
+  const erreurDe = (etape: EtapeCaisse) => {
+    const probleme = tentees.includes(etape.id)
+      ? problemes.find((candidat) => candidat.etapeId === etape.id)
       : undefined;
+    return probleme && traduire(probleme.message);
+  };
 
   const ecranVariantes = (
     <fieldset className="flex flex-col gap-3">
       <legend className={cn("mb-3 text-xl font-bold", epure && "text-2xl font-extrabold")}>
-        {TITRE_VARIANTES}
+        {t.tailleOuVariante}
       </legend>
       <div className="grid gap-2 @min-[36rem]:grid-cols-2">
         {[
-          { id: null, nom: "Classique", prix: produit.prix, disponible: true },
+          { id: null, nom: t.classique, prix: produit.prix, disponible: true },
           ...produit.variantes,
         ].map((option) => (
           <label
@@ -256,17 +257,17 @@ export function ComposerProduit({
       )}
     >
       <Champ
-        libelle="Instructions"
-        placeholder="Sans oignon, bien cuit…"
+        libelle={t.instructions}
+        placeholder={t.exempleInstructions}
         value={instructions}
         maxLength={200}
         onChange={(evenement) => setInstructions(evenement.target.value)}
       />
       <div className="flex items-center gap-3">
-        <span className="font-semibold">Quantité</span>
+        <span className="font-semibold">{t.quantite}</span>
         <BoutonQuantite
           epure={epure}
-          libelle="Diminuer la quantité"
+          libelle={t.diminuerQuantite}
           onClick={() => setQuantite((actuelle) => Math.max(1, actuelle - 1))}
         >
           −
@@ -276,7 +277,7 @@ export function ComposerProduit({
         </span>
         <BoutonQuantite
           epure={epure}
-          libelle="Augmenter la quantité"
+          libelle={t.augmenterQuantite}
           onClick={() => setQuantite((actuelle) => Math.min(99, actuelle + 1))}
         >
           +
@@ -296,7 +297,7 @@ export function ComposerProduit({
           : "shrink-0 whitespace-nowrap rounded-xl bg-marque px-3 py-1.5 text-xl font-bold tabular-nums text-sur-marque sm:px-4 sm:text-2xl"
       }
     >
-      <span className="sr-only">Prix en cours : </span>
+      <span className="sr-only">{t.prixEnCours}</span>
       {montant(prix * quantite)}
     </p>
   );
@@ -312,13 +313,13 @@ export function ComposerProduit({
             {produit.composition ? (
               <div
                 role="group"
-                aria-label="Composition"
+                aria-label={t.composition}
                 className={cn(
                   "mt-2 max-h-28 overflow-y-auto rounded-xl bg-surface-relief px-3 py-2",
                   epure && "rounded-2xl border border-bordure bg-surface px-5 py-3",
                 )}
               >
-                <p className="text-xs font-semibold">Composition</p>
+                <p className="text-xs font-semibold">{t.composition}</p>
                 <p className="whitespace-pre-line break-words text-sm text-texte-doux">
                   {produit.composition}
                 </p>
@@ -348,7 +349,7 @@ export function ComposerProduit({
                 )}
               >
                 <ArrowLeft className="size-5" aria-hidden />
-                Retour
+                {t.retour}
               </Bouton>
             ) : null}
             {surRecapitulatif ? (
@@ -373,7 +374,7 @@ export function ComposerProduit({
                 onClick={avancer}
                 className={cn("flex-1 sm:flex-none", epure && [CLASSE_EPUREE, "sm:flex-1"])}
               >
-                Suivant
+                {t.suivant}
                 <ArrowRight className="size-5" aria-hidden />
               </Bouton>
             )}
@@ -386,14 +387,12 @@ export function ComposerProduit({
               <Progression titres={titres} ecran={ecran} epure={epure} onAller={setEcran} />
             </div>
             {surRecapitulatif ? (
-              <section aria-label="Récapitulatif" className="flex flex-col gap-5">
+              <section aria-label={t.recapitulatif} className="flex flex-col gap-5">
                 <div className="flex items-center gap-4">
                   <VignetteArticle image={produit.image} className="size-20 rounded-2xl" />
                   <div>
-                    <h3 className="text-xl font-bold">Vos choix</h3>
-                    <p className="text-texte-doux">
-                      Vérifiez, puis appuyez sur « {libelleAjout} ».
-                    </p>
+                    <h3 className="text-xl font-bold">{t.vosChoix}</h3>
+                    <p className="text-texte-doux">{t.verifiezPuis(libelleAjout)}</p>
                   </div>
                 </div>
                 <div
@@ -403,7 +402,7 @@ export function ComposerProduit({
                   )}
                 >
                   <p className={cn("text-lg font-bold leading-relaxed", epure && "text-2xl")}>
-                    <LigneDeChoix>{composition || "Aucun choix"}</LigneDeChoix>
+                    <LigneDeChoix>{composition || t.aucunChoix}</LigneDeChoix>
                   </p>
                   <Bouton
                     variante="secondaire"
@@ -413,7 +412,7 @@ export function ComposerProduit({
                     )}
                   >
                     <Pencil className="size-4" aria-hidden />
-                    Modifier mes choix
+                    {t.modifierChoix}
                   </Bouton>
                 </div>
                 {finalisation}
@@ -439,7 +438,7 @@ export function ComposerProduit({
           onFermer={() => setAlerte(null)}
           actions={
             <Bouton taille="grande" onClick={() => setAlerte(null)} className="w-full">
-              J&apos;ai compris
+              {t.compris}
             </Bouton>
           }
         >
@@ -482,11 +481,12 @@ function Progression({
   epure: boolean;
   onAller: (rang: number) => void;
 }) {
+  const t = useTextes();
   const fini = ecran === titres.length;
   return (
-    <nav aria-label="Étapes de la composition" className="flex flex-col gap-2">
+    <nav aria-label={t.etapes} className="flex flex-col gap-2">
       <p className="text-sm font-semibold text-marque" aria-live="polite">
-        {fini ? "Récapitulatif" : `Étape ${ecran + 1} sur ${titres.length}`}
+        {fini ? t.recapitulatif : t.etapeSur(ecran + 1, titres.length)}
       </p>
       <ol className="flex gap-1.5">
         {titres.map((titre, rang) => (
@@ -495,7 +495,7 @@ function Progression({
               type="button"
               disabled={rang >= ecran}
               onClick={() => onAller(rang)}
-              aria-label={`Revenir à : ${titre}`}
+              aria-label={t.revenirA(titre)}
               aria-current={rang === ecran ? "step" : undefined}
               className="block w-full py-1 text-left enabled:cursor-pointer"
             >
@@ -538,6 +538,7 @@ function EcranEtape({
   erreur: string | undefined;
   onChanger: (choixId: string, quantite: number) => void;
 }) {
+  const t = useTextes();
   const minimum = minimumEtape(etape);
   const quantiteDe = (choix: ChoixCaisse) =>
     selection.find((candidat) => candidat.choixId === choix.id)?.quantite ?? 0;
@@ -546,10 +547,8 @@ function EcranEtape({
   const complet = !unique && etape.choixMax !== null && compte >= etape.choixMax;
   const avecPhotos = etape.choix.some((choix) => choix.image);
   const consigne = [
-    minimum === 0
-      ? "Facultatif"
-      : `Choisissez au moins ${minimum} article${minimum > 1 ? "s" : ""}`,
-    ...(etape.choixMax !== null ? [`${etape.choixMax} au maximum`] : []),
+    minimum === 0 ? t.facultatif : t.auMoins(minimum),
+    ...(etape.choixMax !== null ? [t.auMaximum(etape.choixMax)] : []),
   ].join(" · ");
 
   return (
@@ -622,7 +621,7 @@ function EcranEtape({
                   <span className="text-sm text-texte-doux">
                     {prixChoix(choix, incluse) > 0
                       ? `+ ${montant(prixChoix(choix, incluse))}`
-                      : "Inclus"}
+                      : t.inclus}
                   </span>
                 </span>
                 {choix.disponible ? null : (
@@ -653,7 +652,7 @@ function EcranEtape({
                   <div className="flex items-center justify-between">
                     <BoutonQuantite
                       epure={epure}
-                      libelle={`Moins de ${choix.nom}`}
+                      libelle={t.moinsDe(choix.nom)}
                       onClick={() => onChanger(choix.id, nombre > incluse ? nombre - 1 : 0)}
                     >
                       −
@@ -663,7 +662,7 @@ function EcranEtape({
                     </span>
                     <BoutonQuantite
                       epure={epure}
-                      libelle={`Plus de ${choix.nom}`}
+                      libelle={t.plusDe(choix.nom)}
                       disabled={auMaximum}
                       onClick={() => onChanger(choix.id, nombre + 1)}
                     >
@@ -672,7 +671,7 @@ function EcranEtape({
                   </div>
                   {auMaximum ? (
                     <p className="py-1 text-center text-xs text-texte-doux">
-                      {nombre >= choix.quantiteMax ? `${choix.quantiteMax} au maximum` : "Complet"}
+                      {nombre >= choix.quantiteMax ? t.auMaximum(choix.quantiteMax) : t.complet}
                     </p>
                   ) : (
                     <button
@@ -683,7 +682,7 @@ function EcranEtape({
                         epure && "rounded-full text-base",
                       )}
                     >
-                      {texteSupplement(choix, nombre, montant)}
+                      {texteSupplement(choix, nombre, montant, t)}
                     </button>
                   )}
                 </div>
@@ -704,9 +703,10 @@ function texteSupplement(
   choix: ChoixCaisse,
   nombre: number,
   montant: (valeur: number) => string,
+  t: Textes,
 ): string {
   const suivant = prixChoix(choix, nombre + 1) - prixChoix(choix, nombre);
-  return suivant > 0 ? `Un de plus : + ${montant(suivant)}` : "Un de plus : offert";
+  return suivant > 0 ? t.unDePlus(montant(suivant)) : t.unDePlusOffert;
 }
 
 function BoutonQuantite({

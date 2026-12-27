@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { reductionPromo } from "@restoeat/shared";
 import { Champ } from "@/components/ui";
+import { useTextes, useTraduireMessage } from "@/lib/langues/contexte";
 import type { ResultatCodePromo } from "../actions";
 
 export type VerifierCodePromo = (code: string) => Promise<ResultatCodePromo>;
@@ -64,6 +65,8 @@ export function ChampCodePromo({
   promo: ReturnType<typeof useCodePromo>;
   onChange?: () => void;
 }) {
+  const t = useTextes();
+  const traduire = useTraduireMessage();
   const changer = (valeur: string) => {
     onChange?.();
     void promo.saisir(valeur);
@@ -75,10 +78,10 @@ export function ChampCodePromo({
         className="flex min-h-11 items-center gap-2 rounded-xl bg-succes-doux px-3.5 text-sm font-semibold text-succes"
       >
         <Check className="size-5 shrink-0" aria-hidden />
-        <span className="flex-1">Code promo {promo.saisie} appliqué</span>
+        <span className="flex-1">{t.codeApplique(promo.saisie)}</span>
         <button
           type="button"
-          aria-label="Retirer le code promo"
+          aria-label={t.retirerCode}
           className="-mr-2 flex size-11 items-center justify-center rounded-lg"
           onClick={() => changer("")}
         >
@@ -89,14 +92,14 @@ export function ChampCodePromo({
   }
   return (
     <Champ
-      libelle="Code promo"
+      libelle={t.codePromo}
       inputMode="numeric"
       autoComplete="off"
-      placeholder="4 chiffres"
+      placeholder={t.quatreChiffres}
       value={promo.saisie}
       onChange={(evenement) => changer(evenement.target.value)}
-      aide={promo.enCours ? "Vérification…" : undefined}
-      erreur={promo.erreur ?? undefined}
+      aide={promo.enCours ? t.verification : undefined}
+      erreur={promo.erreur === null ? undefined : traduire(promo.erreur)}
     />
   );
 }

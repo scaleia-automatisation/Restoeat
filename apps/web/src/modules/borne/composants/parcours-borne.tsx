@@ -18,6 +18,11 @@ import {
   type Devise,
 } from "@restoeat/shared";
 import { cn } from "@/lib/cn";
+import { FournisseurLangue, useTextes } from "@/lib/langues/contexte";
+import { Drapeau } from "@/lib/langues/drapeau";
+import { LANGUES, type CodeLangue } from "@/lib/langues/langues";
+import { traduireMessage } from "@/lib/langues/messages";
+import { TEXTES, type Textes } from "@/lib/langues/textes";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { ComposerProduit } from "@/modules/commandes/composants/composer-produit";
 import { enPhrase, ListeChoix } from "@/modules/commandes/composants/liste-choix";
@@ -46,10 +51,6 @@ type Paiement = CommandeBorne["paiement"];
 type Etape =
   "accueil" | "identification" | "menu" | "fidelite" | "panier" | "paiement" | "confirmation";
 
-const LIBELLES_MODES: Record<ModeBorne, string> = {
-  sur_place: "Sur place",
-  emporter: "À emporter",
-};
 const IMAGES_MODES: Record<ModeBorne, string> = {
   sur_place: "/borne/sur-place.jpg",
   emporter: "/borne/a-emporter.jpg",
@@ -68,6 +69,8 @@ export interface ParcoursBorneProps {
   moyens: string[];
   fidelite: boolean;
   sections: SectionBorne[];
+  /** Langues proposées ; chaque client commence dans la première. */
+  langues: CodeLangue[];
   /** Onglet « Borne » du restaurant : tout se touche comme le client, mais rien n'est commandé. */
   essai: boolean;
   passer: (
@@ -96,10 +99,21 @@ export function ParcoursBorne(props: ParcoursBorneProps) {
 }
 
 /** Écran plein quand la borne ne peut pas servir. */
-export function MessageBorne({ titre, texte }: { titre: string; texte: string }) {
+export function MessageBorne({
+  titre,
+  texte,
+  langue = "fr",
+}: {
+  titre: string;
+  texte: string;
+  langue?: CodeLangue;
+}) {
   return (
     <CadreBorne>
-      <main className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+      <main
+        lang={langue}
+        className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center"
+      >
         <h1 className="text-4xl font-black tracking-tight">{titre}</h1>
         <p className="max-w-md text-lg text-texte-doux">{texte}</p>
       </main>
@@ -114,6 +128,7 @@ function ClientBorne({
 }: ParcoursBorneProps & { panier: string; onFin: () => void }) {
   const { slug, devise, sections, fidelite, essai } = props;
   const [etape, setEtape] = useState<Etape>("accueil");
+  const [langue, setLangue] = useState(props.langues[0]!);
   const [mode, setMode] = useState<ModeBorne>("sur_place");
   const [client, setClient] = useState({ telephone: "", email: "" });
   const [carte, setCarte] = useState("");
@@ -170,6 +185,8 @@ function ClientBorne({
         return (
           <Accueil
             {...props}
+            langue={langue}
+            onLangue={setLangue}
             onChoisir={(choix) => {
               // Le panier d'un client parti pendant une coupure ne revient pas.
               ecrirePanier(panier, []);
@@ -196,7 +213,7 @@ function ClientBorne({
             slug={slug}
             panier={panier}
             devise={devise}
-            mode={LIBELLES_MODES[mode]}
+            mode={TEXTES[langue].modes[mode]}
             sections={sections}
             onQuitter={onFin}
             onPanier={() => setEtape(fidelite && !carteDemandee ? "fidelite" : "panier")}
@@ -244,7 +261,7 @@ function ClientBorne({
             total={montant(total)}
             moyens={props.moyens}
             choisi={choisi}
-            erreur={erreur}
+            erreur={erreur && traduireMessage(erreur, langue)}
             onRetour={() => setEtape("panier")}
             onPayer={payer}
           />
@@ -255,10 +272,12 @@ function ClientBorne({
   };
 
   return (
-    <>
-      {ecran()}
-      {etape === "accueil" || etape === "confirmation" ? null : <Inactivite onAbandon={onFin} />}
-    </>
+    <FournisseurLangue langue={langue}>
+      <div lang={langue} className="contents">
+        {ecran()}
+        {etape === "accueil" || etape === "confirmation" ? null : <Inactivite onAbandon={onFin} />}
+      </div>
+    </FournisseurLangue>
   );
 }
 
@@ -269,14 +288,23 @@ function Accueil({
   nom,
   logo,
   modes,
+  langues,
+  langue,
+  onLangue,
   onChoisir,
-}: Pick<ParcoursBorneProps, "nom" | "logo" | "modes"> & {
+}: Pick<ParcoursBorneProps, "nom" | "logo" | "modes" | "langues"> & {
+  langue: CodeLangue;
+  onLangue: (langue: CodeLangue) => void;
   onChoisir: (mode: ModeBorne) => void;
 }) {
+  const t = useTextes();
   return (
     <main
       className={cn(MARGE, "flex h-full flex-col overflow-y-auto bg-marque py-12 text-sur-marque")}
     >
+      {langues.length > 1 ? (
+        <ChoixLangue langues={langues} langue={langue} onLangue={onLangue} />
+      ) : null}
       <div className="my-auto flex flex-col items-center gap-14">
         <div className="flex flex-col items-center text-center">
           {logo ? (
@@ -289,12 +317,20 @@ function Accueil({
           ) : (
             <p className="break-words text-2xl font-bold">{nom}</p>
           )}
-          <h1 className="mt-10 text-7xl font-black tracking-tight">Bienvenue</h1>
-          <p className="mt-4 text-2xl font-semibold">Où souhaitez-vous manger ?</p>
+          <h1
+            className={cn(
+              "mt-10 whitespace-nowrap font-black tracking-tight",
+              // « Dalal ak jàmm » tient aussi sur une ligne.
+              t.bienvenue.length > 10 ? "text-[3.5rem]/[4.5rem]" : "text-7xl/[4.5rem]",
+            )}
+          >
+            {t.bienvenue}
+          </h1>
+          <p className="mt-4 text-2xl font-semibold">{t.ouMangezVous}</p>
         </div>
         <div
           role="group"
-          aria-label="Où souhaitez-vous manger ?"
+          aria-label={t.ouMangezVous}
           className={cn("grid w-full gap-5", modes.length > 1 ? "grid-cols-2" : "max-w-xs")}
         >
           {modes.map(({ mode, ouvert }) => (
@@ -315,9 +351,9 @@ function Accueil({
                 )}
               />
               <span className="block whitespace-nowrap py-6 text-[1.75rem] font-black tracking-tight">
-                {LIBELLES_MODES[mode]}
+                {t.modes[mode]}
                 {ouvert ? null : (
-                  <span className="block text-lg font-normal text-texte-doux">Fermé</span>
+                  <span className="block text-lg font-normal text-texte-doux">{t.ferme}</span>
                 )}
               </span>
             </button>
@@ -325,6 +361,44 @@ function Accueil({
         </div>
       </div>
     </main>
+  );
+}
+
+/** « FR », « EN », « WO » avec leur drapeau : tout l'écran change aussitôt. */
+function ChoixLangue({
+  langues,
+  langue,
+  onLangue,
+}: {
+  langues: CodeLangue[];
+  langue: CodeLangue;
+  onLangue: (langue: CodeLangue) => void;
+}) {
+  const t = useTextes();
+  return (
+    <div
+      role="group"
+      aria-label={t.choisirLangue}
+      className="mb-10 flex flex-wrap items-center justify-center gap-3"
+    >
+      {LANGUES.filter(({ code }) => langues.includes(code)).map(({ code, court, nom }) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-label={`${court}, ${nom}`}
+          aria-pressed={code === langue}
+          onClick={() => onLangue(code)}
+          className={cn(
+            "flex h-14 items-center gap-3 rounded-full border-2 border-surface px-5 text-xl font-bold transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus",
+            code === langue ? "bg-surface text-texte" : "text-sur-marque",
+          )}
+        >
+          <Drapeau langue={code} className="h-6 w-9 ring-2 ring-surface" />
+          {court}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -345,6 +419,7 @@ function Identification({
   onRetour: () => void;
   onSuite: (client: { telephone: string; email: string }) => void;
 }) {
+  const t = useTextes();
   const format = formatTelephone(pays);
   const [moyen, setMoyen] = useState<"telephone" | "email">(initial.email ? "email" : "telephone");
   const [telephone, setTelephone] = useState(initial.telephone);
@@ -359,7 +434,7 @@ function Identification({
     if (moyen === "email") {
       const adresse = email.trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(adresse)) {
-        setErreur("Vérifiez votre adresse e-mail.");
+        setErreur(t.emailInvalide);
         return;
       }
       onSuite({ telephone: "", email: adresse });
@@ -367,9 +442,7 @@ function Identification({
     }
     if (telephone.length < format.minimum) {
       setErreur(
-        format.minimum === format.maximum
-          ? `Le numéro a ${format.minimum} chiffres.`
-          : "Ce numéro est trop court.",
+        format.minimum === format.maximum ? t.numeroChiffres(format.minimum) : t.numeroCourt,
       );
       return;
     }
@@ -378,24 +451,24 @@ function Identification({
 
   return (
     <EcranBorne
-      titre="Identifiez-vous"
+      titre={t.identifiezVous}
       onRetour={onRetour}
       centre
       pied={
         <div className="flex flex-col items-center gap-2">
           <BoutonBorne onClick={continuer}>
-            Continuer
+            {t.continuer}
             <ArrowRight className="size-6" aria-hidden />
           </BoutonBorne>
           <LienBorne onClick={() => onSuite({ telephone: "", email: "" })}>
-            Ne pas s&apos;identifier
+            {t.sansIdentification}
           </LienBorne>
         </div>
       }
     >
       <form
         noValidate
-        aria-label="Identification"
+        aria-label={t.identification}
         className="flex flex-col gap-6"
         onSubmit={(evenement) => {
           evenement.preventDefault();
@@ -404,7 +477,7 @@ function Identification({
       >
         <div
           role="group"
-          aria-label="Moyen d'identification"
+          aria-label={t.moyenIdentification}
           className="grid grid-cols-2 rounded-full border border-bordure bg-surface p-1.5"
         >
           {(["telephone", "email"] as const).map((choix) => (
@@ -421,7 +494,7 @@ function Identification({
                 moyen === choix ? "bg-texte text-surface" : "text-texte-doux",
               )}
             >
-              {choix === "telephone" ? "Téléphone" : "E-mail"}
+              {t[choix]}
             </button>
           ))}
         </div>
@@ -430,7 +503,7 @@ function Identification({
             <div className="flex h-20 items-center gap-4 rounded-3xl border-2 border-bordure bg-surface px-6 text-3xl tabular-nums focus-within:border-texte">
               <span className="text-texte-doux">{format.indicatif}</span>
               <input
-                aria-label="Numéro de téléphone"
+                aria-label={t.numeroTelephone}
                 aria-invalid={erreur ? true : undefined}
                 type="tel"
                 // Le pavé remplace le clavier de l'appareil.
@@ -455,14 +528,14 @@ function Identification({
         ) : (
           <>
             <input
-              aria-label="Adresse e-mail"
+              aria-label={t.adresseEmail}
               aria-invalid={erreur ? true : undefined}
               type="email"
               autoComplete="off"
               autoCapitalize="none"
               autoFocus
               maxLength={254}
-              placeholder="nom@exemple.com"
+              placeholder={t.exempleEmail}
               value={email}
               onChange={(evenement) => {
                 setErreur(null);
@@ -501,6 +574,7 @@ function CarteFidelite({
   onRetour: () => void;
   onSuite: (carte: string) => void;
 }) {
+  const t = useTextes();
   const [saisie, setSaisie] = useState(initiale);
   const [erreur, setErreur] = useState<string | null>(null);
   const changer = (valeur: string) => {
@@ -515,26 +589,26 @@ function CarteFidelite({
   const valider = () => {
     const carte = saisie.trim();
     if (/^[A-Z0-9][A-Z0-9 -]{2,29}$/.test(carte)) onSuite(carte);
-    else setErreur("Vérifiez le numéro de votre carte.");
+    else setErreur(t.carteInvalide);
   };
   return (
     <EcranBorne
-      titre="Carte de fidélité"
+      titre={t.carteFidelite}
       onRetour={onRetour}
       centre
       pied={
         <div className="flex flex-col items-center gap-2">
           <BoutonBorne onClick={valider}>
-            Valider ma carte
+            {t.validerCarte}
             <ArrowRight className="size-6" aria-hidden />
           </BoutonBorne>
-          <LienBorne onClick={() => onSuite("")}>Continuer sans carte</LienBorne>
+          <LienBorne onClick={() => onSuite("")}>{t.sansCarte}</LienBorne>
         </div>
       }
     >
       <form
         noValidate
-        aria-label="Carte de fidélité"
+        aria-label={t.carteFidelite}
         className="flex flex-col gap-6"
         onSubmit={(evenement) => {
           evenement.preventDefault();
@@ -542,10 +616,10 @@ function CarteFidelite({
         }}
       >
         <input
-          aria-label="Numéro de carte"
+          aria-label={t.numeroCarte}
           aria-invalid={erreur ? true : undefined}
           autoComplete="off"
-          placeholder="Numéro de carte"
+          placeholder={t.numeroCarte}
           value={saisie}
           onChange={(evenement) => changer(evenement.target.value)}
           className={CLASSE_SAISIE}
@@ -596,6 +670,7 @@ function Panier({
   onRetour: () => void;
   onPayer: () => void;
 }) {
+  const t = useTextes();
   const [modifiee, setModifiee] = useState<{ ligne: LignePanier; produit: ProduitCaisse } | null>(
     null,
   );
@@ -625,12 +700,12 @@ function Panier({
     const produit = await produitAComposer(slug, ligne.produitId).catch(() => null);
     setCharge(null);
     if (produit?.disponible) setModifiee({ ligne, produit });
-    else setErreur(`${ligne.nom} ne peut pas être modifié pour le moment.`);
+    else setErreur(t.produitNonModifiable(ligne.nom));
   }
 
   return (
     <EcranBorne
-      titre="Ma commande"
+      titre={t.maCommande}
       onRetour={onRetour}
       pied={
         nombre > 0 ? (
@@ -638,33 +713,33 @@ function Panier({
             <div>
               {sousTotal > total ? (
                 <p className="mb-2 flex justify-between text-lg font-medium text-succes">
-                  <span>Réduction</span>
+                  <span>{t.reduction}</span>
                   <span className="tabular-nums">− {montant(sousTotal - total)}</span>
                 </p>
               ) : null}
               <p className="flex items-baseline justify-between" aria-live="polite">
-                <span className="text-xl text-texte-doux">Total</span>
+                <span className="text-xl text-texte-doux">{t.total}</span>
                 <span className="text-4xl font-black tabular-nums" data-testid="total-borne">
                   {montant(total)}
                 </span>
               </p>
             </div>
             <BoutonBorne onClick={onPayer}>
-              Payer la commande
+              {t.payerCommande}
               <ArrowRight className="size-6" aria-hidden />
             </BoutonBorne>
           </div>
         ) : (
-          <BoutonBorne onClick={onRetour}>Choisir un produit</BoutonBorne>
+          <BoutonBorne onClick={onRetour}>{t.choisirProduit}</BoutonBorne>
         )
       }
     >
       <MessageErreur>{erreur}</MessageErreur>
       {nombre === 0 ? (
-        <p className="text-xl text-texte-doux">Votre commande est vide.</p>
+        <p className="text-xl text-texte-doux">{t.votreCommandeVide}</p>
       ) : (
         <>
-          <ul className="flex flex-col gap-4" aria-label="Récapitulatif de la commande">
+          <ul className="flex flex-col gap-4" aria-label={t.recapitulatifCommande}>
             {lignes.map((ligne) => (
               <li key={ligne.cleLocale} className={cn(CARTE, "p-5")}>
                 <div className="flex gap-5">
@@ -689,7 +764,7 @@ function Panier({
                   <div className="flex items-center rounded-full bg-surface-relief p-1">
                     <button
                       type="button"
-                      aria-label={`Retirer un ${ligne.nom}`}
+                      aria-label={t.retirerUn(ligne.nom)}
                       onClick={() => changerQuantite(ligne, -1)}
                       className={CLASSE_PAS}
                     >
@@ -697,13 +772,13 @@ function Panier({
                     </button>
                     <span
                       className="w-12 text-center text-xl font-semibold tabular-nums"
-                      aria-label={`Quantité de ${ligne.nom}`}
+                      aria-label={t.quantiteDe(ligne.nom)}
                     >
                       {ligne.quantite}
                     </span>
                     <button
                       type="button"
-                      aria-label={`Ajouter un ${ligne.nom}`}
+                      aria-label={t.ajouterUn(ligne.nom)}
                       onClick={() => changerQuantite(ligne, 1)}
                       className={CLASSE_PAS}
                     >
@@ -713,20 +788,20 @@ function Panier({
                   <div className="-mr-4 flex">
                     {ligne.options.length > 0 || ligne.varianteId ? (
                       <LienBorne
-                        aria-label={`Modifier ${ligne.nom}`}
+                        aria-label={t.modifierProduit(ligne.nom)}
                         disabled={charge !== null}
                         onClick={() => void modifier(ligne)}
                         className="px-4 font-semibold text-texte disabled:opacity-40"
                       >
-                        Modifier
+                        {t.modifier}
                       </LienBorne>
                     ) : null}
                     <LienBorne
-                      aria-label={`Enlever ${ligne.nom}`}
+                      aria-label={t.enlever(ligne.nom)}
                       onClick={() => ecrire(lignes.filter((l) => l !== ligne))}
                       className="px-4"
                     >
-                      Enlever
+                      {t.enleverLigne}
                     </LienBorne>
                   </div>
                 </div>
@@ -735,13 +810,13 @@ function Panier({
           </ul>
           <BoutonBorne variante="doux" onClick={onRetour} className="mt-4">
             <Plus className="size-6" aria-hidden />
-            Ajouter un produit
+            {t.ajouterUnProduit}
           </BoutonBorne>
           <div className="mt-4 divide-y divide-bordure overflow-hidden rounded-[1.75rem] border border-bordure bg-surface">
             {carte !== null ? (
               <button type="button" onClick={onCarte} className={CLASSE_LIGNE}>
                 <span className="min-w-0 flex-1 break-words">
-                  {carte ? `Carte ${carte}` : "Ajouter ma carte de fidélité"}
+                  {carte ? t.carte(carte) : t.ajouterCarte}
                 </span>
                 <ChevronRight className="size-6 shrink-0 text-texte-doux" aria-hidden />
               </button>
@@ -752,7 +827,7 @@ function Panier({
               </div>
             ) : (
               <button type="button" onClick={() => setAvecCode(true)} className={CLASSE_LIGNE}>
-                <span className="flex-1">J&apos;ai un code promo</span>
+                <span className="flex-1">{t.jaiUnCode}</span>
                 <ChevronRight className="size-6 shrink-0 text-texte-doux" aria-hidden />
               </button>
             )}
@@ -765,7 +840,7 @@ function Panier({
           produit={modifiee.produit}
           devise={devise}
           initiale={modifiee.ligne}
-          libelleAjout="Enregistrer"
+          libelleAjout={t.enregistrer}
           epure
           onFermer={() => setModifiee(null)}
           onAjouter={(nouvelle) => {
@@ -783,14 +858,15 @@ function Panier({
 // 5. Paiement : un geste, et le ticket sort
 // -----------------------------------------------------------------------------
 /** « Espèces, ticket resto ou mobile money », selon ce que le restaurant accepte. */
-function moyensComptoir(moyens: string[]): string {
+function moyensComptoir(moyens: string[], t: Textes): string {
   const noms = [
-    moyens.includes("especes") && "espèces",
-    moyens.includes("ticket_restaurant") && "ticket resto",
-    (moyens.includes("wave") || moyens.includes("orange_money")) && "mobile money",
+    moyens.includes("especes") && t.especes,
+    moyens.includes("ticket_restaurant") && t.ticketResto,
+    (moyens.includes("wave") || moyens.includes("orange_money")) && t.mobileMoney,
   ].filter((nom) => typeof nom === "string");
-  const phrase = noms.length > 1 ? `${noms.slice(0, -1).join(", ")} ou ${noms.at(-1)}` : noms[0];
-  return phrase ? phrase[0]!.toUpperCase() + phrase.slice(1) : "Tous les moyens acceptés";
+  const phrase =
+    noms.length > 1 ? `${noms.slice(0, -1).join(", ")} ${t.ou} ${noms.at(-1)}` : noms[0];
+  return phrase ? phrase[0]!.toUpperCase() + phrase.slice(1) : t.tousMoyens;
 }
 
 function ChoixPaiement({
@@ -808,14 +884,20 @@ function ChoixPaiement({
   onRetour: () => void;
   onPayer: (paiement: Paiement) => void;
 }) {
+  const t = useTextes();
   const choix = [
-    { paiement: "comptoir", titre: "Au comptoir", detail: moyensComptoir(moyens), Icone: Banknote },
+    {
+      paiement: "comptoir",
+      titre: t.auComptoir,
+      detail: moyensComptoir(moyens, t),
+      Icone: Banknote,
+    },
     ...(moyens.includes("carte_bancaire")
       ? [
           {
             paiement: "carte",
-            titre: "Carte bancaire",
-            detail: "Au comptoir, avec votre ticket",
+            titre: t.carteBancaire,
+            detail: t.comptoirAvecTicket,
             Icone: CreditCard,
           } as const,
         ]
@@ -823,7 +905,7 @@ function ChoixPaiement({
   ] as const;
   return (
     <EcranBorne
-      titre="Comment payez-vous ?"
+      titre={t.commentPayer}
       onRetour={() => {
         if (!choisi) onRetour();
       }}
@@ -831,7 +913,7 @@ function ChoixPaiement({
     >
       <div className="flex flex-col gap-5">
         <p className="mb-9 text-center">
-          <span className="block text-xl text-texte-doux">Total à payer</span>
+          <span className="block text-xl text-texte-doux">{t.totalAPayer}</span>
           <span className="mt-2 block text-6xl font-black tracking-tight tabular-nums">
             {total}
           </span>
@@ -886,6 +968,7 @@ function Confirmation({
   essai: boolean;
   onFin: () => void;
 }) {
+  const t = useTextes();
   const [parti, setParti] = useState(false);
   useEffect(() => {
     // La barre part de pleine à vide : elle a besoin d'une première image.
@@ -903,7 +986,7 @@ function Confirmation({
           <Check className="size-10" strokeWidth={3} aria-hidden />
         </span>
         <h1 className="mt-10 text-4xl font-black tracking-tight">
-          {ticket ? "Prenez votre ticket" : "Retenez votre numéro"}
+          {ticket ? t.prenezTicket : t.retenezNumero}
         </h1>
         <p
           data-testid="numero-borne"
@@ -912,13 +995,9 @@ function Confirmation({
           {numero}
         </p>
         <p className="mt-8 max-w-sm text-balance text-2xl leading-snug text-texte-doux">
-          Présentez-vous au comptoir pour payer.
+          {t.comptoirPourPayer}
         </p>
-        {essai ? (
-          <p className="mt-8 text-lg text-texte-doux">
-            Essai : aucune commande n&apos;est envoyée.
-          </p>
-        ) : null}
+        {essai ? <p className="mt-8 text-lg text-texte-doux">{t.essai}</p> : null}
       </div>
       <div aria-hidden className="mb-7 h-1.5 w-40 overflow-hidden rounded-full bg-bordure">
         <div
@@ -930,7 +1009,7 @@ function Confirmation({
         />
       </div>
       <BoutonBorne variante="doux" onClick={onFin}>
-        Terminer
+        {t.terminer}
       </BoutonBorne>
     </main>
   );

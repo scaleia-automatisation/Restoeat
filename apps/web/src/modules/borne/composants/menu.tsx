@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, LoaderCircle, Plus, X } from "lucide-react";
 import { formaterMontant, type Devise } from "@restoeat/shared";
-import { BIENTOT, VoileBientot } from "@/components/ui";
+import { VoileBientot } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useTextes } from "@/lib/langues/contexte";
 import { VignetteArticle } from "@/modules/catalogue/composants/vignette-article";
 import { ComposerProduit } from "@/modules/commandes/composants/composer-produit";
 import type { ProduitCaisse } from "@/modules/commandes/requetes";
@@ -37,6 +38,7 @@ export function MenuBorne({
   onQuitter: () => void;
   onPanier: () => void;
 }) {
+  const t = useTextes();
   const [rubrique, setRubrique] = useState(
     (sections.find(({ fermee }) => !fermee) ?? sections[0]!).id,
   );
@@ -47,6 +49,9 @@ export function MenuBorne({
   const onglets = useRef<HTMLElement>(null);
   const lignes = usePanier(panier);
   const nombre = nombreArticles(lignes);
+  // « Autres » vient de l'application : ce n'est pas un nom choisi par le restaurant.
+  const nomDe = ({ id, nom }: Pick<SectionBorne, "id" | "nom">) =>
+    id === "autres" ? t.autres : nom;
   const montant = (valeur: number) => formaterMontant(valeur, devise);
   const rang = Math.max(
     0,
@@ -67,8 +72,7 @@ export function MenuBorne({
     contenu.current?.scrollTo({ top: 0 });
   }
 
-  const ajoute = (nom: string) =>
-    setMessage({ texte: `${nom} ajouté à votre commande.`, erreur: false });
+  const ajoute = (nom: string) => setMessage({ texte: t.ajoute(nom), erreur: false });
 
   async function choisir(produit: ProduitBorne) {
     setMessage(null);
@@ -92,7 +96,7 @@ export function MenuBorne({
     if (complet?.disponible) setCompose(complet);
     else
       setMessage({
-        texte: `${produit.nom} ne s'ouvre pas pour le moment. Réessayez.`,
+        texte: t.produitNonOuvert(produit.nom),
         erreur: true,
       });
   }
@@ -103,7 +107,7 @@ export function MenuBorne({
         <header className={cn(MARGE, "flex items-center justify-between gap-4 pt-7")}>
           <BoutonHaut onClick={onQuitter}>
             <X className="size-5" aria-hidden />
-            Quitter
+            {t.quitter}
           </BoutonHaut>
           <p className="text-lg font-bold">{mode}</p>
         </header>
@@ -111,7 +115,7 @@ export function MenuBorne({
         {sections.length > 1 ? (
           <div className="mt-6 flex items-center gap-1 px-3">
             <Fleche
-              libelle="Rubrique précédente"
+              libelle={t.rubriquePrecedente}
               disabled={rang === 0}
               onClick={() => ouvrir(sections[rang - 1]!.id)}
             >
@@ -119,7 +123,7 @@ export function MenuBorne({
             </Fleche>
             <nav
               ref={onglets}
-              aria-label="Rubriques"
+              aria-label={t.rubriques}
               className="flex min-w-0 flex-1 snap-x gap-1 overflow-x-auto [scrollbar-width:none]"
             >
               {sections.map(({ id, nom, image, fermee }) => (
@@ -137,13 +141,13 @@ export function MenuBorne({
                     image={image}
                     className={cn("size-14 rounded-2xl", fermee && "opacity-50")}
                   />
-                  <span className="line-clamp-2 w-full break-words">{nom}</span>
-                  {fermee ? <span className="text-sm font-normal">{BIENTOT}</span> : null}
+                  <span className="line-clamp-2 w-full break-words">{nomDe({ id, nom })}</span>
+                  {fermee ? <span className="text-sm font-normal">{t.bientot}</span> : null}
                 </button>
               ))}
             </nav>
             <Fleche
-              libelle="Rubrique suivante"
+              libelle={t.rubriqueSuivante}
               disabled={rang === sections.length - 1}
               onClick={() => ouvrir(sections[rang + 1]!.id)}
             >
@@ -154,7 +158,7 @@ export function MenuBorne({
       </div>
 
       <main ref={contenu} className={cn(MARGE, "min-h-0 flex-1 overflow-y-auto pb-10 pt-8")}>
-        <h1 className="text-4xl font-black leading-none tracking-tight">{section.nom}</h1>
+        <h1 className="text-4xl font-black leading-none tracking-tight">{nomDe(section)}</h1>
         <p
           role="status"
           className={cn(
@@ -178,10 +182,10 @@ export function MenuBorne({
                   aria-busy={charge === produit.id || undefined}
                   aria-label={
                     !produit.disponible
-                      ? `${produit.nom} : ${BIENTOT}`
+                      ? `${produit.nom} : ${t.bientot}`
                       : produit.personnalisable
-                        ? `Composer ${produit.nom}`
-                        : `Ajouter ${produit.nom}`
+                        ? t.composer(produit.nom)
+                        : t.ajouterProduit(produit.nom)
                   }
                   onClick={() => void choisir(produit)}
                   className={cn(
@@ -241,7 +245,7 @@ export function MenuBorne({
       {nombre > 0 ? (
         <footer className={cn(MARGE, PIED)}>
           <BoutonBorne onClick={onPanier} className="justify-between">
-            <span>Voir ma commande</span>
+            <span>{t.voirCommande}</span>
             <span data-testid="total-borne" className="tabular-nums">
               {montant(totalPanier(lignes))}
             </span>
@@ -254,7 +258,7 @@ export function MenuBorne({
           key={compose.id}
           produit={compose}
           devise={devise}
-          libelleAjout="Ajouter à ma commande"
+          libelleAjout={t.ajouterACommande}
           epure
           onFermer={() => setCompose(null)}
           onAjouter={(ligne) => {

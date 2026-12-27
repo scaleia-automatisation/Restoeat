@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Modale } from "@/components/ui";
+import { useTextes } from "@/lib/langues/contexte";
 import { BoutonBorne } from "./cadre";
 
 const SANS_GESTE_MS = 90_000;
@@ -12,6 +13,7 @@ const REPONSE_S = 20;
  * coordonnées ne restent pas affichées pour le client suivant.
  */
 export function Inactivite({ onAbandon }: { onAbandon: () => void }) {
+  const t = useTextes();
   const [demande, setDemande] = useState(false);
 
   useEffect(() => {
@@ -36,12 +38,12 @@ export function Inactivite({ onAbandon }: { onAbandon: () => void }) {
   return demande ? (
     <Modale
       ouverte
-      titre="Vous êtes toujours là ?"
+      titre={t.toujoursLa}
       onFermer={() => setDemande(false)}
       epure
-      actions={<BoutonBorne onClick={() => setDemande(false)}>Continuer ma commande</BoutonBorne>}
+      actions={<BoutonBorne onClick={() => setDemande(false)}>{t.continuerCommande}</BoutonBorne>}
     >
-      <p className="text-lg">Sans réponse, la commande sera effacée.</p>
+      <p className="text-lg">{t.sansReponse}</p>
     </Modale>
   ) : null;
 }

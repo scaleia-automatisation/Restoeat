@@ -1,6 +1,7 @@
 "use client";
 
 import { Delete } from "lucide-react";
+import { useTextes } from "@/lib/langues/contexte";
 
 const TOUCHES = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const CLASSE =
@@ -14,6 +15,7 @@ export function PaveNumerique({
   onChiffre: (chiffre: string) => void;
   onEffacer: () => void;
 }) {
+  const t = useTextes();
   const touche = (chiffre: string) => (
     <button
       key={chiffre}
@@ -27,13 +29,13 @@ export function PaveNumerique({
   return (
     <div
       role="group"
-      aria-label="Pavé numérique"
+      aria-label={t.paveNumerique}
       className="mx-auto grid w-fit grid-cols-3 gap-x-7 gap-y-2.5"
     >
       {TOUCHES.map(touche)}
       <span aria-hidden />
       {touche("0")}
-      <button type="button" aria-label="Effacer" onClick={onEffacer} className={CLASSE}>
+      <button type="button" aria-label={t.effacer} onClick={onEffacer} className={CLASSE}>
         <Delete className="size-8" aria-hidden />
       </button>
     </div>

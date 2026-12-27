@@ -24,6 +24,8 @@ export interface ReglagesBorne {
   fidelite: boolean;
   /** Codes des moyens de paiement acceptés, dans l'ordre du restaurant. */
   moyens: string[];
+  /** Langues choisies par le restaurant ; `null` : pas encore réglées. */
+  langues: string[] | null;
 }
 
 export async function reglagesBorne(slug: string): Promise<ReglagesBorne | null> {
@@ -77,4 +79,15 @@ export async function borneDuRestaurant(restaurantId: string) {
     imprimanteId: (borne?.imprimante_id as string | null | undefined) ?? null,
     imprimantes: (imprimantes ?? []) as { id: string; nom: string }[],
   };
+}
+
+/** Langues choisies pour la borne (R17.24) ; `null` : pas encore réglées. */
+export async function languesChoisies(restaurantId: string): Promise<string[] | null> {
+  const supabase = await creerClientServeur();
+  const { data } = await supabase
+    .from("parametres_restaurants")
+    .select("langues_borne")
+    .eq("restaurant_id", restaurantId)
+    .maybeSingle();
+  return (data?.langues_borne as string[] | null | undefined) ?? null;
 }
