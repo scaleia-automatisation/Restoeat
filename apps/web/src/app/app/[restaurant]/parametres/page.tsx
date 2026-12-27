@@ -111,7 +111,8 @@ export default async function PageParametres({
         <BandeauCarte>Langue</BandeauCarte>
         <DescriptionCarte>
           Langues proposées au client à l&apos;accueil de la borne. Avec une seule langue, il
-          n&apos;a rien à choisir. Les noms de vos produits restent comme vous les avez écrits.
+          n&apos;a rien à choisir. Gardez au moins une langue. Les noms de vos produits restent
+          comme vous les avez écrits.
         </DescriptionCarte>
         <div className="mt-4">
           <FormulaireLangues

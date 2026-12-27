@@ -154,12 +154,11 @@ test.describe("langues de la borne", () => {
     await seConnecter(page, proprietaire);
     await expect(page).toHaveURL(new RegExp(`/app/${restaurant.slug}`));
     await page.goto(`/app/${restaurant.slug}/parametres`);
-    const reglage = page.getByRole("form", { name: "Langues de la borne" });
+    const reglage = page.getByRole("group", { name: "Langues de la borne" });
     await reglage.scrollIntoViewIfNeeded();
     await expect(reglage.getByRole("checkbox", { checked: true })).toHaveCount(3);
     await capturer(page, "9-parametres");
     await reglage.getByRole("checkbox", { name: "English" }).uncheck();
-    await reglage.getByRole("button", { name: "Enregistrer" }).click();
     await expect(reglage.getByText("Langues de la borne enregistrées.")).toBeVisible();
     await expect(reglage.getByRole("checkbox", { name: "Wolof" })).toBeChecked();
     await expect(reglage.getByRole("checkbox", { name: "English" })).not.toBeChecked();
@@ -173,12 +172,9 @@ test.describe("langues de la borne", () => {
 
     await page.goto(`/app/${restaurant.slug}/parametres`);
     await reglage.getByRole("checkbox", { name: "Wolof" }).uncheck();
-    await reglage.getByRole("checkbox", { name: "Français" }).uncheck();
-    await reglage.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(reglage.getByText("Gardez au moins une langue pour la borne.")).toBeVisible();
-    await reglage.getByRole("checkbox", { name: "Français" }).check();
-    await reglage.getByRole("button", { name: "Enregistrer" }).click();
     await expect(reglage.getByText("Langues de la borne enregistrées.")).toBeVisible();
+    // La dernière langue ne se décoche pas.
+    await expect(reglage.getByRole("checkbox", { name: "Français" })).toBeDisabled();
     await page.goto(`/borne/${borne!.jeton}`);
     await expect(page.getByRole("heading", { name: "Bienvenue" })).toBeVisible();
     await expect(choix).toHaveCount(0);

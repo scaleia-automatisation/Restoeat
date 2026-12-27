@@ -2,13 +2,15 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { RetourFormulaire } from "@/components/formulaire/retour-formulaire";
-import { Bouton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { EtatFormulaire } from "@/lib/formulaire";
 import { Drapeau } from "@/lib/langues/drapeau";
 import { LANGUES, type CodeLangue } from "@/lib/langues/langues";
 
-/** Langues proposées au client de la borne : une case par langue, avec son drapeau. */
+/**
+ * Langues proposées au client de la borne : une case par langue, enregistrée dès qu'on la touche. La
+ * dernière cochée ne se décoche pas : la borne parle toujours au moins une langue.
+ */
 export function FormulaireLangues({
   action: actionServeur,
   initiales,
@@ -16,19 +18,21 @@ export function FormulaireLangues({
   action: (etat: EtatFormulaire, formData: FormData) => Promise<EtatFormulaire>;
   initiales: CodeLangue[];
 }) {
-  const [etat, action, enCours] = useActionState(actionServeur, null);
+  const [etat, action] = useActionState(actionServeur, null);
   const [choisies, setChoisies] = useState<readonly CodeLangue[]>(initiales);
+
+  function basculer(code: CodeLangue) {
+    const nouvelles = choisies.includes(code)
+      ? choisies.filter((autre) => autre !== code)
+      : [...choisies, code];
+    setChoisies(nouvelles);
+    const saisie = new FormData();
+    for (const langue of nouvelles) saisie.append("langue", langue);
+    startTransition(() => action(saisie));
+  }
+
   return (
-    <form
-      aria-label="Langues de la borne"
-      className="flex flex-col gap-4"
-      onSubmit={(evenement) => {
-        // Avec « action », React remettrait les cases comme au chargement après l'enregistrement.
-        evenement.preventDefault();
-        const saisie = new FormData(evenement.currentTarget);
-        startTransition(() => action(saisie));
-      }}
-    >
+    <div role="group" aria-label="Langues de la borne" className="flex flex-col gap-4">
       <RetourFormulaire etat={etat} />
       <div className="grid gap-3 sm:grid-cols-3">
         {LANGUES.map(({ code, court, nom }) => {
@@ -43,14 +47,9 @@ export function FormulaireLangues({
             >
               <input
                 type="checkbox"
-                name="langue"
-                value={code}
                 checked={cochee}
-                onChange={() =>
-                  setChoisies(
-                    cochee ? choisies.filter((autre) => autre !== code) : [...choisies, code],
-                  )
-                }
+                disabled={cochee && choisies.length === 1}
+                onChange={() => basculer(code)}
                 className="size-5 accent-marque"
               />
               <Drapeau langue={code} />
@@ -60,9 +59,6 @@ export function FormulaireLangues({
           );
         })}
       </div>
-      <Bouton type="submit" variante="secondaire" disabled={enCours} className="self-start">
-        Enregistrer
-      </Bouton>
-    </form>
+    </div>
   );
 }
