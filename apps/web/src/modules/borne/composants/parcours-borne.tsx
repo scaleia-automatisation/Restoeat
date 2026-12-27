@@ -317,7 +317,15 @@ function Accueil({
           ) : (
             <p className="break-words text-2xl font-bold">{nom}</p>
           )}
-          <h1 className="mt-10 text-7xl font-black tracking-tight">{t.bienvenue}</h1>
+          <h1
+            className={cn(
+              "mt-10 whitespace-nowrap font-black tracking-tight",
+              // « Dalal ak jàmm » tient aussi sur une ligne.
+              t.bienvenue.length > 10 ? "text-[3.5rem]/[4.5rem]" : "text-7xl/[4.5rem]",
+            )}
+          >
+            {t.bienvenue}
+          </h1>
           <p className="mt-4 text-2xl font-semibold">{t.ouMangezVous}</p>
         </div>
         <div
@@ -386,7 +394,7 @@ function ChoixLangue({
             code === langue ? "bg-surface text-texte" : "text-sur-marque",
           )}
         >
-          <Drapeau langue={code} className="h-6 w-9" />
+          <Drapeau langue={code} className="h-6 w-9 ring-2 ring-surface" />
           {court}
         </button>
       ))}
