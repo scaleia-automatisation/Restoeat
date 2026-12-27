@@ -274,17 +274,19 @@ function DescriptionProduit({ children }: { children: string }) {
     .replace(/\s+/g, " ")
     .replace(/ ([,.])/g, "$1");
   return (
-    <span className="mx-2 mt-2 flex flex-1 items-center justify-center self-stretch rounded-2xl bg-surface-relief px-2 py-2.5">
+    <span className="mx-1.5 mt-2 flex flex-1 items-center justify-center self-stretch rounded-2xl bg-surface-relief px-1.5 py-2.5">
       <span
         className={cn(
           "line-clamp-3 text-balance leading-[1.3]",
-          texte.length <= 60
+          texte.length <= 54
             ? "text-base"
-            : texte.length <= 70
+            : texte.length <= 64
               ? "text-[0.875rem]"
-              : texte.length <= 90
-                ? "text-[0.75rem]"
-                : "text-[0.6875rem]",
+              : texte.length <= 74
+                ? "text-[0.8125rem]"
+                : texte.length <= 82
+                  ? "text-[0.75rem]"
+                  : "text-[0.6875rem]",
         )}
       >
         {texte}
