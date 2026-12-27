@@ -11,7 +11,7 @@ import { formaterHeure } from "@/lib/dates";
 import type { ModeCommande } from "@/modules/salle/requetes";
 
 export type StatutPaiementEcran = "non_payee" | "partiellement_payee" | "payee" | "remboursee";
-export type OrigineCommandeEcran = "caisse" | "marketplace" | "qr_code";
+export type OrigineCommandeEcran = "caisse" | "marketplace" | "qr_code" | "borne";
 
 /** Une tâche telle que la renvoie public.flux_ecran. */
 export interface TacheEcran {

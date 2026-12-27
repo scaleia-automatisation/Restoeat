@@ -397,14 +397,6 @@ export function commandePossible(
   );
 }
 
-/**
- * Borne du restaurant (`?borne=1`) : le client est sur place, la livraison ne lui est jamais
- * proposée, même si le restaurant l'active en ligne et à la caisse (R17.22).
- */
-export function sansLivraison(donnees: Vitrine): Vitrine {
-  return { ...donnees, modes: donnees.modes.filter((m) => m.mode !== "livraison") };
-}
-
 /** Carte rangée par catégorie, dans l'ordre du restaurant ; « Autres » pour les produits sans catégorie. */
 export function sectionsCarte(donnees: Vitrine) {
   const sansCategorie = donnees.produits.filter(

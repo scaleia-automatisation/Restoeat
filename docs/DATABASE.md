@@ -625,6 +625,12 @@ Historique des commandes : `historique_periode(restaurant, debut, fin)` (« comm
 - Paramètre de plateforme `informations_legales` (éditeur, siège, registre, hébergeurs), lisible par tous via `informations_legales()`.
 - Fonctions : `accepter_cgu`, `deposer_demande_rgpd` (visiteurs compris), `admin_traiter_demande_rgpd`, `mes_donnees` (export JSON), `supprimer_mon_compte` (anonymisation), `admin_purger_donnees` (durées de conservation).
 
+### Borne de commande (R17.23)
+
+- `origine_commande` gagne `borne` ; `commandes.paiement_prevu` (`comptoir` ou `carte`) dit comment le client compte payer.
+- `bornes` : une ligne par restaurant, `jeton` (clé d'activation de l'appareil) et `imprimante_id` (facultative : sinon l'imprimante qui sort déjà les bons des clients).
+- Fonctions publiques : `borne_restaurant(jeton)`, `reglages_borne(slug, jeton)`, `commander_a_la_borne(slug, jeton, contenu)`. Cette dernière crée la commande et met le ticket en file d'impression dans la même transaction.
+
 ---
 
 ## 7. Données de démonstration

@@ -202,6 +202,7 @@ La conception garde dès le départ les bonnes pratiques d'inaltérabilité, de 
 - toute fonction `security definer` fixe son `search_path` ;
 - le rôle anonyme n'a aucun droit sur le schéma `prive` ;
 - le rôle anonyme ne peut appeler que la liste fermée des fonctions publiques (vitrine, carte, commande en ligne et par QR code, créneaux, suivi) : toute nouvelle fonction exposée fait échouer le test ;
+- la borne ne commande qu'avec la clé du restaurant (cookie `httpOnly` posé par `/borne/<jeton>`) ou pour un employé connecté autorisé ; la clé n'est lisible que par ceux qui gèrent le matériel ;
 - le rôle anonyme ne peut écrire dans aucune table et ne lit que les tables de référence.
 
 **Suivi des erreurs (Sentry)** : activé seulement si `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` sont renseignées. Aucune donnée personnelle n'est envoyée : ni utilisateur, ni cookies, ni en-têtes, ni paramètres d'adresse, ni corps de requête, ni données SQL, ni variables locales (`src/lib/sentry.ts`).

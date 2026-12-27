@@ -22,14 +22,14 @@ select is(
 select ok(not has_schema_privilege('anon', 'prive', 'usage'), 'Les visiteurs n''accèdent pas au schéma privé');
 select ok(not has_schema_privilege('authenticated', 'prive', 'create'), 'Personne ne crée d''objet dans le schéma privé');
 
--- Fonctions publiques ouvertes aux visiteurs : uniquement la marketplace, le suivi et les QR codes.
+-- Fonctions publiques ouvertes aux visiteurs : uniquement la marketplace, le suivi, les QR codes et la borne.
 select is(
   (select coalesce(string_agg(p.proname, ', ' order by p.proname), '')
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('carte_qr', 'commander_en_ligne', 'commander_par_qr', 'creneaux_commande',
+     and p.proname not in ('borne_restaurant', 'carte_qr', 'commander_a_la_borne', 'commander_en_ligne', 'commander_par_qr', 'creneaux_commande',
        'deposer_demande_rgpd', 'informations_legales',
-       'marketplace_accueil', 'marketplace_lieux', 'marketplace_restaurants', 'noter_envoi_contact', 'produit_vitrine', 'produit_sur_place', 'restaurant_ouvert',
+       'marketplace_accueil', 'marketplace_lieux', 'marketplace_restaurants', 'noter_envoi_contact', 'produit_vitrine', 'produit_sur_place', 'reglages_borne', 'restaurant_ouvert',
        'mes_points_fidelite', 'suivi_commande', 'verifier_code_promo', 'vitrine_restaurant', 'vitrine_sur_place')
      -- Fonctions des extensions installées dans public (aucune donnée).
      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),

@@ -392,7 +392,7 @@ test.describe("personnalisation des produits", () => {
     await borne.getByLabel("Pain noir").check();
     await borne.getByLabel("Pain rouge").check();
     await expect(borne.getByRole("radio", { name: /Pain noir/ })).not.toBeChecked();
-    await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s150,00\sFCFA/);
+    await expect(borne.getByTestId("prix-en-cours")).toHaveText(/3\s150,00\sFCFA/);
     // Le prix en cours suit chaque choix, à côté du nom du produit.
     const prixEnCours = borne.getByTestId("prix-en-cours");
     await expect(prixEnCours).toHaveText(/3\s150,00\sFCFA/);
@@ -405,20 +405,24 @@ test.describe("personnalisation des produits", () => {
     await borne.getByRole("button", { name: "Suivant" }).click();
     await borne.getByLabel("Poulet").check();
     await borne.getByRole("button", { name: "Plus de Poulet" }).click();
-    await expect(borne.getByTestId("prix-composition")).toHaveText(/3\s850,00\sFCFA/);
+    await expect(borne.getByTestId("prix-en-cours")).toHaveText(/3\s850,00\sFCFA/);
     await expect(prixEnCours).toHaveText(/3\s850,00\sFCFA/);
     await borne.getByRole("button", { name: "Suivant" }).click();
     await expect(borne.getByRole("checkbox", { name: /Harissa \+ 100,00\sFCFA/ })).toBeVisible();
     await borne.getByRole("button", { name: "Suivant" }).click();
     const recapitulatif = borne.getByRole("region", { name: "Récapitulatif" });
-    await expect(recapitulatif).toContainText("Pain rouge");
-    await expect(recapitulatif).toContainText("2 × Poulet");
+    // La composition se lit d'une traite, sans le titre des étapes.
+    await expect(recapitulatif).toContainText("Pain rouge, 2 × Poulet");
+    await expect(recapitulatif).not.toContainText("Choisis ta base");
 
     // Retour en arrière pour ajouter une sauce : les autres choix sont gardés.
-    await borne.getByRole("button", { name: "Modifier : Choisis ta sauce" }).click();
+    await borne.getByRole("button", { name: "Modifier mes choix" }).click();
+    await expect(borne.getByText("Étape 1 sur 3")).toBeVisible();
+    await borne.getByRole("button", { name: "Suivant" }).click();
+    await borne.getByRole("button", { name: "Suivant" }).click();
     await borne.getByLabel("Sauce algérienne").check();
     await borne.getByRole("button", { name: "Suivant" }).click();
-    await expect(recapitulatif).toContainText("2 × Poulet");
+    await expect(recapitulatif).toContainText("Pain rouge, 2 × Poulet, Sauce algérienne");
     await borne.getByRole("button", { name: /^Ajouter à ma commande/ }).click();
     await expect(client.getByText("Burger maison ajouté à votre commande.")).toBeVisible();
     await expect(client.getByTestId("total-borne")).toHaveText(/4\s350,00\sFCFA/);

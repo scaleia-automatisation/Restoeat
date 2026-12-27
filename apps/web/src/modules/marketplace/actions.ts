@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import {
   numeroCommande,
+  schemaCommandeBorne,
   schemaCommandeEnLigne,
+  type CommandeBorne,
   type CommandeEnLigne,
   type NumeroDeCommande,
 } from "@restoeat/shared";
@@ -16,6 +19,7 @@ import { erreurSimple, valeursSaisies, type EtatFormulaire } from "@/lib/formula
 import { journaliser } from "@/lib/journal";
 import { adresseIp } from "@/lib/requete";
 import { creerClientServeur } from "@/lib/supabase/serveur";
+import { jetonBorne } from "@/modules/borne/requetes";
 import { envoyerImage } from "@/modules/catalogue/images";
 import {
   detailProduit,
@@ -397,6 +401,34 @@ export async function retirerMiseEnAvant(id: string): Promise<void> {
 // Commande en ligne d'un visiteur (R17.3, R17.7) : la base vérifie et recalcule tout.
 // -----------------------------------------------------------------------------
 type ResultatCommande = { ok: true; code: string } | { ok: false; message: string };
+type ResultatBorne =
+  /** `ticket` : une imprimante est prête à le sortir. */
+  { ok: true; numero: string; ticket: boolean } | { ok: false; message: string };
+type CommandeEnregistree = NumeroDeCommande & {
+  code_suivi: string;
+  restaurant: string;
+  email: string | null;
+};
+
+function contenuLignes(lignes: z.output<typeof schemaCommandeEnLigne>["lignes"]) {
+  return lignes.map((ligne) => ({
+    produit_id: ligne.produitId,
+    variante_id: ligne.varianteId,
+    quantite: ligne.quantite,
+    instructions: ligne.instructions,
+    options: ligne.options.map((option) => ({
+      choix_id: option.choixId,
+      quantite: option.quantite,
+    })),
+  }));
+}
+
+/** Ce que la base refuse est écrit pour le client ; le reste est un problème de connexion. */
+function messageRefus(error: { code?: string; message: string } | null): string {
+  return error?.code && ["22023", "P0002"].includes(error.code)
+    ? error.message
+    : "Commande non envoyée. Vérifiez la connexion puis réessayez.";
+}
 
 /** Contenu envoyé à la base : les prix ne sont jamais envoyés, le serveur les calcule. */
 function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
@@ -416,16 +448,7 @@ function contenuCommande(commande: z.output<typeof schemaCommandeEnLigne>) {
     code_promo: commande.codePromo || null,
     carte_fidelite: commande.carteFidelite || null,
     utiliser_points: commande.utiliserPoints,
-    lignes: commande.lignes.map((ligne) => ({
-      produit_id: ligne.produitId,
-      variante_id: ligne.varianteId,
-      quantite: ligne.quantite,
-      instructions: ligne.instructions,
-      options: ligne.options.map((option) => ({
-        choix_id: option.choixId,
-        quantite: option.quantite,
-      })),
-    })),
+    lignes: contenuLignes(commande.lignes),
   };
 }
 
@@ -467,17 +490,8 @@ async function enregistrerEnLigne(
   // Code promo refusé : la base répond sans erreur pour compter l'essai (R9.19).
   const refus = (data as { erreur?: string } | null)?.erreur;
   if (refus) return { ok: false, message: `${refus}.` };
-  const resultat = data as
-    (NumeroDeCommande & { code_suivi: string; restaurant: string; email: string | null }) | null;
-  if (error || !resultat) {
-    return {
-      ok: false,
-      message:
-        error?.code && ["22023", "P0002"].includes(error.code)
-          ? error.message
-          : "Commande non envoyée. Vérifiez la connexion puis réessayez.",
-    };
-  }
+  const resultat = data as CommandeEnregistree | null;
+  if (error || !resultat) return { ok: false, message: messageRefus(error) };
   await confirmerParEmail({ ...resultat, numero: numeroCommande(resultat) });
   if (slug) revalidatePath(`/app/${slug}`, "layout");
   return { ok: true, code: resultat.code_suivi };
@@ -503,15 +517,39 @@ export async function passerCommandeEnLigne(
   );
 }
 
-/** Commande passée sur la borne du restaurant : jamais de livraison (R17.22). */
+/** Commande passée sur la borne du restaurant : à payer au comptoir, ticket immédiat (R17.23). */
 export async function passerCommandeALaBorne(
   slug: string,
-  saisie: CommandeEnLigne,
-): Promise<ResultatCommande> {
-  if (saisie.mode === "livraison") {
-    return { ok: false, message: "La livraison ne se commande pas à la borne." };
+  saisie: CommandeBorne,
+): Promise<ResultatBorne> {
+  const analyse = schemaCommandeBorne.safeParse(saisie);
+  if (!analyse.success) {
+    return { ok: false, message: analyse.error.issues[0]?.message ?? "Commande invalide." };
   }
-  return passerCommandeEnLigne(slug, saisie);
+  const { cle, mode, paiement, client, codePromo, carteFidelite, lignes } = analyse.data;
+  const supabase = await creerClientServeur();
+  const { data, error } = await supabase.rpc("commander_a_la_borne", {
+    slug_restaurant: slug,
+    jeton_borne: await jetonBorne(),
+    contenu: {
+      cle,
+      mode,
+      paiement,
+      client,
+      code_promo: codePromo || null,
+      carte_fidelite: carteFidelite || null,
+      lignes: contenuLignes(lignes),
+    },
+  });
+  const refus = (data as { erreur?: string } | null)?.erreur;
+  if (refus) return { ok: false, message: `${refus}.` };
+  const resultat = data as (CommandeEnregistree & { ticket: boolean }) | null;
+  if (error || !resultat) return { ok: false, message: messageRefus(error) };
+  const numero = numeroCommande(resultat);
+  // Le client attend devant la borne : l'e-mail part après la réponse.
+  after(() => confirmerParEmail({ ...resultat, numero }));
+  revalidatePath(`/app/${slug}`, "layout");
+  return { ok: true, numero, ticket: resultat.ticket };
 }
 
 /** Commande depuis le QR code d'une table ou d'un chevalet (R13.5) : sur place, servie à table. */

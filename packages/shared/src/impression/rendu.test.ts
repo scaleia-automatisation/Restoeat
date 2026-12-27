@@ -60,6 +60,20 @@ describe("rendu des documents", () => {
     expect(t).toContain("Moussa Diop");
     expect(t).toContain("Tél. 77 123 45 67");
   });
+  it("ticket de la borne : à payer au comptoir, avec le moyen choisi", () => {
+    const ticket = (paiement_prevu?: "comptoir" | "carte") =>
+      blocsEnTexte(
+        rendreDocument(
+          { ...bon, document: "ticket_client", total: 7000, paiement_prevu },
+          { largeurMm: 58 },
+        ),
+        58,
+      );
+    expect(ticket()).not.toContain("À PAYER AU COMPTOIR");
+    expect(ticket("comptoir")).toContain("À PAYER AU COMPTOIR");
+    expect(ticket("comptoir")).not.toContain("carte bancaire");
+    expect(ticket("carte")).toContain("Par carte bancaire");
+  });
   it("bon de préparation : poste, numéro, instructions, sans prix", () => {
     const t = blocsEnTexte(rendreDocument(bon, { largeurMm: 80 }), 80);
     expect(t).toContain("GRILL");

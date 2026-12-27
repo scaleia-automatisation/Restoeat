@@ -210,6 +210,8 @@ export interface ContenuBon {
   remise_points?: number | null;
   points_utilises?: number | null;
   carte_fidelite?: string | null;
+  /** Commande de la borne : le client paie au comptoir (R17.23). */
+  paiement_prevu?: "comptoir" | "carte" | null;
   /** Livraison (B19) : adresse, indications, téléphone du client, frais (bon client). */
   livraison?: {
     adresse?: string | null;
@@ -443,6 +445,13 @@ function rendreBon(c: ContenuBon, largeur: number, duplicata: boolean): Bloc[] {
       blocs.push(texte(t, { gras: true }));
     }
     if (c.carte_fidelite) blocs.push(texte(`Carte de fidélité : ${c.carte_fidelite}`));
+    if (c.paiement_prevu) {
+      blocs.push({ type: "separateur" });
+      blocs.push(texte("À PAYER AU COMPTOIR", { gras: true, alignement: "centre" }));
+      if (c.paiement_prevu === "carte") {
+        blocs.push(texte("Par carte bancaire", { alignement: "centre" }));
+      }
+    }
     blocs.push(texte("Ce bon n'est pas un ticket de caisse.", { alignement: "centre" }));
   }
   return blocs;

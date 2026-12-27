@@ -11,7 +11,7 @@ export const STATUTS_TERMINES: readonly StatutCommande[] = ["servie", "recuperee
 export function actionsStatut(
   statut: StatutCommande,
   mode: ModeCommande,
-  origine: "caisse" | "marketplace" | "qr_code" = "caisse",
+  origine: "caisse" | "marketplace" | "qr_code" | "borne" = "caisse",
 ): { statut: StatutCommande; libelle: string }[] {
   if (STATUTS_TERMINES.includes(statut)) return [];
   const fin: { statut: StatutCommande; libelle: string } =
